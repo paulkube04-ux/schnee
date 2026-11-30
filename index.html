@@ -3105,7 +3105,7 @@ function toastLife(d) {
 function pop(text, cls) {
   const d = document.createElement('div'); d.className = 'pop ' + (cls || ''); d.textContent = text; $('pops').appendChild(d); setTimeout(() => d.remove(), 1700);
 }
-function earn(v, why) { G.money += v; pop('+' + eur(v), 'plus'); sfx('cash'); if (why) toast(why + ' +' + eur(v), 'good'); }
+function earn(v, why) { v = +v; if (!isFinite(v)) return; G.money += v; pop('+' + eur(v), 'plus'); sfx('cash'); if (why) toast(why + ' +' + eur(v), 'good'); }
 function pay(v, kind) { v = Math.min(v, Math.max(0, G.money)); G.money -= v; if (v > 0) pop('−' + eur(v), 'minus'); if (kind) G.stats[kind] += v; return v; }
 const BUB = [];
 function say(x, y, text) {
@@ -4924,9 +4924,9 @@ function initInput() {
   $('ph-yes').onclick = () => answerOffer(true); $('ph-no').onclick = () => answerOffer(false); $('job-x').onclick = () => { if (G.mode === 'play') dlgCancel(); }; $('mapwrap').onclick = toggleMap; $('d-esc').onclick = closeDialog;
   initTouch();
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !PAD.act) b.blur(); });
-  addEventListener('resize', resize); resize();
+  addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); setTimeout(resize, 900); }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
 }
-function resize() { const w = innerWidth, h = innerHeight; document.documentElement.style.setProperty('--hz', clamp(Math.min(h / 640, w / 1100), .5, 1).toFixed(3)); document.documentElement.style.setProperty('--dz', clamp(Math.min(h / 520, w / 620), .6, 1).toFixed(3)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; }
+function resize() { const cv = $('gl'), w = Math.round(cv.clientWidth || innerWidth), h = Math.round(cv.clientHeight || innerHeight); _rsz = w + 'x' + h;          /* the canvas's real box, not innerWidth: on some phones they disagree after turning, and the picture gets stretched */ document.documentElement.style.setProperty('--hz', clamp(Math.min(h / 640, w / 1100), .5, 1).toFixed(3)); document.documentElement.style.setProperty('--dz', clamp(Math.min(h / 520, w / 620), .6, 1).toFixed(3)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; }
 
 /* ---------- boot ---------- */
 function initGame() {
@@ -4952,9 +4952,11 @@ function initGame() {
   $('start').disabled = false; renderTitle();
 }
 let _last = 0, _fpsT = 0, _fpsN = 0, _q = 2, _lm = '';
+let _rsz = '';
 function frame(now) {
   requestAnimationFrame(frame);
-  if (SPAR && now - _last < 29) return;                  // saver mode: every other screen refresh, so a series can keep playing next to the game
+  if (SPAR && now - _last < 29) return;
+  { const cv = $('gl'); if (cv.clientWidth + 'x' + cv.clientHeight !== _rsz) resize(); }          // a size change no event told us about                  // saver mode: every other screen refresh, so a series can keep playing next to the game
   const dt = Math.min(.05, (now - _last) / 1000 || .016); _last = now;
   pollPad(dt);
   if (G.mode !== _lm) { if (G.mode !== 'play') auQuiet(); _lm = G.mode; }       // no engine drone behind the map or a shop window
@@ -7092,7 +7094,7 @@ function revRunner(r, ref, i) {                     // two runners of theirs per
   for (let k = 0; k < 40; k++) {
     const s = spotNear(rnd(B[0] + 60, B[2] - 60), rnd(B[1] + 60, B[3] - 60));
     if (revAt(s.x, s.y) !== r || hyp(s.x - PL.x, s.y - PL.y) < 140 || MK.some(m => hyp(m.x - s.x, m.y - s.y) < (m.type === 'runner' ? 420 : 45))) continue;
-    ref = ref || { r, crew: r.crew, name: r.runs[i || 0] };      // runners are always red: which crew they belong to follows from the territory ref.gone = false; ref.n = (ref.n || 0) + 1; ref.loot = 1 + (Math.random() * 2 | 0); ref.cash = Math.round(rnd(30, 95) / 5) * 5;
+    ref = ref || { r, crew: r.crew, name: r.runs[i || 0] };      /* runners are always red: which crew they belong to follows from the territory */ ref.gone = false; ref.n = (ref.n || 0) + 1; ref.loot = 1 + (Math.random() * 2 | 0); ref.cash = Math.round(rnd(30, 95) / 5) * 5;
     ref.fig = revFig(cr.col); ref.fig.g.position.set(s.px, 0, -s.py); ref.mk = mkMarker('runner', s, ref, 4.2); if (!G.rev.runners.includes(ref)) G.rev.runners.push(ref); return ref;
   }
   return null;
