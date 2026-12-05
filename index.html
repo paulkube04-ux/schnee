@@ -3188,12 +3188,13 @@ function mkMarker(type, spot, ref, r) {
 }
 function rmMarker(m) { if (!m) return; scene.remove(m.g); const i = MK.indexOf(m); if (i >= 0) MK.splice(i, 1); }
 function mkShow(m, on) { m.off = !on; m.g.visible = on; }
-const mkHid = m => m.off || (G.race && m.type !== 'fin' && m.type !== 'pin');      // during a race only the finish (and your own map pin) is shown
+const mkHid = m => m.off || (m.type === 'hail' && !!G.fare) || (G.race && m.type !== 'fin' && m.type !== 'pin');      // during a race only the finish (and your own map pin) is shown
 function checkMarkers(dt) {
   const sp = PL.speed();
   const fm = G.fare && G.fare.mk, atDest = fm && !fm.off && hyp(fm.x - PL.x, fm.y - PL.y) <= fm.r + 1;      // the passenger's destination comes first, even when it is a Mate place
   for (const m of MK) {
     if (m.off || m.type === 'fin') continue;
+    if (m.type === 'hail' && G.fare) continue;      // with a passenger on board the other waving passengers are hidden and cannot be picked up
     if (atDest && m !== fm) continue;
     const d = hyp(m.x - PL.x, m.y - PL.y);
     m.ring.scale.setScalar(m.r * (1 + .07 * Math.sin(G.t * 4 + m.x)));
@@ -4127,7 +4128,8 @@ function navTargets() {
   let nav = null;
   if (G.race) { for (const m of MK) if (m.type !== 'fin' && m.type !== 'pin') m.g.visible = false; } else if (G.rHid) for (const m of MK) m.g.visible = !m.off;      // the race clears the street of every other errand
   G.rHid = !!G.race;
-  if (G.gpsPick && (!MK.includes(G.gpsPick) || G.gpsPick.off)) G.gpsPick = null;
+  if (!G.race) for (const h of G.hails) if (h.mk) h.mk.g.visible = !h.mk.off && !G.fare;      // yellow pillars only while the back seat is empty
+  if (G.gpsPick && (!MK.includes(G.gpsPick) || G.gpsPick.off || (G.fare && G.gpsPick.type === 'hail'))) G.gpsPick = null;
   if (G.gpsPick && G.gpsPick.type !== 'hail' && G.gpsPick.type !== 'order' && hyp(G.gpsPick.x - PL.x, G.gpsPick.y - PL.y) < 9) { if (G.gpsPick.type === 'pin') rmMarker(G.gpsPick); G.gpsPick = null; G.routeT = 0; }
   if (G.gpsPick) nav = G.gpsPick;
   else if (G.gpsMode) {
