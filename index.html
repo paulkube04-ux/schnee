@@ -2392,6 +2392,7 @@ const PARKED_ACTIVE = [], PARKED_MOVED = [], _pm4 = new THREE.Matrix4(), _pq = n
 function updParked(dt) {
   for (let k = PARKED_ACTIVE.length - 1; k >= 0; k--) {
     const p = PARKED_ACTIVE[k], ok = Math.floor(p.x / PC), okY = Math.floor(p.y / PC);
+    if (p.x0 === undefined) { p.x0 = p.x; p.y0 = p.y; p.a0 = p.a; }           // where it stood, for the next night
     p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
     const f = Math.exp(-1.9 * dt); p.vx *= f; p.vy *= f; p.va *= Math.exp(-2.6 * dt);
     const c = Math.cos(p.a) * p.hl, s = Math.sin(p.a) * p.hl;
@@ -2402,6 +2403,20 @@ function updParked(dt) {
     if (p.h.c.mesh) { _pv.set(p.x, 0, -p.y); _pq.setFromAxisAngle(_py, p.a); _ps.set(p.sx, p.sy, p.sz || 1); _pm4.compose(_pv, _pq, _ps); p.h.c.mesh.setMatrixAt(p.h.i, _pm4); p.h.c.mesh.instanceMatrix.needsUpdate = true; }
     if (Math.abs(p.vx) + Math.abs(p.vy) + Math.abs(p.va) < .05) { p.on = false; p.vx = p.vy = p.va = 0; PARKED_ACTIVE.splice(k, 1); }
   }
+}
+/* a new night: every parked car, bin and bike that was shoved stands where it stood before */
+function parkedReset() {
+  for (const p of PARKED_ACTIVE) { p.on = false; p.vx = p.vy = p.va = 0; } PARKED_ACTIVE.length = 0;
+  for (const p of PARKED_MOVED) {
+    if (p.x0 !== undefined) {
+      const a0 = W.phash.get(hkey(Math.floor(p.x / PC), Math.floor(p.y / PC))); if (a0) { const i = a0.indexOf(p); if (i >= 0) a0.splice(i, 1); }
+      p.x = p.x0; p.y = p.y0; p.a = p.a0;
+      const k = hkey(Math.floor(p.x / PC), Math.floor(p.y / PC)); let a1 = W.phash.get(k); if (!a1) W.phash.set(k, a1 = []); if (!a1.includes(p)) a1.push(p);
+      if (p.h.c.mesh) { _pv.set(p.x, 0, -p.y); _pq.setFromAxisAngle(_py, p.a); _ps.set(p.sx, p.sy, p.sz || 1); _pm4.compose(_pv, _pq, _ps); p.h.c.mesh.setMatrixAt(p.h.i, _pm4); p.h.c.mesh.instanceMatrix.needsUpdate = true; }
+    }
+    p.moved = false; p.vx = p.vy = p.va = 0; p.alarm = 0;
+  }
+  PARKED_MOVED.length = 0;
 }
 /* fences and hedges give way: a car faster than walking pace knocks the panel it hits flat and drives on, a little slower. Tall ball-court
    fences brake a bit more, hedges most. They fall away from the car; the next night everything stands again */
@@ -4811,7 +4826,7 @@ function startShift(admin) {
   coopEnd(); CO.mkm = 0; CO.rent = false; for (const m of MK.slice()) if (['hail', 'dest', 'order', 'event', 'pin', 'race', 'fin', 'runner', 'fight', 'favor', 'mjob'].includes(m.type)) rmMarker(m);
   for (const p of HPED) p.kill(); for (const c of COPS) c.kill(); for (const t of TRAF) t.kill();
   const s = spotNear(30, 235); /* every night begins at home, in the Helmholtzkiez */ PL.x = s.x; PL.y = s.y; PL.a = Math.atan2(s.seg.dy, s.seg.dx) + (s.side < 0 ? Math.PI : 0); PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
-  fenceReset(); revStart(); guideStart();              // after last night's markers are gone and the car stands where the night begins
+  fenceReset(); parkedReset(); revStart(); guideStart();              // after last night's markers are gone and the car stands where the night begins
   setCam(OPT.cam, true);
   CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = PL.a; PLG.visible = true; place(PLG, PL.x, PL.y, PL.a); PLG.userData.ring.visible = PLG.userData.sil.visible = PLG.userData.cone.visible = true; povVis(); resetPfand(); HELI.on = false; HELI.g.visible = HELI.spot.visible = false;
   for (const g2 of GOONS) g2.kill(); for (const g2 of ABZL) g2.kill(); if (TAILC) TAILC.kill(); $('wet').style.opacity = 0;
