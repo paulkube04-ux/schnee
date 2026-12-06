@@ -203,6 +203,20 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 
 /* ---------- screens ---------- */
 .screen { position: fixed; inset: 0; display: flex; }
+/* Rekordnacht: start panel and the leaderboard on the receipt */
+#rek { align-items: center; justify-content: center; background: rgba(9, 11, 20, .84); z-index: 50; padding: 16px; }
+#rek .pbox { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+#rek h2 { margin: 0 0 4px; font-size: 34px; } #rek .rk-sub { color: var(--dim); font-size: 16px; margin: 0 0 14px; line-height: 1.35; font-family: var(--f-b); }
+.rk-len { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
+.rk-len button { background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 9px 10px; font-family: var(--f-u); font-size: 18px; font-weight: 600; text-align: left; }
+.rk-len button small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); }
+.rk-len button.on { border-color: var(--sodium); background: rgba(255, 159, 67, .12); }
+.rk-name { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 15px; } .rk-name input { flex: 1; font: 600 17px var(--f-u); padding: 7px 10px; border-radius: 4px; border: 1px solid var(--line); background: rgba(235, 226, 189, .06); color: var(--ivory); }
+.rk-tab { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; margin: 4px 0 14px; }
+.rk-tab td { padding: 4px 6px; border-bottom: 1px solid rgba(235, 226, 189, .08); } .rk-tab td:first-child { width: 2em; color: var(--dim); } .rk-tab td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+.rk-tab tr.me td { color: var(--sodium); } .rk-tab .co { font-size: 12px; color: #7fb3ff; margin-left: 6px; }
+.rk-btns { display: flex; gap: 8px; } .rk-btns button { flex: 1; padding: 10px; font: 700 19px var(--f-u); border-radius: 4px; border: 1px solid var(--line); background: rgba(235, 226, 189, .06); color: var(--ivory); } .rk-btns #rk-go { background: var(--sodium); color: #15120a; border-color: var(--sodium); }
+#e-rek .rk-tab { font-size: 15px; margin-bottom: 8px; } #e-rek .rk-place { font-size: 20px; font-weight: 700; color: var(--sodium); margin: 6px 0 2px; }
 #title { flex-direction: column; justify-content: flex-end; padding: clamp(18px, 4vw, 54px); background: linear-gradient(180deg, rgba(11, 14, 26, .25) 0%, rgba(11, 14, 26, 0) 30%, rgba(11, 14, 26, .55) 62%, rgba(11, 14, 26, .94) 100%); }
 .t-top { position: absolute; top: clamp(16px, 3vw, 34px); left: clamp(18px, 4vw, 54px); right: clamp(18px, 4vw, 54px); display: flex; justify-content: space-between; gap: 16px; font-family: var(--f-u); font-size: 15px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--ivory); text-shadow: 0 2px 10px #000; }
 #title h1 { font-family: var(--f-d); font-weight: 400; font-size: clamp(64px, 13.5vw, 210px); line-height: .82; margin: 0; letter-spacing: -.01em; color: #f6f4ea; text-shadow: 0 0 40px rgba(159, 230, 255, .35), 5px 6px 0 rgba(255, 79, 154, .75); transform: rotate(-2.2deg); transform-origin: left bottom; }
@@ -787,17 +801,29 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <div id="slots"></div>
       <div id="t-day" hidden></div>
       <button type="button" id="start" disabled><span id="start-l">Die Stadt wird gebaut …</span><kbd data-fix="ok">Enter</kbd></button>
-      <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="start-admin">Admin-Modus</button></div>
+      <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="start-admin">Admin-Modus</button></div>
     </div>
   </div>
   <p class="t-foot">An den leuchtenden Säulen anhalten, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Häuser, Parks, Läden: © OpenStreetMap-Mitwirkende, ODbL.</p>
+</div>
+
+<div id="rek" class="screen" hidden>
+  <div class="pbox">
+    <h2>Rekordnacht</h2>
+    <p class="rk-sub">Eine Nacht, 22 bis 6 Uhr im Zeitraffer, so viel Kohle wie geht. Alle starten gleich: Taxi, 150 €, drei Päckchen, zwei Mate. Fahrgäste, Lieferungen, Pfand, Rennen, Turbo: alles drin, nichts zählt für die Karriere. Zu zweit: einfach mit Start auf dem zweiten Controller einsteigen.</p>
+    <div class="rk-len" id="rk-len"></div>
+    <div class="rk-name"><span>Name</span><input id="rk-n" maxlength="18" autocomplete="off" spellcheck="false"></div>
+    <div class="lab" id="rk-tl">Bestenliste</div>
+    <table class="rk-tab"><tbody id="rk-list"></tbody></table>
+    <div class="rk-btns"><button type="button" id="rk-back">Zurück</button><button type="button" id="rk-go">Los</button></div>
+  </div>
 </div>
 
 <div id="pause" class="screen" hidden>
   <div class="pbox">
     <h2>Pause</h2>
     <div class="t-keys" id="p-keys"></div>
-    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
+    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
   </div>
 </div>
 
@@ -882,6 +908,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <div id="ec-next"></div>
       <ul id="ec-list"></ul>
     </div>
+    <div id="e-rek" hidden><div class="lab">Bestenliste Rekordnacht</div><div class="rk-place" id="er-place"></div><table class="rk-tab"><tbody id="er-list"></tbody></table></div>
     <p id="e-foot"></p>
     <button type="button" id="again"><span id="again-l">Nächste Nacht</span><kbd data-fix="ok">Enter</kbd></button>
     <div class="e-btns"><button type="button" id="e-garage">Erst in die Garage</button><button type="button" id="e-menu">Hauptmenü</button><button type="button" id="e-share" hidden>Ergebnis teilen</button></div>
@@ -4731,7 +4758,7 @@ function stepWorld(dt, driving) {
   for (const b of BUB) if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.el.style.display = 'none'; }
 }
 function simulate(dt) {
-  G.t += dt; G.clock += dt * .75; careerTick(dt); revTick(dt); guideTick(dt);
+  G.t += dt; G.clock += dt * (G.rek ? REK.spd : .75); careerTick(dt); revTick(dt); guideTick(dt);
   if (G.admin) { G.money = 999999; if (ADM.turbo) G.turbo = TURBO_T; }
   let thr = clamp((KEY.up ? 1 : 0) - (KEY.down ? 1 : 0) + PAD.thr + TCH.thr, -1, 1), hb = !!KEY.hb || PAD.hb || TCH.hb; const st = clamp((KEY.left ? 1 : 0) - (KEY.right ? 1 : 0) + PAD.st + TCH.st, -1, 1);
   if (G.freeze > 0) { G.freeze -= dt; thr = Math.min(thr, 0); hb = true; }                // waiting for the start signal
@@ -4809,7 +4836,7 @@ function renderTitle() {
 }
 function toTitle() {
   coopEnd();
-  if (G.admin || !P) { G.admin = false; useSlot(SLOT); }
+  if (G.admin || G.rek || !P) { G.admin = false; G.rek = false; useSlot(SLOT); }
   G.mode = 'title'; G.live = false; G.titleS = 200; $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle();
   if (CAM.mode !== 2) setCam(2, true);
 }
@@ -4826,7 +4853,7 @@ function startShift(admin) {
   if (G.debt > 0) G.debtDue = G.clock + 90;                      // what Mischa could not collect yesterday is due early
   let lent = 0; if (!admin && G.money < 20) { lent = 20 - G.money; G.money = 20; }
   G.live = true; applyCar(); G.startMoney = G.money; careerStart();
-  coopEnd(); CO.mkm = 0; CO.rent = false; for (const m of MK.slice()) if (['hail', 'dest', 'order', 'event', 'pin', 'race', 'fin', 'runner', 'fight', 'favor', 'mjob'].includes(m.type)) rmMarker(m);
+  coopEnd(); CO.mkm = 0; CO.rent = false; CO.wasOn = false; for (const m of MK.slice()) if (['hail', 'dest', 'order', 'event', 'pin', 'race', 'fin', 'runner', 'fight', 'favor', 'mjob'].includes(m.type)) rmMarker(m);
   for (const p of HPED) p.kill(); for (const c of COPS) c.kill(); for (const t of TRAF) t.kill();
   const s = spotNear(30, 235); /* every night begins at home, in the Helmholtzkiez */ PL.x = s.x; PL.y = s.y; PL.a = Math.atan2(s.seg.dy, s.seg.dx) + (s.side < 0 ? Math.PI : 0); PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
   fenceReset(); parkedReset(); revStart(); guideStart();              // after last night's markers are gone and the car stands where the night begins
@@ -4869,13 +4896,14 @@ function endShift(why) {
   for (const r of rows) { const tr = document.createElement('tr'); if (!r[2]) tr.className = 'zero'; for (const c of [r[0], r[1], (r[2] < 0 ? '−' : '') + eur(Math.abs(r[2]))]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); }
   $('e-total').textContent = (profit < 0 ? '−' : '') + eur(Math.abs(profit)); $('e-rank').textContent = rank;
   $('e-foot').textContent = s.km.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km gefahren · ' + s.peds + (s.peds === 1 ? ' Passant' : ' Passanten') + ' umgenietet' + (s.stolen ? ' · ' + s.stolen + ' Fahrgäste an Uber verloren' : '') + (s.blitz ? ' · ' + s.blitz + '-mal geblitzt' : '') + (s.sterni ? ' · ' + s.sterni + ' Pils im Handschuhfach' : '') + (best > 0 ? ' · Bisher beste Nacht: ' + eur0(Math.max(best, profit)) : '') + (G.admin ? '' : ' · Konto: ' + eur0(G.money) + (G.debt > 0 ? ' · offen bei Mischa: ' + eur0(G.debt) : '') + ' · Ware, Mate und Werkzeug bleiben im Auto');
-  $('again-l').textContent = tut ? 'Weiter: dein erstes Auto' : G.admin ? 'Noch eine Runde' : 'Nacht ' + (P.night + 1) + ' starten'; $('e-garage').hidden = tut || G.admin;
-  careerReceipt(car, profit);
+  $('again-l').textContent = G.rek ? 'Nochmal: Rekordnacht' : tut ? 'Weiter: dein erstes Auto' : G.admin ? 'Noch eine Runde' : 'Nacht ' + (P.night + 1) + ' starten'; $('e-garage').hidden = tut || G.admin || G.rek;
+  $('e-rek').hidden = !G.rek; if (G.rek) rekEnd(profit);
+  careerReceipt(car, profit); if (G.rek) $('e-car').hidden = true;
   $('hud').hidden = true; $('end').hidden = false; setTask(''); talkClear(); auQuiet();
 }
-function nextNight() { if (G.admin) startShift(true); else startSlot(); }
+function nextNight() { if (G.rek) rekStart(); else if (G.admin) startShift(true); else startSlot(); }
 function setPause(p) {
-  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; $('p-coop').hidden = G.tutor; $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); renderKeys(); auFrame(0); auQuiet(); }
+  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; $('p-coop').hidden = G.tutor; $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); $('p-pvp').hidden = !CO.on || !!G.race; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
   else if (!p && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; }
 }
 function toggleMap() { if (G.mode === 'play') { G.mode = 'map'; $('bigmap').hidden = false; for (const s of document.querySelectorAll('.legend [data-u]')) s.hidden = !unl(s.dataset.u) || (s.dataset.u === 'rev' && !revOn()); $('maptip').hidden = true; bigFit(); drawBig(); mapSel(); } else if (G.mode === 'map') { G.mode = 'play'; $('bigmap').hidden = true; BIG.ptr.clear(); } }
@@ -5053,7 +5081,7 @@ function initInput() {
     if (b.dataset.slot) { useSlot(+b.dataset.slot); sfx('click'); renderTitle(); }
     else if (b.dataset.del) { if (b.dataset.sure) { try { localStorage.removeItem(SLOTKEY + b.dataset.del); } catch (er) { } if (+b.dataset.del === SLOT) useSlot(SLOT); renderTitle(); } else { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Löschen'; } }, 4000); } }
   });
-  $('start').onclick = startSlot; $('start-admin').onclick = () => startShift(true); $('t-garage').onclick = () => { auInit(); loadP(); openGarage(null, 'home'); };
+  $('start').onclick = startSlot; $('t-rek').onclick = rekOpen; $('rk-back').onclick = () => { $('rek').hidden = true; }; $('rk-go').onclick = () => { $('rek').hidden = true; rekStart(); }; $('p-pvp').onclick = () => { setPause(false); coopRace(); }; $('start-admin').onclick = () => startShift(true); $('t-garage').onclick = () => { auInit(); loadP(); openGarage(null, 'home'); };
   $('admin').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) adminAct(b.dataset.a); });
   $('again').onclick = nextNight; $('e-garage').onclick = () => { loadP(); openGarage(null, 'home'); }; $('e-menu').onclick = toTitle; $('resume').onclick = () => setPause(false);
   $('p-menu').onclick = () => { if (G.mode !== 'pause') return; G.mode = 'play'; $('pause').hidden = true; if (!G.admin) saveGame(); toTitle(); };
@@ -5159,7 +5187,7 @@ function coopSetCar(t) {
   CO.car = t; if (t === 'miles') CO.rent = true;
   const cs = carStats(t, GAR.lv[t] || { motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 });
   P2S.cs = cs; P2S.maxStock = cs.stock; if (P2S.stock > cs.stock) { P2S.stock = cs.stock; }
-  Object.assign(PL2, { mass: cs.mass, offroad: cs.offroad, cl: clamp(cs.L / 2 - 1.05, .85, 1.6), cr: cs.L > 5 ? 1.08 : 1.0, de: cs.de });
+  Object.assign(PL2, { mass: cs.mass, offroad: cs.offroad, cl: t === 'roller' ? .5 : clamp(cs.L / 2 - 1.05, .85, 1.6), cr: t === 'roller' ? .5 : cs.L > 5 ? 1.08 : 1.0, de: cs.de });
   if (PL2G) scene.remove(PL2G);
   const paint = GAR.paint && GAR.paint[t] != null ? GAR.paint[t] : CARS[t].col, g = carMesh(t, paint), S = SHAPE[t];
   const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: P2COL, transparent: true, opacity: .55, depthWrite: false })); ring.scale.setScalar(3.3); ring.position.y = .3; ring.renderOrder = 9; g.add(ring);
@@ -5178,7 +5206,7 @@ function coopJoin(i, kb) {
   Object.assign(PL2, { x: s.x, y: s.y, a: Math.atan2(s.seg.dy, s.seg.dx) + (s.side < 0 ? Math.PI : 0), vx: 0, vy: 0, vf: 0, vr: 0, drift: 0, steer: 0 });
   if (!CO.cam) CO.cam = new THREE.PerspectiveCamera(58, 1, 1, 760);
   Object.assign(CO.st, { yaw: PL2.a, cd: 0, fov: 58, top: 99 }); CO.cam.fov = 58; CO.cam.updateProjectionMatrix();
-  CO.on = true; CO.idx = i; CO.cb = 0; CO.use = false; CO.saveT = 0;
+  CO.on = true; CO.wasOn = true; CO.idx = i; CO.cb = 0; CO.use = false; CO.saveT = 0;
   const gp = coopPad(); CO.btn = {}; if (gp) gp.buttons.forEach((b, k) => { CO.btn[k] = !!(b && b.pressed); });      // what is held while joining does not count as a press
   PL2G.visible = true; place(PL2G, PL2.x, PL2.y, PL2.a); coopCam(1);
   const sony = gp && padKind(gp.id) === 'sony'; document.getElementById('p2-kit-k').textContent = sony ? '□' : 'X'; document.getElementById('p2-mate-k').textContent = sony ? 'L1' : 'LB';
@@ -5196,7 +5224,7 @@ function coopEnd(msg) {
     if (G.fare) { rmMarker(G.fare.mk); G.fare = null; }
     G.gpsPick = null;
   });
-  coopSave(); if (CO.car === 'miles') CO.dmgLast = P2S.dmg;
+  coopRaceEnd(null); coopSave(); if (CO.car === 'miles') CO.dmgLast = P2S.dmg;
   CO.on = false; CO.idx = -1;
   if (PL2G) PL2G.visible = false;
   for (const k of ['taxi2', 'snow2', 'nav2']) if (GPSM[k]) { GPSM[k].mesh.visible = false; GPSM[k].up.visible = false; }
@@ -5282,6 +5310,7 @@ function coopErrands(dt) {
   });
   KEY.use = ku;
   CO.saveT -= dt; if (CO.saveT <= 0) { CO.saveT = 5; coopSave(); }
+  if (CO.pvp) coopRaceTick(dt);
   coopHud();
 }
 function coopRow(id, title, sub) { const r = document.getElementById(id); r.hidden = !title; if (title) { setT(r.querySelector('.jt'), title); setT(r.querySelector('.js'), sub); } }
@@ -5329,6 +5358,76 @@ function coopRender() {
   renderer.setViewport(0, 0, L, h); renderer.setScissor(0, 0, L, h); renderer.render(scene, camera);
   renderer.setViewport(L, 0, w - L, h); renderer.setScissor(L, 0, w - L, h); renderer.render(scene, CO.cam);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+}
+
+/* ================= Rekordnacht: one night against the clock, a local leaderboard =================
+   Everybody starts the same (taxi, 150 €, three packs, two Mate), nothing is saved to the career, the night runs in time-lapse.
+   Score: what you made (money at dawn minus the 150 € you started with). Two lengths, each with its own list. */
+const REK = { len: 's4', spd: 2, LENS: { s4: { n: 'Sprint', d: '4 Minuten Echtzeit', spd: 2 }, s8: { n: 'Ganze Nacht', d: '8 Minuten Echtzeit', spd: 1 } } };
+const REKKEY = 'schneetreiben-rekord';
+function rekLoad() { let o = {}; try { o = JSON.parse(localStorage.getItem(REKKEY) || '{}') || {}; } catch (e) { } return o; }
+function rekName() { let n = ''; try { n = localStorage.getItem('schneetreiben-rekname') || ''; } catch (e) { } return n || 'Fahrer'; }
+function rekRows(el, list, mark) {
+  el.textContent = '';
+  if (!list.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 3; td.textContent = 'Noch leer. Fahr den ersten Rekord.'; tr.append(td); el.append(tr); return; }
+  list.slice(0, 10).forEach((e, i) => {
+    const tr = document.createElement('tr'); if (e === mark) tr.className = 'me';
+    const a = document.createElement('td'), b = document.createElement('td'), c = document.createElement('td');
+    a.textContent = (i + 1) + '.'; b.textContent = e.n + ' · ' + e.d; if (e.co) { const sp = document.createElement('span'); sp.className = 'co'; sp.textContent = 'zu zweit'; b.append(sp); }
+    c.textContent = (e.v < 0 ? '−' : '') + eur0(Math.abs(e.v)); tr.append(a, b, c); el.append(tr);
+  });
+}
+function rekPanel() {
+  const box = $('rk-len'); box.textContent = '';
+  for (const k in REK.LENS) { const L = REK.LENS[k], b = document.createElement('button'); b.type = 'button'; b.className = k === REK.len ? 'on' : ''; b.innerHTML = '<span></span><small></small>'; b.firstChild.textContent = L.n; b.lastChild.textContent = L.d; b.onclick = () => { REK.len = k; rekPanel(); }; box.append(b); }
+  $('rk-tl').textContent = 'Bestenliste · ' + REK.LENS[REK.len].n; rekRows($('rk-list'), rekLoad()[REK.len] || []);
+}
+function rekOpen() { $('rk-n').value = rekName(); rekPanel(); $('rek').hidden = false; const b = $('rk-go'); if (b) b.focus(); }
+function rekStart() {
+  auInit();
+  const nm = ($('rk-n').value || '').trim().slice(0, 18); if (nm) try { localStorage.setItem('schneetreiben-rekname', nm); } catch (e) { }
+  const q = newProfile(); Object.assign(q, { tut: 2, night: 6, money: 150, stock: 3, mate: 2, kit: 1, depotSeen: true, debt: 0 }); q.seen = Object.assign({ kalle: 1 }, q.seen); q.g.owned.taxi = true; q.g.cur = 'taxi'; fixProfile(q);
+  G.admin = false; P = q; REK.spd = REK.LENS[REK.len].spd; G.rek = true;
+  startShift(false); G.rek = true; G.rekLen = REK.len;
+  toast('Rekordnacht · ' + REK.LENS[REK.len].n + ': Bis 6 Uhr so viel Kohle wie geht. Los!', 'good');
+}
+function rekEnd(profit) {
+  const all = rekLoad(), list = all[G.rekLen] || [], e = { n: rekName(), v: Math.round(profit), d: new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }), co: !!CO.wasOn };
+  list.push(e); list.sort((a, b) => b.v - a.v); all[G.rekLen] = list.slice(0, 25); try { localStorage.setItem(REKKEY, JSON.stringify(all)); } catch (x) { }
+  const pl = all[G.rekLen].indexOf(e) + 1;
+  $('e-head').textContent = 'Rekordnacht vorbei'; $('e-sub').textContent = REK.LENS[G.rekLen].n + ' · ' + e.n + (e.co ? ' (zu zweit)' : '');
+  $('er-place').textContent = pl === 1 ? 'Neuer Rekord!' : pl ? 'Platz ' + pl : 'Nicht in den Top 25';
+  rekRows($('er-list'), all[G.rekLen], e);
+}
+
+/* ================= co-op race: player one against player two, first to the black pillar wins ================= */
+function coopRace() {
+  if (!CO.on || G.race) return;
+  if (CO.pvp) { coopRaceEnd('Wettrennen abgebrochen.'); return; }
+  let fin = null;
+  for (let k = 0; k < 40 && !fin; k++) { const sp = randomSpot(), r = routeBetween(PL.x, PL.y, sp.x, sp.y); if (r && r.dist > 650 && r.dist < 1200) fin = sp; }
+  if (!fin) { toast('Kein Ziel gefunden. Fahrt ein Stück und versucht es nochmal.'); return; }
+  // player two stands right beside player one, same heading
+  const rx = Math.sin(PL.a), ry = -Math.cos(PL.a);
+  Object.assign(PL2, { x: PL.x + rx * 3.2, y: PL.y + ry * 3.2, a: PL.a, vx: 0, vy: 0, vf: 0, vr: 0, drift: 0 }); PL.vx = PL.vy = PL.vf = PL.vr = 0;
+  const mk = mkMarker('fin', fin, { name: 'Ziel Wettrennen' }, 7);
+  CO.pvp = { mk, t: 0, name: fin.name }; G.gpsPick = mk; P2S.gpsPick = mk; G.routeT = 0; P2S.routeT = 0; G.freeze = 3;
+  sfx('ring'); toast('Wettrennen bis ' + fin.name + '! 3 … 2 … 1', 'good'); asP2(() => toast('Wettrennen bis ' + fin.name + '! 3 … 2 … 1', 'good'));
+}
+function coopRaceTick(dt) {
+  const R = CO.pvp; R.t += dt; if (G.freeze > 0) return;
+  const d1 = hyp(PL.x - R.mk.x, PL.y - R.mk.y), d2 = hyp(PL2.x - R.mk.x, PL2.y - R.mk.y);
+  if (d1 < 9 || d2 < 9) {
+    const w = d1 <= d2 ? 1 : 2; CO.wins = CO.wins || [0, 0, 0]; CO.wins[w]++;
+    const txt = 'Spieler ' + w + ' gewinnt das Wettrennen! Stand ' + CO.wins[1] + ' : ' + CO.wins[2];
+    sfx('cash'); coopRaceEnd(null); toast(txt, 'good'); asP2(() => toast(txt, w === 2 ? 'good' : '')); return;
+  }
+  if (R.t > 300) coopRaceEnd('Wettrennen: Zeit um, keiner da. Unentschieden.');
+}
+function coopRaceEnd(msg) {
+  const R = CO.pvp; if (!R) return; CO.pvp = null;
+  rmMarker(R.mk); if (G.gpsPick === R.mk) G.gpsPick = null; if (P2S.gpsPick === R.mk) P2S.gpsPick = null; G.routeT = 0; P2S.routeT = 0;
+  if (msg) { toast(msg); asP2(() => toast(msg)); }
 }
 
 /* ---------- boot ---------- */
@@ -5392,6 +5491,7 @@ if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude
 const CARS = {
   miles: { n: 'Miles-Mietwagen', price: 0, rent: true, acc: 10, vmax: 25, grip: 7.6, turn: 2.9, stock: 4, armor: 1.1, mass: 1.0, col: 0x14151a, pitch: 1.15, tags: ['Gemietet', 'Kratzer kosten extra'], d: 'Carsharing-Kleinwagen. Gehört dir nicht, also benimm dich. Halbwegs.' },
   taxi: { n: 'Taxi Kombi', price: 100, acc: 11, vmax: 27, grip: 7.5, turn: 2.7, stock: 6, armor: 1, mass: 1.3, col: 0xe9dfb7, tags: ['Allrounder'], d: 'Das Arbeitstier. Zuverlässig, unauffällig, beige. Gebraucht, mit 480.000 km.' },
+  roller: { n: 'Retro-Roller', price: 750, acc: 12.5, vmax: 23, grip: 7.3, turn: 3.7, stock: 2, armor: 1.6, mass: .35, col: 0x101014, pitch: 1.75, vol: .75, tags: ['Passt durch jede Lücke', 'Zieht weg wie nix', 'Nur 2 Päckchen', 'Jeder Kratzer tut weh'], d: 'Retro-Roller mit Einspritzer, schwarz und Chrom, runder Scheinwerfer, Gepäckträger. Genau so einer wie der vom DJ.' },
   pappe: { n: 'Rennpappe', price: 350, acc: 9.5, vmax: 24, grip: 7.8, turn: 3.25, stock: 4, armor: 1.3, mass: .6, col: 0x7fb0a8, pitch: 1.55, tags: ['Sehr wendig', 'Fliegt beim Rammen weg'], d: 'Zweitakter mit Seele. Wendig wie ein Fahrrad, knattert wie ein Rasenmäher.' },
   benz: { n: 'Diesel-Limousine ’82', price: 900, acc: 8.5, vmax: 26, grip: 7, turn: 2.4, stock: 7, armor: .65, mass: 1.9, att: .7, col: 0x5a6e5a, pitch: .75, tags: ['Unkaputtbar', 'Unauffällig'], d: 'Eine Million Kilometer auf der Uhr und noch lange nicht fertig. Streifen gucken an der alten Kiste vorbei.' },
   suv: { n: 'Kiez-SUV', price: 1200, acc: 9.5, vmax: 26, grip: 6.6, turn: 2.3, stock: 12, armor: .6, mass: 3.1, offroad: true, col: 0x26282e, pitch: .8, tags: ['Rammbock', 'Geländegängig', 'Träge'], d: 'Für den Weg zur Kita. Langsamer, aber was im Weg steht, fliegt zur Seite. Fährt auch durch den Park.' },
@@ -5402,13 +5502,14 @@ const CARS = {
   stromer: { n: 'Stromer', price: 3400, acc: 19, vmax: 33, grip: 8.2, turn: 2.8, stock: 6, armor: 1, mass: 1.2, col: 0xd8dbe2, pitch: 2.2, vol: .25, att: .55, tags: ['Flüsterleise', 'Brutaler Antritt'], d: 'Elektro-Limousine. Brutaler Antritt, flüsterleise: Streifen werden später misstrauisch.' },
   super: { n: 'Supersportler', price: 9000, acc: 22, vmax: 42, grip: 9.6, turn: 3.1, stock: 2, armor: 1.6, mass: .65, att: 1.5, de: 1.2, col: 0xd11a1a, pitch: 1.35, tags: ['Schnellster im Kiez', 'Fällt sofort auf', 'Federleicht: rammt schlecht'], d: 'Italienisch, zwölf Zylinder, flach wie eine Flunder. Jede Streife dreht sich nach dir um. Wer damit rammt, verliert.' },
 };
-const CAR_ORDER = ['taxi', 'pappe', 'benz', 'suv', 'kasten', 'hatch', 'pickup', 'muscle', 'stromer', 'super'];
+const CAR_ORDER = ['taxi', 'roller', 'pappe', 'benz', 'suv', 'kasten', 'hatch', 'pickup', 'muscle', 'stromer', 'super'];
 /* Body shapes, x forward. Every car is a side profile pushed through its width, so hoods, windscreens and tails slope.
    L length, Wd width, gc ground clearance, fh nose height, bh belt line (bottom of the glass), th tail height, rt roof height,
    cx base of the windscreen, wx its top, bx top of the rear window, tx its base; wd wheel diameter, ly light height, st style */
 const SHAPE = {
   miles: { L: 3.6, Wd: 1.7, gc: .22, fh: .82, bh: 1.0, th: 1.0, rt: 1.52, cx: .95, wx: .45, bx: -1.35, tx: -1.72, wd: .62, ly: .72, st: 'hatch' },
   taxi: { L: 4.75, Wd: 1.9, gc: .25, fh: .8, bh: 1.02, th: 1.0, rt: 1.56, cx: 1.0, wx: .35, bx: -1.95, tx: -2.3, wd: .7, ly: .72, st: 'hatch' },
+  roller: { L: 1.95, Wd: .7, gc: .3, fh: .6, bh: .8, th: .8, rt: 1.25, cx: .4, wx: .3, bx: -.5, tx: -.9, wd: .23, ly: 1.1, st: 'roller', rx: -.45 },
   pappe: { L: 3.7, Wd: 1.6, gc: .24, fh: .78, bh: .96, th: .9, rt: 1.5, cx: .72, wx: .32, bx: -.9, tx: -1.3, wd: .6, ly: .68, st: 'sedan', roof: 'w' },
   benz: { L: 4.9, Wd: 1.86, gc: .25, fh: .9, bh: 1.05, th: .98, rt: 1.6, cx: 1.1, wx: .6, bx: -.85, tx: -1.4, wd: .7, ly: .74, st: 'sedan', chrome: 1 },
   suv: { L: 4.9, Wd: 2.05, gc: .42, fh: 1.18, bh: 1.38, th: 1.36, rt: 2.0, cx: 1.15, wx: .6, bx: -2.0, tx: -2.36, wd: .92, ly: .98, st: 'hatch', rails: 1 },
@@ -5459,9 +5560,29 @@ function carParts(S, mb, mt) {
   const wx = h - (S.L > 4.4 ? .86 : .72), r = S.wd / 2;
   for (const sx of [wx, -wx]) for (const sg of [1, -1]) { mt.cyl(sx, r, sg * (hw - .1), r, .26, DK); mt.cyl(sx, r, sg * (hw + .035), r * .52, .02, [.55, .57, .62]); }
 }
+/* the retro scooter (DJ-Drehzeug's ride): painted rear cowl, leg shield and front fender, black seat and floorboard, chrome everywhere else, a rider on top */
+function rollerParts(mb, mt) {
+  const W1 = [1, 1, 1], BK = [.06, .06, .07], CH = [.78, .8, .84], TY = [.05, .05, .06], JK = [.1, .1, .13], HL = [.12, .12, .14];
+  mb.prof([[-.98, .34], [-.98, .58], [-.88, .74], [-.62, .82], [-.2, .8], [-.02, .62], [.04, .38], [-.2, .3]], W1, .27);            // rear cowl
+  mb.prof([[.6, .3], [.6, .96], [.68, 1.12], [.8, 1.14], [.79, .9], [.75, .3]], W1, .23);                                              // leg shield
+  mb.box(.86, .52, 0, .42, .12, .2, W1).box(1.04, .44, 0, .1, .18, .2, W1);                                                               // front fender
+  mb.box(-.2, .7, .28, .22, .1, .02, W1).box(-.2, .7, -.28, .22, .1, .02, W1);                                                            // side badges
+  mt.box(.32, .33, 0, .56, .06, .38, BK);                                                                                                 // floorboard
+  for (const z of [-.12, 0, .12]) mt.box(.32, .37, z, .52, .02, .025, CH);                                                                // its chrome strips
+  mt.box(-.45, .9, 0, .82, .14, .34, BK).box(-.78, .96, 0, .2, .08, .32, BK);                                                             // seat
+  mt.box(-.95, .86, 0, .32, .03, .34, CH).box(-1.1, .78, 0, .03, .16, .34, CH);                                                           // rack
+  mt.box(.82, 1.25, 0, .08, .3, .08, CH).box(.84, 1.38, 0, .07, .05, .7, CH);                                                             // steering column, bar
+  for (const z of [-.33, .33]) mt.box(.84, 1.38, z, .1, .07, .1, BK).box(.83, 1.58, z * .9, .02, .4, .02, CH).box(.83, 1.78, z * .95, .04, .14, .14, CH);   // grips, mirrors
+  mt.box(.9, 1.2, 0, .14, .28, .28, CH);                                                                                                  // headlight ring
+  mt.box(-.55, .32, .22, .5, .1, .1, CH).box(-.86, .34, .22, .12, .12, .13, CH);                                                          // exhaust
+  mt.cyl(.9, .23, 0, .23, .12, TY, 12).cyl(-.72, .23, 0, .23, .14, TY, 12).cyl(.9, .23, 0, .12, .14, CH, 10).cyl(-.72, .23, 0, .12, .16, CH, 10);   // wheels with chrome rims
+  mt.box(-.35, 1.22, 0, .34, .56, .42, JK).box(-.08, 1.28, .2, .5, .1, .1, JK).box(-.08, 1.28, -.2, .5, .1, .1, JK);                       // rider: jacket, arms
+  mt.box(-.2, .98, .17, .5, .14, .14, [.12, .13, .2]).box(-.2, .98, -.17, .5, .14, .14, [.12, .13, .2]);                                    // legs
+  mt.box(-.32, 1.64, 0, .3, .3, .3, HL).box(-.18, 1.62, 0, .04, .12, .24, [.35, .38, .45]);                                               // helmet, visor
+}
 function carGeoT(t) {
   const key = 'T' + t; if (_geo[key]) return _geo[key];
-  const mb = new MB(), mt = new MB(); carParts(SHAPE[t], mb, mt);
+  const mb = new MB(), mt = new MB(); if (t === 'roller') rollerParts(mb, mt); else carParts(SHAPE[t], mb, mt);
   return _geo[key] = { body: mb.build(), trim: mt.build() };
 }
 const M_TRIM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -5537,10 +5658,10 @@ function readSlot(i) {
 }
 function useSlot(i) { SLOT = i; P = readSlot(i) || newProfile(); GAR = P.g; careerLoad(); try { localStorage.setItem('schneetreiben-slot', String(i)); } catch (e) { } }
 /* everything you carry survives the night: money, goods, Mate, toolkits, debts, reputation */
-function syncP() { if (!P || G.admin) return; for (const k of ['money', 'stock', 'mate', 'kit', 'grip2', 'debt', 'rep', 'depotSeen']) if (G[k] !== undefined) P[k] = G[k]; P.money = Math.max(0, Math.round(P.money * 100) / 100); }
+function syncP() { if (!P || G.admin || G.rek) return; for (const k of ['money', 'stock', 'mate', 'kit', 'grip2', 'debt', 'rep', 'depotSeen']) if (G[k] !== undefined) P[k] = G[k]; P.money = Math.max(0, Math.round(P.money * 100) / 100); }
 const ADMKEY = 'schneetreiben-admin-garage';          /* the admin keeps his own garage, apart from the three careers */
 function admGarLoad() { let g = null; try { g = JSON.parse(localStorage.getItem(ADMKEY) || 'null'); } catch (e) { } return g; }
-function saveGame(sync) { if (G.admin && P) { try { localStorage.setItem(ADMKEY, JSON.stringify(P.g)); } catch (e) { } return; } if (G.admin || !P) return; if (sync !== false && G.live) syncP(); try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(P)); } catch (e) { } }
+function saveGame(sync) { if (G.rek) return; if (G.admin && P) { try { localStorage.setItem(ADMKEY, JSON.stringify(P.g)); } catch (e) { } return; } if (G.admin || !P) return; if (sync !== false && G.live) syncP(); try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(P)); } catch (e) { } }
 function saveCareer() { saveGame(); }
 function slotLine(p) {
   if (!p) return 'Leer · neue Karriere';
@@ -5595,7 +5716,7 @@ function carStats(t, lv) {
 }
 function applyCar(paint) {
   G.cs = carStats(); G.maxStock = G.cs.stock; G.stock = Math.min(G.stock, G.maxStock); G.up.funk = GAR.funk; G.up.radar = GAR.blitz; G.mateMax = 2 + GAR.cup + (P.sp && P.sp.lars ? 1 : 0); G.kitMax = 2 + GAR.tool; PL.de = G.cs.de;
-  PL.mass = G.cs.mass; PL.offroad = G.cs.offroad; PL.cl = clamp(G.cs.L / 2 - 1.05, .85, 1.6); PL.cr = G.cs.L > 5 ? 1.08 : 1.0; buildPlayerCar(paint);
+  PL.mass = G.cs.mass; PL.offroad = G.cs.offroad; PL.cl = clamp(G.cs.L / 2 - 1.05, .85, 1.6); PL.cr = G.cs.L > 5 ? 1.08 : 1.0; if (GAR.cur === 'roller') { PL.cl = .5; PL.cr = .5; } buildPlayerCar(paint);
 }
 
 /* ---------- what sits on the roof ---------- */
@@ -5633,10 +5754,10 @@ function buildPlayerCar(prev) {
   if (PLG) scene.remove(PLG);
   if (!M_CONE) { M_CONE = new THREE.MeshBasicMaterial({ map: TEX.cone, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, color: 0xfff0c8, opacity: .62 }); M_CONE2 = M_CONE.clone(); M_CONE2.opacity = .26; }
   const g = carMesh(t, paint), geo = carGeoT(t).body, hw = S.Wd / 2;
-  const hx = S.L / 2 + .01, lz = hw - .33, hl = new MB().box(hx, S.ly, lz, .08, .2, .44, [1, 1, 1]).box(hx, S.ly, -lz, .08, .2, .44, [1, 1, 1]);
+  const hx = S.L / 2 + .01, lz = hw - .33, hl = t === 'roller' ? new MB().box(.98, 1.2, 0, .04, .2, .2, [1, 1, 1]) : new MB().box(hx, S.ly, lz, .08, .2, .44, [1, 1, 1]).box(hx, S.ly, -lz, .08, .2, .44, [1, 1, 1]);
   if (t === 'stromer') hl.box(hx, S.ly + .12, 0, .06, .05, S.Wd - .5, [1, 1, 1]);
   g.add(new THREE.Mesh(hl.build(), M_HEAD));
-  const tail = new THREE.Mesh(new MB().box(-hx, S.ly + .04, lz, .08, .2, .44, [1, 1, 1]).box(-hx, S.ly + .04, -lz, .08, .2, .44, [1, 1, 1]).build(), M_TAIL); g.add(tail); g.userData.tail = tail;
+  const tail = new THREE.Mesh(t === 'roller' ? new MB().box(-1.0, .66, 0, .04, .08, .16, [1, 1, 1]).build() : new MB().box(-hx, S.ly + .04, lz, .08, .2, .44, [1, 1, 1]).box(-hx, S.ly + .04, -lz, .08, .2, .44, [1, 1, 1]).build(), M_TAIL); g.add(tail); g.userData.tail = tail;
   const cone = new THREE.Mesh(coneGeo(), M_CONE); cone.position.x = S.L / 2 - 2.3; cone.renderOrder = 3; g.add(cone);
   if (t === 'taxi' && !(typeof taxiOff === 'function' && taxiOff())) { const sign = new THREE.Mesh(new THREE.BoxGeometry(.5, .24, 1), new THREE.MeshBasicMaterial({ color: 0xffd21f })); sign.position.set(S.rx + .4, S.rt + .16, 0); g.add(sign); }
   if (t === 'miles') { const sign = new THREE.Mesh(new THREE.BoxGeometry(.9, .03, 1.1), new THREE.MeshBasicMaterial({ color: 0x1fd6c0 })); sign.position.set(S.rx, S.rt + .065, 0); g.add(sign); for (const sg of [1, -1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(1.3, .2, .03), new THREE.MeshBasicMaterial({ color: 0x1fd6c0 })); d.position.set(-.15, .62, sg * (hw + .012)); g.add(d); } }
@@ -6253,13 +6374,13 @@ function updTut(dt) {
 const RACERS = [
   { who: 'Gas-Gina', ch: 'gina', car: 'hatch', col: 0xe8c21a, k: .98, q: 'Na, Taxi? Einmal quer durch den Kiez, wer zuerst da ist. Oder haste Angst um deine Radkappen?' },
   { who: 'Tiefer-Timo', ch: 'timo', car: 'muscle', col: 0x6b1f8a, k: 1.02, q: 'Meine Karre is so tief, die schleift an Kaugummis. Schnell isse trotzdem. Wetten?' },
-  { who: 'Roller-Rike', ch: 'rike', car: 'moped', col: 0x3aa7a0, k: .8, q: 'Ich bin mit dem Roller schneller als du mit vier Rädern. Beweis mir das Gegenteil.' },
+  { who: 'Roller-Rike', ch: 'rike', car: 'roller', col: 0x3aa7a0, k: .8, q: 'Ich bin mit dem Roller schneller als du mit vier Rädern. Beweis mir das Gegenteil.' },
   { who: 'Diesel-Dieter', ch: 'dieter', car: 'benz', col: 0x5a6e5a, k: .9, q: 'Früher bin ick hier Rallye jefahrn. Mit dem da. Lust uff ’ne kleene Wette, Kollege?' },
   { who: 'Kombi-Kemal', ch: 'kemal', car: 'taxi', col: 0xe9dfb7, k: .95, q: 'Kollege! Ich fahr seit zwanzig Jahren Taxi. Du seit gestern. Zeig mal, was du gelernt hast.' },
 ];
 /* special races: a character with a face and a prize that is not money alone; each can be won once */
 const SPECIAL = [
-  { boosts: 1, course: [[-569, 1123], [-857, 702]], id: 'dj', who: 'DJ-Drehzeug', ch: 'dj', car: 'moped', col: 0x0c0c10, k: .52, x: -520, y: 1297, night: 3, dist: [480, 720], prize: 'Sender DJ-Drehzeug FM 104,39',
+  { boosts: 1, course: [[-569, 1123], [-857, 702]], id: 'dj', who: 'DJ-Drehzeug', ch: 'dj', car: 'roller', col: 0x0c0c10, k: .52, x: -520, y: 1297, night: 3, dist: [480, 720], prize: 'Sender DJ-Drehzeug FM 104,39',
     call: ['Unbekannt', 'Ey, Taxi. Paul-Robeson-Straße 39. Komm vorbei, wenn de dich traust. Schwarzes Moped, kannste nich verfehlen.'],
     pre: ['Yo. Du bist der Neue mit dem Taxi, wa? Ick bin DJ-Drehzeug. 104,39, kennste? Nee, kennste nich. Hat ja keiner die Frequenz.', 'Pass uff: Rennen. Du in deiner Karre, ick uff meinem Moped. Gewinnst du, schalt ick dir meinen Sender frei. Gewinn ick, haste halt Pech jehabt.'],
     win: ['Okay, okay. Die Kiste hat wat drauf. Deal is Deal: 104,39 läuft ab jetzt in deinem Radio.', 'Dreh uff. Und sag’s weiter.'], lose: 'Haha! Vom Moped abgezogen. Komm wieder, wenn de fahren kannst. Ick steh hier jede Nacht.',
@@ -6324,7 +6445,7 @@ class Racer extends Car {
       else { g = carMesh(R.car, R.col); const S = SHAPE[R.car], hx = S.L / 2 + .02, z = S.Wd / 2 - .34; g.add(new THREE.Mesh(new MB().box(hx, S.ly, z, .06, .2, .44, [1, 1, 1]).box(hx, S.ly, -z, .06, .2, .44, [1, 1, 1]).build(), M_HEAD)); g.add(new THREE.Mesh(new MB().box(-hx, S.ly, z, .06, .2, .44, [1, 1, 1]).box(-hx, S.ly, -z, .06, .2, .44, [1, 1, 1]).build(), M_TAILB)); }
       scene.add(g); this.mod[key] = g;
     }
-    this.g = g; const bike = R.car === 'moped' || R.car === 'lasti';
+    this.g = g; const bike = R.car === 'moped' || R.car === 'lasti' || R.car === 'roller';
     this.cl = bike ? .55 : clamp(SHAPE[R.car].L / 2 - 1.05, .85, 1.6); this.cr = bike ? .55 : 1; this.mass = bike ? .3 : CARS[R.car].mass * (R.trait === 'ramm' ? 5 : 1); this.k = R.k;      // Big M's SUV weighs like a lorry
     // as fast as your own car times the racer's factor, so a race stays a race whatever you drive
     // hard: 1 = as before (DJ, the first race), up to about 1.3 for the big money. Faster, quicker off the line, better through the corners
@@ -7075,7 +7196,7 @@ function updCity(dt) {
    ============================================================ */
 const RANKS = [['Praktikant', 0], ['Aushilfe', 100], ['Nachtfahrer', 260], ['Kiezkutscher', 500], ['Stammfahrer', 850], ['Eckenkenner', 1300], ['Schichtleiter', 1900], ['Kiezgröße', 2700], ['Nachtbürgermeister', 3700], ['Kiezkönig', 5000], ['Graue Eminenz', 6800], ['Legende vom Prenzlberg', 9000]];
 const RANK_EUR = [0, 30, 50, 70, 110, 150, 200, 260, 330, 410, 500, 750];
-const careerOn = () => !!P && !G.admin;
+const careerOn = () => !!P && !G.admin && !G.rek;          // Rekordnacht: no ranks, chapters or medals, everybody starts equal
 const careerVis = () => careerOn() && unl('ziele');           // the first night counts quietly; ranks and medals show from the second
 const rankOf = xp => { let i = 0; while (i + 1 < RANKS.length && xp >= RANKS[i + 1][1]) i++; return i; };
 const rankPay = () => careerOn() ? 1 + rankOf(P.xp) * .02 : 1;          // every rank: 2 % more on fares and deliveries
@@ -7865,7 +7986,7 @@ function guideEnd() {
 function guideStart() {
   if (P && P.sp && P.sp.bigm && !P.seen.taxiEnd) setTimeout(() => { if (G.live) taxiQuit(); }, 6000);      // older saves that beat Big M before this existed
   IQ.length = 0; G.goalT = 0; $('info').hidden = true; favStart(); mjStart();
-  if (G.tutor || !P || G.admin) return;
+  if (G.tutor || !P || G.admin || G.rek) return;
   for (const k in UNL) if (P.night === UNL[k] && !P.seen['u' + k]) newsCard(k);
 }
 function guideTick(dt) {
@@ -7908,7 +8029,7 @@ function goalHud() {
   else { setT($('ziel-t'), 'Ab Nacht ' + unlNight(c.u) + ': ' + c.n); setT($('ziel-s'), 'Bis dahin: Geld verdienen, Respekt sammeln'); el.classList.add('wait'); }
 }
 function chapCheck() {
-  if (!P || G.admin || !G.live) return;
+  if (!P || G.admin || G.rek || !G.live) return;
   for (const c of CHAP) {
     if (P.chd[c.id] || !c.done()) continue; P.chd[c.id] = 1;
     G.money += c.eur; G.stats.karEur += c.eur; ups().push(['Ziel', c.n]);
