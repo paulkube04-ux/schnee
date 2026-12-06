@@ -284,7 +284,22 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 #p2hud { position: absolute; top: 10px; left: calc(50% + 12px); width: min(250px, calc(25vw - 20px)); background: rgba(11, 14, 26, .82); border: 1px solid var(--line); border-left: 4px solid #3a8dff; border-radius: 4px; padding: 6px 12px 8px; backdrop-filter: blur(5px); zoom: .9; }
 #p2hud .p2-tag { font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #7fb3ff; }
 #p2-car { font-size: 15px; color: var(--dim); }
-#p2-inv { display: flex; gap: 12px; margin-top: 4px; font-size: 15px; font-variant-numeric: tabular-nums; } #p2-inv b { color: var(--ivory); }
+#p2-inv { display: flex; gap: 12px; margin: 4px 0 6px; font-size: 15px; font-variant-numeric: tabular-nums; } #p2-inv b { color: var(--ivory); }
+#p2hud .lab { font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+/* player two's tools and Mate, drawn like player one's */
+#p2-kit { margin-top: 8px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 8px; }
+#p2-kit-c { display: flex; gap: 4px; } #p2-kit-c i { width: 15px; height: 11px; margin-top: 3px; border-radius: 2px; border: 1px solid rgba(255, 138, 61, .5); background: rgba(255, 138, 61, .08); }
+#p2-kit-c i.on { background: #ff8a3d; box-shadow: 0 0 6px #ff8a3d; } #p2-kit kbd { font-size: 12px; }
+#p2-mate { margin-top: 10px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 8px; }
+#p2-mate .bar { grid-column: 1 / -1; height: 4px; margin-top: 2px; } #p2-turbo-bar { background: var(--mint) !important; transform: scaleX(0); box-shadow: 0 0 8px var(--mint); }
+#p2-mate-c { display: flex; gap: 4px; } #p2-mate-c i { width: 9px; height: 18px; border-radius: 3px 3px 2px 2px; border: 1px solid rgba(61, 255, 181, .45); background: rgba(61, 255, 181, .08); }
+#p2-mate-c i.on { background: var(--mint); box-shadow: 0 0 6px var(--mint); } #p2-mate kbd { font-size: 12px; } #p2-mate.live .lab { color: var(--mint); }
+#p2-kit-c:empty, #p2-mate-c:empty { min-width: 20px; }
+/* Mate as little bottles, toolkits as real cases (both players) */
+#mate-c i, #p2-mate-c i { width: 11px; height: 24px; border: 0; border-radius: 0; box-shadow: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 26'%3E%3Crect x='4.2' y='.6' width='3.6' height='2.6' rx='.6' fill='rgba%2875,227,164,.5%29'/%3E%3Cpath d='M4.6 3.2h2.8v3.3c0 1.4 2.9 2.2 2.9 4.6v12.2c0 1-.8 1.9-1.9 1.9H3.6c-1.1 0-1.9-.9-1.9-1.9V11.1c0-2.4 2.9-3.2 2.9-4.6z' fill='rgba%2875,227,164,.08%29' stroke='rgba%2875,227,164,.5%29' stroke-width='1'/%3E%3Crect x='2.2' y='13.5' width='7.6' height='4.6' fill='rgba%2875,227,164,.18%29'/%3E%3C/svg%3E") center / contain no-repeat; }
+#mate-c i.on, #p2-mate-c i.on { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 26'%3E%3Crect x='4.2' y='.6' width='3.6' height='2.6' rx='.6' fill='%234be3a4'/%3E%3Cpath d='M4.6 3.2h2.8v3.3c0 1.4 2.9 2.2 2.9 4.6v12.2c0 1-.8 1.9-1.9 1.9H3.6c-1.1 0-1.9-.9-1.9-1.9V11.1c0-2.4 2.9-3.2 2.9-4.6z' fill='%234be3a4' stroke='%234be3a4' stroke-width='1'/%3E%3Crect x='2.2' y='13.5' width='7.6' height='4.6' fill='%231d6b4c'/%3E%3C/svg%3E") center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 0 4px var(--mint)); }
+#kit-c i, #p2-kit-c i { width: 21px; height: 16px; margin-top: 0; border: 0; border-radius: 0; box-shadow: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 17'%3E%3Cpath d='M7.5 5V2.8c0-.9.7-1.6 1.6-1.6h3.8c.9 0 1.6.7 1.6 1.6V5' fill='none' stroke='rgba%28255,138,61,.55%29' stroke-width='1.6'/%3E%3Crect x='1.2' y='4.8' width='19.6' height='11' rx='1.8' fill='rgba%28255,138,61,.08%29' stroke='rgba%28255,138,61,.55%29' stroke-width='1'/%3E%3Crect x='1.2' y='8.6' width='19.6' height='1.3' fill='rgba%28255,138,61,.25%29'/%3E%3Crect x='9.4' y='7.4' width='3.2' height='3.8' rx='.5' fill='rgba%28255,138,61,.25%29'/%3E%3C/svg%3E") center / contain no-repeat; }
+#kit-c i.on, #p2-kit-c i.on { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 17'%3E%3Cpath d='M7.5 5V2.8c0-.9.7-1.6 1.6-1.6h3.8c.9 0 1.6.7 1.6 1.6V5' fill='none' stroke='%23ff8a3d' stroke-width='1.6'/%3E%3Crect x='1.2' y='4.8' width='19.6' height='11' rx='1.8' fill='%23ff8a3d' stroke='%23ff8a3d' stroke-width='1'/%3E%3Crect x='1.2' y='8.6' width='19.6' height='1.3' fill='%236b2f0c'/%3E%3Crect x='9.4' y='7.4' width='3.2' height='3.8' rx='.5' fill='%236b2f0c'/%3E%3C/svg%3E") center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 0 4px #ff8a3d); }
 #p2-jobs { position: absolute; left: 75%; bottom: 14px; transform: translateX(-50%); width: min(420px, calc(50vw - 230px)); display: flex; flex-direction: column; gap: 5px; zoom: .9; }
 #p2-jobs .jrow { margin: 0; }
 #p2-kmh { position: absolute; right: 18px; bottom: 14px; font-size: 44px; font-weight: 700; line-height: .9; text-shadow: 0 2px 8px rgba(0, 0, 0, .7); font-variant-numeric: tabular-nums; }
@@ -686,7 +701,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
 </div>
 <div id="p2layer" hidden>
   <div id="p2line"></div>
-  <div id="p2hud"><div class="p2-tag">Spieler 2</div><div id="p2-car"></div><div id="p2-inv"><span>Ware <b id="p2-stock"></b></span><span>Mate <b id="p2-mate"></b></span></div></div>
+  <div id="p2hud"><div class="p2-tag">Spieler 2</div><div id="p2-car"></div><div id="p2-inv"><span>Ware <b id="p2-stock"></b></span></div><div class="lab">Karre</div><div class="bar"><b id="p2-dmg"></b></div><div id="p2-kit" class="inv"><span class="lab">Werkzeug</span><span id="p2-kit-c"></span><kbd id="p2-kit-k">X</kbd></div><div id="p2-mate"><span class="lab">Turbo-Mate</span><span id="p2-mate-c"></span><kbd id="p2-mate-k">LB</kbd><div class="bar"><b id="p2-turbo-bar"></b></div></div></div><div id="p2-hitfx" hidden></div>
   <div id="p2-phone" class="panel"><div class="ph-top"><span>Handy</span><span>Spieler 2</span></div><div id="p2-ph-msgs"></div>
     <div id="p2-ph-offer" hidden><div id="p2-po-text"></div><div id="p2-po-meta"></div><div id="p2-po-barw"><div id="p2-po-bar"></div></div><div class="po-btn"><button type="button" tabindex="-1">↑ Annehmen</button><button type="button" tabindex="-1">↓ Ablehnen</button></div></div></div>
   <div id="p2-jobs"><div id="p2-taxi" class="jrow taxi" hidden><div class="jt"></div><div class="js"></div></div><div id="p2-snow" class="jrow snow" hidden><div class="jt"></div><div class="js"></div></div></div>
@@ -2808,7 +2823,7 @@ function spawnCop(minD, maxD) {
 
 /* ================= game: state, jobs, police, UI, sound ================= */
 var CTX2 = false;            // true while the game runs as player two (couch co-op, see asP2)
-const P2ID = { phone: 'p2-phone', 'ph-msgs': 'p2-ph-msgs', 'ph-offer': 'p2-ph-offer', 'po-text': 'p2-po-text', 'po-meta': 'p2-po-meta', 'po-bar': 'p2-po-bar', pops: 'p2-pops' };
+const P2ID = { hitfx: 'p2-hitfx', phone: 'p2-phone', 'ph-msgs': 'p2-ph-msgs', 'ph-offer': 'p2-ph-offer', 'po-text': 'p2-po-text', 'po-meta': 'p2-po-meta', 'po-bar': 'p2-po-bar', pops: 'p2-pops' };
 const $ = id => document.getElementById(CTX2 && P2ID[id] || id);
 const G = { t: 0, mode: 'load' };
 let PL, PLG, DLG = null, RING_GEO, BEAM_GEO;
@@ -3493,14 +3508,14 @@ function dlgSpaeti(s) {
   });
 }
 function dlgWerk(w) {
-  const rep = Math.ceil(G.dmg * 1.8), copNear = COPS.some(c => c.on && c.near < 70), rent = CARS[GAR.cur].rent;
+  const rep = Math.ceil(G.dmg * 1.8), copNear = COPS.some(c => c.on && c.near < 70), rent = CARS[CTX2 ? CO.car : GAR.cur].rent;
   dialog({
     kind: 'werk', tag: 'Werkstatt', title: w.name, text: '„Die Karre sieht aus wie nach’m Ersten Mai. Wat soll’s sein?“', meta: 'Zustand: ' + Math.round(100 - G.dmg) + ' % · Kasse: ' + eur(G.money), re: () => dlgWerk(w),
     opts: [
       { label: 'Reparieren', sub: rep ? eur0(rep) : 'Nix kaputt', dis: !rep || G.money < rep, stay: 1, fn: () => { pay(rep, 'shop'); G.dmg = 0; sfx('good'); toast('Läuft wieder wie ’ne Eins.', 'good'); } },
       { label: 'Werkzeugkoffer', sub: KIT_P + ' € · flickt ein Drittel, unterwegs mit ' + hint('kit') + ' · ' + G.kit + '/' + G.kitMax + ' dabei', dis: G.money < KIT_P || G.kit >= G.kitMax, stay: 1, fn: () => { pay(KIT_P, 'shop'); G.kit++; sfx('good'); toast('Werkzeugkoffer eingepackt (' + G.kit + '/' + G.kitMax + ').', 'good'); } },
       { label: 'Umlackieren, neue Kennzeichen', sub: copNear ? 'Nicht, solange die draußen stehen' : G.heat === 0 ? 'Dich sucht gerade keiner' : '150 €, Fahndung weg', dis: copNear || G.heat === 0 || G.money < 150, stay: 1, fn: () => { pay(150, 'shop'); G.heat = 0; G.escape = 0; G.chaseMax = 0; sfx('good'); toast('Frischer Lack. Die suchen jetzt ein anderes Auto.', 'good'); lootSafe(); } },
-      { label: 'Garage', sub: rent ? 'Am Mietwagen wird nicht geschraubt' : 'Tuning, Optik, Extras, neue Autos', dis: rent, fn: () => openGarage(w, 'shift') },
+      { label: 'Garage', sub: CTX2 ? 'Macht Spieler 1' : rent ? 'Am Mietwagen wird nicht geschraubt' : 'Tuning, Optik, Extras, neue Autos', dis: rent || CTX2, fn: () => openGarage(w, 'shift') },
       { label: 'Weiterfahren', esc: 1, fn: () => { } },
     ]
   });
@@ -4826,7 +4841,9 @@ const KEYNAME = { Space: 'Leertaste', ArrowUp: '↑', ArrowDown: '↓', ArrowLef
 const keyName = c => !c ? '–' : OPT.kl[c] || KEYNAME[c] || c.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
 function bindBuild() { KBMAP = {}; for (const a in OPT.kb) for (const c of OPT.kb[a]) KBMAP[c] = a; }
 /* the key or button for an action, named for whatever you are playing with right now */
-function hint(a) { if (PAD.act) { const b = OPT.pad[a]; return b ? PLBL[PAD.kind][b] || b : a === 'left' || a === 'right' ? PLBL[PAD.kind].ls : '–'; } return keyName(OPT.kb[a][0]); }
+function hint(a) {
+  if (CTX2) { const g = coopPad(), k = g ? padKind(g.id) : 'xbox', b = { up: 'r2', down: 'l2', hb: 'l2', use: 'a', horn: 'b', turbo: 'l1', kit: 'x', yes: 'up', no: 'down' }[a]; return b ? PLBL[k][b] || b : '–'; }      // player two's buttons are fixed, see coopStep
+  if (PAD.act) { const b = OPT.pad[a]; return b ? PLBL[PAD.kind][b] || b : a === 'left' || a === 'right' ? PLBL[PAD.kind].ls : '–'; } return keyName(OPT.kb[a][0]); }
 function refreshHints() {
   for (const el of document.querySelectorAll('[data-act]')) el.textContent = hint(el.dataset.act);
   for (const el of document.querySelectorAll('[data-fix]')) el.textContent = PAD.act ? PLBL[PAD.kind][el.dataset.fix === 'ok' ? 'a' : 'b'] : el.dataset.fix === 'ok' ? 'Enter' : 'Esc';
@@ -4998,7 +5015,7 @@ const CO = { on: false, idx: -1, prev: {}, hint: false, cam: null, st: { yaw: 0,
 let PL2 = null, PL2G = null, P2S = {};
 const P2COL = 0x3a8dff;
 const P2KEYS = ['fare', 'stock', 'maxStock', 'orders', 'offer', 'nextOffer', 'slowOffer', 'declines', 'mate', 'mateMax', 'kit', 'kitMax', 'turbo', 'cs', 'dmg', 'tg', 'rt', 'gps', 'gpsPick', 'gpsMode', 'actOrd', 'viaSrc', 'routeT'];
-const P2OK = { hail: 1, dest: 1, order: 1, depot: 1, spaeti: 1, event: 1 };      // what player two can open himself; workshops, warehouses, races, the bank and story stay with player one
+const P2OK = { hail: 1, dest: 1, order: 1, depot: 1, spaeti: 1, event: 1, werk: 1 };      // what player two can open himself; workshops, warehouses, races, the bank and story stay with player one
 const coopSplit = () => CO.on && G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end';
 const hudW = () => CO.split ? innerWidth / 2 : innerWidth;
 const coopNear = (x, y, d) => CO.on && hyp(x - PL2.x, y - PL2.y) <= d;
@@ -5081,7 +5098,7 @@ function coopJoin(i, kb) {
   if (G.tutor) { toast('Zu zweit geht’s ab der zweiten Nacht. Erst die Einführung fertig fahren.'); return; }
   if (!PL2) PL2 = new Car(BASE);
   const sv = (P && P.co) || {};
-  P2S = { fare: null, stock: Math.max(0, sv.stock || 0), maxStock: 6, orders: [], offer: null, nextOffer: 6, slowOffer: false, declines: 0, mate: Math.min(sv.mate || 0, G.mateMax), mateMax: G.mateMax, kit: 0, kitMax: 0, turbo: 0, cs: G.cs, dmg: 0,
+  P2S = { fare: null, stock: Math.max(0, sv.stock || 0), maxStock: 6, orders: [], offer: null, nextOffer: 6, slowOffer: false, declines: 0, mate: Math.min(sv.mate || 0, G.mateMax), mateMax: G.mateMax, kit: Math.min(sv.kit || 0, G.kitMax), kitMax: G.kitMax, turbo: 0, cs: G.cs, dmg: 0,
     tg: {}, rt: {}, gps: null, gpsPick: null, gpsMode: 0, actOrd: null, viaSrc: null, routeT: 0 };
   coopSetCar(coopCarType());
   const s = spotNear(PL.x - Math.cos(PL.a) * 10, PL.y - Math.sin(PL.a) * 10);      // at the kerb right behind player one
@@ -5091,12 +5108,13 @@ function coopJoin(i, kb) {
   CO.on = true; CO.idx = i; CO.cb = 0; CO.use = false; CO.saveT = 0;
   const gp = coopPad(); CO.btn = {}; if (gp) gp.buttons.forEach((b, k) => { CO.btn[k] = !!(b && b.pressed); });      // what is held while joining does not count as a press
   PL2G.visible = true; place(PL2G, PL2.x, PL2.y, PL2.a); coopCam(1);
+  const sony = gp && padKind(gp.id) === 'sony'; document.getElementById('p2-kit-k').textContent = sony ? '□' : 'X'; document.getElementById('p2-mate-k').textContent = sony ? 'L1' : 'LB';
   document.getElementById('p2-ph-msgs').textContent = ''; document.getElementById('p2-ph-offer').hidden = true;
   sfx('good');
   toast('Spieler 2 fährt mit' + (kb ? ' (Spieler 1: Tastatur, Spieler 2: Controller)' : '') + '.', 'good');
   asP2(() => toast((CO.car === 'miles' ? 'Miles-Mietwagen. Wird bei Feierabend abgerechnet, wie in der ersten Nacht.' : 'Du fährst den ' + CARS[CO.car].n + '.') + ' Gelb: Fahrgäste. ↑/↓ Aufträge annehmen. Back: aussteigen.', 'good'));
 }
-function coopSave() { if (P && CO.on) P.co = { stock: P2S.stock, mate: P2S.mate, pick: P.co && P.co.pick }; }
+function coopSave() { if (P && CO.on) P.co = { stock: P2S.stock, mate: P2S.mate, kit: P2S.kit, pick: P.co && P.co.pick }; }
 function coopEnd(msg) {
   if (!CO.on || CTX2) return;
   asP2(() => {                                                     // his open jobs go away without trouble; goods and Mate stay with him for next time
@@ -5127,7 +5145,7 @@ function coopStep(dt) {
   if (GAR.cur === CO.car) { coopSetCar(coopCarType()); asP2(() => toast('Spieler 1 fährt jetzt deinen Wagen. Du nimmst den ' + CARS[CO.car].n + '.')); }
   const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < .14 ? 0 : (v - Math.sign(v) * .14) / .86; }, bv = k => { const b = gp.buttons[k]; return b ? Math.max(b.value || 0, b.pressed ? 1 : 0) : 0; };
   const hit = k => { const on = bv(k) > .5, was = CO.btn[k]; CO.btn[k] = on; return on && !was; };
-  // R2/RT gas · L2/LT brake and reverse, a short tap while steering at speed drifts (as player one's default) · ✕/A stop and open · L1/R1 Mate turbo · ↑/↓ phone · ○/B horn
+  // R2/RT gas · L2/LT brake and reverse, a short tap while steering at speed drifts (as player one's default) · ✕/A open again · □/X toolkit · L1/R1 Mate turbo · ↑/↓ phone · ○/B horn
   const lx = ax(0), st = -Math.sign(lx) * Math.pow(Math.abs(lx), 1.5), up = bv(7), dn = bv(6);
   let thr = up > .04 ? up : 0, hb = false;
   if (dn > .08) { CO.cb += dt; if (CO.cb < .45 && PL2.vf > 7 && Math.abs(st) > .3) hb = true; else thr -= dn; } else CO.cb = 0;
@@ -5136,9 +5154,10 @@ function coopStep(dt) {
   if (hit(12) && P2S.offer) asP2(() => answerOffer(true));
   if (hit(13) && P2S.offer) asP2(() => answerOffer(false));
   if (hit(1)) asP2(honk);
+  if (hit(2)) asP2(() => useKit());
   if (G.freeze > 0) { thr = Math.min(thr, 0); hb = true; }
-  const cs = P2S.cs, tb = P2S.turbo > 0 ? 1 : 0; if (tb) P2S.turbo -= dt;
-  Object.assign(PL2, { acc: cs.acc * (1 + tb * 2.6), vmax: cs.vmax * (1 + tb * .42), mass: cs.mass * (tb ? 8 : 1), brk: tb ? 2.8 : 1, grip: tb ? (cs.grip + G.grip2) * 3.2 : cs.grip + G.grip2, turn: cs.turn * (1 + tb * .25), canDrift: !(tb && !hb) });
+  const cs = P2S.cs, tb = P2S.turbo > 0 ? 1 : 0, lame = P2S.dmg > 75 ? .8 : 1; if (tb) P2S.turbo -= dt;
+  Object.assign(PL2, { acc: cs.acc * (1 + tb * 2.6) * lame, vmax: cs.vmax * (1 + tb * .42) * lame, mass: cs.mass * (tb ? 8 : 1), brk: tb ? 2.8 : 1, grip: tb ? (cs.grip + G.grip2) * 3.2 : cs.grip + G.grip2, turn: cs.turn * (1 + tb * .25), canDrift: !(tb && !hb) });
   if (tb && !hb) PL2.drift = 0;
   const x0 = PL2.x, y0 = PL2.y, edge = COL.edge; PL2.step(dt, clamp(thr, -1, 1), clamp(st, -1, 1), hb); COL.edge = edge;
   let imp = PL2.hitParked();
@@ -5160,7 +5179,7 @@ function coopStep(dt) {
   imp = Math.max(imp, carCar(PL, PL2));                                                     // the two of you can shove each other
   if (imp > 4.5 && G.t > CO.bump) {
     CO.bump = G.t + .4; sparks(PL2.x, PL2.y, 6); sfx('crash', clamp(imp / 14, .2, .7));
-    if (!tb) P2S.dmg = Math.min(99, P2S.dmg + (imp - 4.5) * 1.6 * cs.armor);              // scratches: they only cost money on a rental
+    if (!tb && !(G.admin && ADM.god)) P2S.dmg = Math.min(100, P2S.dmg + Math.min(2.5, (imp - 4.5) * .14) * cs.armor);      // scratches as for player one; a rental bills them at dawn
     try { if (gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: 160, strongMagnitude: clamp(imp / 12, .2, 1), weakMagnitude: .4 }).catch(() => { }); } catch (e) { }
   }
   if (CO.car === 'miles') CO.mkm += hyp(PL2.x - x0, PL2.y - y0) / 1000;
@@ -5196,7 +5215,10 @@ function coopRow(id, title, sub) { const r = document.getElementById(id); r.hidd
 function coopHud() {
   const f = P2S.fare, o = P2S.actOrd, rt = P2S.rt || {};
   setT(document.getElementById('p2-car'), CARS[CO.car].n + (CO.car === 'miles' ? ' · Abrechnung bei Feierabend' : '') + (P2S.turbo > 0 ? ' · TURBO' : ''));
-  setT(document.getElementById('p2-stock'), P2S.stock + '/' + P2S.maxStock); setT(document.getElementById('p2-mate'), P2S.mate + '/' + P2S.mateMax);
+  setT(document.getElementById('p2-stock'), P2S.stock + '/' + P2S.maxStock);
+  const el = id => document.getElementById(id), dm = el('p2-dmg'); dm.style.transform = 'scaleX(' + clamp(1 - P2S.dmg / 100, 0, 1) + ')'; dm.classList.toggle('crit', P2S.dmg > 75);
+  pipsHud(el('p2-kit-c'), P2S.kit, P2S.kitMax); pipsHud(el('p2-mate-c'), P2S.mate, P2S.mateMax); el('p2-kit').hidden = P2S.kit <= 0; el('p2-mate').hidden = P2S.mate <= 0 && P2S.turbo <= 0;      // only what he carries, as for player one
+  el('p2-turbo-bar').style.transform = 'scaleX(' + clamp(P2S.turbo / TURBO_T, 0, 1) + ')'; el('p2-mate').classList.toggle('live', P2S.turbo > 0);
   coopRow('p2-taxi', f ? f.p.n + ' → ' + f.dname : '', f ? 'Noch ' + m10(rt.taxi && rt.taxi.d) + (f.t > f.par * 1.6 ? ' · zu spät' : '') : '');
   coopRow('p2-snow', o ? (P2S.viaSrc ? 'Erst Ware holen: ' + P2S.viaSrc.name : 'Lieferung: ' + o.spot.name) : '', o ? o.qty + ' Päckchen · ' + (o.late ? 'zu spät' : 'noch ' + Math.ceil(o.t) + ' s') + ' · ' + m10(rt.snow && rt.snow.d) : '');
   setT(document.getElementById('p2-v'), String(Math.round(Math.abs(PL2.vf) * 3.6)));
