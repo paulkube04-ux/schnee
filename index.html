@@ -296,11 +296,15 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 #p2-mate-c i.on { background: var(--mint); box-shadow: 0 0 6px var(--mint); } #p2-mate kbd { font-size: 12px; } #p2-mate.live .lab { color: var(--mint); }
 #p2-kit-c:empty, #p2-mate-c:empty { min-width: 20px; }
 /* Mate as little bottles, toolkits as real cases (both players) */
+#kit > .lab, #mate > .lab, #p2-kit > .lab, #p2-mate > .lab { display: none; }      /* the bottles and cases say it, no words needed */
+#kit, #mate, #p2-kit, #p2-mate { grid-template-columns: 1fr auto; }
 #mate-c i, #p2-mate-c i { width: 11px; height: 24px; border: 0; border-radius: 0; box-shadow: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 26'%3E%3Crect x='4.2' y='.6' width='3.6' height='2.6' rx='.6' fill='rgba%2875,227,164,.5%29'/%3E%3Cpath d='M4.6 3.2h2.8v3.3c0 1.4 2.9 2.2 2.9 4.6v12.2c0 1-.8 1.9-1.9 1.9H3.6c-1.1 0-1.9-.9-1.9-1.9V11.1c0-2.4 2.9-3.2 2.9-4.6z' fill='rgba%2875,227,164,.08%29' stroke='rgba%2875,227,164,.5%29' stroke-width='1'/%3E%3Crect x='2.2' y='13.5' width='7.6' height='4.6' fill='rgba%2875,227,164,.18%29'/%3E%3C/svg%3E") center / contain no-repeat; }
 #mate-c i.on, #p2-mate-c i.on { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 26'%3E%3Crect x='4.2' y='.6' width='3.6' height='2.6' rx='.6' fill='%234be3a4'/%3E%3Cpath d='M4.6 3.2h2.8v3.3c0 1.4 2.9 2.2 2.9 4.6v12.2c0 1-.8 1.9-1.9 1.9H3.6c-1.1 0-1.9-.9-1.9-1.9V11.1c0-2.4 2.9-3.2 2.9-4.6z' fill='%234be3a4' stroke='%234be3a4' stroke-width='1'/%3E%3Crect x='2.2' y='13.5' width='7.6' height='4.6' fill='%231d6b4c'/%3E%3C/svg%3E") center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 0 4px var(--mint)); }
 #kit-c i, #p2-kit-c i { width: 21px; height: 16px; margin-top: 0; border: 0; border-radius: 0; box-shadow: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 17'%3E%3Cpath d='M7.5 5V2.8c0-.9.7-1.6 1.6-1.6h3.8c.9 0 1.6.7 1.6 1.6V5' fill='none' stroke='rgba%28255,138,61,.55%29' stroke-width='1.6'/%3E%3Crect x='1.2' y='4.8' width='19.6' height='11' rx='1.8' fill='rgba%28255,138,61,.08%29' stroke='rgba%28255,138,61,.55%29' stroke-width='1'/%3E%3Crect x='1.2' y='8.6' width='19.6' height='1.3' fill='rgba%28255,138,61,.25%29'/%3E%3Crect x='9.4' y='7.4' width='3.2' height='3.8' rx='.5' fill='rgba%28255,138,61,.25%29'/%3E%3C/svg%3E") center / contain no-repeat; }
 #kit-c i.on, #p2-kit-c i.on { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 17'%3E%3Cpath d='M7.5 5V2.8c0-.9.7-1.6 1.6-1.6h3.8c.9 0 1.6.7 1.6 1.6V5' fill='none' stroke='%23ff8a3d' stroke-width='1.6'/%3E%3Crect x='1.2' y='4.8' width='19.6' height='11' rx='1.8' fill='%23ff8a3d' stroke='%23ff8a3d' stroke-width='1'/%3E%3Crect x='1.2' y='8.6' width='19.6' height='1.3' fill='%236b2f0c'/%3E%3Crect x='9.4' y='7.4' width='3.2' height='3.8' rx='.5' fill='%236b2f0c'/%3E%3C/svg%3E") center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 0 4px #ff8a3d); }
-#p2-jobs { position: absolute; left: 75%; bottom: 14px; transform: translateX(-50%); width: min(420px, calc(50vw - 230px)); display: flex; flex-direction: column; gap: 5px; zoom: .9; }
+#p2-mapwrap { position: absolute; left: calc(50% + 12px); bottom: 12px; zoom: .74; }
+#p2-mini { display: block; width: 210px; height: 210px; border-radius: 50%; border: 2px solid #3a8dff; box-shadow: 0 8px 26px rgba(0, 0, 0, .65); background: #171c30; }
+#p2-jobs { position: absolute; left: calc(50% + 180px); right: 110px; bottom: 14px; display: flex; flex-direction: column; gap: 5px; zoom: .9; }
 #p2-jobs .jrow { margin: 0; }
 #p2-kmh { position: absolute; right: 18px; bottom: 14px; font-size: 44px; font-weight: 700; line-height: .9; text-shadow: 0 2px 8px rgba(0, 0, 0, .7); font-variant-numeric: tabular-nums; }
 #p2-kmh span { font-size: 15px; font-weight: 600; margin-left: 4px; color: var(--dim); }
@@ -705,6 +709,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   <div id="p2-phone" class="panel"><div class="ph-top"><span>Handy</span><span>Spieler 2</span></div><div id="p2-ph-msgs"></div>
     <div id="p2-ph-offer" hidden><div id="p2-po-text"></div><div id="p2-po-meta"></div><div id="p2-po-barw"><div id="p2-po-bar"></div></div><div class="po-btn"><button type="button" tabindex="-1">↑ Annehmen</button><button type="button" tabindex="-1">↓ Ablehnen</button></div></div></div>
   <div id="p2-jobs"><div id="p2-taxi" class="jrow taxi" hidden><div class="jt"></div><div class="js"></div></div><div id="p2-snow" class="jrow snow" hidden><div class="jt"></div><div class="js"></div></div></div>
+  <div id="p2-mapwrap"><canvas id="p2-mini" width="420" height="420"></canvas></div>
   <div id="p2-kmh"><b id="p2-v">0</b><span>km/h</span></div>
   <div id="p2-toasts"></div><div id="p2-pops"></div>
   <div id="arrow-p2" class="arrow" hidden></div>
@@ -2823,7 +2828,7 @@ function spawnCop(minD, maxD) {
 
 /* ================= game: state, jobs, police, UI, sound ================= */
 var CTX2 = false;            // true while the game runs as player two (couch co-op, see asP2)
-const P2ID = { hitfx: 'p2-hitfx', phone: 'p2-phone', 'ph-msgs': 'p2-ph-msgs', 'ph-offer': 'p2-ph-offer', 'po-text': 'p2-po-text', 'po-meta': 'p2-po-meta', 'po-bar': 'p2-po-bar', pops: 'p2-pops' };
+const P2ID = { mini: 'p2-mini', hitfx: 'p2-hitfx', phone: 'p2-phone', 'ph-msgs': 'p2-ph-msgs', 'ph-offer': 'p2-ph-offer', 'po-text': 'p2-po-text', 'po-meta': 'p2-po-meta', 'po-bar': 'p2-po-bar', pops: 'p2-pops' };
 const $ = id => document.getElementById(CTX2 && P2ID[id] || id);
 const G = { t: 0, mode: 'load' };
 let PL, PLG, DLG = null, RING_GEO, BEAM_GEO;
@@ -3248,7 +3253,7 @@ function mkMarker(type, spot, ref, r) {
 }
 function rmMarker(m) { if (!m) return; scene.remove(m.g); const i = MK.indexOf(m); if (i >= 0) MK.splice(i, 1); }
 function mkShow(m, on) { m.off = !on; m.g.visible = on; }
-const mkHid = m => m.off || (m.type === 'hail' && !!G.fare) || m.own === 2 || (G.race && m.type !== 'fin' && m.type !== 'pin');      // during a race only the finish (and your own map pin) is shown
+const mkHid = m => m.off || (m.type === 'hail' && !!G.fare) || (m.own && m.own !== (CTX2 ? 2 : 1)) || (G.race && m.type !== 'fin' && m.type !== 'pin');      // during a race only the finish (and your own map pin) is shown
 function checkMarkers(dt) {
   const sp = PL.speed();
   const fm = G.fare && G.fare.mk, atDest = fm && !fm.off && hyp(fm.x - PL.x, fm.y - PL.y) <= fm.r + 1;      // the passenger's destination comes first, even when it is a Mate place
@@ -4472,7 +4477,7 @@ function drawMini() {
     g.beginPath(); if (MKSQ[m.type]) g.rect(q[0] - sz, q[1] - sz, sz * 2, sz * 2); else g.arc(q[0], q[1], sz, 0, TAU); g.fill(); g.stroke();
     if (on) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], sz + 7 + Math.sin(G.t * 6) * 3, 0, TAU); g.stroke(); }
   }
-  if (CO.on && PL2) { const q = tx(PL2.x, PL2.y, true); g.fillStyle = '#3a8dff'; g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); }      // player two, pinned to the rim when far away
+  if (CO.on && PL2) { const q = tx(PL2.x, PL2.y, true); g.fillStyle = CTX2 ? '#ffd23d' : '#3a8dff'; g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); }      // the other player (blue: player two, yellow: player one), pinned to the rim when far away
   for (const cp of COPS) {
     if (!cp.on) continue; const ch = cp.mode === 'chase'; if (cp.civ && !ch && !G.up.funk && G.funkT <= 0) continue;
     const q = tx(cp.x, cp.y, ch); if (!q) continue;
@@ -5222,6 +5227,7 @@ function coopHud() {
   coopRow('p2-taxi', f ? f.p.n + ' → ' + f.dname : '', f ? 'Noch ' + m10(rt.taxi && rt.taxi.d) + (f.t > f.par * 1.6 ? ' · zu spät' : '') : '');
   coopRow('p2-snow', o ? (P2S.viaSrc ? 'Erst Ware holen: ' + P2S.viaSrc.name : 'Lieferung: ' + o.spot.name) : '', o ? o.qty + ' Päckchen · ' + (o.late ? 'zu spät' : 'noch ' + Math.ceil(o.t) + ' s') + ' · ' + m10(rt.snow && rt.snow.d) : '');
   setT(document.getElementById('p2-v'), String(Math.round(Math.abs(PL2.vf) * 3.6)));
+  asP2(() => { const sv = { rot: CAM.rot, yaw: CAM.yaw, oy: CAM.oy, pov: CAM.pov }; Object.assign(CAM, { rot: true, yaw: CO.st.yaw, oy: 0, pov: false }); try { drawMini(); } finally { Object.assign(CAM, sv); } });      // his own minimap, turned with his camera
   const ar = document.getElementById('arrow-p2'), tg = P2S.gps, R = tg && (rt.nav && rt.nav.tg === tg ? rt.nav : rt.taxi && rt.taxi.tg === tg ? rt.taxi : rt.snow);
   if (!tg || OPT.pro) { ar.hidden = true; return; }
   _v3.set(tg.x, 0, -tg.y).project(CO.cam); const v = _v3, off = Math.abs(v.x) > .92 || Math.abs(v.y) > .86 || v.z > 1; ar.hidden = !off;
