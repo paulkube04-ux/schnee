@@ -203,6 +203,29 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 
 /* ---------- screens ---------- */
 .screen { position: fixed; inset: 0; display: flex; }
+/* ---------- phones and tablets (body.touch): fixes from a full pass on a 844×390 landscape phone ---------- */
+/* windows: the whole window scrolls instead of a tiny inner list, so "Nix, danke" is always reachable; a real close button */
+body.touch #dialog { max-height: calc((100vh - 12px) / var(--dz, 1)); bottom: 6px; padding-top: 12px; }
+body.touch #d-opts { max-height: none; overflow: visible; }
+body.touch #d-esc { top: 6px; right: 8px; min-width: 44px; min-height: calc(40px / var(--dz, 1)); padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: rgba(235, 226, 189, .08); color: var(--ivory); font-size: 16px; }
+body.touch #d-esc kbd { display: none; }
+body.touch #d-opts button { min-height: calc(42px / var(--dz, 1)); align-items: center; }
+body.touch .p-btns button, body.touch #snd-close, body.touch #h-close, body.touch #c-close { min-height: calc(40px / var(--dz, 1)); }
+body.touch #d-opts button:hover:not(:disabled) { background: rgba(235, 226, 189, .05); border-color: var(--line); }      /* no sticky hover after a tap */
+body.touch #d-opts button:active:not(:disabled) { background: rgba(235, 226, 189, .18); border-color: var(--c, var(--ivory)); }
+body.touch #d-opts button:disabled { pointer-events: none; }      /* a tap on a greyed-out option lands on the list, which says why (see dialog) */
+@media (max-height: 520px) { body.touch #dialog .d-title, body.touch #d-title { font-size: 24px; } body.touch #d-text { font-size: 15px; margin-bottom: 4px; } }
+/* big enough to hit with a thumb */
+body.touch .g-tabs button, body.touch .g-car button, body.touch #g-close, body.touch #gi-next, body.touch #g-intro button, body.touch #maptools button { min-height: calc(42px / var(--hz, 1)); }
+body.touch .rk-name input, body.touch .rk-btns button, body.touch .rm-step button { min-height: calc(40px / var(--dz, 1)); }
+body.touch #job-x { padding: 6px 14px; font-size: 14px; min-height: calc(40px / var(--hz, 1)); } body.touch .e-btns button, body.touch .rm-card select { min-height: calc(40px / var(--dz, 1)); } body.touch #o-keys button { min-height: calc(34px / var(--dz, 1)); min-width: 40px; } body.touch #opts .p-btns, body.touch #snd-close { position: sticky; bottom: -1px; z-index: 2; } body.touch #opts .p-btns { background: #0d101e; padding: 8px 0 4px; margin-bottom: -4px; } body.touch #snd-close { box-shadow: 0 0 0 8px #0d101e; } body.touch .o-check input { width: 22px; height: 22px; }
+body.touch .rm-step button { min-width: 34px; }
+body.touch #map-in, body.touch #map-out { min-width: 56px; }
+/* garage: Rudi's speech bubble sits left of the garage panel, never on top of it */
+@media (max-width: 1100px) { body.touch #g-intro { left: 8px; right: auto; top: auto; bottom: 8px; width: calc((100vw - 16px) / var(--hz, 1) - min(440px, 100vw - 32px) - 40px); } body.touch #gi-face { width: 64px; height: 64px; } body.touch #gi-text { font-size: 15px; } }
+/* pause menu fits a short screen */
+@media (max-height: 520px) { #pause h2 { font-size: 40px; margin: 0 0 6px; } body.touch .pbox { max-height: calc((100vh - 12px) / var(--dz, 1)); overflow-y: auto; } }
+body.touch #mapsel { font-size: 15px; padding: 4px 12px; }
 /* race mode: menu, results */
 body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, body.rmode #heat, body.rmode #status > .lab:nth-of-type(2), body.rmode #phone, body.rmode #p2-phone, body.rmode #p2-inv { display: none !important; }      /* no till, no goals, no phone on the race track */
 #rmenu, #rmres { align-items: center; justify-content: center; background: rgba(9, 11, 20, .86); z-index: 50; padding: 14px; }
@@ -914,7 +937,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     </div>
     <p class="o-note" id="o-save-msg" role="status"></p>
     <h3>Steuerung</h3>
-    <p class="o-note">Feld anklicken, dann die neue Taste oder den neuen Controller-Knopf drücken. Esc bricht ab. Liegen Bremse und Handbremse auf demselben Controller-Knopf, bremst er geradeaus und driftet, wenn du ihn in der Kurve antippst. Die Kamera lässt sich außerdem mit gedrückter Maustaste drehen und kippen, Doppelklick stellt sie zurück.</p>
+    <p class="o-note o-keyhelp">Feld anklicken, dann die neue Taste oder den neuen Controller-Knopf drücken. Esc bricht ab. Liegen Bremse und Handbremse auf demselben Controller-Knopf, bremst er geradeaus und driftet, wenn du ihn in der Kurve antippst. Die Kamera lässt sich außerdem mit gedrückter Maustaste drehen und kippen, Doppelklick stellt sie zurück.</p>
     <div id="o-keys"></div>
     <div class="p-btns"><button type="button" id="o-close">Fertig</button><button type="button" id="o-reset">Standard wiederherstellen</button></div>
   </div>
@@ -4484,7 +4507,7 @@ function hoverBig(px, py) {
   tip.hidden = false; tip.style.transform = 'translate(' + Math.min(px + 14, innerWidth - 260) + 'px,' + (py + 14) + 'px)';
 }
 function mapSel() {
-  const n = G.rt.nav; $('mapsel').textContent = G.gpsPick ? 'Navi: ' + mkLabel(G.gpsPick) + ' · ' + Math.round((n ? n.d : 0) / 10) * 10 + ' m' : 'Kein eigenes Ziel gewählt. Klick auf einen Punkt oder eine Straße.';
+  const n = G.rt.nav; $('mapsel').textContent = G.gpsPick ? 'Navi: ' + mkLabel(G.gpsPick) + ' · ' + Math.round((n ? n.d : 0) / 10) * 10 + ' m' : (TCH.on ? 'Kein eigenes Ziel. Tipp auf einen Punkt oder eine Straße.' : 'Kein eigenes Ziel gewählt. Klick auf einen Punkt oder eine Straße.');
 }
 const shortName = n => n.replace('Straße', 'Str.').replace('straße', 'str.');
 /* the part of the big map that does not move: ground, houses, streets (dim outside the district), barriers, names */
@@ -4945,7 +4968,7 @@ function endShift(why) {
 }
 function nextNight() { if (G.rek) rekStart(); else if (G.admin) startShift(true); else startSlot(); }
 function setPause(p) {
-  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; $('p-coop').hidden = G.tutor; $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
+  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
   else if (!p && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; }
 }
 function toggleMap() { if (G.mode === 'play') { G.mode = 'map'; $('bigmap').hidden = false; for (const s of document.querySelectorAll('.legend [data-u]')) s.hidden = !unl(s.dataset.u) || (s.dataset.u === 'rev' && !revOn()); $('maptip').hidden = true; bigFit(); drawBig(); mapSel(); } else if (G.mode === 'map') { G.mode = 'play'; $('bigmap').hidden = true; BIG.ptr.clear(); } }
@@ -4986,6 +5009,7 @@ function bindBuild() { KBMAP = {}; for (const a in OPT.kb) for (const c of OPT.k
 /* the key or button for an action, named for whatever you are playing with right now */
 function hint(a) {
   if (CTX2) { const g = coopPad(), k = g ? padKind(g.id) : 'xbox', b = { up: 'r2', down: 'l2', hb: 'l2', use: 'a', horn: 'b', turbo: 'l1', kit: 'x', yes: 'up', no: 'down' }[a]; return b ? PLBL[k][b] || b : '–'; }      // player two's buttons are fixed, see coopStep
+  if (TCH.on && !PAD.act) { const t = { up: 'Gas', down: 'Bremse', hb: 'Bremse', left: 'Lenkrad', right: 'Lenkrad', use: 'Aktion', turbo: 'Mate', kit: 'Koffer', map: 'Karte', radio: 'Radio', cam: 'Kamera', pause: 'Pause', yes: 'Annehmen', no: 'Ablehnen', cancel: 'Abbruch' }[a]; return t ? '„' + t + '“' : '–'; }      // phone: the names on the buttons
   if (PAD.act) { const b = OPT.pad[a]; return b ? PLBL[PAD.kind][b] || b : a === 'left' || a === 'right' ? PLBL[PAD.kind].ls : '–'; } return keyName(OPT.kb[a][0]); }
 function refreshHints() {
   for (const el of document.querySelectorAll('[data-act]')) el.textContent = hint(el.dataset.act);
@@ -5040,7 +5064,7 @@ function optsClick(e) {
   else if (b.id === 'o-import') {
     const r = readCode($('o-code').value), msg = $('o-save-msg');
     if (r.err) { msg.className = 'o-note bad'; msg.textContent = r.err; sfx('bad'); return; }
-    if (readSlot(SLOT) && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Spielstand ' + SLOT + ' überschreiben? Nochmal klicken'; msg.className = 'o-note'; msg.textContent = 'Im Code steckt: ' + slotLine(r.p) + '.'; setTimeout(() => { if (b.dataset.sure) renderOpts(); }, 6000); return; }
+    if (readSlot(SLOT) && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Spielstand ' + SLOT + ' überschreiben? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); msg.className = 'o-note'; msg.textContent = 'Im Code steckt: ' + slotLine(r.p) + '.'; setTimeout(() => { if (b.dataset.sure) renderOpts(); }, 6000); return; }
     try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(r.p)); } catch (er) { msg.className = 'o-note bad'; msg.textContent = 'Der Browser lässt hier nichts speichern.'; return; }
     useSlot(SLOT); renderTitle(); renderOpts(); radioHud(); msg.className = 'o-note ok'; msg.textContent = 'Geladen in Spielstand ' + SLOT + ': ' + slotLine(P) + '.'; sfx('good');
   }
@@ -5130,7 +5154,7 @@ function initInput() {
   $('p-menu').onclick = () => { if (G.mode !== 'pause') return; G.mode = 'play'; $('pause').hidden = true; if (!G.admin) saveGame(); toTitle(); };
   $('p-coop').onclick = () => coopMenu();
   $('p-coopcar').onclick = () => coopCarNext();
-  let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? Nochmal klicken'; } };
+  let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); } };
   $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; G.money = Math.max(G.money, 160); endShift('frueh'); };
   for (const id of ['p-sound', 't-sound']) $(id).onclick = openSound; for (const id of ['p-opts', 't-opts']) $(id).onclick = openOpts; for (const id of ['p-career', 't-career']) $(id).onclick = openCareer; for (const id of ['p-help', 't-help', 'i-help']) $(id).onclick = openHelp; $('h-close').onclick = closeHelp; $('i-ok').onclick = infoClose; $('c-close').onclick = closeCareer; $('e-share').onclick = shareNight;
   $('sound').addEventListener('input', soundInput); $('sound').addEventListener('click', soundClick);
@@ -5217,7 +5241,7 @@ function coopCarType() {
 }
 /* pause menu: which car player two drives. Cycles through your other cars and the Miles rental */
 function coopCarLabel() {
-  const b = $('p-coopcar'), t = CO.on ? CO.car : coopCarType(); b.hidden = G.tutor || !GAR;
+  const b = $('p-coopcar'), t = CO.on ? CO.car : coopCarType(); b.hidden = G.tutor || !GAR || ($('p-coop').hidden && !CO.on);
   if (!b.hidden) b.textContent = 'Auto von Spieler 2: ' + CARS[t].n + (t === 'miles' ? ' (Miete bei Feierabend)' : '') + ' · wechseln';
 }
 function coopCarNext() {
@@ -6130,7 +6154,7 @@ function renderGarage() {
     if (c.rent) h = '<p class="g-note">Der Mietwagen bleibt, wie er ist.</p>';
     else {
       const pv = U.prev, own = GAR.paints[t], cur = GAR.paint[t], sel = pv == null ? cur : pv, nm = (PAINTS.find(p => p[0] === sel) || [0, 'Sonderlack'])[1], has = own.includes(sel);
-      h = LOOKHINT + upRow(OPTIK, l.optik) + '<div class="lab g-sub">Lackierung · anklicken zum Ansehen · neue Farbe ' + ((G.admin ? 'gratis statt ' : '') + eur0(PAINT_PRICE)) + ', bezahlte Farben bleiben für dieses Auto gratis</div><div class="g-sw">' +
+      h = LOOKHINT + upRow(OPTIK, l.optik) + '<div class="lab g-sub">Lackierung · ' + (TCH.on ? 'antippen' : 'anklicken') + ' zum Ansehen · neue Farbe ' + ((G.admin ? 'gratis statt ' : '') + eur0(PAINT_PRICE)) + ', bezahlte Farben bleiben für dieses Auto gratis</div><div class="g-sw">' +
         PAINTS.map((p, i) => '<button type="button" data-paint="' + i + '" title="' + p[1] + '" aria-label="' + p[1] + (own.includes(p[0]) ? ', gekauft' : '') + '" class="' + (sel === p[0] ? 'on ' : '') + (own.includes(p[0]) ? 'own' : '') + '" style="--c:' + hex6(p[0]) + '"></button>').join('') + '</div>' +
         '<div class="g-row g-paint"><div class="g-rl"><b>' + nm + '</b><small>' + (sel === cur ? 'ist gerade drauf' : has ? 'schon bezahlt, Wechsel gratis' : 'Vorschau, noch nicht gekauft') + '</small></div><button type="button" data-paintbuy="1"' + (sel === cur ? ' disabled' : '') + '>' + (sel === cur ? 'Aktuelle Farbe' : has || (G.admin ? 'Umlackieren · gratis statt ' : 'Lackieren · ') + eur0(PAINT_PRICE)) + '</button></div>';
       h2 = '<div class="lab g-sub">Dachschmuck · gehört dir, passt auf jedes Auto, kann nichts außer auffallen</div>' + TOPS.map(tp => shopRow(tp, 'top', GAR.tops[tp.id], GAR.top === tp.id, U.arm === 'top:' + tp.id, ['Aufsetzen', 'Abnehmen', 'ist drauf', 'Ansehen'])).join('');
@@ -6150,7 +6174,7 @@ function renderGarage() {
   body.innerHTML = h + h2; body.scrollTop = sc;
   $('g-close').firstChild.textContent = intro >= 0 && intro < 2 ? 'Erst ein Auto kaufen ' : U.ctx === 'shift' ? 'Zurück auf die Straße ' : 'In die Nacht starten '; $('g-close').disabled = intro >= 0 && intro < 2;
   $('g-menu').hidden = U.ctx !== 'home';
-  const gi = $('g-intro'); gi.hidden = intro < 0; if (intro >= 0) { $('gi-text').textContent = GINTRO[intro]; $('gi-next').hidden = intro !== 0; drawFace($('gi-face'), 'rudi'); }
+  const gi = $('g-intro'); gi.hidden = intro < 0; if (intro >= 0) { $('gi-text').textContent = TCH.on ? GINTRO[intro].replace('Zieh mit der Maus', 'Wisch mit dem Finger') : GINTRO[intro]; $('gi-next').hidden = intro !== 0; drawFace($('gi-face'), 'rudi'); }
   if (keep) keep();
 }
 function garageClick(e) {
@@ -6536,7 +6560,7 @@ const nearestOf = list => list.slice().sort((a, b) => hyp(a.x - PL.x, a.y - PL.y
 /* Every step names the only kind of marker that works while it is running (mk); all others are hidden and closed. So nothing can be done
    out of order: no goods before the first fare, no Mate before the first delivery, no second purchase before the debt is paid. */
 const TUT = [
-  { t: 'Fahr los', s: () => hint('up') + ' Gas · ' + hint('left') + ' und ' + hint('right') + ' lenken · ' + hint('down') + ' Bremse', mk: [],
+  { t: 'Fahr los', s: () => TCH.on && !PAD.act ? '„Gas“ rechts unten · lenken: Rad links unten zur Seite ziehen · „Bremse“ daneben' : hint('up') + ' Gas · ' + hint('left') + ' und ' + hint('right') + ' lenken · ' + hint('down') + ' Bremse', mk: [],
     on: () => talk('kalle', ['Kalle hier, Taxizentrale. Erste Nacht, wa? Dein eigener Wagen ist noch nich da, also fährste heute einen Mietwagen von Miles. Abgerechnet wird am Ende der Nacht, nach Kilometern und Kratzern.', 'Erstmal losfahren. Dreh ’ne Runde, bis du die Karre im Griff hast.']),
     ok: () => G.stats.km > .12 },
   { t: 'Fahrgast einsammeln', s: () => 'Zur gelben Säule fahren und darin anhalten', mk: ['hail'], nav: () => G.hails[0] && G.hails[0].mk,
@@ -8570,7 +8594,7 @@ function pollPad(dt) {
     for (const [a] of ACTS) if (!HOLD[a] && hit(B[a])) doAct(a);
     if (hit('pad') && B.map !== 'pad' && !Object.values(B).includes('pad')) doAct('map');
     if (hit('r1') && !Object.values(B).includes('r1')) doAct('turbo');      // R1 fires the turbo too, as long as R1 is not mapped to something else
-    if (AU.ctx && AU.ctx.state !== 'running' && !PAD.noSound && G.t > 2) { PAD.noSound = true; toast('Kein Ton? Einmal ins Spiel klicken, dann läuft das Radio.'); }
+    if (AU.ctx && AU.ctx.state !== 'running' && !PAD.noSound && G.t > 2) { PAD.noSound = true; toast(TCH.on ? 'Kein Ton? Einmal aufs Spiel tippen, dann läuft das Radio.' : 'Kein Ton? Einmal ins Spiel klicken, dann läuft das Radio.'); }
   } else {
     PAD.thr = PAD.st = 0; PAD.hb = false;
     // direction with key repeat, from the d-pad or the stick
@@ -8636,6 +8660,11 @@ function initTouch() {
   const on = () => { TCH.on = true; if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); if (_q === 2 && !SPAR) { _q = 1; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); resize(); } } };
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') on(); }, true);
   if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) on();
+  // a tap on a greyed-out window option says why it is out, instead of doing nothing
+  $('d-opts').addEventListener('click', e => {
+    if (!TCH.on || e.target.closest('button:not(:disabled)')) return;
+    for (const b of $('d-opts').querySelectorAll('button:disabled')) { const r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { const os = b.querySelector('.os'); const why = (os && os.textContent.trim()) || 'Geht gerade nicht.'; toast(/^[\d.,]+ €$/.test(why) ? 'Reicht nicht: ' + why : why, 'bad'); sfx('bad'); return; } }
+  });
   const sp = $('t-steer'), kn = $('t-knob'); let sid = null, sx0 = 0;
   const end = e => { if (e.pointerId !== sid) return; sid = null; TCH.st = 0; kn.style.transform = ''; sp.classList.remove('on'); };
   sp.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; sp.setPointerCapture(sid); sx0 = e.clientX; sp.classList.add('on'); });
