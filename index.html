@@ -1626,6 +1626,25 @@ const PLATTE = ['#8d9096', '#9a9a92', '#7f8890', '#a3a199'].map(C), BRICKC = ['#
 const YARDC = ['#6f6a64', '#77716a', '#645f5c', '#7d766c'].map(C);
 const SLOPE = ['#8f6156', '#7d6a72', '#6f8474', '#66728c', '#9a8a6e', '#5f7d82', '#7a6583', '#8a7460', '#74807a'].map(C), PLTOP = ['#77808f', '#808a8c', '#8a8590'].map(C);
 const NEON = [0xff4fa0, 0x3dffb5, 0x5ab0ff, 0xffd24a, 0xff7a3d, 0xb56bff, 0xff4040];
+/* height of a house's roof at (x, y): the flat top at the ridge, the sloped band between eaves and ridge, null where there is no roof (a yard) */
+function ringDist(r, x, y) {
+  let best = 1e9;
+  for (let i = 0, n = r.length, j = n - 2; i < n; j = i, i += 2) {
+    const ax = r[j], ay = r[j + 1], dx = r[i] - ax, dy = r[i + 1] - ay, l2 = dx * dx + dy * dy, t = l2 ? clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1) : 0;
+    best = Math.min(best, hyp(x - ax - dx * t, y - ay - dy * t));
+  }
+  return best;
+}
+function roofAt(R, x, y) {
+  const inRings = (rings) => { let n = false; for (const r of rings) if (pip(r, x, y)) n = !n; return n; };      // outline and holes, even-odd
+  for (const t of R.tops) if (inRings(t)) return R.Hrt;
+  for (const b of R.bands) {
+    if (!inRings(b.rings)) continue;
+    let de = 1e9, dr = 1e9; b.rings.forEach((r, i) => { const d = ringDist(r, x, y); if (b.fl[i]) dr = Math.min(dr, d); else de = Math.min(de, d); });
+    return dr > 1e8 ? R.Hr : R.Hr + (R.Hrt - R.Hr) * de / ((de + dr) || 1);
+  }
+  return null;
+}
 function wallRing(gb, r, h0, h1, pal, ex) {
   const n = r.length / 2, ccw = ringArea(r) > 0, floors = (h1 - h0) / 3.2;
   for (let i = 0; i < n; i++) {
@@ -1641,7 +1660,11 @@ function wallRing(gb, r, h0, h1, pal, ex) {
       gb.quad(x0, y0, h0, x1, y1, h0, x1, y1, h1, x0, y0, h1, col, [u0, v0, u1, v0, u1, v1, u0, v1]);
       if (!ex) continue;
       const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ang = Math.atan2(dy, dx);
-      if (!ex.flat && RW() < .2) { const o = rr(5.5, 9); I.box.add(mx + inx * o, my + iny * o, ex.Ht, ang, 1, 1.15, 1, 0xd2cbbd); }   // one small chimney, nothing else
+      if (!ex.flat && RW() < .2) {                                         // one small chimney, nothing else
+        const o = rr(5.5, 9); let cx = 0, cy = 0, rh = null;              // standing on the roof where it really is: on the slope or the flat top; a narrow house gets it nearer the street, never over the yard
+        for (const k of ex.roof ? [o, o * .6, 2.4] : [o]) { cx = mx + inx * k; cy = my + iny * k; rh = ex.roof ? roofAt(ex.roof, cx, cy) : ex.Ht; if (rh != null) break; }
+        if (rh != null) I.box.add(cx, cy, rh - .5, ang, 1, 1.65, 1, 0xd2cbbd);
+      }
       if (!ex.shop || (ex.osm && !street)) continue;
       const hang = RW() < .11, vis = inBox(mx - inx * 4, my - iny * 4);
       if (hang && vis) {
@@ -1664,7 +1687,8 @@ function buildBlocks() {
     if (b.f) {                 // a real house from OpenStreetMap: its outline, its yards as holes, its number of floors
       // the Kulturbrauerei: yellow brick with red-brown bands, steep red tiled roofs
       const kb = b.t === 2 && b.n === 'Kulturbrauerei', lowB = b.t === 3, Hr = b.f * 3.2, Hrt = flat ? Hr : Hr + (kb ? 3.3 : 1.5), p2 = lowB ? YARDC : kb ? KBRICK : pal;
-      outer.forEach((r, ri) => { addColRing(r); wallRing(wg, r, 0, Hr, p2, lowB ? null : { H: Hr, Ht: Hrt, flat: flat || ri > 0 || kb, shop: ri === 0 && b.t === 0 && Hr > 6, osm: 1 }); });
+      const roof = { Hr, Hrt, tops: b.top.map(t => t.map(dec)), bands: b.band.map(bd => ({ rings: bd[0].map(dec), fl: bd[1] })) };
+      outer.forEach((r, ri) => { addColRing(r); wallRing(wg, r, 0, Hr, p2, lowB ? null : { H: Hr, Ht: Hrt, flat: flat || ri > 0 || kb, shop: ri === 0 && b.t === 0 && Hr > 6, osm: 1, roof }); });
       const tile = kb ? shade(C('#b0462e'), rr(.9, 1.04)) : slope, tc = lowB ? shade(rpick(PLTOP), rr(.55, .75)) : kb ? shade(tile, .9) : top;
       if (flat) polyFlat(rg, outer, Hr, tc, 13);
       for (const bd of b.band) polyH(rg, bd[0].map(dec), bd[1].map(f => f ? Hrt : Hr), tile);
