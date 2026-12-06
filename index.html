@@ -273,6 +273,19 @@ body.padui .o-check:focus-within { background: rgba(255, 210, 61, .14); box-shad
 .jt { font-size: 18px; font-weight: 600; line-height: 1.15; } .js { font-size: 14.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .jb { height: 3px; background: rgba(235, 226, 189, .12); margin-top: 5px; border-radius: 2px; overflow: hidden; } .jb b { display: block; height: 100%; background: var(--jc); transform-origin: left; }
 .arrow { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+/* couch co-op: player one's instruments move into the left half, player two gets a small panel on the right */
+body.coop #hud { right: 50%; }
+body.coop #hud > :not(.arrow):not(#bubbles):not(#pops):not(#touch) { zoom: .74; }
+body.coop #status .gl, body.coop #goals, body.coop #radio { display: none; }
+body.coop #phone { bottom: auto; top: 180px; } body.coop #speedo { left: auto; right: 22px; bottom: 26px; }
+#p2layer { position: fixed; inset: 0; pointer-events: none; font-family: var(--f-u); }
+#p2line { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #090b14; box-shadow: 0 0 0 1px rgba(235, 226, 189, .16); }
+#p2hud { position: absolute; top: 12px; left: 75%; transform: translateX(-50%); max-width: calc(50vw - 24px); background: rgba(11, 14, 26, .82); border: 1px solid var(--line); border-left: 4px solid #3a8dff; border-radius: 4px; padding: 6px 13px 7px; color: var(--ivory); backdrop-filter: blur(5px); }
+#p2hud .p2-tag { font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #7fb3ff; }
+#p2-job { font-size: 18px; font-weight: 600; line-height: 1.15; }
+#p2-sub { font-size: 14px; color: var(--dim); font-variant-numeric: tabular-nums; }
+#p2-kmh { position: absolute; right: 18px; bottom: 14px; font-size: 44px; font-weight: 700; line-height: .9; color: var(--ivory); text-shadow: 0 2px 8px rgba(0, 0, 0, .7); font-variant-numeric: tabular-nums; }
+#p2-kmh span { font-size: 15px; font-weight: 600; margin-left: 4px; color: var(--dim); }
 .arrow::after { content: ''; position: absolute; left: -22px; top: -13px; border: 13px solid transparent; border-left: 22px solid currentColor; filter: drop-shadow(0 0 6px currentColor); }
 #lootw b { color: #e6c86a; }
 #mapwrap .lab kbd { font-size: 11px; margin-left: 4px; }
@@ -656,6 +669,12 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <button type="button" data-k="use">Aktion</button><button type="button" data-k="turbo">Mate</button><button type="button" data-k="kit">Koffer</button>
     <div class="t-top-r"><button type="button" data-k="pause">Pause</button><button type="button" data-k="map">Karte</button><button type="button" data-k="cam">Kamera</button><button type="button" data-k="radio">Radio</button><button type="button" data-k="cancel">Abbruch</button></div>
   </div>
+</div>
+<div id="p2layer" hidden>
+  <div id="p2line"></div>
+  <div id="p2hud"><div class="p2-tag">Spieler 2</div><div id="p2-job"></div><div id="p2-sub"></div></div>
+  <div id="p2-kmh"><b id="p2-v">0</b><span>km/h</span></div>
+  <div id="arrow-p2" class="arrow" hidden></div>
 </div>
 
 <div id="dialog" hidden role="dialog" aria-labelledby="d-title">
@@ -3157,13 +3176,14 @@ function choose(i) {
 function closeDialog() { if (!DLG) return false; const i = DLG.opts.findIndex(o => o.esc && !o.dis); if (i < 0) return false; choose(i); return true; }
 
 /* ---------- markers ---------- */
-const MKCOL = { hail: 0xffd23d, dest: 0xffb01f, order: 0x7fe3ff, depot: 0xb56bff, spaeti: 0x3dffa0, werk: 0xff8a3d, event: 0xd6d6e6, pin: 0xff4fa0, lager: 0x6b8cff, gross: 0xff6bf0, bank: 0xe6c86a, race: 0x111216, fin: 0x111216, runner: 0xff3b5c, fight: 0xff2a2a }, _mkmat = {};
+const MKCOL = { hail: 0xffd23d, dest: 0xffb01f, dest2: 0x3a8dff, order: 0x7fe3ff, depot: 0xb56bff, spaeti: 0x3dffa0, werk: 0xff8a3d, event: 0xd6d6e6, pin: 0xff4fa0, lager: 0x6b8cff, gross: 0xff6bf0, bank: 0xe6c86a, race: 0x111216, fin: 0x111216, runner: 0xff3b5c, fight: 0xff2a2a }, _mkmat = {};
 const MKCSS = {}; for (const k in MKCOL) MKCSS[k] = '#' + MKCOL[k].toString(16).padStart(6, '0');
 const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1 };          // drawn as squares on the maps: places that stay where they are
 function mkLabel(m) {
   if (!m) return '';
   if (m.type === 'hail') return (m.ref.vip ? 'VIP: ' : 'Fahrgast: ') + m.ref.p.n;
   if (m.type === 'dest') return G.fare ? 'Ziel: ' + G.fare.dname : 'Ziel';
+  if (m.type === 'dest2') return 'Ziel Spieler 2' + (PL2 && PL2.fare ? ': ' + PL2.fare.dname : '');
   if (m.type === 'favor') return 'Gefallen: ' + m.ref.f.who;
   if (m.type === 'mjob') return 'Für Mischa: ' + MJOBS[m.ref.kind].t;
   if (m.type === 'runner') return 'Läufer ' + CREWS[m.ref.crew].gen + ': ' + m.ref.name; if (m.type === 'fight') return m.ref.name;
@@ -3194,6 +3214,7 @@ function checkMarkers(dt) {
   const fm = G.fare && G.fare.mk, atDest = fm && !fm.off && hyp(fm.x - PL.x, fm.y - PL.y) <= fm.r + 1;      // the passenger's destination comes first, even when it is a Mate place
   for (const m of MK) {
     if (m.off || m.type === 'fin') continue;
+    if (m.type === 'dest2') continue;                                  // player two's destination is only for player two
     if (m.type === 'hail' && G.fare) continue;      // with a passenger on board the other waving passengers are hidden and cannot be picked up
     if (atDest && m !== fm) continue;
     const d = hyp(m.x - PL.x, m.y - PL.y);
@@ -3227,7 +3248,7 @@ function newHail(minD, maxD) {
     const ped = HPED.find(p => !p.on); if (!ped) return;
     const h = { spot, dest, dname, dist: r.dist, p: pick(PASS), pay: Math.round((6 + r.dist / 1000 * 4.5) * 10) / 10, life: rnd(110, 170), ped };
     if (vipRoll()) { h.vipS = true; G.vipSoon = false; }      // one in eight is somebody famous, but you only find out when you stop for them
-    ped.stand(spot.px, spot.py); h.mk = mkMarker('hail', spot, h, 0); G.hails.push(h);
+    ped.stand(spot.px, spot.py); h.mk = mkMarker('hail', spot, h, 0); for (const c of h.mk.g.children) c.layers.set(1); G.hails.push(h);      // layer 1: in co-op each half hides the pillars while its own taxi is taken
     return;
   }
 }
@@ -4128,7 +4149,7 @@ function navTargets() {
   let nav = null;
   if (G.race) { for (const m of MK) if (m.type !== 'fin' && m.type !== 'pin') m.g.visible = false; } else if (G.rHid) for (const m of MK) m.g.visible = !m.off;      // the race clears the street of every other errand
   G.rHid = !!G.race;
-  if (!G.race) for (const h of G.hails) if (h.mk) h.mk.g.visible = !h.mk.off && !G.fare;      // yellow pillars only while the back seat is empty
+  if (!G.race) for (const h of G.hails) if (h.mk) h.mk.g.visible = !h.mk.off && (CO.on || !G.fare);      // yellow pillars only while the back seat is empty (in co-op: per half, see coopRender)
   if (G.gpsPick && (!MK.includes(G.gpsPick) || G.gpsPick.off || (G.fare && G.gpsPick.type === 'hail'))) G.gpsPick = null;
   if (G.gpsPick && G.gpsPick.type !== 'hail' && G.gpsPick.type !== 'order' && hyp(G.gpsPick.x - PL.x, G.gpsPick.y - PL.y) < 9) { if (G.gpsPick.type === 'pin') rmMarker(G.gpsPick); G.gpsPick = null; G.routeT = 0; }
   if (G.gpsPick) nav = G.gpsPick;
@@ -4408,6 +4429,7 @@ function drawMini() {
     g.beginPath(); if (MKSQ[m.type]) g.rect(q[0] - sz, q[1] - sz, sz * 2, sz * 2); else g.arc(q[0], q[1], sz, 0, TAU); g.fill(); g.stroke();
     if (on) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], sz + 7 + Math.sin(G.t * 6) * 3, 0, TAU); g.stroke(); }
   }
+  if (CO.on && PL2) { const q = tx(PL2.x, PL2.y, true); g.fillStyle = '#3a8dff'; g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); }      // player two, pinned to the rim when far away
   for (const cp of COPS) {
     if (!cp.on) continue; const ch = cp.mode === 'chase'; if (cp.civ && !ch && !G.up.funk && G.funkT <= 0) continue;
     const q = tx(cp.x, cp.y, ch); if (!q) continue;
@@ -4493,9 +4515,9 @@ function hud() {
     const ar = $('arrow-' + k), tg = G.tg[k]; if (!tg || !rt[k] || OPT.pro) { ar.hidden = true; continue; }
     const v = toScreen(tg.x, tg.y, 0), off = Math.abs(v.x) > .92 || Math.abs(v.y) > .86 || v.z > 1;
     ar.hidden = !off;
-    if (off) { let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m; ar.style.transform = 'translate(' + ((dx * .5 + .5) * innerWidth) + 'px,' + ((-dy * .5 + .5) * innerHeight) + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; ar.style.color = '#' + rt[k].col.toString(16).padStart(6, '0'); }
+    if (off) { let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m; ar.style.transform = 'translate(' + ((dx * .5 + .5) * hudW()) + 'px,' + ((-dy * .5 + .5) * innerHeight) + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; ar.style.color = '#' + rt[k].col.toString(16).padStart(6, '0'); }
   }
-  for (const b of BUB) { if (b.t <= 0) continue; const v = toScreen(b.x, b.y, 4); b.el.style.transform = 'translate(' + ((v.x * .5 + .5) * innerWidth) + 'px,' + ((-v.y * .5 + .5) * innerHeight) + 'px) translate(-50%,-100%)'; }
+  for (const b of BUB) { if (b.t <= 0) continue; const v = toScreen(b.x, b.y, 4); b.el.style.transform = 'translate(' + ((v.x * .5 + .5) * hudW()) + 'px,' + ((-v.y * .5 + .5) * innerHeight) + 'px) translate(-50%,-100%)'; }
   drawMini();
 }
 
@@ -4571,6 +4593,7 @@ function dawn() {                                   // the sky warms up before t
 function stepWorld(dt, driving) {
   OBST.length = 0;
   if (driving) OBST.push({ x: PL.x, y: PL.y, r: 1.7, ref: PL });
+  if (driving && CO.on) OBST.push({ x: PL2.x, y: PL2.y, r: 1.7, ref: PL2 });
   for (const c of COPS) if (c.on) OBST.push({ x: c.x, y: c.y, r: c.heavy ? 2.4 + c.cl * .6 : 1.7, ref: c });
   for (const g2 of GOONS) if (g2.on) OBST.push({ x: g2.x, y: g2.y, r: 1.9, ref: g2 });
   for (const g2 of ABZL) if (g2.on) OBST.push({ x: g2.x, y: g2.y, r: 1.9, ref: g2 });
@@ -4580,11 +4603,11 @@ function stepWorld(dt, driving) {
   for (const b of RB) for (const c of b.cars) if (!c.gone) OBST.push({ x: c.x, y: c.y, r: 2.4, ref: b });
   for (const t of TRAF) if (t.on) OBST.push({ x: t.x, y: t.y, r: 1.4, ref: t, traf: !t.fly });
   if (!G.race) for (const tr of TRAINS) if (tr.kind === 'tram') for (const p of tr.pos) OBST.push({ x: p.x, y: p.y, r: 3.6, ref: tr });
-  for (const t of TRAF) { if (!t.on) continue; t.update(dt); if (hyp(t.x - PL.x, t.y - PL.y) > 410) t.kill(); }
-  G.trT -= dt; if (G.trT <= 0) { G.trT = .2; spawnTraffic(); }
-  for (const p of PEDS) { if (!p.on) continue; p.update(dt); if (hyp(p.x - PL.x, p.y - PL.y) > 235) p.kill(); }
+  for (const t of TRAF) { if (!t.on) continue; t.update(dt); if (hyp(t.x - PL.x, t.y - PL.y) > 410 && !coopNear(t.x, t.y, 410)) t.kill(); }
+  G.trT -= dt; if (G.trT <= 0) { G.trT = .2; coopAround(spawnTraffic); }
+  for (const p of PEDS) { if (!p.on) continue; p.update(dt); if (hyp(p.x - PL.x, p.y - PL.y) > 235 && !coopNear(p.x, p.y, 235)) p.kill(); }
   for (const p of HPED) p.update(dt);
-  G.pdT -= dt; if (G.pdT <= 0) { G.pdT = .15; spawnPed(); }
+  G.pdT -= dt; if (G.pdT <= 0) { G.pdT = .15; coopAround(spawnPed); }
   for (const c of COPS) c.update(dt);
   for (const tr of TRAINS) { const hide = G.race && tr.kind === 'tram'; if (hide !== !!tr.hid) { tr.hid = hide; for (const g of tr.cars) g.visible = !hide; } if (!hide) tr.update(dt); }      // trams leave the streets during a race
   updateLights(G.t); updSparks(dt); if (typeof updCity === 'function') updCity(dt);
@@ -4647,6 +4670,7 @@ function simulate(dt) {
   G.stats.km += hyp(PL.x - x0, PL.y - y0) / 1000;
   if (G.mode !== 'play') return;
   stepWorld(dt, true); updPolice(dt); if (G.mode !== 'play') return;
+  coopStep(dt);
   updJobs(dt); checkMarkers(dt); KEY.use = false; updHeli(dt); updPfand(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); updBiz(dt); updStory(dt); updEdgeWall();
   { const ri = updRival(dt); if (ri > 4.5) crash(ri); }
   if (G.mode !== 'play' && G.mode !== 'dialog') return;
@@ -4667,6 +4691,7 @@ function renderTitle() {
   $('t-garage').hidden = P.tut < 2; careerTitle();
 }
 function toTitle() {
+  coopEnd();
   if (G.admin || !P) { G.admin = false; useSlot(SLOT); }
   G.mode = 'title'; G.live = false; G.titleS = 200; $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle();
   if (CAM.mode !== 2) setCam(2, true);
@@ -4684,7 +4709,7 @@ function startShift(admin) {
   if (G.debt > 0) G.debtDue = G.clock + 90;                      // what Mischa could not collect yesterday is due early
   let lent = 0; if (!admin && G.money < 20) { lent = 20 - G.money; G.money = 20; }
   G.live = true; applyCar(); G.startMoney = G.money; careerStart();
-  for (const m of MK.slice()) if (['hail', 'dest', 'order', 'event', 'pin', 'race', 'fin', 'runner', 'fight', 'favor', 'mjob'].includes(m.type)) rmMarker(m);
+  coopEnd(); for (const m of MK.slice()) if (['hail', 'dest', 'dest2', 'order', 'event', 'pin', 'race', 'fin', 'runner', 'fight', 'favor', 'mjob'].includes(m.type)) rmMarker(m);
   for (const p of HPED) p.kill(); for (const c of COPS) c.kill(); for (const t of TRAF) t.kill();
   const s = spotNear(30, 235); /* every night begins at home, in the Helmholtzkiez */ PL.x = s.x; PL.y = s.y; PL.a = Math.atan2(s.seg.dy, s.seg.dx) + (s.side < 0 ? Math.PI : 0); PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
   fenceReset(); revStart(); guideStart();              // after last night's markers are gone and the car stands where the night begins
@@ -4701,7 +4726,7 @@ function startShift(admin) {
   else { if (lent) toast('Pleite? Die Zentrale streckt dir 20 € Wechselgeld vor.'); if (AU.radio && !G.tutor) toast('Radio: ' + radioName() + ' · ' + hint('radio') + ' wechselt den Sender', 'radio'); }
 }
 function endShift(why) {
-  if (G.over) return; G.over = true; G.mode = 'end'; if (DLG) { DLG = null; $('dialog').hidden = true; }
+  if (G.over) return; coopEnd(); G.over = true; G.mode = 'end'; if (DLG) { DLG = null; $('dialog').hidden = true; }
   if (G.race) endRace(false, null, true); if (G.loot > 0) { if (G.heat > 0) G.loot = 0; else lootSafe('Im Berufsverkehr untergetaucht.'); }          // still being chased at dawn: the bag is gone
   const s = G.stats, lappen = why === 'lappen', tut = G.tutor; G.endWhy = why; if (P) guideEnd();
   if (G.debt > 0) { const v = Math.min(G.debt, G.money); G.money -= v; G.debt = Math.round((G.debt - v) * 100) / 100; s.mischaEnd = v; if (G.debt > 0 && !tut) G.rep = Math.max(0, G.rep - 8); }
@@ -4928,7 +4953,179 @@ function initInput() {
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !PAD.act) b.blur(); });
   addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); setTimeout(resize, 900); }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
 }
-function resize() { const cv = $('gl'), w = Math.round(cv.clientWidth || innerWidth), h = Math.round(cv.clientHeight || innerHeight); _rsz = w + 'x' + h;          /* the canvas's real box, not innerWidth: on some phones they disagree after turning, and the picture gets stretched */ document.documentElement.style.setProperty('--hz', clamp(Math.min(h / 640, w / 1100), .5, 1).toFixed(3)); document.documentElement.style.setProperty('--dz', clamp(Math.min(h / 520, w / 620), .6, 1).toFixed(3)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; }
+function resize() { const cv = $('gl'), w = Math.round(cv.clientWidth || innerWidth), h = Math.round(cv.clientHeight || innerHeight); _rsz = w + 'x' + h;          /* the canvas's real box, not innerWidth: on some phones they disagree after turning, and the picture gets stretched */ document.documentElement.style.setProperty('--hz', clamp(Math.min(h / 640, (CO.split ? w / 2 : w) / 1100), .5, 1).toFixed(3)); document.documentElement.style.setProperty('--dz', clamp(Math.min(h / 520, w / 620), .6, 1).toFixed(3)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; }
+
+
+/* ---------- couch co-op: a second controller presses Start and joins, the screen splits left and right ----------
+   Player two drives an own car in blue, shares money, goods and wanted level with player one, picks up passengers
+   (own fare, own blue destination) and hands over deliveries from the shared trunk. Shops, menus and races stay with player one. */
+const CO = { on: false, idx: -1, prev: {}, hint: false, cam: null, st: { yaw: 0, cd: 0, fov: 58, top: 99 }, cb: 0, rt: 0, rtd: null, split: false };
+let PL2 = null, PL2G = null;
+const P2COL = 0x3a8dff;
+const coopSplit = () => CO.on && G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end';
+const hudW = () => CO.split ? innerWidth / 2 : innerWidth;
+const coopNear = (x, y, d) => CO.on && hyp(x - PL2.x, y - PL2.y) <= d;
+function coopPad() { const l = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of l) if (g && g.connected && g.index === CO.idx) return g; return null; }
+/* new traffic and passers-by turn up around both cars, in turns */
+function coopAround(fn) {
+  if (!CO.on || (CO.flip = !CO.flip)) { fn(); return; }
+  const me = PL; PL = PL2; try { fn(); } finally { PL = me; }
+}
+/* Start on a controller that is not player one's: join. Once in: Start pauses, Back/Share/View leaves */
+function coopPoll() {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [], mine = PAD.gp ? PAD.gp.index : -1; let n = 0;
+  for (const g of list) {
+    if (!g || !g.connected) continue; n++;
+    const st = !!(g.buttons[9] && g.buttons[9].pressed), bk = !!(g.buttons[8] && g.buttons[8].pressed), was = CO.prev[g.index] || {};
+    if (CO.on && g.index === CO.idx) {
+      if (st && !was.st && G.mode === 'play') setPause(true);
+      else if (st && !was.st && G.mode === 'pause') setPause(false);
+      if (bk && !was.bk && G.mode === 'play') coopEnd('Spieler 2 ist ausgestiegen. Start auf dem zweiten Controller, und er fährt wieder mit.');
+    } else if (!CO.on && g.index !== mine && st && !was.st) coopJoin(g.index);
+    CO.prev[g.index] = { st, bk };
+  }
+  if (!CO.on && !CO.hint && G.mode === 'play' && G.live && !G.tutor && n >= 2) { CO.hint = true; toast('Zweiter Controller erkannt: Start drücken, dann fährt Spieler 2 mit.'); }
+}
+function coopCarMesh() {
+  const t = SHAPE[GAR.cur] ? GAR.cur : 'taxi', g = carMesh(t, P2COL);
+  const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: P2COL, transparent: true, opacity: .55, depthWrite: false })); ring.scale.setScalar(3.3); ring.position.y = .3; ring.renderOrder = 9; g.add(ring);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(.5, .24, 1), new THREE.MeshBasicMaterial({ color: P2COL })); sign.position.set(-.2, (SHAPE[t].rt || 1.5) + .16, 0); g.add(sign);
+  return g;
+}
+function coopJoin(i) {
+  if (G.mode !== 'play' || !G.live) return;
+  if (G.tutor) { toast('Zu zweit geht’s ab der zweiten Nacht. Erst die Einführung fertig fahren.'); return; }
+  if (!PL2) PL2 = new Car(BASE);
+  if (PL2G) scene.remove(PL2G);
+  PL2G = coopCarMesh(); scene.add(PL2G);
+  const s = spotNear(PL.x - Math.cos(PL.a) * 10, PL.y - Math.sin(PL.a) * 10);      // at the kerb right behind player one
+  Object.assign(PL2, { x: s.x, y: s.y, a: Math.atan2(s.seg.dy, s.seg.dx) + (s.side < 0 ? Math.PI : 0), vx: 0, vy: 0, vf: 0, vr: 0, drift: 0, steer: 0, fare: null });
+  if (!CO.cam) CO.cam = new THREE.PerspectiveCamera(58, 1, 1, 760);
+  Object.assign(CO.st, { yaw: PL2.a, cd: 0, fov: 58, top: 99 }); CO.cam.fov = 58; CO.cam.updateProjectionMatrix();
+  CO.on = true; CO.idx = i; CO.cb = 0; CO.rt = 0; CO.rtd = null;
+  place(PL2G, PL2.x, PL2.y, PL2.a); coopCam(1);
+  sfx('good'); toast('Spieler 2 fährt mit! Gelbe Säulen: Fahrgäste. Blaue Säulen: sein Ziel. Lieferungen nimmt er aus dem gemeinsamen Kofferraum. Back/Share: aussteigen.', 'good');
+}
+function coopEnd(msg) {
+  if (!CO.on) return;
+  CO.on = false; CO.idx = -1; CO.rtd = null;
+  if (PL2 && PL2.fare) { rmMarker(PL2.fare.mk); PL2.fare = null; }
+  if (PL2G) PL2G.visible = false;
+  if (GPSM.p2) { GPSM.p2.mesh.visible = false; GPSM.p2.up.visible = false; }
+  if (msg) toast(msg);
+}
+/* one step for player two: controller, car, bumps, errands, camera */
+function coopStep(dt) {
+  if (!CO.on) return;
+  const gp = coopPad(); if (!gp) { coopEnd('Controller von Spieler 2 getrennt.'); return; }
+  const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < .14 ? 0 : (v - Math.sign(v) * .14) / .86; }, bv = k => { const b = gp.buttons[k]; return b ? Math.max(b.value || 0, b.pressed ? 1 : 0) : 0; };
+  const lx = ax(0), st = -Math.sign(lx) * Math.pow(Math.abs(lx), 1.5), up = bv(7), dn = bv(6);
+  let thr = up > .04 ? up : 0, hb = bv(0) > .5 || bv(2) > .5;                          // R2/RT gas · L2/LT brake and reverse (a short tap while steering at speed drifts) · ✕/A or □/X handbrake
+  if (dn > .08) { CO.cb += dt; if (CO.cb < .45 && PL2.vf > 7 && Math.abs(st) > .3) hb = true; else thr -= dn; } else CO.cb = 0;
+  if (G.freeze > 0) { thr = Math.min(thr, 0); hb = true; }
+  const cs = G.cs; Object.assign(PL2, { acc: cs.acc, vmax: cs.vmax, mass: cs.mass, brk: 1, grip: cs.grip + G.grip2, turn: cs.turn, canDrift: true, de: PL.de, offroad: PL.offroad, cl: PL.cl, cr: PL.cr });
+  const edge = COL.edge; PL2.step(dt, clamp(thr, -1, 1), clamp(st, -1, 1), hb); COL.edge = edge;
+  let imp = PL2.hitParked();
+  for (const t of TRAF) if (t.on && Math.abs(t.x - PL2.x) < 7 && Math.abs(t.y - PL2.y) < 7) {
+    if (t.fly) { imp = Math.max(imp, carCar(PL2, t)); continue; }
+    const c = Math.cos(t.a) * t.cl, s = Math.sin(t.a) * t.cl, i = Math.max(PL2.pushOut(t.x + c, t.y + s, t.cr, t.vx, t.vy, t.mass), PL2.pushOut(t.x - c, t.y - s, t.cr, t.vx, t.vy, t.mass));
+    if (i > 0) { imp = Math.max(imp, i); if (i > 1.2 && t.stun <= 0) { t.stun = 2.6; if (hyp(t.x - PL.x, t.y - PL.y) < 60) sfx('horn2'); } }
+  }
+  if (!G.race) for (const tr of TRAINS) if (tr.kind === 'tram') for (const p of tr.pos) {
+    if (Math.abs(p.x - PL2.x) > 9 || Math.abs(p.y - PL2.y) > 9) continue;
+    const c = Math.cos(p.a), s = Math.sin(p.a); for (const k of [-3.2, 0, 3.2]) PL2.pushOut(p.x + c * k, p.y + s * k, 1.35, c * tr.v, s * tr.v);
+  }
+  for (const c of COPS) if (c.on) carCar(PL2, c);
+  for (const g2 of GOONS) if (g2.on) carCar(PL2, g2);
+  for (const g2 of ABZL) if (g2.on) carCar(PL2, g2);
+  if (G.race && G.race.opp.on) carCar(PL2, G.race.opp);
+  imp = Math.max(imp, carCar(PL, PL2));                                                     // the two of you can shove each other
+  if (imp > 4.5 && G.t > (CO.bump || 0)) { CO.bump = G.t + .4; sparks(PL2.x, PL2.y, 6); sfx('crash', clamp(imp / 14, .2, .7)); try { if (gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: 160, strongMagnitude: clamp(imp / 12, .2, 1), weakMagnitude: .4 }).catch(() => { }); } catch (e) { } }
+  coopJobs(dt);
+  PL2G.visible = true; place(PL2G, PL2.x, PL2.y, PL2.a);
+  coopCam(dt);
+}
+/* passengers and deliveries for player two: drive into the pillar and stop, no window opens */
+function coopJobs(dt) {
+  const f = PL2.fare, slow = PL2.speed() < 1.6;
+  if (f) { f.t += dt; if (slow && hyp(f.mk.x - PL2.x, f.mk.y - PL2.y) <= f.mk.r + 1) coopArrive(); }
+  else if (!G.race) for (const h of G.hails) { if (!h.mk || h.mk.off) continue; if (slow && hyp(h.spot.x - PL2.x, h.spot.y - PL2.y) <= h.mk.r) { coopFare(h); break; } }
+  if (!G.race && !tutBusy()) for (const o of G.orders.slice()) {
+    if (!o.mk || o.mk.off) continue;
+    const d = hyp(o.mk.x - PL2.x, o.mk.y - PL2.y);
+    if (d > o.mk.r + 3) { o.p2w = false; continue; }
+    if (d > o.mk.r || !slow || o.p2w) continue;
+    o.p2w = true;                                                                        // once per visit: drive out and in again to try once more
+    if (G.stock < o.qty) { toast('Spieler 2: Hier gehen ' + o.qty + ' Päckchen über den Tisch, im Kofferraum sind nur ' + G.stock + '.', 'bad'); sfx('bad'); continue; }
+    coopDeliver(o);
+  }
+  CO.rt -= dt; if (CO.rt <= 0) { CO.rt = 1; coopRoute(); }
+  coopHud();
+}
+function coopFare(h) {
+  if (h.vipS && !h.vip) { h.vip = true; h.p = pick(VIPS); h.pay = Math.round(h.pay * 25) / 10; }
+  dropHail(h);
+  PL2.fare = { p: h.p, dest: h.dest, dname: h.dname, pay: h.pay, dist: h.dist, par: h.dist / 9.5 + 14, t: 0, vip: !!h.vip, mk: mkMarker('dest2', h.dest, null, 5.4) };
+  CO.rt = 0; sfx('good'); toast('Spieler 2: ' + (h.vip ? 'VIP' : 'Fahrgast') + ' an Bord. Ziel: ' + h.dname, 'good');
+}
+function coopArrive() {
+  const f = PL2.fare, late = f.t > f.par * 1.6, q = clamp((1.5 - f.t / f.par) / .7, 0, 1);
+  const tip = Math.max(0, Math.round(f.pay * .42 * q * (f.p.tip || 1) * 2) / 2), pay = Math.round((late ? f.pay * .6 : f.pay) * rankPay() * 10) / 10;
+  rmMarker(f.mk); PL2.fare = null; CO.rt = 0;
+  G.stats.fares++; if (f.vip) G.stats.vip++; G.stats.fareEur += pay; G.stats.tips += tip;
+  earn(pay + tip, 'Spieler 2 hat abgeliefert' + (tip ? ' (mit ' + eur(tip) + ' Trinkgeld)' : '') + ':'); jobDone('fare', pay, f.vip);
+}
+function coopDeliver(o) {
+  const total = Math.round(o.qty * o.price * (o.late ? .7 : 1) * rankPay());
+  G.stock -= o.qty; G.stats.deliv++; G.stats.kokEur += total; earn(total, 'Spieler 2 hat geliefert:'); jobDone('deliv', total, o.big); revDeliver(o); dropOrder(o);
+  repChange(o.late ? -2 : o.big ? 5 : 3, o.late ? 'Meine Kunden warten nich gern. Merk dir dit.' : null);
+  if (Math.random() < (o.big ? .3 : .08)) addHeat(1, o.big ? 'So viele Päckchen auf einmal fallen auf.' : 'Ein Nachbar hat die Übergabe gefilmt.');
+}
+/* the blue line on the road to player two's destination; only player two's half shows it */
+function coopRoute() {
+  const f = PL2.fare; let R = null;
+  if (f) { const tg = f.mk, r = routeBetween(PL2.x, PL2.y, tg.x, tg.y); R = { pts: r ? [[PL2.x, PL2.y]].concat(r.pts, [[tg.x, tg.y]]) : [[PL2.x, PL2.y], [tg.x, tg.y]], d: r ? r.dist : hyp(tg.x - PL2.x, tg.y - PL2.y), col: P2COL }; }
+  CO.rtd = R; drawRoute('p2', R, 0); GPSM.p2.mesh.layers.set(3); GPSM.p2.up.layers.set(3);
+}
+function coopHud() {
+  const f = PL2.fare, rd = CO.rtd;
+  setT($('p2-job'), f ? f.p.n + ' → ' + f.dname : G.race ? 'Rennen läuft' : 'Fahrgast suchen: gelbe Säule');
+  setT($('p2-sub'), f ? 'Noch ' + m10(rd && rd.d) + (f.t > f.par * 1.6 ? ' · zu spät, nur 60 %' : '') : 'Lieferungen: in die hellblaue Säule fahren · Ware ' + G.stock + '/' + G.maxStock);
+  setT($('p2-v'), String(Math.round(Math.abs(PL2.vf) * 3.6)));
+  const ar = $('arrow-p2'), tg = f ? f.mk : null;
+  if (!tg || OPT.pro) { ar.hidden = true; return; }
+  _v3.set(tg.x, 0, -tg.y).project(CO.cam); const v = _v3, off = Math.abs(v.x) > .92 || Math.abs(v.y) > .86 || v.z > 1; ar.hidden = !off;
+  if (off) { let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m; const hw = innerWidth / 2; ar.style.transform = 'translate(' + (hw + (dx * .5 + .5) * hw) + 'px,' + ((-dy * .5 + .5) * innerHeight) + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; ar.style.color = MKCSS.dest2; }
+}
+/* player two's camera: the street camera behind the car, as player one's default */
+function coopCam(dt) {
+  const C = CO.st, cam = CO.cam;
+  C.yaw += angDiff(PL2.a, C.yaw) * Math.min(1, dt * 4.2);
+  const fv = 58 + 9 * smooth(8, 32, PL2.speed()); if (Math.abs(fv - C.fov) > .2) { C.fov += (fv - C.fov) * Math.min(1, dt * 2); cam.fov = C.fov; cam.updateProjectionMatrix(); }
+  const el = .36, R = 12.5 + PL2.speed() * .1, cx = Math.cos(C.yaw), cy = Math.sin(C.yaw), ce = Math.cos(el);
+  const want = R * ce, hit = camRay(PL2.x, PL2.y, -cx, -cy, want + .8), d = hit < want + .8 ? Math.max(2.2, hit - .9) : want;
+  C.cd = d < (C.cd || want) ? d : (C.cd || want) + (d - (C.cd || want)) * Math.min(1, dt * 3);
+  let top = 99; if (W.via) { const qx = PL2.x - cx * C.cd, qy = PL2.y - cy * C.cd; for (const [x, y] of [[PL2.x, PL2.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < 6.5 && vh > 3.8) top = Math.min(top, vh - 1.8); } }
+  C.top = C.top + (top - C.top) * Math.min(1, dt * (top < C.top ? 8 : 2));
+  cam.position.set(PL2.x - cx * C.cd, Math.min(1.4 + R * Math.sin(el), C.top), -(PL2.y - cy * C.cd)); cam.lookAt(PL2.x + cx * 7, 1.3, -(PL2.y + cy * 7));
+}
+/* one picture, or two halves side by side. Layers: 1 waving passengers, 2 player one's navi lines, 3 player two's */
+function coopRender() {
+  const split = coopSplit();
+  if (split !== CO.split) { CO.split = split; document.body.classList.toggle('coop', split); $('p2layer').hidden = !split; if (!split) $('arrow-p2').hidden = true; resize(); }      // resize: the instruments scale to the half they now live in
+  const sz = renderer.getSize(_coopV), w = sz.x, h = sz.y, asp = split ? (w / 2) / h : w / h;
+  if (Math.abs(camera.aspect - asp) > 1e-4) { camera.aspect = asp; camera.updateProjectionMatrix(); }
+  for (const k in GPSM) if (k !== 'p2') { GPSM[k].mesh.layers.set(2); GPSM[k].up.layers.set(2); }
+  if (!split) { camera.layers.mask = 1 | 2 | 4; renderer.render(scene, camera); return; }
+  if (Math.abs(CO.cam.aspect - asp) > 1e-4) { CO.cam.aspect = asp; CO.cam.updateProjectionMatrix(); }
+  camera.layers.mask = 1 | (G.fare ? 0 : 2) | 4; CO.cam.layers.mask = 1 | (PL2.fare ? 0 : 2) | 8;
+  const L = Math.floor(w / 2);
+  renderer.setScissorTest(true);
+  renderer.setViewport(0, 0, L, h); renderer.setScissor(0, 0, L, h); renderer.render(scene, camera);
+  renderer.setViewport(L, 0, w - L, h); renderer.setScissor(L, 0, w - L, h); renderer.render(scene, CO.cam);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+}
+const _coopV = new THREE.Vector2();
 
 /* ---------- boot ---------- */
 function initGame() {
@@ -4960,7 +5157,7 @@ function frame(now) {
   if (SPAR && now - _last < 29) return;
   { const cv = $('gl'); if (cv.clientWidth + 'x' + cv.clientHeight !== _rsz) resize(); }          // a size change no event told us about                  // saver mode: every other screen refresh, so a series can keep playing next to the game
   const dt = Math.min(.05, (now - _last) / 1000 || .016); _last = now;
-  pollPad(dt);
+  pollPad(dt); coopPoll();
   if (G.mode !== _lm) { if (G.mode !== 'play') auQuiet(); _lm = G.mode; }       // no engine drone behind the map or a shop window
   if (G.mode === 'play') {
     simulate(dt);
@@ -4977,7 +5174,7 @@ function frame(now) {
   // saver mode: behind a card, a dialog or the pause screen nothing moves, so the picture is drawn once and then left alone
   const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage';
   if (still && _rm === G.mode) return; _rm = still ? G.mode : '';
-  renderer.render(scene, camera);
+  coopRender();
 }
 let _rm = '';
 function boot() {
@@ -7796,7 +7993,7 @@ function mapEdge() { const c = PAD.cur, m = 70, ex = c.x < m ? c.x - m : c.x > i
 function pollPad(dt) {
   touchDrive(dt);
   const list = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null;
-  for (const g of list) if (g && g.connected) { if (!gp || (g.mapping === 'standard' && gp.mapping !== 'standard')) gp = g; }
+  for (const g of list) if (g && g.connected && !(CO.on && g.index === CO.idx)) { if (!gp || (g.mapping === 'standard' && gp.mapping !== 'standard')) gp = g; }
   PAD.gp = gp;
   if (!gp) { PAD.thr = PAD.st = 0; PAD.hb = false; if (PAD.on) { PAD.on = false; PAD.act = false; padUI(false); } return; }
   if (!PAD.on) { PAD.on = true; PAD.kind = padKind(gp.id); }
@@ -7872,7 +8069,8 @@ function pollPad(dt) {
 addEventListener('gamepadconnected', e => { PAD.kind = padKind(e.gamepad.id); });
 addEventListener('gamepaddisconnected', () => {
   setTimeout(() => {
-    const left = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); if (left) return;
+    if (CO.on && !coopPad()) coopEnd('Controller von Spieler 2 getrennt.');
+    const left = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected && !(CO.on && g.index === CO.idx)); if (left) return;
     PAD.on = PAD.act = false; padUI(false); toast('Controller getrennt.'); if (G.mode === 'play') setPause(true);
   }, 50);
 });
