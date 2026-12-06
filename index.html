@@ -2981,9 +2981,11 @@ function auInit() {
     AU.master = c.createGain(); AU.master.connect(c.destination);
     const bus = () => { const g = c.createGain(); g.connect(AU.master); return g; }; AU.eng = bus(); AU.rad = bus(); AU.fx = bus(); volApply();
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; AU.noise = nb;
-    AU.eo1 = c.createOscillator(); AU.eo1.type = 'sawtooth'; AU.eo2 = c.createOscillator(); AU.eo2.type = 'square';
-    AU.ef = c.createBiquadFilter(); AU.ef.type = 'lowpass'; AU.ef.frequency.value = 500; AU.eg = c.createGain(); AU.eg.gain.value = 0;
-    AU.eo1.connect(AU.ef); AU.eo2.connect(AU.ef); AU.ef.connect(AU.eg); AU.eg.connect(AU.eng); AU.eo1.start(); AU.eo2.start();
+    // engine: a soft triangle with a quieter sawtooth an octave below, through a low lowpass, and a slow wobble so it never stands as one pure whine
+    AU.eo1 = c.createOscillator(); AU.eo1.type = 'triangle'; AU.eo2 = c.createOscillator(); AU.eo2.type = 'sawtooth'; AU.e2g = c.createGain(); AU.e2g.gain.value = .32;
+    AU.ef = c.createBiquadFilter(); AU.ef.type = 'lowpass'; AU.ef.frequency.value = 400; AU.ef.Q.value = .5; AU.eg = c.createGain(); AU.eg.gain.value = 0;
+    AU.lfo = c.createOscillator(); AU.lfo.frequency.value = 5.3; AU.lfoG = c.createGain(); AU.lfoG.gain.value = 1; AU.lfo.connect(AU.lfoG); AU.lfoG.connect(AU.eo1.frequency); AU.lfoG.connect(AU.eo2.frequency);
+    AU.eo1.connect(AU.ef); AU.eo2.connect(AU.e2g); AU.e2g.connect(AU.ef); AU.ef.connect(AU.eg); AU.eg.connect(AU.eng); AU.eo1.start(); AU.eo2.start(); AU.lfo.start();
     const loop = (type, f) => { const s = c.createBufferSource(); s.buffer = nb; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(AU.fx); s.start(); return g; };
     AU.sk = loop('bandpass', 1300); AU.rb = loop('lowpass', 140); AU.hg = loop('lowpass', 240);
     AU.so = c.createOscillator(); AU.so.type = 'triangle'; AU.sg = c.createGain(); AU.sg.gain.value = 0; AU.so.connect(AU.sg); AU.sg.connect(AU.fx); AU.so.start();
@@ -3188,10 +3190,12 @@ function soundClick(e) {
 
 function auFrame(thr) {
   const c = AU.ctx; if (!c || c.state !== 'running') return; const now = c.currentTime, play = G.mode === 'play';
-  const cs = G.cs || { pitch: 1, vol: 1 }, sp = Math.abs(PL.vf), gear = Math.min(4, sp / 6.5 | 0), f = (50 + gear * 9 + (sp - gear * 6.5) / 6.5 * 60 + (thr > 0 ? 6 : 0)) * cs.pitch * (G.turbo > 0 ? 1.18 : 1);
-  AU.eo1.frequency.setTargetAtTime(f, now, .05); AU.eo2.frequency.setTargetAtTime(f / 2, now, .05);
-  AU.ef.frequency.setTargetAtTime(360 + sp * 36 + (thr > 0 ? 480 : 0), now, .08);
-  AU.eg.gain.setTargetAtTime(play ? (.03 + (thr > 0 ? .045 : 0) + sp * .001) * cs.vol : 0, now, .1);
+  // six short gears and a low ceiling: the revs rise and drop, but at top speed it settles into a low hum instead of a steady high tone
+  const cs = G.cs || { pitch: 1, vol: 1 }, sp = Math.abs(PL.vf), gear = Math.min(5, sp / 5 | 0), rev = clamp((sp - gear * 5) / 5, 0, 1), f = Math.min(92, 44 + gear * 5 + rev * 30 + (thr > 0 ? 3 : 0)) * cs.pitch * (G.turbo > 0 ? 1.1 : 1);
+  const cruise = sp > (PL.vmax || 27) * .88 ? .55 : 1;                       // flat out the engine sits back in the mix
+  AU.eo1.frequency.setTargetAtTime(f, now, .06); AU.eo2.frequency.setTargetAtTime(f / 2, now, .06); AU.lfoG.gain.setTargetAtTime(f * .018, now, .1);
+  AU.ef.frequency.setTargetAtTime((240 + sp * 13 + (thr > 0 ? 200 : 0)) * (cruise < 1 ? .8 : 1), now, .1);
+  AU.eg.gain.setTargetAtTime(play ? (.035 + (thr > 0 ? .035 : 0) + sp * .0007) * cs.vol * cruise : 0, now, .15);
   AU.sk.gain.setTargetAtTime(play ? clamp((Math.abs(PL.vr) - 3.2) / 7, 0, 1) * .16 : 0, now, .05);
   AU.rb.gain.setTargetAtTime(play && PL.surf === 1 ? clamp(sp / 14, 0, 1) * .5 : 0, now, .08);
   let near = 1e9; for (const cp of COPS) if (cp.on && cp.mode === 'chase') near = Math.min(near, cp.near);
