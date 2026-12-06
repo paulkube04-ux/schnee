@@ -203,6 +203,25 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 
 /* ---------- screens ---------- */
 .screen { position: fixed; inset: 0; display: flex; }
+/* race mode: menu, results */
+body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, body.rmode #heat, body.rmode #status > .lab:nth-of-type(2), body.rmode #phone, body.rmode #p2-phone, body.rmode #p2-inv { display: none !important; }      /* no till, no goals, no phone on the race track */
+#rmenu, #rmres { align-items: center; justify-content: center; background: rgba(9, 11, 20, .86); z-index: 50; padding: 14px; }
+#rmenu .pbox { width: min(760px, 100%); max-height: calc(100vh - 28px); overflow-y: auto; } #rmres .pbox { width: min(520px, 100%); }
+#rmenu h2, #rmres h2 { margin: 0 0 6px; font-size: 32px; }
+.rm-sec { margin: 10px 0 4px; } .rm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.rm-grid button, .rm-seg button { background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; font: 600 16px var(--f-u); text-align: left; position: relative; }
+.rm-grid button small, .rm-seg button small { display: block; font-size: 12.5px; font-weight: 500; color: var(--dim); }
+.rm-grid button.on, .rm-seg button.on { border-color: var(--sodium); background: rgba(255, 159, 67, .13); }
+.rm-grid .del { position: absolute; right: 4px; top: 3px; padding: 0 6px; font-size: 14px; border: 0; background: none; color: var(--dim); }
+.rm-seg { display: flex; gap: 6px; flex-wrap: wrap; } .rm-seg button { flex: 1 1 140px; }
+.rm-pl { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.rm-card { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; } .rm-card h3 { margin: 0 0 6px; font: 700 17px var(--f-u); }
+.rm-card select { width: 100%; font: 600 16px var(--f-u); padding: 6px; background: #151a2c; color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; margin-bottom: 6px; }
+.rm-tune { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; font-size: 15px; }
+.rm-step { display: flex; gap: 3px; } .rm-step button { width: 26px; height: 24px; border-radius: 3px; border: 1px solid var(--line); background: rgba(235, 226, 189, .05); }
+.rm-step button.on { background: var(--sodium); border-color: var(--sodium); }
+.rm-note { font-size: 14px; color: var(--dim); margin: 6px 0 0; font-family: var(--f-b); }
+#pause .p-edit { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; } #pause .p-edit input { font: 600 17px var(--f-u); padding: 7px 10px; border-radius: 4px; border: 1px solid var(--line); background: rgba(235, 226, 189, .06); color: var(--ivory); }
 /* Rekordnacht: start panel and the leaderboard on the receipt */
 #rek { align-items: center; justify-content: center; background: rgba(9, 11, 20, .84); z-index: 50; padding: 16px; }
 #rek .pbox { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
@@ -801,10 +820,30 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <div id="slots"></div>
       <div id="t-day" hidden></div>
       <button type="button" id="start" disabled><span id="start-l">Die Stadt wird gebaut …</span><kbd data-fix="ok">Enter</kbd></button>
-      <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="start-admin">Admin-Modus</button></div>
+      <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="start-admin">Admin-Modus</button></div>
     </div>
   </div>
   <p class="t-foot">An den leuchtenden Säulen anhalten, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Häuser, Parks, Läden: © OpenStreetMap-Mitwirkende, ODbL.</p>
+</div>
+
+<div id="rmenu" class="screen" hidden>
+  <div class="pbox">
+    <h2>Rennen</h2>
+    <div class="lab rm-sec">Strecke</div><div class="rm-grid" id="rm-tracks"></div>
+    <div class="lab rm-sec">Gegner</div><div class="rm-seg" id="rm-mode"></div>
+    <div class="lab rm-sec">Autos und Tuning</div><div class="rm-pl" id="rm-pl"></div>
+    <div class="lab rm-sec" id="rm-bt">Bestzeiten</div><table class="rk-tab"><tbody id="rm-best"></tbody></table>
+    <div class="rk-btns"><button type="button" id="rm-back">Zurück</button><button type="button" id="rm-go">Los</button></div>
+    <p class="rm-note" id="rm-note">Unabhängig von deiner Karriere: alle Autos, alles Tuning frei, nichts wird gespeichert außer Bestzeiten und eigenen Strecken.</p>
+  </div>
+</div>
+<div id="rmres" class="screen" hidden>
+  <div class="pbox">
+    <h2 id="rr-h">Ziel</h2><div class="lab" id="rr-sub"></div>
+    <table class="rk-tab"><tbody id="rr-list"></tbody></table>
+    <div class="lab">Bestzeiten auf der Strecke</div><table class="rk-tab"><tbody id="rr-best"></tbody></table>
+    <div class="rk-btns"><button type="button" id="rr-menu">Rennmenü</button><button type="button" id="rr-title">Hauptmenü</button><button type="button" id="rr-again">Nochmal</button></div>
+  </div>
 </div>
 
 <div id="rek" class="screen" hidden>
@@ -823,7 +862,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   <div class="pbox">
     <h2>Pause</h2>
     <div class="t-keys" id="p-keys"></div>
-    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
+    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><div class="p-edit" id="p-edit" hidden><input id="pe-name" maxlength="28" placeholder="Name der Strecke" autocomplete="off" spellcheck="false"><button type="button" id="pe-undo">Letztes Tor löschen</button><button type="button" id="pe-save">Strecke speichern</button><button type="button" id="pe-quit">Verwerfen und zurück</button></div><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
   </div>
 </div>
 
@@ -3315,12 +3354,13 @@ function choose(i) {
 function closeDialog() { if (!DLG) return false; const i = DLG.opts.findIndex(o => o.esc && !o.dis); if (i < 0) return false; choose(i); return true; }
 
 /* ---------- markers ---------- */
-const MKCOL = { hail: 0xffd23d, dest: 0xffb01f, order: 0x7fe3ff, depot: 0xb56bff, spaeti: 0x3dffa0, werk: 0xff8a3d, event: 0xd6d6e6, pin: 0xff4fa0, lager: 0x6b8cff, gross: 0xff6bf0, bank: 0xe6c86a, race: 0x111216, fin: 0x111216, runner: 0xff3b5c, fight: 0xff2a2a }, _mkmat = {};
+const MKCOL = { gate: 0x18e0ff, hail: 0xffd23d, dest: 0xffb01f, order: 0x7fe3ff, depot: 0xb56bff, spaeti: 0x3dffa0, werk: 0xff8a3d, event: 0xd6d6e6, pin: 0xff4fa0, lager: 0x6b8cff, gross: 0xff6bf0, bank: 0xe6c86a, race: 0x111216, fin: 0x111216, runner: 0xff3b5c, fight: 0xff2a2a }, _mkmat = {};
 const MKCSS = {}; for (const k in MKCOL) MKCSS[k] = '#' + MKCOL[k].toString(16).padStart(6, '0');
 const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1 };          // drawn as squares on the maps: places that stay where they are
 function mkLabel(m) {
   if (!m) return '';
   if (m.type === 'hail') return (m.ref.vip ? 'VIP: ' : 'Fahrgast: ') + m.ref.p.n;
+  if (m.type === 'gate') return m.ref.name;
   if (m.type === 'dest') return G.fare ? 'Ziel: ' + G.fare.dname : 'Ziel';
   if (m.type === 'favor') return 'Gefallen: ' + m.ref.f.who;
   if (m.type === 'mjob') return 'Für Mischa: ' + MJOBS[m.ref.kind].t;
@@ -3350,10 +3390,11 @@ function rmMarker(m) { if (!m) return; scene.remove(m.g); const i = MK.indexOf(m
 function mkShow(m, on) { m.off = !on; m.g.visible = on; }
 const mkHid = m => m.off || (m.type === 'hail' && !!G.fare) || (m.own && m.own !== (CTX2 ? 2 : 1)) || (G.race && m.type !== 'fin' && m.type !== 'pin');      // during a race only the finish (and your own map pin) is shown
 function checkMarkers(dt) {
+  if (G.rm) return;                                                        // race mode: no shops, no passengers, just the track
   const sp = PL.speed();
   const fm = G.fare && G.fare.mk, atDest = fm && !fm.off && hyp(fm.x - PL.x, fm.y - PL.y) <= fm.r + 1;      // the passenger's destination comes first, even when it is a Mate place
   for (const m of MK) {
-    if (m.off || m.type === 'fin') continue;
+    if (m.off || m.type === 'fin' || m.type === 'gate') continue;
     if (m.type === 'hail' && G.fare) continue;      // with a passenger on board the other waving passengers are hidden and cannot be picked up
     if (m.own && m.own !== (CTX2 ? 2 : 1)) continue;                    // the other player's fare or delivery
     if (atDest && m !== fm) continue;
@@ -3832,7 +3873,7 @@ function addPts(n, why) {
   else toast(why + '.', 'bad');
 }
 function updPolice(dt) {
-  if ((G.admin && !ADM.cops) || (G.tutor && G.tutS < 6) || G.race) { for (const c of COPS) if (c.on) c.kill();      // no police during a race either
+  if ((G.admin && !ADM.cops) || (G.tutor && G.tutS < 6) || G.race || G.rm) { for (const c of COPS) if (c.on) c.kill();      // no police during a race either
     G.heat = 0; G.att = 0; G.seen = false; return; }      // no police before Kalle has explained them
   let active = 0, nearChase = 1e9;
   for (const c of COPS) {
@@ -4758,7 +4799,7 @@ function stepWorld(dt, driving) {
   for (const b of BUB) if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.el.style.display = 'none'; }
 }
 function simulate(dt) {
-  G.t += dt; G.clock += dt * (G.rek ? REK.spd : .75); careerTick(dt); revTick(dt); guideTick(dt);
+  G.t += dt; G.clock += dt * (G.rm ? 0 : G.rek ? REK.spd : .75); careerTick(dt); revTick(dt); guideTick(dt);
   if (G.admin) { G.money = 999999; if (ADM.turbo) G.turbo = TURBO_T; }
   let thr = clamp((KEY.up ? 1 : 0) - (KEY.down ? 1 : 0) + PAD.thr + TCH.thr, -1, 1), hb = !!KEY.hb || PAD.hb || TCH.hb; const st = clamp((KEY.left ? 1 : 0) - (KEY.right ? 1 : 0) + PAD.st + TCH.st, -1, 1);
   if (G.freeze > 0) { G.freeze -= dt; thr = Math.min(thr, 0); hb = true; }                // waiting for the start signal
@@ -4814,6 +4855,7 @@ function simulate(dt) {
   if (G.mode !== 'play') return;
   stepWorld(dt, true); updPolice(dt); if (G.mode !== 'play') return;
   coopStep(dt);
+  if (G.rm && G.rm.edit && KEY.use) { KEY.use = false; rmEditAdd(); }      // laying out your own track
   updJobs(dt); checkMarkers(dt); KEY.use = false;
   coopErrands(dt); updHeli(dt); updPfand(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); updBiz(dt); updStory(dt); updEdgeWall();
   { const ri = updRival(dt); if (ri > 4.5) crash(ri); }
@@ -4836,7 +4878,7 @@ function renderTitle() {
 }
 function toTitle() {
   coopEnd();
-  if (G.admin || G.rek || !P) { G.admin = false; G.rek = false; useSlot(SLOT); }
+  rmQuit(); if (G.admin || G.rek || G.rm0 || !P) { G.admin = false; G.rek = false; G.rm0 = false; useSlot(SLOT); }
   G.mode = 'title'; G.live = false; G.titleS = 200; $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle();
   if (CAM.mode !== 2) setCam(2, true);
 }
@@ -4903,7 +4945,7 @@ function endShift(why) {
 }
 function nextNight() { if (G.rek) rekStart(); else if (G.admin) startShift(true); else startSlot(); }
 function setPause(p) {
-  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; $('p-coop').hidden = G.tutor; $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); $('p-pvp').hidden = !CO.on || !!G.race; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
+  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; $('p-coop').hidden = G.tutor; $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
   else if (!p && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; }
 }
 function toggleMap() { if (G.mode === 'play') { G.mode = 'map'; $('bigmap').hidden = false; for (const s of document.querySelectorAll('.legend [data-u]')) s.hidden = !unl(s.dataset.u) || (s.dataset.u === 'rev' && !revOn()); $('maptip').hidden = true; bigFit(); drawBig(); mapSel(); } else if (G.mode === 'map') { G.mode = 'play'; $('bigmap').hidden = true; BIG.ptr.clear(); } }
@@ -5037,6 +5079,7 @@ function initInput() {
     if (CAP && CAP.dev === 'kb') { e.preventDefault(); if (e.code === 'Escape') { CAP = null; renderOpts(); } else setBind('kb', CAP.a, e.code, CAP.n, e.key && e.key.length === 1 && e.key !== ' ' ? e.key.toUpperCase() : null); return; }
     if (!$('opts').hidden) { if (e.code === 'Escape') { e.preventDefault(); CAP ? (CAP = null, renderOpts()) : closeOpts(); } return; }
     if (!$('sound').hidden) { if (e.code === 'Escape') { e.preventDefault(); closeSound(); } return; }
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;      // typing a name: no driving, no pause
     const a = KBMAP[e.code];
     if (a && HOLD[a]) { KEY[a] = true; if (G.mode === 'play') e.preventDefault(); }
     if (e.code === 'Space' && G.mode !== 'title' && document.activeElement.tagName !== 'BUTTON') e.preventDefault();
@@ -5081,7 +5124,7 @@ function initInput() {
     if (b.dataset.slot) { useSlot(+b.dataset.slot); sfx('click'); renderTitle(); }
     else if (b.dataset.del) { if (b.dataset.sure) { try { localStorage.removeItem(SLOTKEY + b.dataset.del); } catch (er) { } if (+b.dataset.del === SLOT) useSlot(SLOT); renderTitle(); } else { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Löschen'; } }, 4000); } }
   });
-  $('start').onclick = startSlot; $('t-rek').onclick = rekOpen; $('rk-back').onclick = () => { $('rek').hidden = true; }; $('rk-go').onclick = () => { $('rek').hidden = true; rekStart(); }; $('p-pvp').onclick = () => { setPause(false); coopRace(); }; $('start-admin').onclick = () => startShift(true); $('t-garage').onclick = () => { auInit(); loadP(); openGarage(null, 'home'); };
+  $('start').onclick = startSlot; $('t-rek').onclick = rekOpen; $('t-race').onclick = () => rmOpen(); $('rm-back').onclick = () => { $('rmenu').hidden = true; }; $('rm-go').onclick = rmGo; $('rr-menu').onclick = () => { $('rmres').hidden = true; toTitle(); rmOpen(); }; $('rr-title').onclick = () => { $('rmres').hidden = true; toTitle(); }; $('rr-again').onclick = () => { $('rmres').hidden = true; rmLaunch(RMS.last); }; $('pe-undo').onclick = rmEditUndo; $('pe-save').onclick = rmEditSave; $('pe-quit').onclick = () => { setPause(false); toTitle(); rmOpen(); }; $('rk-back').onclick = () => { $('rek').hidden = true; }; $('rk-go').onclick = () => { $('rek').hidden = true; rekStart(); }; $('p-pvp').onclick = () => { setPause(false); coopRace(); }; $('start-admin').onclick = () => startShift(true); $('t-garage').onclick = () => { auInit(); loadP(); openGarage(null, 'home'); };
   $('admin').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) adminAct(b.dataset.a); });
   $('again').onclick = nextNight; $('e-garage').onclick = () => { loadP(); openGarage(null, 'home'); }; $('e-menu').onclick = toTitle; $('resume').onclick = () => setPause(false);
   $('p-menu').onclick = () => { if (G.mode !== 'pause') return; G.mode = 'play'; $('pause').hidden = true; if (!G.admin) saveGame(); toTitle(); };
@@ -5167,7 +5210,7 @@ function coopMenu() {
   setPause(false); coopJoin(i, kb);
 }
 /* player two's car: another one from the garage, never the one player one drives; with only one car a Miles rental */
-const coopCars = () => CAR_ORDER.filter(k => GAR.owned[k] && !(CARS[k] && CARS[k].rent) && k !== GAR.cur).concat(['miles']);
+const coopCars = () => CAR_ORDER.filter(k => GAR.owned[k] && !(CARS[k] && CARS[k].rent) && (k !== GAR.cur || G.rm)).concat(['miles']);
 function coopCarType() {
   const list = coopCars(), pick = P && P.co && P.co.pick;                 // chosen in the pause menu; otherwise the first other car, Miles only without one
   return list.includes(pick) ? pick : list[0];
@@ -5243,7 +5286,7 @@ function coopNightEnd() {
 function coopStep(dt) {
   if (!CO.on) return;
   const gp = coopPad(); if (!gp) { coopEnd('Controller von Spieler 2 getrennt.'); return; }
-  if (GAR.cur === CO.car) { coopSetCar(coopCarType()); asP2(() => toast('Spieler 1 fährt jetzt deinen Wagen. Du nimmst den ' + CARS[CO.car].n + '.')); }
+  if (GAR.cur === CO.car && !G.rm) { coopSetCar(coopCarType()); asP2(() => toast('Spieler 1 fährt jetzt deinen Wagen. Du nimmst den ' + CARS[CO.car].n + '.')); }
   const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < .14 ? 0 : (v - Math.sign(v) * .14) / .86; }, bv = k => { const b = gp.buttons[k]; return b ? Math.max(b.value || 0, b.pressed ? 1 : 0) : 0; };
   const hit = k => { const on = bv(k) > .5, was = CO.btn[k]; CO.btn[k] = on; return on && !was; };
   // R2/RT gas · L2/LT brake and reverse, a short tap while steering at speed drifts (as player one's default) · ✕/A open again · □/X toolkit · L1/R1 Mate turbo · ↑/↓ phone · ○/B horn
@@ -5322,6 +5365,7 @@ function coopHud() {
   pipsHud(el('p2-kit-c'), P2S.kit, P2S.kitMax); pipsHud(el('p2-mate-c'), P2S.mate, P2S.mateMax); el('p2-kit').hidden = P2S.kit <= 0; el('p2-mate').hidden = P2S.mate <= 0 && P2S.turbo <= 0;      // only what he carries, as for player one
   el('p2-turbo-bar').style.transform = 'scaleX(' + clamp(P2S.turbo / TURBO_T, 0, 1) + ')'; el('p2-mate').classList.toggle('live', P2S.turbo > 0);
   coopRow('p2-taxi', f ? f.p.n + ' → ' + f.dname : '', f ? 'Noch ' + m10(rt.taxi && rt.taxi.d) + (f.t > f.par * 1.6 ? ' · zu spät' : '') : '');
+  if (G.rm && G.rm.pl) { const q = G.rm.pl[2]; coopRow('p2-taxi', q ? (q.done ? 'Im Ziel: ' + rmTime(q.done) : 'Tor ' + Math.min(q.gi + 1, G.rm.gates.length) + '/' + G.rm.gates.length) : '', rmTime(G.rm.t)); }
   coopRow('p2-snow', o ? (P2S.viaSrc ? 'Erst Ware holen: ' + P2S.viaSrc.name : 'Lieferung: ' + o.spot.name) : '', o ? o.qty + ' Päckchen · ' + (o.late ? 'zu spät' : 'noch ' + Math.ceil(o.t) + ' s') + ' · ' + m10(rt.snow && rt.snow.d) : '');
   setT(document.getElementById('p2-v'), String(Math.round(Math.abs(PL2.vf) * 3.6)));
   asP2(() => { const sv = { rot: CAM.rot, yaw: CAM.yaw, oy: CAM.oy, pov: CAM.pov }; Object.assign(CAM, { rot: true, yaw: CO.st.yaw, oy: 0, pov: false }); try { drawMini(); } finally { Object.assign(CAM, sv); } });      // his own minimap, turned with his camera
@@ -5428,6 +5472,180 @@ function coopRaceEnd(msg) {
   const R = CO.pvp; if (!R) return; CO.pvp = null;
   rmMarker(R.mk); if (G.gpsPick === R.mk) G.gpsPick = null; if (P2S.gpsPick === R.mk) P2S.gpsPick = null; G.routeT = 0; P2S.routeT = 0;
   if (msg) { toast(msg); asP2(() => toast(msg)); }
+}
+
+/* ================= race mode (main menu "Rennen"): fixed tracks or your own, any car with any tuning, against the clock, the AI or each other =================
+   Runs on a throw-away profile like the Rekordnacht: the career is not touched. Kept: best times per track and your own tracks. */
+const RMS = { track: 'sp-dj', mode: 'solo', ki: 0, hard: 1.15, last: null, p: [null, { car: 'taxi', lv: { motor: 3, fahrwerk: 3, panzer: 0 }, mate: 3 }, { car: 'pappe', lv: { motor: 3, fahrwerk: 3, panzer: 0 }, mate: 3 }] };
+const RM_TRACKS_KEY = 'schneetreiben-strecken', RM_TIMES_KEY = 'schneetreiben-rennzeiten';
+const RM_NAMES = { dj: 'Robeson-Sprint', lars: 'Kollwitz-Kurve', rolf: 'Allee-Langstrecke', anwalt: 'Kanzlei-Kurs', baron: 'Baronen-Bahn', bigm: 'Big-M-Tour' };
+function rmTracks() {
+  const pre = SPECIAL.filter(sp => sp.course && RM_NAMES[sp.id]).map(sp => ({ id: 'sp-' + sp.id, n: RM_NAMES[sp.id], d: 'Die Strecke von ' + sp.who, pts: [[sp.x, sp.y]].concat(sp.course) }));
+  pre.push({ id: 'kiez', n: 'Großer Kiez-Kurs', d: 'Einmal quer durch alles', pts: [[620, 520], [670, 671], [120, 520], [-214, 122], [127, -543], [416, -864], [733, -590]] });
+  let own = []; try { own = JSON.parse(localStorage.getItem(RM_TRACKS_KEY) || '[]') || []; } catch (e) { }
+  return pre.concat(own.map(t => Object.assign({ own: 1, d: (t.pts.length - 1) + ' Tore · selbst abgesteckt' }, t)));
+}
+const rmTime = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1).replace('.', ','); };
+function rmTimes() { let o = {}; try { o = JSON.parse(localStorage.getItem(RM_TIMES_KEY) || '{}') || {}; } catch (e) { } return o; }
+function rmBestRows(el, list, mark) {
+  el.textContent = '';
+  if (!list || !list.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 3; td.textContent = 'Noch keine Zeit gefahren.'; tr.append(td); el.append(tr); return; }
+  list.slice(0, 5).forEach((e, i) => { const tr = document.createElement('tr'); if (e === mark) tr.className = 'me'; const a = document.createElement('td'), b = document.createElement('td'), c = document.createElement('td'); a.textContent = (i + 1) + '.'; b.textContent = e.n + ' · ' + (CARS[e.car] ? CARS[e.car].n : e.car) + ' · ' + e.d; c.textContent = rmTime(e.t); tr.append(a, b, c); el.append(tr); });
+}
+const rmBtn = (label, sub, on, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = on ? 'on' : ''; const t = document.createElement('span'); t.textContent = label; const sm = document.createElement('small'); sm.textContent = sub || ''; b.append(t, sm); b.onclick = fn; return b; };
+function rmOpen(sel) {
+  if (sel) RMS.track = sel;
+  const T = rmTracks(); if (!T.some(t => t.id === RMS.track)) RMS.track = T[0].id;
+  const box = $('rm-tracks'); box.textContent = '';
+  for (const t of T) {
+    const b = rmBtn(t.n, t.d, t.id === RMS.track, () => { RMS.track = t.id; rmOpen(); });
+    if (t.own) { const x = document.createElement('button'); x.type = 'button'; x.className = 'del'; x.textContent = '×'; x.title = 'Strecke löschen'; x.onclick = ev => { ev.stopPropagation(); let o = []; try { o = JSON.parse(localStorage.getItem(RM_TRACKS_KEY) || '[]'); } catch (e) { } try { localStorage.setItem(RM_TRACKS_KEY, JSON.stringify(o.filter(q => q.id !== t.id))); } catch (e) { } rmOpen(); }; b.append(x); }
+    box.append(b);
+  }
+  box.append(rmBtn('+ Eigene Strecke', 'Abfahren und Tore setzen', false, () => { $('rmenu').hidden = true; rmEditStart(); }));
+  const md = $('rm-mode'); md.textContent = '';
+  const pads = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected).length;
+  md.append(rmBtn('Gegen die Uhr', 'Bestzeit jagen', RMS.mode === 'solo', () => { RMS.mode = 'solo'; rmOpen(); }));
+  md.append(rmBtn('Gegen KI', RACERS[RMS.ki].who + ' · ' + (RMS.hard < 1.1 ? 'locker' : RMS.hard < 1.2 ? 'normal' : 'hart'), RMS.mode === 'ki', () => { if (RMS.mode === 'ki') { RMS.ki = (RMS.ki + 1) % RACERS.length; if (!RMS.ki) RMS.hard = RMS.hard < 1.1 ? 1.15 : RMS.hard < 1.2 ? 1.28 : 1.02; } RMS.mode = 'ki'; rmOpen(); }));
+  md.append(rmBtn('Zu zweit', pads ? 'Splitscreen' + (pads < 2 ? ' · Spieler 1 mit Tastatur' : '') : 'Erst einen Controller verbinden', RMS.mode === 'duo', () => { RMS.mode = 'duo'; rmOpen(); }));
+  const pl = $('rm-pl'); pl.textContent = '';
+  for (const i of RMS.mode === 'duo' ? [1, 2] : [1]) {
+    const c = RMS.p[i], card = document.createElement('div'); card.className = 'rm-card';
+    const h = document.createElement('h3'); h.textContent = 'Spieler ' + i; card.append(h);
+    const sel = document.createElement('select'); for (const k of CAR_ORDER.concat(['miles'])) { if (!CARS[k] || !SHAPE[k]) continue; const o = document.createElement('option'); o.value = k; o.textContent = CARS[k].n; if (k === c.car) o.selected = true; sel.append(o); }
+    sel.onchange = () => { c.car = sel.value; rmOpen(); }; card.append(sel);
+    const tu = document.createElement('div'); tu.className = 'rm-tune';
+    const row = (label, get, set, max) => { const l = document.createElement('span'); l.textContent = label; const st = document.createElement('div'); st.className = 'rm-step'; for (let v = 0; v <= max; v++) { const b = document.createElement('button'); b.type = 'button'; b.className = v <= get() && v > 0 ? 'on' : ''; b.title = String(v); b.onclick = () => { set(v); rmOpen(); }; st.append(b); } tu.append(l, st); };
+    row('Motor', () => c.lv.motor, v => { c.lv.motor = v; }, 3); row('Fahrwerk', () => c.lv.fahrwerk, v => { c.lv.fahrwerk = v; }, 3); row('Karosserie', () => c.lv.panzer, v => { c.lv.panzer = v; }, 3); row('Turbo-Mate', () => c.mate, v => { c.mate = v; }, 5);
+    card.append(tu); pl.append(card);
+  }
+  const same = RMS.mode === 'duo' && RMS.p[1].car === RMS.p[2].car;
+  $('rm-note').textContent = (RMS.mode === 'duo' && !pads ? 'Für zu zweit braucht ihr mindestens einen Controller. ' : '') + (same ? 'Beide im gleichen Modell: es gilt das Tuning von Spieler 1. ' : '') + 'Unabhängig von deiner Karriere: alle Autos, alles Tuning frei, gespeichert werden nur Bestzeiten und eigene Strecken.';
+  $('rm-go').disabled = RMS.mode === 'duo' && !pads;
+  const tr = T.find(t => t.id === RMS.track); $('rm-bt').textContent = 'Bestzeiten · ' + tr.n; rmBestRows($('rm-best'), rmTimes()[tr.id]);
+  $('rmenu').hidden = false;
+}
+function rmGo() {
+  const tr = rmTracks().find(t => t.id === RMS.track); if (!tr) return;
+  const cp = q => q && { car: q.car, lv: Object.assign({}, q.lv), mate: q.mate };
+  $('rmenu').hidden = true; rmLaunch({ track: tr, mode: RMS.mode, ki: RMS.ki, hard: RMS.hard, p1: cp(RMS.p[1]), p2: RMS.mode === 'duo' ? cp(RMS.p[2]) : null });
+}
+/* a throw-away profile with the chosen cars and tuning */
+function rmProfile(p1, p2) {
+  const q = newProfile(); Object.assign(q, { tut: 2, night: 0, money: 500, stock: 0, kit: 0, depotSeen: false, debt: 0 }); q.seen = Object.assign({ kalle: 1 }, q.seen);
+  for (const pl of [p2, p1]) if (pl) { q.g.owned[pl.car] = true; q.g.lv[pl.car] = Object.assign({ motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 }, q.g.lv[pl.car] || {}, pl.lv); }
+  q.g.cur = p1.car; q.g.cup = Math.max(0, Math.max(p1.mate, p2 ? p2.mate : 0) - 2); q.mate = p1.mate; q.co = { pick: p2 ? p2.car : '', stock: 0, mate: p2 ? p2.mate : 0, kit: 0 };
+  fixProfile(q); return q;
+}
+function rmLaunch(cfg) {
+  if (!cfg) return; RMS.last = cfg; auInit();
+  if (G.live) toTitle();
+  TQ.length = 0;                                                            // no leftover messages from the last run
+  G.admin = false; P = rmProfile(cfg.p1, cfg.p2); G.rm0 = true; G.rm = { pre: 1 };
+  startShift(false);
+  G.hold = true; G.evT = 1e9; G.raceT = 1e9; G.rivT = 1e9; G.mate = cfg.p1.mate; document.body.classList.add('rmode');
+  const pts = cfg.track.pts, gates = pts.slice(1).map(q => spotNear(q[0], q[1])), s0 = spotNear(pts[0][0], pts[0][1]), sg = s0.seg;
+  const bx = sg.ax + sg.dx * s0.t, by = sg.ay + sg.dy * s0.t, r0 = routeBetween(bx, by, gates[0].x, gates[0].y);
+  const p1 = (r0 && r0.pts.find(q => hyp(q[0] - bx, q[1] - by) > 6)) || [gates[0].x, gates[0].y], ha = Math.atan2(p1[1] - by, p1[0] - bx), rx = Math.sin(ha), ry = -Math.cos(ha), off = clamp(sg.st.w * .3, 1.3, 2.4);
+  const legs = []; let px = bx, py = by; for (const g of gates) { const q = routeBetween(px, py, g.x, g.y); legs.push(q ? q.dist : hyp(g.x - px, g.y - py)); px = g.x; py = g.y; }
+  Object.assign(PL, { x: bx + rx * off, y: by + ry * off, a: ha, vx: 0, vy: 0, vf: 0, vr: 0, drift: 0 });
+  const R = G.rm = { cfg, gates, legs, t: 0, go: false, beep: 4, pl: { 1: { gi: 0, mk: null, done: 0 }, 2: null }, opp: null };
+  if (cfg.mode === 'duo') {
+    const i = coopFreePad(), kb = !PAD.gp || PAD.gp.index === i || [...navigator.getGamepads()].filter(g => g && g.connected).length < 2;
+    if (i >= 0) { coopJoin(i, kb); if (CO.on) { Object.assign(PL2, { x: bx - rx * off, y: by - ry * off, a: ha, vx: 0, vy: 0, vf: 0, vr: 0 }); P2S.mate = Math.min(cfg.p2.mate, P2S.mateMax); P2S.dmg = 0; R.pl[2] = { gi: 0, mk: null, done: 0 }; CO.st.yaw = ha; } }
+  }
+  if (cfg.mode === 'ki') {
+    if (!RACER) RACER = new Racer(); const o = RACER; o.setup(RACERS[cfg.ki], cfg.hard);
+    Object.assign(o, { x: bx - rx * off, y: by - ry * off, a: ha, gi: 0, line: null }); place(o.g, o.x, o.y, o.a); R.opp = { car: o, gi: 0, done: 0, who: RACERS[cfg.ki].who, carT: RACERS[cfg.ki].car };
+  }
+  for (const m of MK) if (m.type !== 'gate') m.g.visible = false;      // only the gates stand in the street
+  for (const i of [1, 2]) if (R.pl[i]) rmMark(i);
+  G.freeze = 3.5; G.routeT = 0; CAM.yaw = ha;
+  toast(cfg.track.n + ': ' + gates.length + (gates.length === 1 ? ' Ziel' : ' Tore') + '. Gleich geht’s los!', 'good');
+}
+function rmMark(i) {
+  const R = G.rm, q = R.pl[i]; if (q.mk) { rmMarker(q.mk); q.mk = null; }
+  if (q.gi < R.gates.length) {
+    const last = q.gi === R.gates.length - 1, m = mkMarker('gate', R.gates[q.gi], { name: last ? 'Ziel' : 'Tor ' + (q.gi + 1) + '/' + R.gates.length }, 9);
+    m.own = i; for (const c of m.g.children) c.layers.set(i === 2 ? 5 : 4); q.mk = m;
+  }
+  if (i === 1) G.gpsPick = q.mk; else P2S.gpsPick = q.mk;
+  G.routeT = 0; P2S.routeT = 0;
+}
+function rmTick(dt) {
+  const R = G.rm; if (!R || !R.gates) return;
+  const o = R.opp && R.opp.car;
+  if (!R.go) {
+    const c = Math.max(1, Math.ceil(G.freeze)); setTask(R.cfg.track.n, G.freeze > 0 ? 'Start in ' + c + ' …' : 'Los!', 0);
+    if (c < R.beep && G.freeze > 0) { R.beep = c; sfx('click'); pop(String(c), 'plus'); if (CO.on) asP2(() => pop(String(c), 'plus')); }
+    if (G.freeze <= 0) { R.go = true; pop('LOS!', 'plus'); if (CO.on) asP2(() => pop('LOS!', 'plus')); sfx('good'); rumble(.4, .6, 200); }
+    if (o) place(o.g, o.x, o.y, o.a); return;
+  }
+  R.t += dt;
+  const rest = gi => { let s = 0; for (let k = gi + 1; k < R.legs.length; k++) s += R.legs[k]; return s; };
+  for (const i of [1, 2]) {
+    const q = R.pl[i]; if (!q || q.done) continue; const car = i === 1 ? PL : PL2, g = R.gates[q.gi];
+    if (hyp(car.x - g.x, car.y - g.y) < 11) {
+      q.gi++; const fin = q.gi >= R.gates.length; rmMark(i); sfx(fin ? 'good' : 'click');
+      const msg = fin ? 'IM ZIEL ' + rmTime(R.t) : 'TOR ' + q.gi + '/' + R.gates.length; if (i === 1) pop(msg, 'plus'); else asP2(() => pop(msg, 'plus'));
+      if (fin) q.done = R.t;
+    }
+  }
+  if (o && !R.opp.done) {
+    const g = R.gates[R.opp.gi], q1 = R.pl[1], me = q1.done ? 0 : hyp(PL.x - R.gates[q1.gi].x, PL.y - R.gates[q1.gi].y) + rest(q1.gi), oth = hyp(o.x - g.x, o.y - g.y) + rest(R.opp.gi);
+    o.drive(dt, g, me - oth); place(o.g, o.x, o.y, o.a);
+    if (hyp(o.x - g.x, o.y - g.y) < 9) { R.opp.gi++; o.line = null; if (R.opp.gi >= R.gates.length) { R.opp.done = R.t; toast(R.opp.who + ' ist im Ziel: ' + rmTime(R.t), R.pl[1].done ? '' : 'bad'); } }
+  }
+  const q1 = R.pl[1]; setTask(R.cfg.track.n, (q1.done ? 'Im Ziel · ' + rmTime(q1.done) : 'Tor ' + Math.min(q1.gi + 1, R.gates.length) + '/' + R.gates.length + ' · ' + rmTime(R.t)) + (R.opp && R.opp.done && !q1.done ? ' · ' + R.opp.who + ' ist schon da' : ''), clamp(q1.gi / R.gates.length, 0, 1));
+  const humans = [1, 2].filter(i => R.pl[i]);
+  if (humans.every(i => R.pl[i].done) || R.t > 900) rmFinish();
+}
+function rmFinish() {
+  const R = G.rm; if (!R || R.over) return; R.over = true;
+  const all = rmTimes(), id = R.cfg.track.id, list = all[id] || [], d = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }), rows = [], marks = [];
+  for (const i of [1, 2]) { const q = R.pl[i]; if (!q) continue; const car = i === 1 ? R.cfg.p1.car : CO.car; rows.push({ n: i === 1 ? rekName() : 'Spieler 2', car, t: q.done }); if (q.done) { const e = { n: i === 1 ? rekName() : 'Spieler 2', car, t: q.done, d }; list.push(e); marks.push(e); } }
+  if (R.opp) rows.push({ n: R.opp.who, car: R.opp.carT, t: R.opp.done });
+  list.sort((a, b) => a.t - b.t); all[id] = list.slice(0, 20); try { localStorage.setItem(RM_TIMES_KEY, JSON.stringify(all)); } catch (e) { }
+  rows.sort((a, b) => (a.t || 1e9) - (b.t || 1e9));
+  const win = rows[0], rec = marks.length && all[id][0] && marks.includes(all[id][0]);
+  $('rr-h').textContent = rec ? 'Streckenrekord!' : win && win.t ? win.n + ' gewinnt' : 'Zeit um'; $('rr-sub').textContent = R.cfg.track.n;
+  const el = $('rr-list'); el.textContent = '';
+  rows.forEach((r, k) => { const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'), c = document.createElement('td'); a.textContent = (k + 1) + '.'; b.textContent = r.n + ' · ' + (CARS[r.car] ? CARS[r.car].n : r.car); c.textContent = r.t ? rmTime(r.t) : 'nicht im Ziel'; tr.append(a, b, c); el.append(tr); });
+  rmBestRows($('rr-best'), all[id], marks[0]);
+  sfx(rec ? 'cash' : 'good'); G.mode = 'end'; G.freeze = 0; setTask(''); $('hud').hidden = true; $('rmres').hidden = false;
+}
+function rmQuit() {
+  const R = G.rm; if (!R) return;
+  if (R.opp) R.opp.car.kill();
+  if (R.pl) for (const i of [1, 2]) if (R.pl[i] && R.pl[i].mk) rmMarker(R.pl[i].mk);
+  if (R.mks) for (const m of R.mks) rmMarker(m);
+  G.rm = null; G.hold = false; G.gpsPick = null; $('rmres').hidden = true; document.body.classList.remove('rmode');
+  for (const m of MK) m.g.visible = !m.off;
+}
+/* your own track: drive it, set a point with the action key (E / ✕ / A); the first point is the start. Pause menu: save */
+function rmEditStart() {
+  auInit(); if (G.live) toTitle();
+  G.admin = false; P = rmProfile(RMS.p[1], null); G.rm0 = true; G.rm = { pre: 1 };
+  startShift(false);
+  G.hold = true; G.evT = 1e9; G.raceT = 1e9; G.rivT = 1e9; G.rm = { edit: true, pts: [], mks: [] }; document.body.classList.add('rmode');
+  setTask('Strecke abstecken', 'Aktionstaste: Punkt setzen · Pause: speichern', -1);
+  toast('Fahr deine Strecke ab und drück die Aktionstaste (E, ✕ oder A), wo ein Tor hin soll. Der erste Punkt ist der Start. Speichern im Pause-Menü.', 'good');
+}
+function rmEditAdd() {
+  const R = G.rm, last = R.pts[R.pts.length - 1];
+  if (last && hyp(PL.x - last[0], PL.y - last[1]) < 30) { toast('Zu nah am letzten Punkt. Mindestens 30 Meter weiter.'); return; }
+  const n = R.pts.length; R.pts.push([Math.round(PL.x), Math.round(PL.y)]);
+  R.mks.push(mkMarker('gate', spotNear(PL.x, PL.y), { name: n ? 'Tor ' + n : 'Start' }, 6)); pop(n ? 'TOR ' + n : 'START', 'plus'); sfx('click');
+  setTask('Strecke abstecken', R.pts.length + (R.pts.length === 1 ? ' Punkt' : ' Punkte') + ' · Pause: speichern', -1);
+}
+function rmEditUndo() { const R = G.rm; if (!R || !R.edit || !R.pts.length) return; R.pts.pop(); rmMarker(R.mks.pop()); setPause(true); }
+function rmEditSave() {
+  const R = G.rm; if (!R || !R.edit) return;
+  if (R.pts.length < 2) { $('pe-save').textContent = 'Erst Start und mindestens ein Tor setzen'; return; }
+  let o = []; try { o = JSON.parse(localStorage.getItem(RM_TRACKS_KEY) || '[]') || []; } catch (e) { }
+  const t = { id: 'u' + Date.now(), n: ($('pe-name').value || '').trim().slice(0, 28) || 'Eigene Strecke ' + (o.length + 1), pts: R.pts.slice() };
+  o.push(t); try { localStorage.setItem(RM_TRACKS_KEY, JSON.stringify(o)); } catch (e) { }
+  $('pe-name').value = ''; setPause(false); toTitle(); rmOpen(t.id);
 }
 
 /* ---------- boot ---------- */
@@ -5658,10 +5876,10 @@ function readSlot(i) {
 }
 function useSlot(i) { SLOT = i; P = readSlot(i) || newProfile(); GAR = P.g; careerLoad(); try { localStorage.setItem('schneetreiben-slot', String(i)); } catch (e) { } }
 /* everything you carry survives the night: money, goods, Mate, toolkits, debts, reputation */
-function syncP() { if (!P || G.admin || G.rek) return; for (const k of ['money', 'stock', 'mate', 'kit', 'grip2', 'debt', 'rep', 'depotSeen']) if (G[k] !== undefined) P[k] = G[k]; P.money = Math.max(0, Math.round(P.money * 100) / 100); }
+function syncP() { if (!P || G.admin || G.rek || G.rm) return; for (const k of ['money', 'stock', 'mate', 'kit', 'grip2', 'debt', 'rep', 'depotSeen']) if (G[k] !== undefined) P[k] = G[k]; P.money = Math.max(0, Math.round(P.money * 100) / 100); }
 const ADMKEY = 'schneetreiben-admin-garage';          /* the admin keeps his own garage, apart from the three careers */
 function admGarLoad() { let g = null; try { g = JSON.parse(localStorage.getItem(ADMKEY) || 'null'); } catch (e) { } return g; }
-function saveGame(sync) { if (G.rek) return; if (G.admin && P) { try { localStorage.setItem(ADMKEY, JSON.stringify(P.g)); } catch (e) { } return; } if (G.admin || !P) return; if (sync !== false && G.live) syncP(); try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(P)); } catch (e) { } }
+function saveGame(sync) { if (G.rek || G.rm) return; if (G.admin && P) { try { localStorage.setItem(ADMKEY, JSON.stringify(P.g)); } catch (e) { } return; } if (G.admin || !P) return; if (sync !== false && G.live) syncP(); try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(P)); } catch (e) { } }
 function saveCareer() { saveGame(); }
 function slotLine(p) {
   if (!p) return 'Leer · neue Karriere';
@@ -6701,6 +6919,7 @@ function storyStart() {
   if (fresh && !G.admin) { P.seen['sp' + fresh.id] = 1; setTimeout(() => { if (G.mode !== 'title') sms(fresh.call[0], fresh.call[1]); }, 7000); }
 }
 function updStory(dt) {
+  if (G.rm) return rmTick(dt);
   if (G.race) return updRace(dt);
   if (G.heist) return updHeist(dt);
   if (G.tutor && G.tutS < TUT.length) return;
@@ -7196,7 +7415,7 @@ function updCity(dt) {
    ============================================================ */
 const RANKS = [['Praktikant', 0], ['Aushilfe', 100], ['Nachtfahrer', 260], ['Kiezkutscher', 500], ['Stammfahrer', 850], ['Eckenkenner', 1300], ['Schichtleiter', 1900], ['Kiezgröße', 2700], ['Nachtbürgermeister', 3700], ['Kiezkönig', 5000], ['Graue Eminenz', 6800], ['Legende vom Prenzlberg', 9000]];
 const RANK_EUR = [0, 30, 50, 70, 110, 150, 200, 260, 330, 410, 500, 750];
-const careerOn = () => !!P && !G.admin && !G.rek;          // Rekordnacht: no ranks, chapters or medals, everybody starts equal
+const careerOn = () => !!P && !G.admin && !G.rek && !G.rm;          // Rekordnacht: no ranks, chapters or medals, everybody starts equal
 const careerVis = () => careerOn() && unl('ziele');           // the first night counts quietly; ranks and medals show from the second
 const rankOf = xp => { let i = 0; while (i + 1 < RANKS.length && xp >= RANKS[i + 1][1]) i++; return i; };
 const rankPay = () => careerOn() ? 1 + rankOf(P.xp) * .02 : 1;          // every rank: 2 % more on fares and deliveries
@@ -7986,7 +8205,7 @@ function guideEnd() {
 function guideStart() {
   if (P && P.sp && P.sp.bigm && !P.seen.taxiEnd) setTimeout(() => { if (G.live) taxiQuit(); }, 6000);      // older saves that beat Big M before this existed
   IQ.length = 0; G.goalT = 0; $('info').hidden = true; favStart(); mjStart();
-  if (G.tutor || !P || G.admin || G.rek) return;
+  if (G.tutor || !P || G.admin || G.rek || G.rm) return;
   for (const k in UNL) if (P.night === UNL[k] && !P.seen['u' + k]) newsCard(k);
 }
 function guideTick(dt) {
@@ -8029,7 +8248,7 @@ function goalHud() {
   else { setT($('ziel-t'), 'Ab Nacht ' + unlNight(c.u) + ': ' + c.n); setT($('ziel-s'), 'Bis dahin: Geld verdienen, Respekt sammeln'); el.classList.add('wait'); }
 }
 function chapCheck() {
-  if (!P || G.admin || G.rek || !G.live) return;
+  if (!P || G.admin || G.rek || G.rm || !G.live) return;
   for (const c of CHAP) {
     if (P.chd[c.id] || !c.done()) continue; P.chd[c.id] = 1;
     G.money += c.eur; G.stats.karEur += c.eur; ups().push(['Ziel', c.n]);
