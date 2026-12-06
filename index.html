@@ -1702,6 +1702,30 @@ function roofAt(R, x, y) {
   }
   return null;
 }
+/* Gründerzeit look for the old houses: dark plinth, a string course over the shop floor, a sill line under every row of windows,
+   frieze and a deep cornice under the eaves, and on street fronts now and then a stack of balconies. Own hash, not RW, so the rest of the city stays as it was */
+const hx3 = c => (clamp(c[0] * 255, 0, 255) << 16) | (clamp(c[1] * 255, 0, 255) << 8) | clamp(c[2] * 255, 0, 255);
+function hsh(x, y) { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); }
+function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors) {
+  const L = hyp(x1 - x0, y1 - y0); if (L < 2 || h1 - h0 < 6) return;
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ang = Math.atan2(y1 - y0, x1 - x0), dx = (x1 - x0) / L, dy = (y1 - y0) / L;
+  const lt = hx3(shade(col, 1.38)), dk = hx3(shade(col, .7)), fz = hx3(shade(col, .8)), fl = Math.round(floors);
+  const band = (h, th, d, c, ext) => I.deco.add(mx - inx * d / 2, my - iny * d / 2, h, ang, L + (ext || 0), th, d, c);
+  band(h1 - .55, .55, .6, lt, .6);                                                     // cornice under the eaves
+  band(h1 - 1.15, .55, .2, fz, .2);                                                    // frieze
+  if (!street) return;                                                                 // yards: just the cornice
+  band(h0, .8, .14, dk, .14);                                                          // plinth
+  band(h0 + 3.02, .34, .34, lt, .34);                                                  // string course over the shop floor
+  for (let k = 2; k < fl; k++) band(h0 + 3.2 * k - .14, .28, .2, lt, .2);              // a band at every floor above
+  if (fl < 4 || L < 6 || hsh(mx, my) > .38) return;
+  const IRON = 0x2a2d35, SLAB = hx3(shade(col, .9));
+  for (let k = 2; k < fl; k++) {                                                        // balconies above the shop floor, one over the other
+    const h = h0 + 3.2 * k;
+    I.deco.add(mx - inx * .6, my - iny * .6, h - .05, ang, 2.6, .22, 1.2, SLAB);
+    I.deco.add(mx - inx * 1.17, my - iny * 1.17, h + .17, ang, 2.6, .95, .07, IRON);
+    for (const sd of [-1.27, 1.27]) I.deco.add(mx + dx * sd - inx * .6, my + dy * sd - iny * .6, h + .17, ang, .07, .95, 1.2, IRON);
+  }
+}
 function wallRing(gb, r, h0, h1, pal, ex) {
   const n = r.length / 2, ccw = ringArea(r) > 0, floors = (h1 - h0) / 3.2;
   for (let i = 0; i < n; i++) {
@@ -1715,6 +1739,7 @@ function wallRing(gb, r, h0, h1, pal, ex) {
       const col = shade(rpick(pal), rr(.9, 1.08)), bays = Math.max(1, Math.round(len / parts / 3.2));
       const u0 = (RW() * 16 | 0) / 16, v0 = (RW() * 8 | 0) / 8, u1 = u0 + bays / 16, v1 = v0 + floors / 8;
       gb.quad(x0, y0, h0, x1, y1, h0, x1, y1, h1, x0, y0, h1, col, [u0, v0, u1, v0, u1, v1, u0, v1]);
+      if (pal === FAC) altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, !!ex && !ex.flat && street, floors);
       if (!ex) continue;
       const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ang = Math.atan2(dy, dx);
       if (!ex.flat && RW() < .2) {                                         // one small chimney, nothing else
