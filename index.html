@@ -1706,6 +1706,30 @@ function roofAt(R, x, y) {
    frieze and a deep cornice under the eaves, and on street fronts now and then a stack of balconies. Own hash, not RW, so the rest of the city stays as it was */
 const hx3 = c => (clamp(c[0] * 255, 0, 255) << 16) | (clamp(c[1] * 255, 0, 255) << 8) | clamp(c[2] * 255, 0, 255);
 function hsh(x, y) { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); }
+/* the front door of an old house: stone frame, a two-winged wooden door, a lit fanlight and a step. In front of a ground-floor window bay
+   (the facade texture has a window in the middle of every bay), never in front of a real shop */
+let _shopGrid = null;
+function shopNear(x, y) {
+  if (!_shopGrid) { _shopGrid = new Map(); for (const o of W.d.shops || []) { const k = hkey(Math.floor(o[1] / 200), Math.floor(o[2] / 200)); let a = _shopGrid.get(k); if (!a) _shopGrid.set(k, a = []); a.push([o[1] / 10, o[2] / 10, Math.max(3.5, (o[4] || 40) / 20 + 1.6)]); } }
+  const cx = Math.floor(x / 20), cy = Math.floor(y / 20);
+  for (let i = cx - 1; i <= cx + 1; i++) for (let j = cy - 1; j <= cy + 1; j++) for (const q of _shopGrid.get(hkey(i, j)) || []) if (hyp(q[0] - x, q[1] - y) < q[2]) return true;
+  return false;
+}
+const DOORS = [0x3b2a22, 0x2c3a33, 0x2a3446, 0x4a2a24, 0x33302c];
+function altbauDoor(x0, y0, x1, y1, h0, inx, iny, ang, dx, dy, col, bays, L) {
+  if (L < 5 || hsh(x0 * .7, y1 * 1.3) > .8) return;
+  const bw = L / bays, start = Math.floor(hsh(x1, y0) * bays); let t = -1;
+  for (let n = 0; n < bays; n++) { const j = (start + n) % bays, tt = (j + .5) / bays; if (!shopNear(lerp(x0, x1, tt), lerp(y0, y1, tt))) { t = tt; break; } }
+  if (t < 0) return;
+  const cx = lerp(x0, x1, t), cy = lerp(y0, y1, t), dw = Math.min(1.5, bw * .55), sx = -inx, sy = -iny, at = (o, s) => [cx + dx * s + sx * o, cy + dy * s + sy * o];
+  const stone = hx3(shade(col, 1.3)), wood = DOORS[Math.floor(hsh(cx, cy) * DOORS.length)];
+  let q = at(.03, 0); I.deco.add(q[0], q[1], h0 + .14, ang, dw, 2.5, .07, wood);                                   // the door
+  q = at(.07, 0); I.deco.add(q[0], q[1], h0 + .3, ang, .05, 2.2, .04, 0x15161b);                                    // where the two wings meet
+  q = at(.04, 0); I.ebox.add(q[0], q[1], h0 + 2.66, ang, dw, .3, .05, 0x7a6640);                                    // fanlight, the stairwell is lit
+  for (const sd of [-1, 1]) { q = at(.11, sd * (dw / 2 + .1)); I.deco.add(q[0], q[1], h0, ang, .2, 3.02, .22, stone); }      // jambs
+  q = at(.13, 0); I.deco.add(q[0], q[1], h0 + 2.98, ang, dw + .5, .32, .26, stone);                                  // lintel
+  q = at(.32, 0); I.deco.add(q[0], q[1], h0, ang, dw + .5, .15, .62, hx3(shade(col, .85)));                         // step
+}
 function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays) {
   const L = hyp(x1 - x0, y1 - y0); if (L < 2 || h1 - h0 < 6) return;
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ang = Math.atan2(y1 - y0, x1 - x0), dx = (x1 - x0) / L, dy = (y1 - y0) / L;
@@ -1717,6 +1741,7 @@ function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays)
   band(h0, .8, .14, dk, .14);                                                          // plinth
   band(h0 + 3.02, .34, .34, lt, .34);                                                  // string course over the shop floor
   for (let k = 2; k < fl; k++) band(h0 + 3.2 * k - .14, .28, .2, lt, .2);              // a band at every floor above
+  altbauDoor(x0, y0, x1, y1, h0, inx, iny, ang, dx, dy, col, bays, L);
   if (fl < 4 || L < 6 || hsh(mx, my) > .38) return;
   const IRON = 0x2a2d35, SLAB = hx3(shade(col, .9)), bw = L / bays, W2 = Math.min(2.5, bw * .82), hw = W2 / 2;
   const t = (Math.floor(bays / 2) + .5) / bays, cx = lerp(x0, x1, t), cy = lerp(y0, y1, t);      // in front of the middle window: the texture puts one window in the middle of every bay
