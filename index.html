@@ -777,7 +777,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   <div class="pbox">
     <h2>Pause</h2>
     <div class="t-keys" id="p-keys"></div>
-    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
+    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
   </div>
 </div>
 
@@ -4787,7 +4787,7 @@ function endShift(why) {
 }
 function nextNight() { if (G.admin) startShift(true); else startSlot(); }
 function setPause(p) {
-  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; $('p-coop').hidden = G.tutor; $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; renderKeys(); auFrame(0); auQuiet(); }
+  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; $('p-coop').hidden = G.tutor; $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); renderKeys(); auFrame(0); auQuiet(); }
   else if (!p && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; }
 }
 function toggleMap() { if (G.mode === 'play') { G.mode = 'map'; $('bigmap').hidden = false; for (const s of document.querySelectorAll('.legend [data-u]')) s.hidden = !unl(s.dataset.u) || (s.dataset.u === 'rev' && !revOn()); $('maptip').hidden = true; bigFit(); drawBig(); mapSel(); } else if (G.mode === 'map') { G.mode = 'play'; $('bigmap').hidden = true; BIG.ptr.clear(); } }
@@ -4968,6 +4968,7 @@ function initInput() {
   $('again').onclick = nextNight; $('e-garage').onclick = () => { loadP(); openGarage(null, 'home'); }; $('e-menu').onclick = toTitle; $('resume').onclick = () => setPause(false);
   $('p-menu').onclick = () => { if (G.mode !== 'pause') return; G.mode = 'play'; $('pause').hidden = true; if (!G.admin) saveGame(); toTitle(); };
   $('p-coop').onclick = () => coopMenu();
+  $('p-coopcar').onclick = () => coopCarNext();
   let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? Nochmal klicken'; } };
   $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; G.money = Math.max(G.money, 160); endShift('frueh'); };
   for (const id of ['p-sound', 't-sound']) $(id).onclick = openSound; for (const id of ['p-opts', 't-opts']) $(id).onclick = openOpts; for (const id of ['p-career', 't-career']) $(id).onclick = openCareer; for (const id of ['p-help', 't-help', 'i-help']) $(id).onclick = openHelp; $('h-close').onclick = closeHelp; $('i-ok').onclick = infoClose; $('c-close').onclick = closeCareer; $('e-share').onclick = shareNight;
@@ -5048,9 +5049,21 @@ function coopMenu() {
   setPause(false); coopJoin(i, kb);
 }
 /* player two's car: another one from the garage, never the one player one drives; with only one car a Miles rental */
+const coopCars = () => CAR_ORDER.filter(k => GAR.owned[k] && !(CARS[k] && CARS[k].rent) && k !== GAR.cur).concat(['miles']);
 function coopCarType() {
-  const own = CAR_ORDER.filter(k => GAR.owned[k] && !(CARS[k] && CARS[k].rent) && k !== GAR.cur), pref = P && P.co && P.co.car;
-  return own.includes(pref) ? pref : own[0] || 'miles';
+  const list = coopCars(), pick = P && P.co && P.co.pick;                 // chosen in the pause menu; otherwise the first other car, Miles only without one
+  return list.includes(pick) ? pick : list[0];
+}
+/* pause menu: which car player two drives. Cycles through your other cars and the Miles rental */
+function coopCarLabel() {
+  const b = $('p-coopcar'), t = CO.on ? CO.car : coopCarType(); b.hidden = G.tutor || !GAR;
+  if (!b.hidden) b.textContent = 'Auto von Spieler 2: ' + CARS[t].n + (t === 'miles' ? ' (Miete bei Feierabend)' : '') + ' · wechseln';
+}
+function coopCarNext() {
+  const list = coopCars(), cur = CO.on ? CO.car : coopCarType(), t = list[(list.indexOf(cur) + 1) % list.length];
+  if (P) P.co = Object.assign({}, P.co, { pick: t });
+  if (CO.on && t !== CO.car) { const had = P2S.stock; coopSetCar(t); if (P2S.stock < had) asP2(() => toast((had - P2S.stock) + ' Päckchen passten nicht in den ' + CARS[t].n + ' und sind weg.', 'bad')); }
+  coopCarLabel();
 }
 function coopSetCar(t) {
   CO.car = t; if (t === 'miles') CO.rent = true;
@@ -5083,7 +5096,7 @@ function coopJoin(i, kb) {
   toast('Spieler 2 fährt mit' + (kb ? ' (Spieler 1: Tastatur, Spieler 2: Controller)' : '') + '.', 'good');
   asP2(() => toast((CO.car === 'miles' ? 'Miles-Mietwagen. Wird bei Feierabend abgerechnet, wie in der ersten Nacht.' : 'Du fährst den ' + CARS[CO.car].n + '.') + ' Gelb: Fahrgäste. ↑/↓ Aufträge annehmen. Back: aussteigen.', 'good'));
 }
-function coopSave() { if (P && CO.on) P.co = { stock: P2S.stock, mate: P2S.mate, car: CO.car === 'miles' ? (P.co && P.co.car) || '' : CO.car }; }
+function coopSave() { if (P && CO.on) P.co = { stock: P2S.stock, mate: P2S.mate, pick: P.co && P.co.pick }; }
 function coopEnd(msg) {
   if (!CO.on || CTX2) return;
   asP2(() => {                                                     // his open jobs go away without trouble; goods and Mate stay with him for next time
