@@ -3009,6 +3009,7 @@ function auInit() {
     AU.eo1 = c.createOscillator(); AU.eo1.type = 'sawtooth'; AU.eo2 = c.createOscillator(); AU.eo2.type = 'square';
     AU.ef = c.createBiquadFilter(); AU.ef.type = 'lowpass'; AU.ef.frequency.value = 500; AU.eg = c.createGain(); AU.eg.gain.value = 0;
     AU.eo1.connect(AU.ef); AU.eo2.connect(AU.ef); AU.ef.connect(AU.eg); AU.eg.connect(AU.eng); AU.eo1.start(); AU.eo2.start();
+    AU.lfo = c.createOscillator(); AU.lfo.frequency.value = 5.3; AU.lfoG = c.createGain(); AU.lfoG.gain.value = 0; AU.lfo.connect(AU.lfoG); AU.lfoG.connect(AU.eo1.frequency); AU.lfoG.connect(AU.eo2.frequency); AU.lfo.start();      // a slight wobble, only near top speed
     const loop = (type, f) => { const s = c.createBufferSource(); s.buffer = nb; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(AU.fx); s.start(); return g; };
     AU.sk = loop('bandpass', 1300); AU.rb = loop('lowpass', 140); AU.hg = loop('lowpass', 240);
     AU.so = c.createOscillator(); AU.so.type = 'triangle'; AU.sg = c.createGain(); AU.sg.gain.value = 0; AU.so.connect(AU.sg); AU.sg.connect(AU.fx); AU.so.start();
@@ -3214,9 +3215,11 @@ function soundClick(e) {
 function auFrame(thr) {
   const c = AU.ctx; if (!c || c.state !== 'running') return; const now = c.currentTime, play = G.mode === 'play';
   const cs = G.cs || { pitch: 1, vol: 1 }, sp = Math.abs(PL.vf), gear = Math.min(4, sp / 6.5 | 0), f = (50 + gear * 9 + (sp - gear * 6.5) / 6.5 * 60 + (thr > 0 ? 6 : 0)) * cs.pitch * (G.turbo > 0 ? 1.18 : 1);
-  AU.eo1.frequency.setTargetAtTime(f, now, .05); AU.eo2.frequency.setTargetAtTime(f / 2, now, .05);
-  AU.ef.frequency.setTargetAtTime(360 + sp * 36 + (thr > 0 ? 480 : 0), now, .08);
-  AU.eg.gain.setTargetAtTime(play ? (.03 + (thr > 0 ? .045 : 0) + sp * .001) * cs.vol : 0, now, .1);
+  // the same engine as ever; only flat out it no longer sits on one bright, steady tone: duller, a little quieter, gently wavering
+  const top = smooth((PL.vmax || 27) * .8, (PL.vmax || 27) * .98, sp), fe = Math.min(f, 98 * cs.pitch * (G.turbo > 0 ? 1.18 : 1));
+  AU.eo1.frequency.setTargetAtTime(fe, now, .05); AU.eo2.frequency.setTargetAtTime(fe / 2, now, .05); AU.lfoG.gain.setTargetAtTime(fe * .016 * top, now, .1);
+  AU.ef.frequency.setTargetAtTime(Math.min(360 + sp * 36 + (thr > 0 ? 480 : 0), 1500 - 650 * top), now, .08);
+  AU.eg.gain.setTargetAtTime(play ? (.03 + (thr > 0 ? .045 : 0) + sp * .001) * cs.vol * (1 - .3 * top) : 0, now, .1);
   AU.sk.gain.setTargetAtTime(play ? clamp((Math.abs(PL.vr) - 3.2) / 7, 0, 1) * .16 : 0, now, .05);
   AU.rb.gain.setTargetAtTime(play && PL.surf === 1 ? clamp(sp / 14, 0, 1) * .5 : 0, now, .08);
   let near = 1e9; for (const cp of COPS) if (cp.on && cp.mode === 'chase') near = Math.min(near, cp.near);
