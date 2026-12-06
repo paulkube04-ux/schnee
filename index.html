@@ -203,6 +203,29 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 
 /* ---------- screens ---------- */
 .screen { position: fixed; inset: 0; display: flex; }
+/* ---------- phones and tablets (body.touch): fixes from a full pass on a 844×390 landscape phone ---------- */
+/* windows: the whole window scrolls instead of a tiny inner list, so "Nix, danke" is always reachable; a real close button */
+body.touch #dialog { max-height: calc((100vh - 12px) / var(--dz, 1)); bottom: 6px; padding-top: 12px; }
+body.touch #d-opts { max-height: none; overflow: visible; }
+body.touch #d-esc { top: 6px; right: 8px; min-width: 44px; min-height: calc(40px / var(--dz, 1)); padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: rgba(235, 226, 189, .08); color: var(--ivory); font-size: 16px; }
+body.touch #d-esc kbd { display: none; }
+body.touch #d-opts button { min-height: calc(42px / var(--dz, 1)); align-items: center; }
+body.touch .p-btns button, body.touch #snd-close, body.touch #h-close, body.touch #c-close { min-height: calc(40px / var(--dz, 1)); }
+body.touch #d-opts button:hover:not(:disabled) { background: rgba(235, 226, 189, .05); border-color: var(--line); }      /* no sticky hover after a tap */
+body.touch #d-opts button:active:not(:disabled) { background: rgba(235, 226, 189, .18); border-color: var(--c, var(--ivory)); }
+body.touch #d-opts button:disabled { pointer-events: none; }      /* a tap on a greyed-out option lands on the list, which says why (see dialog) */
+@media (max-height: 520px) { body.touch #dialog .d-title, body.touch #d-title { font-size: 24px; } body.touch #d-text { font-size: 15px; margin-bottom: 4px; } }
+/* big enough to hit with a thumb */
+body.touch .g-tabs button, body.touch .g-car button, body.touch #g-close, body.touch #gi-next, body.touch #g-intro button, body.touch #maptools button { min-height: calc(42px / var(--hz, 1)); }
+body.touch .rk-name input, body.touch .rk-btns button, body.touch .rm-step button { min-height: calc(40px / var(--dz, 1)); }
+body.touch #job-x { padding: 6px 14px; font-size: 14px; min-height: calc(40px / var(--hz, 1)); } body.touch .e-btns button, body.touch .rm-card select { min-height: calc(40px / var(--dz, 1)); } body.touch #o-keys button { min-height: calc(34px / var(--dz, 1)); min-width: 40px; } body.touch #opts .p-btns, body.touch #snd-close { position: sticky; bottom: -1px; z-index: 2; } body.touch #opts .p-btns { background: #0d101e; padding: 8px 0 4px; margin-bottom: -4px; } body.touch #snd-close { box-shadow: 0 0 0 8px #0d101e; } body.touch .o-check input { width: 22px; height: 22px; }
+body.touch .rm-step button { min-width: 34px; }
+body.touch #map-in, body.touch #map-out { min-width: 56px; }
+/* garage: Rudi's speech bubble sits left of the garage panel, never on top of it */
+@media (max-width: 1100px) { body.touch #g-intro { left: 8px; right: auto; top: auto; bottom: 8px; width: calc((100vw - 16px) / var(--hz, 1) - min(440px, 100vw - 32px) - 40px); } body.touch #gi-face { width: 64px; height: 64px; } body.touch #gi-text { font-size: 15px; } }
+/* pause menu fits a short screen */
+@media (max-height: 520px) { #pause h2 { font-size: 40px; margin: 0 0 6px; } body.touch .pbox { max-height: calc((100vh - 12px) / var(--dz, 1)); overflow-y: auto; } }
+body.touch #mapsel { font-size: 15px; padding: 4px 12px; }
 /* race mode: menu, results */
 body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, body.rmode #heat, body.rmode #status > .lab:nth-of-type(2), body.rmode #phone, body.rmode #p2-phone, body.rmode #p2-inv { display: none !important; }      /* no till, no goals, no phone on the race track */
 #rmenu, #rmres { align-items: center; justify-content: center; background: rgba(9, 11, 20, .86); z-index: 50; padding: 14px; }
@@ -716,7 +739,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
         <button type="button" data-a="tele">Teleport</button><button type="button" data-a="hour">Uhr +1 h</button>
         <button type="button" data-a="hail">Fahrgast</button><button type="button" data-a="vip">VIP-Fahrgast</button><button type="button" data-a="ev">Kiez-Ereignis wählen</button><button type="button" data-a="wish">Taxi-Wunsch wählen</button><button type="button" data-a="order">Bestellung</button>
         <button type="button" data-a="stock">Ware voll</button><button type="button" data-a="mate">Mate voll</button><button type="button" data-a="kit">Koffer voll</button><button type="button" data-a="fix">Reparieren</button>
-        <button type="button" data-a="rival">Uber</button><button type="button" data-a="event">Begegnung</button>
+        <button type="button" data-a="event">Begegnung</button>
         <button type="button" data-a="rvhit">Revier −50 %</button><button type="button" data-a="abz">Abzieher</button><button type="button" data-a="fav">Gefallen</button><button type="button" data-a="mjob">Mischa-Auftrag</button><button type="button" data-a="atk">Angriff aufs Revier</button>
         <button type="button" data-a="block">Straßensperre</button><button type="button" data-a="heli">Hubschrauber</button>
         <button type="button" data-a="race">Rennen wählen</button><button type="button" data-a="tunedown">Tuning −1</button><button type="button" data-a="tune0">Tuning auf 0</button><button type="button" data-a="nogrip">Reifen-Bonus weg</button><button type="button" data-a="admreset">Admin-Garage zurücksetzen</button><button type="button" data-a="night">Nacht beenden</button>
@@ -805,7 +828,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   <div class="legend">
     <span><i class="r" style="--c:#ffd23d"></i>Fahrgast</span><span><i class="r" style="--c:#7fe3ff"></i>Lieferung</span><span><i style="--c:#b56bff"></i>Ticker</span>
     <span><i style="--c:#3dffa0"></i>Mate</span><span><i style="--c:#ff8a3d"></i>Werkstatt</span><span data-u="lager"><i style="--c:#6b8cff"></i>Lager</span><span data-u="lager"><i style="--c:#ff6bf0"></i>Großticker</span><span data-u="bank"><i style="--c:#e6c86a"></i>Sparkasse</span>
-    <span data-u="rev"><i class="r" style="--c:#ff3b5c"></i>Fremder Läufer</span><span data-u="lager"><i style="--c:#ff9f43;clip-path:polygon(50% 0,100% 100%,0 100%)"></i>Dein Läufer</span><span data-u="lager"><i class="r" style="--c:#2ee6d6"></i>Gefallen</span><span data-u="rev"><i class="r" style="--c:#ff9f43"></i>Mischa</span><span data-u="rev"><i class="r" style="--c:#ff2a2a"></i>Angriff</span><span data-u="rennen"><i class="r" style="--c:#111216;box-shadow:0 0 0 2px #fff inset"></i>Rennen</span><span><i class="r" style="--c:#d6d6e6"></i>Kiez-Begegnung</span><span><i class="r" style="--c:#3f7dff"></i>Polizei</span><span><i class="r" style="--c:#3dffa0"></i>Uber</span><span><i class="r" style="--c:#ff2a2a"></i>Inkasso</span><span><i class="r" style="--c:#ff4fa0"></i>Markierung</span><span><i class="b" style="--c:#ff4f9a"></i>Sperre: hier endet der Kiez</span>
+    <span data-u="rev"><i class="r" style="--c:#ff3b5c"></i>Fremder Läufer</span><span data-u="lager"><i style="--c:#ff9f43;clip-path:polygon(50% 0,100% 100%,0 100%)"></i>Dein Läufer</span><span data-u="lager"><i class="r" style="--c:#2ee6d6"></i>Gefallen</span><span data-u="rev"><i class="r" style="--c:#ff9f43"></i>Mischa</span><span data-u="rev"><i class="r" style="--c:#ff2a2a"></i>Angriff</span><span data-u="rennen"><i class="r" style="--c:#111216;box-shadow:0 0 0 2px #fff inset"></i>Rennen</span><span><i class="r" style="--c:#d6d6e6"></i>Kiez-Begegnung</span><span><i class="r" style="--c:#3f7dff"></i>Polizei</span><span><i class="r" style="--c:#ff2a2a"></i>Inkasso</span><span><i class="r" style="--c:#ff4fa0"></i>Markierung</span><span><i class="b" style="--c:#ff4f9a"></i>Sperre: hier endet der Kiez</span>
     <span class="how">Ziehen verschiebt · Mausrad zoomt · Klick auf Punkt oder Straße: Navi dorthin</span>
   </div>
 </div>
@@ -914,7 +937,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     </div>
     <p class="o-note" id="o-save-msg" role="status"></p>
     <h3>Steuerung</h3>
-    <p class="o-note">Feld anklicken, dann die neue Taste oder den neuen Controller-Knopf drücken. Esc bricht ab. Liegen Bremse und Handbremse auf demselben Controller-Knopf, bremst er geradeaus und driftet, wenn du ihn in der Kurve antippst. Die Kamera lässt sich außerdem mit gedrückter Maustaste drehen und kippen, Doppelklick stellt sie zurück.</p>
+    <p class="o-note o-keyhelp">Feld anklicken, dann die neue Taste oder den neuen Controller-Knopf drücken. Esc bricht ab. Liegen Bremse und Handbremse auf demselben Controller-Knopf, bremst er geradeaus und driftet, wenn du ihn in der Kurve antippst. Die Kamera lässt sich außerdem mit gedrückter Maustaste drehen und kippen, Doppelklick stellt sie zurück.</p>
     <div id="o-keys"></div>
     <div class="p-btns"><button type="button" id="o-close">Fertig</button><button type="button" id="o-reset">Standard wiederherstellen</button></div>
   </div>
@@ -3543,6 +3566,7 @@ function fine(v) { return pay(Math.round(v * (anwalt() ? .5 : 1)), 'fines'); }  
 /* ---------- the side business ---------- */
 const stockNeed = () => G.orders.reduce((a, b) => a + b.qty, 0);
 function newOffer(near) {
+  if (tutBusy()) { const f = G.tutS >= 0 && TUT[G.tutS].fix; if (f) tutOffer(f); return; }       // the first night always rings with the same two customers
   for (let k = 0; k < 30; k++) {
     const spot = randomSpot(), d = hyp(spot.x - PL.x, spot.y - PL.y); if (d < (near ? 160 : 240) || d > (near ? 520 : 1100)) continue;
     if (MK.some(m => hyp(m.x - spot.x, m.y - spot.y) < 25)) continue;
@@ -3554,11 +3578,20 @@ function newOffer(near) {
     sfx('ring'); $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz'); return;
   }
 }
+function tutOffer(f) {
+  const spot = spotNear(f.x, f.y), d = hyp(spot.x - PL.x, spot.y - PL.y), cust = CUST[f.c], qty = 1, price = TUTFIX.price, miss = stockNeed() + qty - G.stock;
+  G.offer = { spot, qty, price, cust, t: 17, d, big: false, miss, rv: null };
+  $('ph-offer').hidden = false; $('ph-offer').classList.remove('short');
+  $('po-text').textContent = f.sms.replace('{s}', spot.name);
+  $('po-meta').textContent = qty + ' × ' + eur0(price) + ' = ' + eur0(qty * price) + ' · ' + Math.round(d / 10) * 10 + ' m';
+  sfx('ring'); $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz');
+}
 /* Saying no (or not answering) makes the next request wait longer each time, so nobody flips through offers until a fat one shows up. */
 function offerNo(n) { G.declines = Math.min(6, G.declines + n); G.slowOffer = true; G.nextOffer = 14 + 13 * G.declines + rnd(0, 6); }
 function answerOffer(yes, timeout) {
   const o = G.offer; if (!o) return; G.offer = null; $('ph-offer').hidden = true;
-  if (!yes) { offerNo(timeout ? .5 : 1); if (!timeout && G.declines >= 2 && !G.tutor) toast('Wer dauernd ablehnt, kriegt seltener Anfragen.'); return; }
+  if (!yes) { if (tutBusy()) { G.nextOffer = 4; toast(timeout ? 'Zu lange gewartet. Der ruft gleich nochmal an.' : 'Kalle: „Den nimmste an, dit is zum Üben. Der ruft gleich nochmal.“'); return; }
+    offerNo(timeout ? .5 : 1); if (!timeout && G.declines >= 2 && !G.tutor) toast('Wer dauernd ablehnt, kriegt seltener Anfragen.'); return; }
   if (G.orders.length >= 3) { toast('Drei Aufträge reichen. Erst liefern.', 'bad'); return; }
   G.declines = 0; G.slowOffer = false; G.nextOffer = rnd(14, 30);
   const r = routeBetween(PL.x, PL.y, o.spot.x, o.spot.y), dist = r ? r.dist : o.d;
@@ -3873,7 +3906,7 @@ function addPts(n, why) {
   else toast(why + '.', 'bad');
 }
 function updPolice(dt) {
-  if ((G.admin && !ADM.cops) || (G.tutor && G.tutS < 6) || G.race || G.rm) { for (const c of COPS) if (c.on) c.kill();      // no police during a race either
+  if ((G.admin && !ADM.cops) || (G.tutor && G.tutS < tutIdx('mate')) || G.race || G.rm) { for (const c of COPS) if (c.on) c.kill();      // no police during a race either
     G.heat = 0; G.att = 0; G.seen = false; return; }      // no police before Kalle has explained them
   let active = 0, nearChase = 1e9;
   for (const c of COPS) {
@@ -4087,6 +4120,7 @@ class Rival extends Car {
   }
 }
 function updRival(dt) {
+  if (RIV.on) { RIV.on = false; RIV.g.visible = false; } return 0;        // the Uber rival is gone: it only confused people. The class stays for old saves and the code below is unused
   if (taxiOff()) { if (RIV.on) { RIV.on = false; RIV.g.visible = false; } return 0; }
   if (!RIV.on) { G.rivT -= dt; if (G.rivT <= 0) { RIV.spawn(); RIV.gone = 0; if (RIV.on) sms('Zentrale', G.rivN ? 'Schon wieder ein Uber im Kiez. Anderer Fahrer, gleiches grünes Schild.' : 'Achtung, ein Uber-Fahrer wildert im Kiez. Schwarzer Wagen, grünes Schild. Der klaut uns die Kundschaft.'); else G.rivT = 3; } return; }
   RIV.update(dt);
@@ -4215,7 +4249,6 @@ const GOALPOOL = [
   { id: 'deliv', t: '4 Lieferungen abschließen', n: 4, v: () => G.stats.deliv, pay: 120 },
   { id: 'esc3', t: 'Einer 3-Sterne-Fahndung entkommen', n: 1, v: () => G.stats.esc3, pay: 150 },
   { id: 'clean', t: '1 Stunde ohne Kratzer fahren', n: 60, v: () => Math.floor(G.cleanBest), pay: 70 },
-  { id: 'ram', t: '3 Uber rammen', n: 3, v: () => G.stats.rammed, pay: 90 },
   { id: 'tips', t: '30 € Trinkgeld kassieren', n: 30, v: () => Math.floor(G.stats.tips), pay: 60 },
 ];
 function pickGoals() {
@@ -4292,7 +4325,6 @@ function adminAct(a) {
   else if (a === 'stock') { G.stock = G.maxStock; toast('Kofferraum voll: ' + G.stock + ' Päckchen.'); }
   else if (a === 'hail') { const n = G.hails.length; for (let i = 0; i < 6 && G.hails.length === n; i++) newHail(10, 90); toast(G.hails.length > n ? 'Ein Fahrgast wartet gleich neben dir.' : 'Hier ist kein Platz für einen Fahrgast. Fahr ein Stück und versuch es noch mal.'); }
   else if (a === 'order') { G.offer = null; newOffer(); }
-  else if (a === 'rival') { RIV.spawn(); toast('Uber ist in der Nähe.'); }
   else if (a === 'block') { if (G.heat < 3) { ADM.cops = true; G.heat = 3; } G.rbT = G.t + 24; spawnBlock(); }
   else if (a === 'heli') { ADM.cops = true; G.heat = 4; G.copT = 0; }
   else if (a === 'event') { newEvent(); toast('Neue Kiez-Begegnung auf der Karte.'); }
@@ -4484,7 +4516,7 @@ function hoverBig(px, py) {
   tip.hidden = false; tip.style.transform = 'translate(' + Math.min(px + 14, innerWidth - 260) + 'px,' + (py + 14) + 'px)';
 }
 function mapSel() {
-  const n = G.rt.nav; $('mapsel').textContent = G.gpsPick ? 'Navi: ' + mkLabel(G.gpsPick) + ' · ' + Math.round((n ? n.d : 0) / 10) * 10 + ' m' : 'Kein eigenes Ziel gewählt. Klick auf einen Punkt oder eine Straße.';
+  const n = G.rt.nav; $('mapsel').textContent = G.gpsPick ? 'Navi: ' + mkLabel(G.gpsPick) + ' · ' + Math.round((n ? n.d : 0) / 10) * 10 + ' m' : (TCH.on ? 'Kein eigenes Ziel. Tipp auf einen Punkt oder eine Straße.' : 'Kein eigenes Ziel gewählt. Klick auf einen Punkt oder eine Straße.');
 }
 const shortName = n => n.replace('Straße', 'Str.').replace('straße', 'str.');
 /* the part of the big map that does not move: ground, houses, streets (dim outside the district), barriers, names */
@@ -4918,7 +4950,7 @@ function endShift(why) {
   if (G.debt > 0) { const v = Math.min(G.debt, G.money); G.money -= v; G.debt = Math.round((G.debt - v) * 100) / 100; s.mischaEnd = v; if (G.debt > 0 && !tut) G.rep = Math.max(0, G.rep - 8); }
   if (tut) {                                         // the rental bill; whatever happened, enough is left for a first car of your own
     const raw = Math.round((19 + s.km * 1.19 + G.dmg * 2.2) * 100) / 100; s.miles = Math.min(raw, Math.max(0, G.money)); G.money -= s.miles;
-    if (G.money < 130) { s.vorschuss = 130 - G.money; G.money = 130; }
+    if (G.money < TUTFIX.left) { s.vorschuss = Math.round((TUTFIX.left - G.money) * 100) / 100; G.money = TUTFIX.left; }
     P.tut = 1;
   }
   const car = careerNight(tut, lappen);                 // Respekt for the night, counters and records into the save; a rank-up pays into tonight's till
@@ -4937,7 +4969,7 @@ function endShift(why) {
   const tb = $('e-rows'); tb.textContent = '';
   for (const r of rows) { const tr = document.createElement('tr'); if (!r[2]) tr.className = 'zero'; for (const c of [r[0], r[1], (r[2] < 0 ? '−' : '') + eur(Math.abs(r[2]))]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); }
   $('e-total').textContent = (profit < 0 ? '−' : '') + eur(Math.abs(profit)); $('e-rank').textContent = rank;
-  $('e-foot').textContent = s.km.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km gefahren · ' + s.peds + (s.peds === 1 ? ' Passant' : ' Passanten') + ' umgenietet' + (s.stolen ? ' · ' + s.stolen + ' Fahrgäste an Uber verloren' : '') + (s.blitz ? ' · ' + s.blitz + '-mal geblitzt' : '') + (s.sterni ? ' · ' + s.sterni + ' Pils im Handschuhfach' : '') + (best > 0 ? ' · Bisher beste Nacht: ' + eur0(Math.max(best, profit)) : '') + (G.admin ? '' : ' · Konto: ' + eur0(G.money) + (G.debt > 0 ? ' · offen bei Mischa: ' + eur0(G.debt) : '') + ' · Ware, Mate und Werkzeug bleiben im Auto');
+  $('e-foot').textContent = s.km.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km gefahren · ' + s.peds + (s.peds === 1 ? ' Passant' : ' Passanten') + ' umgenietet' + (s.blitz ? ' · ' + s.blitz + '-mal geblitzt' : '') + (s.sterni ? ' · ' + s.sterni + ' Pils im Handschuhfach' : '') + (best > 0 ? ' · Bisher beste Nacht: ' + eur0(Math.max(best, profit)) : '') + (G.admin ? '' : ' · Konto: ' + eur0(G.money) + (G.debt > 0 ? ' · offen bei Mischa: ' + eur0(G.debt) : '') + ' · Ware, Mate und Werkzeug bleiben im Auto');
   $('again-l').textContent = G.rek ? 'Nochmal: Rekordnacht' : tut ? 'Weiter: dein erstes Auto' : G.admin ? 'Noch eine Runde' : 'Nacht ' + (P.night + 1) + ' starten'; $('e-garage').hidden = tut || G.admin || G.rek;
   $('e-rek').hidden = !G.rek; if (G.rek) rekEnd(profit);
   careerReceipt(car, profit); if (G.rek) $('e-car').hidden = true;
@@ -4945,7 +4977,7 @@ function endShift(why) {
 }
 function nextNight() { if (G.rek) rekStart(); else if (G.admin) startShift(true); else startSlot(); }
 function setPause(p) {
-  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; $('p-coop').hidden = G.tutor; $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
+  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
   else if (!p && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; }
 }
 function toggleMap() { if (G.mode === 'play') { G.mode = 'map'; $('bigmap').hidden = false; for (const s of document.querySelectorAll('.legend [data-u]')) s.hidden = !unl(s.dataset.u) || (s.dataset.u === 'rev' && !revOn()); $('maptip').hidden = true; bigFit(); drawBig(); mapSel(); } else if (G.mode === 'map') { G.mode = 'play'; $('bigmap').hidden = true; BIG.ptr.clear(); } }
@@ -4986,6 +5018,7 @@ function bindBuild() { KBMAP = {}; for (const a in OPT.kb) for (const c of OPT.k
 /* the key or button for an action, named for whatever you are playing with right now */
 function hint(a) {
   if (CTX2) { const g = coopPad(), k = g ? padKind(g.id) : 'xbox', b = { up: 'r2', down: 'l2', hb: 'l2', use: 'a', horn: 'b', turbo: 'l1', kit: 'x', yes: 'up', no: 'down' }[a]; return b ? PLBL[k][b] || b : '–'; }      // player two's buttons are fixed, see coopStep
+  if (TCH.on && !PAD.act) { const t = { up: 'Gas', down: 'Bremse', hb: 'Bremse', left: 'Lenkrad', right: 'Lenkrad', use: 'Aktion', turbo: 'Mate', kit: 'Koffer', map: 'Karte', radio: 'Radio', cam: 'Kamera', pause: 'Pause', yes: 'Annehmen', no: 'Ablehnen', cancel: 'Abbruch' }[a]; return t ? '„' + t + '“' : '–'; }      // phone: the names on the buttons
   if (PAD.act) { const b = OPT.pad[a]; return b ? PLBL[PAD.kind][b] || b : a === 'left' || a === 'right' ? PLBL[PAD.kind].ls : '–'; } return keyName(OPT.kb[a][0]); }
 function refreshHints() {
   for (const el of document.querySelectorAll('[data-act]')) el.textContent = hint(el.dataset.act);
@@ -5040,7 +5073,7 @@ function optsClick(e) {
   else if (b.id === 'o-import') {
     const r = readCode($('o-code').value), msg = $('o-save-msg');
     if (r.err) { msg.className = 'o-note bad'; msg.textContent = r.err; sfx('bad'); return; }
-    if (readSlot(SLOT) && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Spielstand ' + SLOT + ' überschreiben? Nochmal klicken'; msg.className = 'o-note'; msg.textContent = 'Im Code steckt: ' + slotLine(r.p) + '.'; setTimeout(() => { if (b.dataset.sure) renderOpts(); }, 6000); return; }
+    if (readSlot(SLOT) && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Spielstand ' + SLOT + ' überschreiben? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); msg.className = 'o-note'; msg.textContent = 'Im Code steckt: ' + slotLine(r.p) + '.'; setTimeout(() => { if (b.dataset.sure) renderOpts(); }, 6000); return; }
     try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(r.p)); } catch (er) { msg.className = 'o-note bad'; msg.textContent = 'Der Browser lässt hier nichts speichern.'; return; }
     useSlot(SLOT); renderTitle(); renderOpts(); radioHud(); msg.className = 'o-note ok'; msg.textContent = 'Geladen in Spielstand ' + SLOT + ': ' + slotLine(P) + '.'; sfx('good');
   }
@@ -5130,8 +5163,8 @@ function initInput() {
   $('p-menu').onclick = () => { if (G.mode !== 'pause') return; G.mode = 'play'; $('pause').hidden = true; if (!G.admin) saveGame(); toTitle(); };
   $('p-coop').onclick = () => coopMenu();
   $('p-coopcar').onclick = () => coopCarNext();
-  let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? Nochmal klicken'; } };
-  $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; G.money = Math.max(G.money, 160); endShift('frueh'); };
+  let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); } };
+  $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); };
   for (const id of ['p-sound', 't-sound']) $(id).onclick = openSound; for (const id of ['p-opts', 't-opts']) $(id).onclick = openOpts; for (const id of ['p-career', 't-career']) $(id).onclick = openCareer; for (const id of ['p-help', 't-help', 'i-help']) $(id).onclick = openHelp; $('h-close').onclick = closeHelp; $('i-ok').onclick = infoClose; $('c-close').onclick = closeCareer; $('e-share').onclick = shareNight;
   $('sound').addEventListener('input', soundInput); $('sound').addEventListener('click', soundClick);
   $('opts').addEventListener('click', optsClick); $('o-pro').onchange = e => { OPT.pro = e.target.checked; saveOpt(); G.routeT = 0; };
@@ -5217,7 +5250,7 @@ function coopCarType() {
 }
 /* pause menu: which car player two drives. Cycles through your other cars and the Miles rental */
 function coopCarLabel() {
-  const b = $('p-coopcar'), t = CO.on ? CO.car : coopCarType(); b.hidden = G.tutor || !GAR;
+  const b = $('p-coopcar'), t = CO.on ? CO.car : coopCarType(); b.hidden = G.tutor || !GAR || ($('p-coop').hidden && !CO.on);
   if (!b.hidden) b.textContent = 'Auto von Spieler 2: ' + CARS[t].n + (t === 'miles' ? ' (Miete bei Feierabend)' : '') + ' · wechseln';
 }
 function coopCarNext() {
@@ -6130,7 +6163,7 @@ function renderGarage() {
     if (c.rent) h = '<p class="g-note">Der Mietwagen bleibt, wie er ist.</p>';
     else {
       const pv = U.prev, own = GAR.paints[t], cur = GAR.paint[t], sel = pv == null ? cur : pv, nm = (PAINTS.find(p => p[0] === sel) || [0, 'Sonderlack'])[1], has = own.includes(sel);
-      h = LOOKHINT + upRow(OPTIK, l.optik) + '<div class="lab g-sub">Lackierung · anklicken zum Ansehen · neue Farbe ' + ((G.admin ? 'gratis statt ' : '') + eur0(PAINT_PRICE)) + ', bezahlte Farben bleiben für dieses Auto gratis</div><div class="g-sw">' +
+      h = LOOKHINT + upRow(OPTIK, l.optik) + '<div class="lab g-sub">Lackierung · ' + (TCH.on ? 'antippen' : 'anklicken') + ' zum Ansehen · neue Farbe ' + ((G.admin ? 'gratis statt ' : '') + eur0(PAINT_PRICE)) + ', bezahlte Farben bleiben für dieses Auto gratis</div><div class="g-sw">' +
         PAINTS.map((p, i) => '<button type="button" data-paint="' + i + '" title="' + p[1] + '" aria-label="' + p[1] + (own.includes(p[0]) ? ', gekauft' : '') + '" class="' + (sel === p[0] ? 'on ' : '') + (own.includes(p[0]) ? 'own' : '') + '" style="--c:' + hex6(p[0]) + '"></button>').join('') + '</div>' +
         '<div class="g-row g-paint"><div class="g-rl"><b>' + nm + '</b><small>' + (sel === cur ? 'ist gerade drauf' : has ? 'schon bezahlt, Wechsel gratis' : 'Vorschau, noch nicht gekauft') + '</small></div><button type="button" data-paintbuy="1"' + (sel === cur ? ' disabled' : '') + '>' + (sel === cur ? 'Aktuelle Farbe' : has || (G.admin ? 'Umlackieren · gratis statt ' : 'Lackieren · ') + eur0(PAINT_PRICE)) + '</button></div>';
       h2 = '<div class="lab g-sub">Dachschmuck · gehört dir, passt auf jedes Auto, kann nichts außer auffallen</div>' + TOPS.map(tp => shopRow(tp, 'top', GAR.tops[tp.id], GAR.top === tp.id, U.arm === 'top:' + tp.id, ['Aufsetzen', 'Abnehmen', 'ist drauf', 'Ansehen'])).join('');
@@ -6150,7 +6183,7 @@ function renderGarage() {
   body.innerHTML = h + h2; body.scrollTop = sc;
   $('g-close').firstChild.textContent = intro >= 0 && intro < 2 ? 'Erst ein Auto kaufen ' : U.ctx === 'shift' ? 'Zurück auf die Straße ' : 'In die Nacht starten '; $('g-close').disabled = intro >= 0 && intro < 2;
   $('g-menu').hidden = U.ctx !== 'home';
-  const gi = $('g-intro'); gi.hidden = intro < 0; if (intro >= 0) { $('gi-text').textContent = GINTRO[intro]; $('gi-next').hidden = intro !== 0; drawFace($('gi-face'), 'rudi'); }
+  const gi = $('g-intro'); gi.hidden = intro < 0; if (intro >= 0) { $('gi-text').textContent = TCH.on ? GINTRO[intro].replace('Zieh mit der Maus', 'Wisch mit dem Finger') : GINTRO[intro]; $('gi-next').hidden = intro !== 0; drawFace($('gi-face'), 'rudi'); }
   if (keep) keep();
 }
 function garageClick(e) {
@@ -6535,35 +6568,57 @@ const tutBusy = () => G.tutor && G.tutS < TUT.length;
 const nearestOf = list => list.slice().sort((a, b) => hyp(a.x - PL.x, a.y - PL.y) - hyp(b.x - PL.x, b.y - PL.y))[0];
 /* Every step names the only kind of marker that works while it is running (mk); all others are hidden and closed. So nothing can be done
    out of order: no goods before the first fare, no Mate before the first delivery, no second purchase before the debt is paid. */
+/* The first night is always the same short round, start to finish: the same fare, the same ticker, the same two customers, Mate, and
+   Mischa paid back. Then Kalle calls it a night, Miles bills the car, and exactly the price of the first taxi is left for Rudi's garage. */
+const TUTFIX = {
+  hail: [160, 204], dest: [66, 522], pay: 12, pass: 3, price: 90, left: 100,
+  a: { x: -113, y: 254, c: 1, sms: 'WG-Party in der {s}! Ein Päckchen, schnell bitte, die Leute werden unruhig.' },
+  b: { x: 8, y: 454, c: 0, sms: 'Guten Abend. Ein Päckchen in die {s}, diskret bitte. Ich warte unten.' },
+};
+function tutHail() {
+  if (G.hails.length || G.fare) return;
+  const spot = spotNear(...TUTFIX.hail), dest = spotNear(...TUTFIX.dest), r = routeBetween(spot.x, spot.y, dest.x, dest.y), ped = HPED.find(p => !p.on); if (!ped) return;
+  const h = { spot, dest, dname: dest.name, dist: r ? r.dist : hyp(dest.x - spot.x, dest.y - spot.y), p: PASS[TUTFIX.pass], pay: TUTFIX.pay, life: 1e9, ped, w: null };
+  ped.stand(spot.px, spot.py); h.mk = mkMarker('hail', spot, h, 0); for (const c of h.mk.g.children) c.layers.set(1); G.hails.push(h);
+}
+const tutIdx = id => TUT.findIndex(t => t.id === id);
 const TUT = [
-  { t: 'Fahr los', s: () => hint('up') + ' Gas · ' + hint('left') + ' und ' + hint('right') + ' lenken · ' + hint('down') + ' Bremse', mk: [],
-    on: () => talk('kalle', ['Kalle hier, Taxizentrale. Erste Nacht, wa? Dein eigener Wagen ist noch nich da, also fährste heute einen Mietwagen von Miles. Abgerechnet wird am Ende der Nacht, nach Kilometern und Kratzern.', 'Erstmal losfahren. Dreh ’ne Runde, bis du die Karre im Griff hast.']),
+  { id: 'los', t: 'Fahr los', s: () => TCH.on && !PAD.act ? '„Gas“ rechts unten · lenken: Rad links unten zur Seite ziehen · „Bremse“ daneben' : hint('up') + ' Gas · ' + hint('left') + ' und ' + hint('right') + ' lenken · ' + hint('down') + ' Bremse', mk: [],
+    on: () => talk('kalle', ['Kalle hier, Taxizentrale. Erste Nacht, wa? Dein eigener Wagen ist noch nich da, also fährste heute einen Mietwagen von Miles. Abgerechnet wird, wenn wir durch sind, nach Kilometern und Kratzern.', 'Erstmal losfahren. Dreh ’ne kleine Runde, bis du die Karre im Griff hast.']),
     ok: () => G.stats.km > .12 },
-  { t: 'Fahrgast einsammeln', s: () => 'Zur gelben Säule fahren und darin anhalten', mk: ['hail'], nav: () => G.hails[0] && G.hails[0].mk,
-    on: () => talk('kalle', 'Jut. Da winkt schon wer. Gelbe Säule heißt Fahrgast. Fahr ran und bleib in der Säule stehen, dann geht das Fenster auf. Die Linie auf der Straße zeigt dir den Weg.'),
-    tick: () => { if (!G.hails.length && !G.fare) newHail(100, 260); },
-    ok: () => !!G.fare },
-  { t: 'Fahrgast ans Ziel bringen', s: () => 'Der gelben Linie folgen, am Ziel in der Säule halten und kassieren', mk: ['dest'],
-    tick: () => { if (!G.fare && !G.stats.fares) tutGo(1, true); },
+  { id: 'hail', t: 'Fahrgast einsammeln', s: () => 'Zur gelben Säule fahren und darin anhalten', mk: ['hail'], nav: () => G.hails[0] && G.hails[0].mk,
+    on: () => talk('kalle', 'Jut. Da winkt schon wer, Oma Hildegard aus der Dunckerstraße. Gelbe Säule heißt Fahrgast. Fahr ran und bleib in der Säule stehen, dann geht das Fenster auf. Die Linie auf der Straße zeigt dir den Weg.'),
+    tick: tutHail, ok: () => !!G.fare },
+  { id: 'fare', t: 'Fahrgast ans Ziel bringen', s: () => 'Der gelben Linie folgen, am Ziel in der Säule halten und kassieren', mk: ['dest'],
+    tick: () => { if (!G.fare && !G.stats.fares) tutGo(tutIdx('hail'), true); },
     ok: () => G.stats.fares >= 1 },
-  { t: 'Zum Ticker fahren', s: () => 'Lila Säule · steht als lila Viereck auf der Karte (' + hint('map') + ')', mk: ['depot'], nav: () => nearestOf(POI.depot).mk,
-    on: () => talk('kalle', ['Sauber. Aber janz ehrlich: Vom Taxifahren allein zahlt im Prenzlauer Berg keiner die Miete. Onkel Mischa hat da ’n Nebengeschäft.', 'Fahr zu einem von seinen Tickern, ick hab’s dir ins Navi gelegt. Sag, Kalle schickt dich.']),
+  { id: 'ticker', t: 'Zum Ticker fahren', s: () => 'Lila Säule, gleich um die Ecke · auf der Karte (' + hint('map') + ') ein lila Viereck', mk: ['depot'], nav: () => nearestOf(POI.depot).mk,
+    on: () => talk('kalle', ['Sauber. Aber janz ehrlich: Vom Taxifahren allein zahlt im Prenzlauer Berg keiner die Miete. Onkel Mischa hat da ’n Nebengeschäft.', 'Seine Garage ist gleich hier um die Ecke, ick hab’s dir ins Navi gelegt. Sag, Kalle schickt dich.']),
     ok: () => G.depotSeen },
-  { t: 'Bestellung annehmen', s: () => 'Gleich klingelt das Handy: ' + hint('yes') + ' nimmt an', mk: [], offer: 1,
+  { id: 'offerA', t: 'Bestellung annehmen', s: () => 'Gleich klingelt das Handy: ' + hint('yes') + ' nimmt an', mk: [], offer: 1, fix: TUTFIX.a,
     tick: () => { if (!G.offer) G.nextOffer = Math.min(G.nextOffer, 3); },
     ok: () => G.orders.length > 0 || G.stats.deliv > 0 },
-  { t: 'Ausliefern', s: () => 'Der blauen Linie folgen, in der Säule halten, übergeben', mk: ['order'],
-    tick: () => { if (!G.orders.length && !G.stats.deliv) tutGo(4, true); },
+  { id: 'delA', t: 'Ausliefern', s: () => 'Der blauen Linie folgen, in der Säule halten, übergeben', mk: ['order'],
+    tick: () => { if (!G.orders.length && !G.stats.deliv) tutGo(tutIdx('offerA'), true); },
     ok: () => G.stats.deliv >= 1 },
-  { t: 'Mate holen', s: () => 'Irgendwo eine Turbo-Mate holen (grüne Säule)', mk: ['spaeti'], nav: () => nearestOf(POI.spaeti).mk,
-    on: () => { P.seen.kalle = 1; if (G.money < 8) earn(10); talk('kalle', ['Läuft. Jetzt dit Wichtige: die Polizei. Streifen erkennste am blauen Fächer vor dem Auto. Da drin unter 70 bleiben und brav sein, dann lassen se dich in Ruhe.', 'Die Zivilen fahren normale Karren ohne Fächer. Der Polizeifunk aus der Garage zeigt dir ooch die. Und wenn se dich doch jagen: abhängen, bis die Sterne oben rechts weg sind.', 'Noch ’n Tipp: Hol dir irgendwo ’ne Mate, Späti, Kneipe, Supermarkt, egal. Grüne Säule. Wirste gleich brauchen.']); },
+  { id: 'mate', t: 'Mate holen', s: () => 'Bei der grünen Säule eine Turbo-Mate holen', mk: ['spaeti'], nav: () => nearestOf(POI.spaeti).mk,
+    on: () => { P.seen.kalle = 1; if (G.money < 8) earn(10); talk('kalle', ['Läuft. Jetzt dit Wichtige: die Polizei. Streifen erkennste am blauen Fächer vor dem Auto. Da drin unter 70 bleiben und brav sein, dann lassen se dich in Ruhe.', 'Und wenn se dich doch jagen: abhängen, bis die Sterne oben rechts weg sind.', 'Jetzt hol dir ’ne Mate. Grüne Säule, steht im Navi. Wirste gleich brauchen.']); },
     ok: () => G.mate >= 1 || G.usedTurbo },
-  { t: 'Turbo zünden', s: () => hint('turbo') + ' trinkt die Mate: sechs Sekunden Vollgas, und was im Weg steht, fliegt zur Seite', mk: [],
+  { id: 'turbo', t: 'Turbo zünden', s: () => hint('turbo') + ' trinkt die Mate: sechs Sekunden Vollgas, und was im Weg steht, fliegt zur Seite', mk: [],
     ok: () => G.usedTurbo },
-  { t: 'Schulden bei Mischa zahlen', s: () => 'Zurück zu einem Ticker, egal welchem: ' + eur0(G.debt) + ' sind offen', mk: ['depot'], nav: () => nearestOf(POI.depot).mk,
-    on: () => { if (G.debt > 0) toast('Die zwei Päckchen waren auf K. Mischa will sein Geld.'); },
+  { id: 'offerB', t: 'Letztes Päckchen verkaufen', s: () => 'Das Handy klingelt gleich wieder: ' + hint('yes') + ' nimmt an', mk: [], offer: 1, fix: TUTFIX.b,
+    on: () => talk('kalle', 'Na also. Du hast noch ein Päckchen im Kofferraum. Dit verkaufste jetzt, dann biste leer.'),
+    tick: () => { if (!G.offer) G.nextOffer = Math.min(G.nextOffer, 3); },
+    ok: () => G.orders.length > 0 || G.stats.deliv > 1 },
+  { id: 'delB', t: 'Ausliefern', s: () => 'Der blauen Linie folgen, in der Säule halten, übergeben', mk: ['order'],
+    tick: () => { if (!G.orders.length && G.stats.deliv < 2) tutGo(tutIdx('offerB'), true); },
+    ok: () => G.stats.deliv >= 2 },
+  { id: 'pay', t: 'Schulden bei Mischa zahlen', s: () => 'Zurück zum Ticker: ' + eur0(G.debt) + ' sind offen', mk: ['depot'], nav: () => nearestOf(POI.depot).mk,
+    on: () => { if (G.debt > 0) talk('kalle', 'Kofferraum leer, Kasse voll. Jetzt noch zu Mischa, die zwei Päckchen waren auf K. Der will sein Geld, und zwar heute.'); },
     ok: () => G.debt <= 0 || G.stats.mischa > 0 },
-  { t: 'Geschafft', s: () => '', mk: [], on: () => talk('kalle', ['Dit war’s. Den Rest der Nacht fährste allein: Fahrgäste, Bestellungen, Mate, Werkstatt, wie de willst. Steht jetzt alles uff der Karte. Um sechs is Feierabend, dann rechnet Miles ab.', 'Wenn’s dir reicht: Pause, „Feierabend machen“. Danach geht’s zu Rudi in die Garage, dein erstes eigenes Auto aussuchen.']), ok: () => true },
+  { id: 'done', t: 'Feierabend', s: () => 'Kalle hat noch was', mk: [],
+    on: () => talk('kalle', ['Dit war’s. Fahrgast, Ware, Kundschaft, Mate, Mischa: mehr musste nich wissen. Den Rest lernste auf der Straße.', 'Für heute is Schluss. Miles holt die Karre ab, und Rudi wartet in der Garage auf dich. Da kaufste dir dein erstes eigenes Auto, und morgen geht’s richtig los.'], () => { if (G.live && !G.over) endShift('tut'); }),
+    ok: () => false },
 ];
 /* hides and closes every marker the current step does not ask for, and brings them back afterwards */
 function tutLocks() {
@@ -7602,7 +7657,6 @@ const DAILY = [
   { t: '50 € Trinkgeld in einer Nacht kassieren', n: 50, v: () => Math.floor(G.stats.tips), taxi: 1 },
   { t: 'Ein Rennen gewinnen', n: 1, v: () => G.stats.raceWin, u: 'rennen' },
   { t: '2 Stunden am Stück ohne Kratzer fahren', n: 120, v: () => Math.floor(G.cleanBest) },
-  { t: '4 Uber in einer Nacht rammen', n: 4, v: () => G.stats.rammed, taxi: 1 },
   { t: '7 Kilometer in einer Nacht fahren', n: 7, v: () => Math.floor(G.stats.km) },
 ];
 const DAY_EUR = 100, DAY_XP = 60;
@@ -8570,7 +8624,7 @@ function pollPad(dt) {
     for (const [a] of ACTS) if (!HOLD[a] && hit(B[a])) doAct(a);
     if (hit('pad') && B.map !== 'pad' && !Object.values(B).includes('pad')) doAct('map');
     if (hit('r1') && !Object.values(B).includes('r1')) doAct('turbo');      // R1 fires the turbo too, as long as R1 is not mapped to something else
-    if (AU.ctx && AU.ctx.state !== 'running' && !PAD.noSound && G.t > 2) { PAD.noSound = true; toast('Kein Ton? Einmal ins Spiel klicken, dann läuft das Radio.'); }
+    if (AU.ctx && AU.ctx.state !== 'running' && !PAD.noSound && G.t > 2) { PAD.noSound = true; toast(TCH.on ? 'Kein Ton? Einmal aufs Spiel tippen, dann läuft das Radio.' : 'Kein Ton? Einmal ins Spiel klicken, dann läuft das Radio.'); }
   } else {
     PAD.thr = PAD.st = 0; PAD.hb = false;
     // direction with key repeat, from the d-pad or the stick
@@ -8636,6 +8690,11 @@ function initTouch() {
   const on = () => { TCH.on = true; if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); if (_q === 2 && !SPAR) { _q = 1; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); resize(); } } };
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') on(); }, true);
   if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) on();
+  // a tap on a greyed-out window option says why it is out, instead of doing nothing
+  $('d-opts').addEventListener('click', e => {
+    if (!TCH.on || e.target.closest('button:not(:disabled)')) return;
+    for (const b of $('d-opts').querySelectorAll('button:disabled')) { const r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { const os = b.querySelector('.os'); const why = (os && os.textContent.trim()) || 'Geht gerade nicht.'; toast(/^[\d.,]+ €$/.test(why) ? 'Reicht nicht: ' + why : why, 'bad'); sfx('bad'); return; } }
+  });
   const sp = $('t-steer'), kn = $('t-knob'); let sid = null, sx0 = 0;
   const end = e => { if (e.pointerId !== sid) return; sid = null; TCH.st = 0; kn.style.transform = ''; sp.classList.remove('on'); };
   sp.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; sp.setPointerCapture(sid); sx0 = e.clientX; sp.classList.add('on'); });
