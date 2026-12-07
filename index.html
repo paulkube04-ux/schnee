@@ -494,6 +494,9 @@ body.touch #dialog { bottom: 8px; } body.touch #talk { bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { #talk, #talk.typing #talk-face { animation: none; } }
 body.talking #job, body.talking #prompt, body.talking #speedo, body.talking #radio { visibility: hidden; }
 .receipt td:last-child { white-space: nowrap; } .receipt td:first-child { padding-right: 8px; }
+.cl-form input { min-width: 0; background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; font: 16px var(--f-b); }
+.cl-form input:focus { outline: 2px solid var(--sodium); outline-offset: 1px; } #cl-msg.ok, #t-cloud.ok { color: var(--mint); } #cl-msg.bad, #t-cloud.bad { color: var(--red); }
+#t-cloud { margin: 6px 0 0; font-size: 14px; opacity: .8; text-align: center; }
 .o-save { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
 #o-code { grid-column: 1 / -1; grid-row: 2; width: 100%; resize: vertical; min-height: 64px; background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
 #o-code:focus { outline: 2px solid var(--sodium); outline-offset: 1px; }
@@ -853,6 +856,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <div class="t-keys" id="t-keys"></div>
     <div class="t-right">
       <div id="slots"></div>
+      <p id="t-cloud" hidden></p>
       <div id="t-day" hidden></div>
       <button type="button" id="start" disabled><span id="start-l">Die Stadt wird gebaut …</span><kbd data-fix="ok">Enter</kbd></button>
       <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="start-admin">Admin-Modus</button></div>
@@ -951,6 +955,17 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <button type="button" id="o-import">Laden</button>
     </div>
     <p class="o-note" id="o-save-msg" role="status"></p>
+    <div id="o-cloud">
+      <h3>Online speichern</h3>
+      <p class="o-note" id="cl-note">Mit Name und PIN liegen deine drei Spielstände online. Auf jedem Gerät einloggen, und es geht da weiter, wo du aufgehört hast.</p>
+      <div class="o-save cl-form" id="cl-form">
+        <input id="cl-name" type="text" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Name" aria-label="Name">
+        <input id="cl-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="PIN (4 bis 8 Ziffern)" aria-label="PIN">
+        <button type="button" id="cl-login">Einloggen</button><button type="button" id="cl-new">Neues Konto</button>
+      </div>
+      <div class="o-save" id="cl-in" hidden><button type="button" id="cl-sync">Jetzt speichern</button><button type="button" id="cl-out">Ausloggen</button></div>
+      <p class="o-note" id="cl-msg" role="status"></p>
+    </div>
     <h3>Steuerung</h3>
     <p class="o-note o-keyhelp">Feld anklicken, dann die neue Taste oder den neuen Controller-Knopf drücken. Esc bricht ab. Liegen Bremse und Handbremse auf demselben Controller-Knopf, bremst er geradeaus und driftet, wenn du ihn in der Kurve antippst. Die Kamera lässt sich außerdem mit gedrückter Maustaste drehen und kippen, Doppelklick stellt sie zurück.</p>
     <div id="o-keys"></div>
@@ -5102,7 +5117,7 @@ function optsClick(e) {
     if (r.err) { msg.className = 'o-note bad'; msg.textContent = r.err; sfx('bad'); return; }
     if (readSlot(SLOT) && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Spielstand ' + SLOT + ' überschreiben? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); msg.className = 'o-note'; msg.textContent = 'Im Code steckt: ' + slotLine(r.p) + '.'; setTimeout(() => { if (b.dataset.sure) renderOpts(); }, 6000); return; }
     try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(r.p)); } catch (er) { msg.className = 'o-note bad'; msg.textContent = 'Der Browser lässt hier nichts speichern.'; return; }
-    useSlot(SLOT); renderTitle(); renderOpts(); radioHud(); msg.className = 'o-note ok'; msg.textContent = 'Geladen in Spielstand ' + SLOT + ': ' + slotLine(P) + '.'; sfx('good');
+    useSlot(SLOT); renderTitle(); renderOpts(); radioHud(); cloudSoon(); msg.className = 'o-note ok'; msg.textContent = 'Geladen in Spielstand ' + SLOT + ': ' + slotLine(P) + '.'; sfx('good');
   }
 }
 /* Esc always closes exactly one thing, the one on top: a key being assigned, settings, sound, a speech bubble, a scratch card, the garage,
@@ -5182,7 +5197,7 @@ function initInput() {
   $('slots').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.slot) { useSlot(+b.dataset.slot); sfx('click'); renderTitle(); }
-    else if (b.dataset.del) { if (b.dataset.sure) { try { localStorage.removeItem(SLOTKEY + b.dataset.del); } catch (er) { } if (+b.dataset.del === SLOT) useSlot(SLOT); renderTitle(); } else { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Löschen'; } }, 4000); } }
+    else if (b.dataset.del) { if (b.dataset.sure) { try { localStorage.removeItem(SLOTKEY + b.dataset.del); } catch (er) { } cloudSoon(); if (+b.dataset.del === SLOT) useSlot(SLOT); renderTitle(); } else { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Löschen'; } }, 4000); } }
   });
   $('start').onclick = startSlot; $('t-rek').onclick = rekOpen; $('t-race').onclick = () => rmOpen(); $('rm-back').onclick = () => { $('rmenu').hidden = true; }; $('rm-go').onclick = rmGo; $('rr-menu').onclick = () => { $('rmres').hidden = true; toTitle(); rmOpen(); }; $('rr-title').onclick = () => { $('rmres').hidden = true; toTitle(); }; $('rr-again').onclick = () => { $('rmres').hidden = true; rmLaunch(RMS.last); }; $('pe-undo').onclick = rmEditUndo; $('pe-save').onclick = rmEditSave; $('pe-quit').onclick = () => { setPause(false); toTitle(); rmOpen(); }; $('rk-back').onclick = () => { $('rek').hidden = true; }; $('rk-go').onclick = () => { $('rek').hidden = true; rekStart(); }; $('p-pvp').onclick = () => { setPause(false); coopRace(); }; $('start-admin').onclick = () => startShift(true); $('t-garage').onclick = () => { auInit(); loadP(); openGarage(null, 'home'); };
   $('admin').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) adminAct(b.dataset.a); });
@@ -5204,7 +5219,7 @@ function initInput() {
   $('o-fake').onchange = e => { OPT.fake = e.target.checked; saveOpt(); toast('Gilt ab dem nächsten Laden der Seite.', 'good'); };
   radioHud();
   $('ph-yes').onclick = () => answerOffer(true); $('ph-no').onclick = () => answerOffer(false); $('job-x').onclick = () => { if (G.mode === 'play') dlgCancel(); }; $('mapwrap').onclick = toggleMap; $('d-esc').onclick = closeDialog;
-  initTouch();
+  initTouch(); cloudInit();
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !PAD.act) b.blur(); });
   addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); setTimeout(resize, 900); }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
 }
@@ -5941,8 +5956,72 @@ function useSlot(i) { SLOT = i; P = readSlot(i) || newProfile(); GAR = P.g; care
 function syncP() { if (!P || G.admin || G.rek || G.rm) return; for (const k of ['money', 'stock', 'mate', 'kit', 'grip2', 'debt', 'rep', 'depotSeen']) if (G[k] !== undefined) P[k] = G[k]; P.money = Math.max(0, Math.round(P.money * 100) / 100); }
 const ADMKEY = 'schneetreiben-admin-garage';          /* the admin keeps his own garage, apart from the three careers */
 function admGarLoad() { let g = null; try { g = JSON.parse(localStorage.getItem(ADMKEY) || 'null'); } catch (e) { } return g; }
-function saveGame(sync) { if (G.rek || G.rm) return; if (G.admin && P) { try { localStorage.setItem(ADMKEY, JSON.stringify(P.g)); } catch (e) { } return; } if (G.admin || !P) return; if (sync !== false && G.live) syncP(); try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(P)); } catch (e) { } }
+function saveGame(sync) { if (G.rek || G.rm) return; if (G.admin && P) { try { localStorage.setItem(ADMKEY, JSON.stringify(P.g)); } catch (e) { } return; } if (G.admin || !P) return; if (sync !== false && G.live) syncP(); try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(P)); } catch (e) { } cloudSoon(); }
 function saveCareer() { saveGame(); }
+
+/* ---------- online saves: name + PIN, the three slots kept on a small server (Supabase) ----------
+   The server only answers through three functions that check the PIN (see supabase-setup.sql); the key below is the public one. */
+const CLOUD = { url: '', key: '' };           // filled in once the Supabase project exists
+const CLKEY = 'schneetreiben-online';
+const CL = { name: '', pin: '', busy: false, t: 0, at: 0, err: '' };
+const cloudOn = () => !!(CLOUD.url && CLOUD.key);
+const CLERR = { unbekannt: 'Diesen Namen gibt es noch nicht. Mit „Neues Konto“ anlegen.', falsche_pin: 'Falsche PIN.', gesperrt: 'Zu oft die falsche PIN. In 15 Minuten nochmal.', vergeben: 'Den Namen hat schon jemand.', name_format: 'Name: 3 bis 20 Zeichen, Buchstaben, Ziffern, Leerzeichen, - und _.', pin_format: 'PIN: 4 bis 8 Ziffern.', zu_gross: 'Der Spielstand ist zu groß.', netz: 'Keine Verbindung zum Server. Gespeichert wird auf diesem Gerät, online später.' };
+async function cloudCall(fn, args) {
+  try {
+    const r = await fetch(CLOUD.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+    if (!r.ok) return { err: 'netz' };
+    return await r.json();
+  } catch (e) { return { err: 'netz' }; }
+}
+/* how far a career is, to decide which copy of a slot wins when this device and the server disagree */
+const clScore = p => !p ? -1 : (p.tut || 0) * 1e12 + (p.night || 0) * 1e8 + Math.min(p.xp || 0, 9e7) + Math.min(p.money || 0, 1e7) / 1e8;
+function clSlots() { const o = {}; for (let i = 1; i <= 3; i++) { const p = i === SLOT && P && !G.admin && readSlot(i) ? P : readSlot(i); o[i] = p ? JSON.parse(JSON.stringify(p)) : null; } return o; }
+async function cloudPush() {
+  if (!cloudOn() || !CL.name || CL.busy) return; if (G.live && !G.rek && !G.rm && !G.admin) syncP();
+  CL.busy = true; const r = await cloudCall('schnee_save', { p_name: CL.name, p_pin: CL.pin, p_data: { v: 1, slots: clSlots() } }); CL.busy = false;
+  CL.err = r.err || ''; if (!r.err) CL.at = Date.now(); else if (r.err !== 'netz') { CL.name = ''; CL.pin = ''; try { localStorage.removeItem(CLKEY); } catch (e) { } }
+  cloudShow();
+}
+function cloudSoon() { if (!cloudOn() || !CL.name) return; clearTimeout(CL.t); CL.t = setTimeout(cloudPush, 3000); }
+async function cloudLogin(name, pin, fresh, quiet) {
+  if (!cloudOn()) return;
+  name = String(name || '').trim(); pin = String(pin || '').trim(); const msg = $('cl-msg');
+  const say = (t, c) => { msg.className = 'o-note ' + (c || ''); msg.textContent = t; };
+  if (!quiet) say(fresh ? 'Lege Konto an …' : 'Logge ein …');
+  if (fresh) { const r = await cloudCall('schnee_register', { p_name: name, p_pin: pin }); if (r.err) { if (!quiet) { say(CLERR[r.err] || r.err, 'bad'); sfx('bad'); } return; } }
+  const r = await cloudCall('schnee_load', { p_name: name, p_pin: pin });
+  if (r.err) { if (quiet) { CL.err = r.err; if (r.err !== 'netz') { try { localStorage.removeItem(CLKEY); } catch (e) { } } cloudShow(); } else { say(CLERR[r.err] || r.err, 'bad'); sfx('bad'); } return; }
+  CL.name = r.name; CL.pin = pin; CL.err = ''; try { localStorage.setItem(CLKEY, JSON.stringify({ n: CL.name, p: pin })); } catch (e) { }
+  // each slot: whichever copy is further along wins; a slot only one side has is kept
+  const remote = (r.data && r.data.slots) || {}, got = [];
+  for (let i = 1; i <= 3; i++) {
+    let rp = null; try { rp = remote[i] ? cleanProfile(remote[i]) : null; } catch (e) { }
+    const lp = readSlot(i);
+    if (rp && clScore(rp) > clScore(lp) && !(G.live && i === SLOT)) { try { localStorage.setItem(SLOTKEY + i, JSON.stringify(rp)); got.push(i); } catch (e) { } }
+  }
+  if (got.includes(SLOT)) useSlot(SLOT);
+  if (G.mode === 'title') renderTitle(); if (!$('opts').hidden) renderOpts();
+  await cloudPush();
+  if (!quiet) { say('Eingeloggt als ' + CL.name + '.' + (got.length ? ' Vom Server geholt: Spielstand ' + got.join(', ') + '.' : ' Deine Spielstände sind jetzt online.'), 'ok'); sfx('good'); }
+}
+function cloudOut() { clearTimeout(CL.t); CL.name = ''; CL.pin = ''; CL.err = ''; try { localStorage.removeItem(CLKEY); } catch (e) { } $('cl-msg').textContent = 'Ausgeloggt. Die Spielstände bleiben auf diesem Gerät und online.'; $('cl-msg').className = 'o-note'; cloudShow(); }
+function cloudShow() {
+  const on = cloudOn(); $('o-cloud').hidden = !on; const t = $('t-cloud'); t.hidden = !on;
+  if (!on) return;
+  $('cl-form').hidden = !!CL.name; $('cl-in').hidden = !CL.name;
+  t.className = CL.err ? 'bad' : CL.name ? 'ok' : ''; t.textContent = CL.name ? (CL.err === 'netz' ? 'Online als ' + CL.name + ' · gerade keine Verbindung' : 'Online gespeichert als ' + CL.name) : CL.err && CL.err !== 'netz' ? 'Online-Login abgelaufen: ' + (CLERR[CL.err] || CL.err) + ' Neu einloggen in den Einstellungen.' : 'Online speichern: in den Einstellungen mit Name und PIN';
+  if (CL.name) $('cl-note').textContent = 'Eingeloggt als ' + CL.name + '. Jedes Speichern im Spiel landet ein paar Sekunden später auch online.' + (CL.at ? ' Zuletzt online gespeichert um ' + new Date(CL.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '.' : '');
+}
+function cloudInit() {
+  if (!cloudOn()) { cloudShow(); return; }
+  $('cl-login').onclick = () => cloudLogin($('cl-name').value, $('cl-pin').value, false);
+  $('cl-new').onclick = () => cloudLogin($('cl-name').value, $('cl-pin').value, true);
+  $('cl-pin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); $('cl-login').click(); } });
+  $('cl-out').onclick = cloudOut; $('cl-sync').onclick = async () => { await cloudPush(); $('cl-msg').className = 'o-note ' + (CL.err ? 'bad' : 'ok'); $('cl-msg').textContent = CL.err ? CLERR[CL.err] || CL.err : 'Online gespeichert.'; };
+  addEventListener('pagehide', () => { if (CL.name && CL.t) { clearTimeout(CL.t); cloudPush(); } });
+  let s = null; try { s = JSON.parse(localStorage.getItem(CLKEY) || 'null'); } catch (e) { }
+  cloudShow(); if (s && s.n && s.p) cloudLogin(s.n, s.p, false, true);
+}
 function slotLine(p) {
   if (!p) return 'Leer · neue Karriere';
   const n = Object.keys(p.g.owned).length;
