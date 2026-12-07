@@ -10,7 +10,7 @@
 <style>
 /* Schneetreiben: one night-time world, single theme by choice.
    Layout idea: the city fills the screen; instruments sit in the four corners like a taxi dashboard. */
-:root {
+:root { --vh: 100vh;
   --night: #0b0e1a; --ink: #141829; --line: rgba(235, 226, 189, .16);
   --ivory: #ebe2bd; --dim: #9aa1bd; --sodium: #ff9f43; --blau: #3f7dff; --neon: #ff4f9a; --mint: #4be3a4; --schnee: #9fe6ff; --lila: #b56bff; --red: #ff5a4d;
   --f-d: 'Rubik Spray Paint', Impact, 'Arial Black', sans-serif;
@@ -117,7 +117,7 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 #drift .dl { font-family: var(--f-d); font-size: 34px; color: var(--neon); }
 #drift-n { font-size: 46px; font-weight: 700; color: #f6f4ea; font-variant-numeric: tabular-nums; }
 #drift-t { font-size: 18px; color: var(--dim); font-variant-numeric: tabular-nums; }
-#admin { left: 16px; top: 178px; width: 244px; padding: 8px 10px 10px; pointer-events: auto; border-left: 3px solid var(--neon); max-height: calc(100vh - 440px); overflow-y: auto; overflow-x: hidden; }
+#admin { left: 16px; top: 178px; width: 244px; padding: 8px 10px 10px; pointer-events: auto; border-left: 3px solid var(--neon); max-height: calc(var(--vh) - 440px); overflow-y: auto; overflow-x: hidden; }
 .adm-head { display: flex; justify-content: space-between; align-items: center; }
 .adm-head button { background: none; border: 0; color: var(--dim); font-family: var(--f-u); font-size: 14px; padding: 0; }
 .adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 7px; }
@@ -141,7 +141,7 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 .bub { position: absolute; left: 0; top: 0; display: none; background: #f4f1e4; color: #15171f; font-family: var(--f-b); font-weight: 600; font-size: 14px; padding: 4px 9px 5px; border-radius: 10px 10px 10px 2px; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .5); }
 
 /* ---------- action window ---------- */
-#dialog { position: fixed; left: 50%; bottom: 7vh; max-height: calc(100vh - 9vh); overflow-y: auto; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); background: rgba(13, 16, 30, .95); border: 1px solid var(--line); border-top: 4px solid var(--c, var(--ivory)); border-radius: 5px; padding: 16px 20px 18px; box-shadow: 0 24px 70px rgba(0, 0, 0, .7); animation: rise .22s ease-out; }
+#dialog { position: fixed; left: 50%; bottom: 7vh; max-height: calc(var(--vh) - 9vh); overflow-y: auto; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); background: rgba(13, 16, 30, .95); border: 1px solid var(--line); border-top: 4px solid var(--c, var(--ivory)); border-radius: 5px; padding: 16px 20px 18px; box-shadow: 0 24px 70px rgba(0, 0, 0, .7); animation: rise .22s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 16px); } }
 #dialog.k-taxi { --c: var(--sodium); } #dialog.k-schnee { --c: var(--schnee); } #dialog.k-depot { --c: var(--lila); } #dialog.k-spaeti { --c: var(--mint); } #dialog.k-werk { --c: #ff8a3d; } #dialog.k-cop { --c: var(--blau); }
 #d-tag { font-family: var(--f-u); font-size: 13px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--c, var(--ivory)); }
@@ -205,7 +205,7 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 .screen { position: fixed; inset: 0; display: flex; }
 /* ---------- phones and tablets (body.touch): fixes from a full pass on a 844×390 landscape phone ---------- */
 /* windows: the whole window scrolls instead of a tiny inner list, so "Nix, danke" is always reachable; a real close button */
-body.touch #dialog { max-height: calc((100vh - 12px) / var(--dz, 1)); bottom: 6px; padding-top: 12px; }
+body.touch #dialog { max-height: calc((var(--vh) - 12px) / var(--dz, 1)); bottom: 6px; padding-top: 12px; }
 body.touch #d-opts { max-height: none; overflow: visible; }
 body.touch #d-esc { top: 6px; right: 8px; min-width: 44px; min-height: calc(40px / var(--dz, 1)); padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: rgba(235, 226, 189, .08); color: var(--ivory); font-size: 16px; }
 body.touch #d-esc kbd { display: none; }
@@ -224,12 +224,12 @@ body.touch #map-in, body.touch #map-out { min-width: 56px; }
 /* garage: Rudi's speech bubble sits left of the garage panel, never on top of it */
 @media (max-width: 1100px) { body.touch #g-intro { left: 8px; right: auto; top: auto; bottom: 8px; width: calc((100vw - 16px) / var(--hz, 1) - min(440px, 100vw - 32px) - 40px); } body.touch #gi-face { width: 64px; height: 64px; } body.touch #gi-text { font-size: 15px; } }
 /* pause menu fits a short screen */
-@media (max-height: 520px) { #pause h2 { font-size: 40px; margin: 0 0 6px; } body.touch .pbox { max-height: calc((100vh - 12px) / var(--dz, 1)); overflow-y: auto; } }
+@media (max-height: 520px) { #pause h2 { font-size: 40px; margin: 0 0 6px; } body.touch .pbox { max-height: calc((var(--vh) - 12px) / var(--dz, 1)); overflow-y: auto; } }
 body.touch #mapsel { font-size: 15px; padding: 4px 12px; }
 /* race mode: menu, results */
 body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, body.rmode #heat, body.rmode #status > .lab:nth-of-type(2), body.rmode #phone, body.rmode #p2-phone, body.rmode #p2-inv { display: none !important; }      /* no till, no goals, no phone on the race track */
 #rmenu, #rmres { align-items: center; justify-content: center; background: rgba(9, 11, 20, .86); z-index: 50; padding: 14px; }
-#rmenu .pbox { width: min(760px, 100%); max-height: calc(100vh - 28px); overflow-y: auto; } #rmres .pbox { width: min(520px, 100%); }
+#rmenu .pbox { width: min(760px, 100%); max-height: calc(var(--vh) - 28px); overflow-y: auto; } #rmres .pbox { width: min(520px, 100%); }
 #rmenu h2, #rmres h2 { margin: 0 0 6px; font-size: 32px; }
 .rm-sec { margin: 10px 0 4px; } .rm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
 .rm-grid button, .rm-seg button { background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; font: 600 16px var(--f-u); text-align: left; position: relative; }
@@ -247,7 +247,7 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 #pause .p-edit { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; } #pause .p-edit input { font: 600 17px var(--f-u); padding: 7px 10px; border-radius: 4px; border: 1px solid var(--line); background: rgba(235, 226, 189, .06); color: var(--ivory); }
 /* Rekordnacht: start panel and the leaderboard on the receipt */
 #rek { align-items: center; justify-content: center; background: rgba(9, 11, 20, .84); z-index: 50; padding: 16px; }
-#rek .pbox { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+#rek .pbox { width: min(560px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; }
 #rek h2 { margin: 0 0 4px; font-size: 34px; } #rek .rk-sub { color: var(--dim); font-size: 16px; margin: 0 0 14px; line-height: 1.35; font-family: var(--f-b); }
 .rk-len { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
 .rk-len button { background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 9px 10px; font-family: var(--f-u); font-size: 18px; font-weight: 600; text-align: left; }
@@ -273,7 +273,7 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 .t-foot { font-size: 13px; color: var(--dim); margin: 18px 0 0; max-width: 80ch; }
 
 #end, #pause { align-items: center; justify-content: center; background: rgba(8, 10, 20, .8); backdrop-filter: blur(6px); padding: 16px; }
-.receipt { width: min(430px, 100%); background: #f4f1e4; color: #1a1c24; padding: 26px 26px 24px; font-family: var(--f-u); transform: rotate(-1.1deg); box-shadow: 0 30px 80px rgba(0, 0, 0, .7); max-height: calc(100vh - 32px); overflow: auto;
+.receipt { width: min(430px, 100%); background: #f4f1e4; color: #1a1c24; padding: 26px 26px 24px; font-family: var(--f-u); transform: rotate(-1.1deg); box-shadow: 0 30px 80px rgba(0, 0, 0, .7); max-height: calc(var(--vh) - 32px); overflow: auto;
   --m: radial-gradient(circle at 6px -2px, transparent 6px, #000 6.5px); -webkit-mask: var(--m) 0 0 / 12px 100%; mask: var(--m) 0 0 / 12px 100%; }
 .receipt .lab { color: #6b6e7a; }
 #e-head { font-family: var(--f-d); font-size: 54px; line-height: .9; margin: 6px 0 8px; }
@@ -291,7 +291,7 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 .pbox .t-keys { margin-bottom: 20px; } #pause .pbox { width: min(500px, 100%); } #pause .t-keys { grid-template-columns: 1fr 1fr; font-size: 16px; }
 .p-btns { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 #sound { align-items: center; justify-content: center; background: rgba(8, 10, 20, .82); backdrop-filter: blur(6px); padding: 16px; z-index: 60; }
-.snd { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+.snd { width: min(520px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; }
 .snd h3 { font-family: var(--f-u); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 18px 0 8px; font-weight: 600; }
 .snd-row { display: grid; grid-template-columns: 130px 1fr 58px; align-items: center; gap: 12px; padding: 6px 0; font-size: 18px; }
 .snd-row small { display: block; font-size: 12px; color: var(--dim); line-height: 1.2; }
@@ -416,7 +416,7 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 #again { display: flex; justify-content: center; align-items: baseline; }
 /* settings */
 #opts { align-items: center; justify-content: center; background: rgba(8, 10, 20, .86); backdrop-filter: blur(6px); padding: 16px; z-index: 60; }
-.pbox.opt { width: min(660px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+.pbox.opt { width: min(660px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; }
 .opt h3 { font-family: var(--f-u); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 18px 0 6px; font-weight: 600; }
 .o-check { display: flex; gap: 12px; align-items: flex-start; font-size: 20px; cursor: pointer; } .o-check input { width: 22px; height: 22px; accent-color: var(--sodium); margin-top: 3px; flex: none; }
 .o-check small { display: block; font-family: var(--f-b); font-size: 13.5px; color: var(--dim); line-height: 1.35; }
@@ -428,7 +428,7 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 .o-r button { background: rgba(235, 226, 189, .07); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 2px 10px 3px; font-family: var(--f-u); font-size: 16px; font-weight: 600; min-width: 44px; }
 .o-r button:hover { border-color: var(--ivory); } .o-r button.add { min-width: 0; color: var(--dim); } .o-r button.cap { border-color: var(--sodium); color: var(--sodium); } .o-r .fix { color: var(--dim); font-size: 15px; }
 #o-close { background: var(--sodium); color: #15120a; border: 0; border-radius: 4px; padding: 10px 24px 11px; font-family: var(--f-u); font-size: 21px; font-weight: 700; }
-#pause .pbox { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+#pause .pbox { width: min(560px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; }
 /* garage */
 .g-foot { display: flex; gap: 8px; }
 #g-menu { background: transparent; border: 1px solid rgba(235, 226, 189, .35); border-radius: 4px; padding: 9px 12px; font-size: 16px; font-weight: 600; color: var(--dim); }
@@ -509,7 +509,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 /* phone held sideways: the receipt goes wide, items on the left, total and buttons on the right, so "Nächste Nacht" is always on screen */
 @media (max-height: 560px) {
   #end { padding: 8px; }
-  .receipt { width: min(900px, 100%); display: flex; gap: 22px; align-items: stretch; padding: 14px 18px; max-height: calc(100vh - 16px); transform: rotate(-.5deg); }
+  .receipt { width: min(900px, 100%); display: flex; gap: 22px; align-items: stretch; padding: 14px 18px; max-height: calc(var(--vh) - 16px); transform: rotate(-.5deg); }
   .receipt .e-l { flex: 1.35; min-width: 0; } .receipt .e-r { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
   #e-head { font-size: 34px; margin: 2px 0 4px; } #e-sub { font-size: 13px; margin: 0 0 6px; }
   .receipt table { font-size: 14px; } .receipt td { padding: 1px 0; }
@@ -570,7 +570,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 #map-kz { position: absolute; left: 14px; top: 58px; white-space: nowrap; background: rgba(11, 14, 26, .88); border: 1px solid var(--line); border-radius: 4px; color: var(--ivory); font-family: var(--f-u); font-size: 15px; font-weight: 600; padding: 6px 11px 7px; pointer-events: none; max-width: calc(100vw - 210px); }
 
 #career { align-items: center; justify-content: center; background: rgba(8, 10, 20, .88); backdrop-filter: blur(6px); padding: 16px; z-index: 60; }
-.pbox.car { width: min(880px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; padding-top: 0; }
+.pbox.car { width: min(880px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; padding-top: 0; }
 .c-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #0d101e; margin: 0 -28px 10px; padding: 16px 28px 9px; border-bottom: 1px solid var(--line); }
 .c-head h2 { margin: 0; } #c-close, #h-close { background: var(--sodium); color: #15120a; border: 0; border-radius: 4px; padding: 8px 20px 9px; font-family: var(--f-u); font-size: 19px; font-weight: 700; cursor: pointer; }
 .c-rank { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; } .c-rank b { font-size: 34px; font-weight: 700; color: var(--sodium); text-transform: uppercase; letter-spacing: .03em; line-height: 1.05; } .c-rank span { font-size: 15.5px; color: var(--dim); }
@@ -591,12 +591,24 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 @media (max-height: 560px) { #e-car .lab { display: none; } }
 @media (max-height: 560px) { #e-foot { -webkit-line-clamp: 1; flex-shrink: 0; } }
 #rkw.gain { color: #fff3dc; text-shadow: 0 0 10px var(--sodium); }
-body.touch #career { padding: 10px; } body.touch .pbox.car { max-height: calc((100vh - 20px) / var(--dz, 1)); }
+body.touch #career { padding: 10px; } body.touch .pbox.car { max-height: calc((var(--vh) - 20px) / var(--dz, 1)); }
 #t-day { width: 0; min-width: 100%; box-sizing: border-box; }          /* takes the width of the column, never widens it: a long task must not push the start button off a phone screen */
 @media (max-height: 560px) { #t-day { order: 5; } }                    /* phone: below the buttons, so the start button stays where it was */
 
 /* ---------- territories ---------- */
 #dialog.k-gang { --c: #ff3b5c; }
+@supports (height: 100dvh) { :root { --vh: 100dvh; } }
+#sign-rv.wob { background: #ff3b3b !important; color: #fff; animation: rvwob 1.1s ease-in-out infinite; }
+@keyframes rvwob { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg) scale(1.08); } 75% { transform: rotate(4deg) scale(1.08); } }
+body.touch #sign-rv { font-size: 20px; padding: 2px 9px 3px; vertical-align: 2px; }
+@media (prefers-reduced-motion: reduce) { #sign-rv.wob { animation: none; } }
+#inbox { align-items: center; justify-content: center; background: rgba(5, 7, 14, .55); padding: 16px; z-index: 40; }
+#inbox .pbox { width: min(460px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; padding: 14px 16px 16px; border-radius: 14px; }
+#inbox h2 { font-size: 34px; margin: 0; }
+#ib-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; font-family: var(--f-b); }
+#ib-list .msg { display: block; } #ib-list .msg i { float: right; font-style: normal; opacity: .55; font-size: 12px; } #ib-empty { opacity: .6; }
+body.touch #inbox .pbox { max-height: calc((var(--vh) - 20px) / var(--dz, 1)); } body.touch #ib-close { min-height: calc(40px / var(--dz, 1)); }
+#phone .ph-top { cursor: pointer; }
 #sign-rv { display: inline-block; font-style: normal; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #15171f; border-radius: 3px; padding: 1px 7px 2px; margin-left: 10px; vertical-align: 3px; }
 .c-rev { grid-column: 1 / -1; margin: 10px 0 0; } .c-rev .c-txt { color: var(--sodium); margin-bottom: 6px; }
 #c-revs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
@@ -614,7 +626,7 @@ body.touch #career { padding: 10px; } body.touch .pbox.car { max-height: calc((1
 body.touch #ziel { margin-bottom: 5px; padding-bottom: 5px; } body.touch #ziel b { font-size: 14px; } body.touch #ziel span { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 #info { align-items: center; justify-content: center; background: rgba(8, 10, 20, .72); backdrop-filter: blur(3px); padding: 16px; z-index: 65; }
-.pbox.info { width: min(620px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border-top: 5px solid var(--sodium); padding: 18px 26px 20px; }
+.pbox.info { width: min(620px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; border-top: 5px solid var(--sodium); padding: 18px 26px 20px; }
 #info.tip .pbox.info { width: min(480px, 100%); border-top-color: var(--schnee); }
 .i-tag { font-family: var(--f-u); font-size: 13px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--sodium); }
 #info.tip .i-tag { color: var(--schnee); }
@@ -630,7 +642,7 @@ body.touch #ziel { margin-bottom: 5px; padding-bottom: 5px; } body.touch #ziel b
 @media (max-height: 560px) { .pbox.info { padding: 12px 18px 14px; } .pbox.info h2 { font-size: 26px; margin-bottom: 6px; } #i-list { gap: 5px; margin-bottom: 10px; } #i-list li { font-size: 14px; line-height: 1.3; } #i-ok { font-size: 17px; padding: 7px 20px 8px; } }
 
 #help { align-items: center; justify-content: center; background: rgba(8, 10, 20, .88); backdrop-filter: blur(6px); padding: 16px; z-index: 62; }
-body.touch #help { padding: 10px; } body.touch #help .pbox { max-height: calc((100vh - 20px) / var(--dz, 1)); }
+body.touch #help { padding: 10px; } body.touch #help .pbox { max-height: calc((var(--vh) - 20px) / var(--dz, 1)); }
 #h-body section { border-bottom: 1px solid var(--line); padding: 4px 0 10px; } #h-body section:last-child { border-bottom: 0; }
 #h-body h3 { font-family: var(--f-u); font-size: 20px; font-weight: 700; margin: 6px 0 4px; letter-spacing: 0; text-transform: none; color: var(--ivory); }
 #h-body ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; } #h-body li { font-family: var(--f-b); font-size: 15px; line-height: 1.4; color: #cfd1db; }
@@ -894,6 +906,9 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <div class="i-btns"><button type="button" id="i-ok">Los geht’s</button><button type="button" id="i-help">Alles erklärt: So funktioniert’s</button></div></div>
 </div>
 
+<div id="inbox" class="screen" hidden>
+  <div class="pbox"><div class="c-head"><h2>Handy</h2><button type="button" id="ib-close">Zurück</button></div><div id="ib-list"></div></div>
+</div>
 <div id="help" class="screen" hidden>
   <div class="pbox car hlp">
     <div class="c-head"><h2>So funktioniert’s</h2><button type="button" id="h-close">Zurück</button></div>
@@ -3329,9 +3344,20 @@ function say(x, y, text) {
   let b = BUB.find(b => b.t <= 0); if (!b) { b = BUB[0]; for (const q of BUB) if (q.t < b.t) b = q; }
   b.x = x; b.y = y; b.t = 2.2; b.el.textContent = text; b.el.style.display = 'block';
 }
+/* every message of the night stays on the phone: a tap on it opens them all (the game waits meanwhile) */
+const SMSLOG = [];
+function openInbox() {
+  if (G.mode !== 'play' || !G.live) return;
+  const L = $('ib-list'); L.textContent = '';
+  for (const m of SMSLOG) { const d = document.createElement('div'), b = document.createElement('b'), t = document.createElement('i'), sp = document.createElement('span'); d.className = 'msg ' + m.cls; b.textContent = m.from; t.textContent = m.t != null ? clockStr(m.t) : ''; sp.textContent = m.text; d.append(t, b, sp); L.append(d); }
+  if (!SMSLOG.length) { const p = document.createElement('p'); p.id = 'ib-empty'; p.textContent = 'Noch keine Nachrichten heute Nacht.'; L.append(p); }
+  G.mode = 'inbox'; $('inbox').hidden = false; $('inbox').querySelector('.pbox').scrollTop = 0;
+}
+function closeInbox() { if (G.mode === 'inbox') G.mode = 'play'; $('inbox').hidden = true; }
 function sms(from, text, cls) {
   const d = document.createElement('div'); d.className = 'msg ' + (cls || ''); const b = document.createElement('b'); b.textContent = from; const s = document.createElement('span'); s.textContent = text;
   d.append(b, s); $('ph-msgs').prepend(d); while ($('ph-msgs').children.length > 3) $('ph-msgs').lastChild.remove();
+  SMSLOG.unshift({ from, text, cls: cls || '', t: G.clock }); if (SMSLOG.length > 80) SMSLOG.pop();
   $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz'); sfx('ring');
 }
 const _v3 = new THREE.Vector3();
@@ -4935,7 +4961,7 @@ function startShift(admin) {
   CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = PL.a; PLG.visible = true; place(PLG, PL.x, PL.y, PL.a); PLG.userData.ring.visible = PLG.userData.sil.visible = PLG.userData.cone.visible = true; povVis(); resetPfand(); HELI.on = false; HELI.g.visible = HELI.spot.visible = false;
   for (const g2 of GOONS) g2.kill(); for (const g2 of ABZL) g2.kill(); if (TAILC) TAILC.kill(); $('wet').style.opacity = 0;
   RIV.on = false; RIV.g.visible = false; for (const b of RB.slice()) clearBlock(b); pickGoals(); resetSkid(); PL.drift = 0;
-  $('title').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('garage').hidden = true; $('hud').hidden = false; $('ph-offer').hidden = true; $('ph-msgs').textContent = ''; $('toasts').textContent = ''; setTask(''); talkClear();
+  $('title').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('garage').hidden = true; $('hud').hidden = false; $('ph-offer').hidden = true; $('ph-msgs').textContent = ''; SMSLOG.length = 0; $('inbox').hidden = true; $('toasts').textContent = ''; setTask(''); talkClear();
   $('admin').hidden = !admin; $('adm-badge').hidden = !admin;
   if (admin) { Object.assign(ADM, { cops: true, turbo: false, god: true, tele: false, open: true }); G.stock = G.maxStock; G.mate = G.mateMax; G.kit = G.kitMax; G.tut = 9; G.money = 999999; renderAdmin(); }
   radioShuffle(); if (!radioHas(AU.radio)) radioSet(1, true); radioHud(); refreshHints();
@@ -5034,6 +5060,7 @@ function renderKeys() {
   for (const id of ['t-keys', 'p-keys']) if ($(id)) $(id).innerHTML = rows.join('');
 }
 function doAct(a) {
+  if (G.mode === 'inbox') { if (a === 'pause' || a === 'use' || a === 'cancel') closeInbox(); return; }
   if (a === 'pause') { if (G.mode === 'map') toggleMap(); else setPause(G.mode === 'play'); return; }
   if (a === 'map') { if (G.mode === 'play' || G.mode === 'map') toggleMap(); return; }
   if (G.mode !== 'play') return;
@@ -5165,7 +5192,9 @@ function initInput() {
   $('p-coopcar').onclick = () => coopCarNext();
   let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); } };
   $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); };
-  for (const id of ['p-sound', 't-sound']) $(id).onclick = openSound; for (const id of ['p-opts', 't-opts']) $(id).onclick = openOpts; for (const id of ['p-career', 't-career']) $(id).onclick = openCareer; for (const id of ['p-help', 't-help', 'i-help']) $(id).onclick = openHelp; $('h-close').onclick = closeHelp; $('i-ok').onclick = infoClose; $('c-close').onclick = closeCareer; $('e-share').onclick = shareNight;
+  for (const id of ['p-sound', 't-sound']) $(id).onclick = openSound; for (const id of ['p-opts', 't-opts']) $(id).onclick = openOpts; for (const id of ['p-career', 't-career']) $(id).onclick = openCareer; for (const id of ['p-help', 't-help', 'i-help']) $(id).onclick = openHelp; $('h-close').onclick = closeHelp; $('ib-close').onclick = closeInbox; $('phone').addEventListener('click', e => { if (!e.target.closest('#ph-offer')) openInbox(); });
+  /* a tap (or click) beside an open window closes it, like its own Zurück button */
+  for (const [id, btn] of [['help', 'h-close'], ['career', 'c-close'], ['opts', 'o-close'], ['sound', 'snd-close'], ['inbox', 'ib-close'], ['rek', 'rk-back'], ['rmenu', 'rm-back'], ['pause', 'resume']]) $(id).addEventListener('click', e => { if (e.target === $(id) && !$(btn).hidden) $(btn).click(); }); $('i-ok').onclick = infoClose; $('c-close').onclick = closeCareer; $('e-share').onclick = shareNight;
   $('sound').addEventListener('input', soundInput); $('sound').addEventListener('click', soundClick);
   $('opts').addEventListener('click', optsClick); $('o-pro').onchange = e => { OPT.pro = e.target.checked; saveOpt(); G.routeT = 0; };
   $('o-full').onclick = () => goFull(true);
@@ -8128,7 +8157,7 @@ const runDayEur = l => { const r = revOn() ? revAt(l.x, l.y) : null; return !r ?
 function revHud() {
   const el = $('sign-rv'), on = revOn() && !(KZ.signT > G.t); el.hidden = !on; if (!on) return;
   const r = revAt(PL.x, PL.y), mine = revMine(r), cr = CREWS[r.crew];
-  setT(el, mine ? revMineTxt(r) : cr.kurz + ' ' + revHold(r) + ' %'); el.style.background = hex6(revCol(r));        // the badge on the street sign says where you are; no extra message at the border
+  setT(el, mine ? revMineTxt(r) : cr.kurz + ' ' + revHold(r) + ' %'); el.style.background = hex6(revCol(r)); el.classList.toggle('wob', !!(mine && revWob(r)));        // the badge on the street sign says where you are; no extra message at the border
 }
 function revPath(g, r) { const p = r.poly; g.beginPath(); g.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) g.lineTo(p[i][0], p[i][1]); g.closePath(); }
 function revMapStatic(g, k) {                          // big map, in world metres: a tint per territory and the borders
@@ -8701,6 +8730,15 @@ function initTouch() {
     if (!TCH.on || e.target.closest('button:not(:disabled)')) return;
     for (const b of $('d-opts').querySelectorAll('button:disabled')) { const r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { const os = b.querySelector('.os'); const why = (os && os.textContent.trim()) || 'Geht gerade nicht.'; toast(/^[\d.,]+ €$/.test(why) ? 'Reicht nicht: ' + why : why, 'bad'); sfx('bad'); return; } }
   });
+  /* while a thumb rests on Gas or the wheel, phones fire no click for a second finger's tap. So a tap on any button (Ablehnen, Annehmen,
+     a window option) is turned into a click by hand when other fingers are down, and the browser's own late click, if one comes, is dropped */
+  const downs = new Map(); let fake = null, fakeT = 0;
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const b = e.target.closest && e.target.closest('button'); downs.set(e.pointerId, { b: b && !b.closest('#touch') ? b : null, x: e.clientX, y: e.clientY, t: performance.now(), multi: downs.size > 0 }); for (const d of downs.values()) if (downs.size > 1) d.multi = true; }, true);
+  const lift = e => { const d = downs.get(e.pointerId); downs.delete(e.pointerId); if (e.pointerType !== 'touch' || !d || !d.b || e.type === 'pointercancel' && !d.multi) return;
+    const multi = d.multi || downs.size > 0, near = hyp(e.clientX - d.x, e.clientY - d.y) < 18, quick = performance.now() - d.t < 1500;
+    if (multi && near && quick && !d.b.disabled && d.b.isConnected) { fake = d.b; fakeT = performance.now(); d.b.click(); } };
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('click', e => { if (fake && e.isTrusted && performance.now() - fakeT < 600 && (e.target === fake || fake.contains(e.target))) { e.stopImmediatePropagation(); e.preventDefault(); fake = null; } }, true);
   const sp = $('t-steer'), kn = $('t-knob'); let sid = null, sx0 = 0;
   const end = e => { if (e.pointerId !== sid) return; sid = null; TCH.st = 0; kn.style.transform = ''; sp.classList.remove('on'); };
   sp.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; sp.setPointerCapture(sid); sx0 = e.clientX; sp.classList.add('on'); });
