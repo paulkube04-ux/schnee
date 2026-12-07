@@ -5962,7 +5962,8 @@ function cleanProfile(p) {
   q.night = int(p.night, 0, 9999, 0); q.tut = int(p.tut, 0, 2, 0); q.money = Math.round(num(p.money, 0, 1e9, 40) * 100) / 100; q.stock = int(p.stock, 0, 99, 0); q.mate = int(p.mate, 0, 5, 0); q.kit = int(p.kit, 0, 5, 0);
   q.grip2 = num(p.grip2, 0, 5, 0); q.debt = Math.round(num(p.debt, 0, 1e7, 0) * 100) / 100; q.rep = num(p.rep, 0, 100, 50); q.depotSeen = !!p.depotSeen; q.best = int(p.best, 0, 1e9, 0); q.wins = int(p.wins, 0, 1e6, 0);
   const names = a => Array.isArray(a) ? a.filter(x => typeof x === 'string' && /^[\p{L}\- ]{2,28}$/u.test(x)).slice(0, 24) : [];
-  q.seen = flags(p.seen, 160);          // seen grows with every card, tip and story beat q.sp = flags(p.sp);
+  q.seen = flags(p.seen, 160);          // seen grows with every card, tip and story beat
+  q.sp = flags(p.sp);                   // races won: this line used to sit inside the comment above, so a pasted code forgot every win
   // the career: Respekt, counters, achievements, records, and the streets and places already driven (four characters each)
   const nums = o => { const r = {}; let n = 0; if (o && typeof o === 'object') for (const k in o) if (/^[a-z0-9]{1,16}$/i.test(k) && n++ < 60) r[k] = num(o[k], 0, 1e9, 0); return r; }, ids = v => typeof v === 'string' && /^([a-z0-9]{4}){0,600}$/.test(v) ? v : '';
   q.xp = int(p.xp, 0, 1e7, 0); q.life = nums(p.life); q.rec = nums(p.rec); q.ach = flags(p.ach); q.kz = ids(p.kz); q.po = ids(p.po); q.kzm = int(p.kzm, 0, 9, 0); q.day = /^\d{8}$/.test(p.day) ? p.day : ''; q.dayN = int(p.dayN, 0, 1e6, 0);
@@ -8282,7 +8283,10 @@ function newsDone(k) {
 function guideLoad() {
   if (!P || G.admin) return;
   for (const k in UNL) if (P.night > UNL[k] && !P.seen['u' + k]) { P.seen['u' + k] = 1; if (k === 'rev') P.seen.rev = 1; }
-  if (lagerOwn().length) P.sp.bigm = 1;                         // whoever already runs a warehouse keeps it, without the race
+  /* repair for codes pasted before the fix above: the wins can be read back from what only a winner has. A warehouse or the lost taxi licence
+     means Big M was beaten, and a rematch only ever turns up after the first race was won */
+  if (Object.keys(P.lager || {}).length || (P.ach && P.ach.bigm) || (P.chd && P.chd.bigm) || P.seen.taxiEnd) P.sp.bigm = 1;
+  for (const r of REMATCH) if (P.seen['sp' + r.id]) P.sp[r.base] = 1;
   if (!P.seen.chq) { P.seen.chq = 1; for (const c of CHAP) if (c.done()) P.chd[c.id] = 1; }
 }
 /* the night ends with a card still waiting: it comes back another time */
