@@ -5966,10 +5966,10 @@ function cleanProfile(p) {
   q.sp = flags(p.sp);                   // races won: this line used to sit inside the comment above, so a pasted code forgot every win
   // the career: Respekt, counters, achievements, records, and the streets and places already driven (four characters each)
   const nums = o => { const r = {}; let n = 0; if (o && typeof o === 'object') for (const k in o) if (/^[a-z0-9]{1,16}$/i.test(k) && n++ < 60) r[k] = num(o[k], 0, 1e9, 0); return r; }, ids = v => typeof v === 'string' && /^([a-z0-9]{4}){0,600}$/.test(v) ? v : '';
-  q.xp = int(p.xp, 0, 1e7, 0); q.life = nums(p.life); q.rec = nums(p.rec); q.ach = flags(p.ach); q.kz = ids(p.kz); q.po = ids(p.po); q.kzm = int(p.kzm, 0, 9, 0); q.day = /^\d{8}$/.test(p.day) ? p.day : ''; q.dayN = int(p.dayN, 0, 1e6, 0);
+  q.xp = int(p.xp, 0, 1e7, 0); q.life = nums(p.life); q.rec = nums(p.rec); q.ach = flags(p.ach, 200); q.kz = ids(p.kz); q.po = ids(p.po); q.kzm = int(p.kzm, 0, 9, 0); q.day = /^\d{8}$/.test(p.day) ? p.day : ''; q.dayN = int(p.dayN, 0, 1e6, 0);
   // the territories you hold, how firmly each one is held, and the people waiting for work
   q.rvo = {}; q.rvh = {}; for (const r of REVIERE) { if (r.crew !== 'du' && p.rvo && p.rvo[r.id]) q.rvo[r.id] = 1; if (p.rvh && p.rvh[r.id] !== undefined) q.rvh[r.id] = int(p.rvh[r.id], 0, 100, 100); } q.crew = names(p.crew); q.rcr = flags(p.rcr); q.rvw = {}; for (const r of REVIERE) if (q.rvo[r.id] && p.rvw && p.rvw[r.id]) q.rvw[r.id] = 1; q.chd = flags(p.chd); q.fav = flags(p.fav); q.mjN = int(p.mjN, 0, 1e5, 0); q.rvd = {}; for (const c in CREWS) if (p.rvd && p.rvd[c]) q.rvd[c] = int(p.rvd[c], 0, 9, 0);
-  if (p.lager && typeof p.lager === 'object') for (const l of LAGER) { const L = p.lager[l.id]; if (L && typeof L === 'object') { const lv = int(L.lv, 1, 3, 1); const run = int(L.run, 0, 2, 0); q.lager[l.id] = { lv, stock: int(L.stock, 0, LCAP[lv - 1], 0), cash: int(L.cash, 0, 1e7, 0), run, who: names(L.who).slice(0, run) }; } }
+  if (p.lager && typeof p.lager === 'object') for (const l of LAGER) { const L = p.lager[l.id]; if (L && typeof L === 'object') { const lv = int(L.lv, 1, 3, 1); const run = int(L.run, 0, 2, 0); q.lager[l.id] = { lv, stock: int(L.stock, 0, LCAP[lv - 1], 0), cash: int(L.cash, 0, 1e7, 0), run, who: names(L.who).slice(0, run), dry: L.dry ? 1 : 0 }; } }
   for (const k of CAR_ORDER) {
     if (G0.owned && G0.owned[k]) g.owned[k] = true;
     const lv = G0.lv && G0.lv[k]; if (lv && typeof lv === 'object') for (const u in g.lv[k]) g.lv[k][u] = int(lv[u], 0, 3, 0);
@@ -5981,6 +5981,8 @@ function cleanProfile(p) {
   g.funk = int(G0.funk, 0, 2, 0); g.blitz = int(G0.blitz, 0, 3, 0); g.cup = int(G0.cup, 0, 3, 0); g.tool = int(G0.tool, 0, 3, 0); g.anwalt = int(G0.anwalt, 0, 2, 0);
   for (const t of TOPS) if (G0.tops && G0.tops[t.id]) g.tops[t.id] = 1; g.top = g.tops[G0.top] ? G0.top : ''; for (const h of HORNS) if (G0.horns && G0.horns[h.id]) g.horns[h.id] = 1; g.horn = g.horns[G0.horn] ? G0.horn : '';
   if (G0.radio && typeof G0.radio === 'object') for (const st of STATIONS) if (st && !st.free && G0.radio[st.id]) g.radio[st.id] = 1;
+  // the second player's bag and car (couch co-op)
+  if (p.co && typeof p.co === 'object') q.co = { stock: int(p.co.stock, 0, 99, 0), mate: int(p.co.mate, 0, 5, 0), kit: int(p.co.kit, 0, 5, 0), pick: typeof p.co.pick === 'string' && CARS[p.co.pick] ? p.co.pick : '' };
   if (q.tut >= 2 && !Object.keys(g.owned).length) q.tut = 1;                  // no car yet: back to Rudi
   return fixProfile(q);
 }
