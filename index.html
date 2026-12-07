@@ -6376,7 +6376,7 @@ function bizMarks() {
   const open = lagerOpen() && !G.tutor;
   for (const l of POI.lager) mkShow(l.mk, !!P.lager[l.id] || (open && lagerRevOk(l)));
   for (const d of POI.depot) mkShow(d.mk, !tickOff());
-  for (const g of POI.gross) mkShow(g.mk, open && !MK.some(m => m.type === 'race' && m.ref.sp && m.ref.sp.id === 'bigm'));
+  for (const g of POI.gross) mkShow(g.mk, open);
 }
 function bizStart() {
   G.runT = RUN_T; bizMarks();
@@ -6817,7 +6817,13 @@ function newChallenge() {
     const R = pick(free), m = mkMarker('race', spot, { who: R.who, R }, 4.6); m.life = 170; return m;
   }
 }
-function raceMark(sp) { const m = mkMarker('race', sp.on ? spotOn(sp.x, sp.y, sp.on) : spotNear(sp.x, sp.y), { who: sp.who, R: sp, sp }, 5); return m; }
+function raceMark(sp) {
+  /* a racer who waits right at a shop (Big M at his own wholesale column) stands a few car lengths down the street, so the two columns never overlap */
+  const at = (x, y) => sp.on ? spotOn(x, y, sp.on) : spotNear(x, y), busy = q => Object.values(POI).some(L => L.some(p => p.mk && hyp(p.mk.x - q.x, p.mk.y - q.y) < 16));
+  let s = at(sp.x, sp.y);
+  if (busy(s) && s.seg) for (const k of [24, -24, 36, -36, 50, -50]) { const q = at(s.x + s.seg.dx * k, s.y + s.seg.dy * k); if (!busy(q)) { s = q; break; } }
+  return mkMarker('race', s, { who: sp.who, R: sp, sp }, 5);
+}
 function dlgRace(m) {
   const R = m.ref.R, sp = m.ref.sp;
   if (sp) {
