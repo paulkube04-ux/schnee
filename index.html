@@ -205,7 +205,19 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 .screen { position: fixed; inset: 0; display: flex; }
 /* ---------- phones and tablets (body.touch): fixes from a full pass on a 844×390 landscape phone ---------- */
 /* windows: the whole window scrolls instead of a tiny inner list, so "Nix, danke" is always reachable; a real close button */
-body.touch #dialog { max-height: calc((var(--vh) - 12px) / var(--dz, 1)); bottom: 6px; padding-top: 12px; }
+#d-warn { margin: 4px 0 10px; padding: 10px 14px; border: 2px solid #ff3b3b; border-radius: 6px; background: rgba(255, 59, 59, .14); font-family: var(--f-u); }
+#d-warn b { display: block; color: #ff5a5a; font-size: 22px; line-height: 1.15; letter-spacing: .01em; } #d-warn span { display: block; margin-top: 3px; color: var(--ivory); font-size: 15px; }
+#chase-warn { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; text-align: center; padding: 8px 18px 9px; border-radius: 8px; background: rgba(120, 0, 0, .78); border: 2px solid #ff3b3b; font-family: var(--f-u); animation: cwpulse 1.2s ease-in-out infinite; max-width: calc(100vw - 24px); }
+#chase-warn b { display: block; color: #fff; font-size: 24px; line-height: 1.1; } #chase-warn span { display: block; color: #ffd0d0; font-size: 14px; margin-top: 2px; }
+#loot-warn { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; text-align: center; padding: 7px 18px 8px; border-radius: 8px; background: rgba(60, 30, 0, .82); border: 2px solid #ffb02e; font-family: var(--f-u); max-width: calc(100vw - 24px); }
+#loot-warn b { display: block; color: #ffd27a; font-size: 22px; line-height: 1.1; } #loot-warn span { display: block; color: var(--ivory); font-size: 14px; margin-top: 2px; } #loot-warn em { font-style: normal; color: #ffb02e; font-weight: 700; }
+body.touch #loot-warn { zoom: var(--hz, 1); top: calc(70px / var(--hz, 1)); } body.touch #loot-warn b { font-size: 28px; } body.touch #loot-warn span { font-size: 17px; }
+#chase-edge { position: fixed; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 70px 18px rgba(255, 30, 30, .5); animation: cwedge 1.2s ease-in-out infinite; }
+@keyframes cwpulse { 50% { border-color: #ff9a9a; box-shadow: 0 0 22px rgba(255, 59, 59, .6); } } @keyframes cwedge { 50% { box-shadow: inset 0 0 90px 26px rgba(255, 30, 30, .65); } }
+@media (prefers-reduced-motion: reduce) { #chase-warn, #chase-edge { animation: none; } }
+body.touch #chase-warn { zoom: var(--hz, 1); top: calc(70px / var(--hz, 1)); } body.touch #chase-warn b { font-size: 30px; } body.touch #chase-warn span { font-size: 18px; }
+body.touch .screen:not(#title) { overflow-y: auto; overscroll-behavior: contain; }
+body.touch #dialog { max-height: calc(var(--vhz, var(--vh)) - 12px / var(--dz, 1)); bottom: 6px; padding-top: 12px; }
 body.touch #d-opts { max-height: none; overflow: visible; }
 body.touch #d-esc { top: 6px; right: 8px; min-width: 44px; min-height: calc(40px / var(--dz, 1)); padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: rgba(235, 226, 189, .08); color: var(--ivory); font-size: 16px; }
 body.touch #d-esc kbd { display: none; }
@@ -224,7 +236,7 @@ body.touch #map-in, body.touch #map-out { min-width: 56px; }
 /* garage: Rudi's speech bubble sits left of the garage panel, never on top of it */
 @media (max-width: 1100px) { body.touch #g-intro { left: 8px; right: auto; top: auto; bottom: 8px; width: calc((100vw - 16px) / var(--hz, 1) - min(440px, 100vw - 32px) - 40px); } body.touch #gi-face { width: 64px; height: 64px; } body.touch #gi-text { font-size: 15px; } }
 /* pause menu fits a short screen */
-@media (max-height: 520px) { #pause h2 { font-size: 40px; margin: 0 0 6px; } body.touch .pbox { max-height: calc((var(--vh) - 12px) / var(--dz, 1)); overflow-y: auto; } }
+@media (max-height: 520px) { #pause h2 { font-size: 40px; margin: 0 0 6px; } body.touch .pbox { max-height: calc(var(--vhz, var(--vh)) - 12px / var(--dz, 1)); overflow-y: auto; } }
 body.touch #mapsel { font-size: 15px; padding: 4px 12px; }
 /* race mode: menu, results */
 body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, body.rmode #heat, body.rmode #status > .lab:nth-of-type(2), body.rmode #phone, body.rmode #p2-phone, body.rmode #p2-inv { display: none !important; }      /* no till, no goals, no phone on the race track */
@@ -596,7 +608,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 @media (max-height: 560px) { #e-car .lab { display: none; } }
 @media (max-height: 560px) { #e-foot { -webkit-line-clamp: 1; flex-shrink: 0; } }
 #rkw.gain { color: #fff3dc; text-shadow: 0 0 10px var(--sodium); }
-body.touch #career { padding: 10px; } body.touch .pbox.car { max-height: calc((var(--vh) - 20px) / var(--dz, 1)); }
+body.touch #career { padding: 10px; } body.touch .pbox.car { max-height: calc(var(--vhz, var(--vh)) - 20px / var(--dz, 1)); }
 #t-day { width: 0; min-width: 100%; box-sizing: border-box; }          /* takes the width of the column, never widens it: a long task must not push the start button off a phone screen */
 @media (max-height: 560px) { #t-day { order: 5; } }                    /* phone: below the buttons, so the start button stays where it was */
 
@@ -615,13 +627,13 @@ body.touch #sign-rv { font-size: 20px; padding: 2px 9px 3px; vertical-align: 2px
 #lb-list li .pl { font: 700 20px var(--f-u); opacity: .7; grid-row: span 2; text-align: center; } #lb-list li:nth-child(1) .pl { color: #ffd34a; opacity: 1; } #lb-list li:nth-child(2) .pl { color: #d6dbe4; opacity: 1; } #lb-list li:nth-child(3) .pl { color: #e0975a; opacity: 1; }
 #lb-list li b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #lb-list li .v { font: 700 18px var(--f-u); color: var(--sodium); grid-row: span 2; } #lb-list li small { opacity: .65; font-size: 13px; }
 #lb-list li.me { outline: 2px solid var(--mint); background: rgba(75, 227, 164, .1); } #lb-list .empty { display: block; opacity: .7; background: none; }
-body.touch #lb .pbox { max-height: calc((var(--vh) - 20px) / var(--dz, 1)); } body.touch .lb-tabs button, body.touch #lb-close { min-height: calc(40px / var(--dz, 1)); }
+body.touch #lb .pbox { max-height: calc(var(--vhz, var(--vh)) - 20px / var(--dz, 1)); } body.touch .lb-tabs button, body.touch #lb-close { min-height: calc(40px / var(--dz, 1)); }
 #inbox { align-items: center; justify-content: center; background: rgba(5, 7, 14, .55); padding: 16px; z-index: 40; }
 #inbox .pbox { width: min(460px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; padding: 14px 16px 16px; border-radius: 14px; }
 #inbox h2 { font-size: 34px; margin: 0; }
 #ib-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; font-family: var(--f-b); }
 #ib-list .msg { display: block; } #ib-list .msg i { float: right; font-style: normal; opacity: .55; font-size: 12px; } #ib-empty { opacity: .6; }
-body.touch #inbox .pbox { max-height: calc((var(--vh) - 20px) / var(--dz, 1)); } body.touch #ib-close { min-height: calc(40px / var(--dz, 1)); }
+body.touch #inbox .pbox { max-height: calc(var(--vhz, var(--vh)) - 20px / var(--dz, 1)); } body.touch #ib-close { min-height: calc(40px / var(--dz, 1)); }
 #phone .ph-top { cursor: pointer; }
 #sign-rv { display: inline-block; font-style: normal; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #15171f; border-radius: 3px; padding: 1px 7px 2px; margin-left: 10px; vertical-align: 3px; }
 .c-rev { grid-column: 1 / -1; margin: 10px 0 0; } .c-rev .c-txt { color: var(--sodium); margin-bottom: 6px; }
@@ -656,7 +668,7 @@ body.touch #ziel { margin-bottom: 5px; padding-bottom: 5px; } body.touch #ziel b
 @media (max-height: 560px) { .pbox.info { padding: 12px 18px 14px; } .pbox.info h2 { font-size: 26px; margin-bottom: 6px; } #i-list { gap: 5px; margin-bottom: 10px; } #i-list li { font-size: 14px; line-height: 1.3; } #i-ok { font-size: 17px; padding: 7px 20px 8px; } }
 
 #help { align-items: center; justify-content: center; background: rgba(8, 10, 20, .88); backdrop-filter: blur(6px); padding: 16px; z-index: 62; }
-body.touch #help { padding: 10px; } body.touch #help .pbox { max-height: calc((var(--vh) - 20px) / var(--dz, 1)); }
+body.touch #help { padding: 10px; } body.touch #help .pbox { max-height: calc(var(--vhz, var(--vh)) - 20px / var(--dz, 1)); }
 #h-body section { border-bottom: 1px solid var(--line); padding: 4px 0 10px; } #h-body section:last-child { border-bottom: 0; }
 #h-body h3 { font-family: var(--f-u); font-size: 20px; font-weight: 700; margin: 6px 0 4px; letter-spacing: 0; text-transform: none; color: var(--ivory); }
 #h-body ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; } #h-body li { font-family: var(--f-b); font-size: 15px; line-height: 1.4; color: #cfd1db; }
@@ -797,11 +809,15 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   <div id="arrow-p2" class="arrow" hidden></div>
 </div>
 
+<div id="chase-warn" hidden role="alert"><b>Vorsicht, du wirst verfolgt!</b><span>Wenn sie dich packen, verlierst du alles.</span></div>
+<div id="chase-edge" hidden></div>
+<div id="loot-warn" hidden role="status"><b>Hol dir dein Zeug zurück!</b><span>Ramm ihren Wagen, roter Ring auf der Karte <em id="lw-t"></em></span></div>
 <div id="dialog" hidden role="dialog" aria-labelledby="d-title">
   <button type="button" id="d-esc" hidden>Schließen <kbd data-fix="back">Esc</kbd></button>
   <div id="d-tag"></div>
   <div id="d-title"></div>
   <p id="d-text"></p>
+  <div id="d-warn" hidden><b></b><span></span></div>
   <p id="d-meta"></p>
   <p id="d-wish" hidden></p>
   <div id="d-opts"></div>
@@ -3404,7 +3420,7 @@ function toScreen(x, y, h) { _v3.set(x, h, -y).project(camera); return _v3; }
 function dialog(o) {
   DLG = o; G.mode = 'dialog'; PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
   const el = $('dialog'); el.className = 'k-' + (o.kind || 'kiez'); el.hidden = false; o.p2 = CTX2; el.classList.toggle('p2', CTX2);
-  $('d-tag').textContent = o.tag; $('d-title').textContent = o.title; $('d-text').textContent = o.text || ''; $('d-meta').textContent = o.meta || ''; $('d-meta').hidden = !o.meta; $('d-wish').textContent = o.wish || ''; $('d-wish').hidden = !o.wish; $('d-wish').className = o.wishBad ? 'bad' : '';
+  $('d-tag').textContent = o.tag; $('d-title').textContent = o.title; $('d-text').textContent = o.text || ''; $('d-meta').textContent = o.meta || ''; $('d-meta').hidden = !o.meta; $('d-warn').hidden = !o.warn; if (o.warn) { $('d-warn').firstChild.textContent = o.warn[0]; $('d-warn').lastChild.textContent = o.warn[1] || ''; } $('d-wish').textContent = o.wish || ''; $('d-wish').hidden = !o.wish; $('d-wish').className = o.wishBad ? 'bad' : '';
   const box = $('d-opts'), sc = o.keep ? box.scrollTop : 0; box.textContent = '';
   o.opts.forEach((op, i) => {
     if (op.range) {                                                  // a slider row: arrows or the stick move it, the option below it shows the result
@@ -3792,11 +3808,15 @@ class Goon extends Car {
   update(dt) {
     if (!this.on) return;
     const dP = hyp(PL.x - this.x, PL.y - this.y), sp = this.speed(); this.near = dP;
-    if (this.leave && dP > 160 || dP > 600) { this.kill(); return; }
+    if (this.loot ? dP > 420 : this.leave && dP > 160 || dP > 600) { this.kill(); return; }
     this.re -= dt;
     if (this.re <= 0) {
       this.re = .5;
-      if (this.leave) { this.tx = this.x + (this.x - PL.x); this.ty = this.y + (this.y - PL.y); }
+      if (this.loot) {                                // the getaway car drives a real route to somewhere far from you
+        if (!this.fl || hyp(this.fl.x - this.x, this.fl.y - this.y) < 25) { let f = null; for (let k = 0; k < 30; k++) { const q = randomSpot(); if (hyp(q.x - PL.x, q.y - PL.y) > 380 && (!f || hyp(q.x - this.x, q.y - this.y) < hyp(f.x - this.x, f.y - this.y))) f = q; } this.fl = f || { x: this.x + (this.x - PL.x) * 4, y: this.y + (this.y - PL.y) * 4 }; }
+        const r = routeBetween(this.x, this.y, this.fl.x, this.fl.y); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = this.x + (this.x - PL.x); this.ty = this.y + (this.y - PL.y); }
+      }
+      else if (this.leave) { this.tx = this.x + (this.x - PL.x); this.ty = this.y + (this.y - PL.y); }
       else if (dP < 28) { this.tx = PL.x + PL.vx * .3; this.ty = PL.y + PL.vy * .3; }
       else { const r = routeBetween(this.x, this.y, PL.x + PL.vx, PL.y + PL.vy); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }
     }
@@ -4637,6 +4657,7 @@ function drawMapOverlay(g, tx, big) {                // tx(x,y) -> [px,py]
     if (mkHid(m)) continue;
     const q = tx(m.x, m.y), s = ((m.type === 'hail' && !(m.ref && m.ref.vip)) || m.type === 'event' ? 3.5 : 5.5) * z; g.fillStyle = m.ref && m.ref.vip ? '#ffffff' : m.ref && m.ref.css ? m.ref.css : MKCSS[m.type]; g.strokeStyle = m.type === 'race' || m.type === 'fin' ? '#ffffff' : '#0b0e1a'; g.lineWidth = 2;
     g.beginPath(); if (MKSQ[m.type]) g.rect(q[0] - s, q[1] - s, s * 2, s * 2); else g.arc(q[0], q[1], s, 0, TAU); g.fill(); g.stroke();
+    if (m.type === 'runner') { const rr = s + (big ? 6 : 4 * z) + Math.sin(performance.now() / 260) * (big ? 1.5 : z); g.save(); g.strokeStyle = '#ff2a2a'; g.lineWidth = big ? 3 : 2.2; g.beginPath(); g.arc(q[0], q[1], rr, 0, TAU); g.stroke(); g.restore(); }
     if (big && MKSQ[m.type] && BIG.k > .42) { g.lineWidth = 3; g.strokeText(m.ref.name, q[0], q[1] + s + 14); g.fillText(m.ref.name, q[0], q[1] + s + 14); }
     if (act.includes(m)) { g.strokeStyle = '#fff'; g.lineWidth = 1.5 * z; g.beginPath(); g.arc(q[0], q[1], s + (4 + Math.sin(G.t * 6) * 1.5) * z, 0, TAU); g.stroke(); }
   }
@@ -4707,6 +4728,7 @@ function drawMini() {
     const on = act.includes(m), q = tx(m.x, m.y, on); if (!q) continue; const vip = m.ref && m.ref.vip, sz = (m.type === 'hail' && !vip) || m.type === 'event' ? 7 : 9; g.fillStyle = vip ? '#ffffff' : m.ref && m.ref.css ? m.ref.css : MKCSS[m.type]; g.lineWidth = 2; g.strokeStyle = m.type === 'race' || m.type === 'fin' ? '#ffffff' : '#0b0e1a';
     g.beginPath(); if (MKSQ[m.type]) g.rect(q[0] - sz, q[1] - sz, sz * 2, sz * 2); else g.arc(q[0], q[1], sz, 0, TAU); g.fill(); g.stroke();
     if (on) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], sz + 7 + Math.sin(G.t * 6) * 3, 0, TAU); g.stroke(); }
+    if (m.type === 'runner') { g.strokeStyle = '#ff2a2a'; g.lineWidth = 3.5; g.beginPath(); g.arc(q[0], q[1], sz + 7 + Math.sin(performance.now() / 260) * 2, 0, TAU); g.stroke(); }
   }
   if (CO.on && PL2) { const q = tx(PL2.x, PL2.y, true); g.fillStyle = CTX2 ? '#ffd23d' : '#3a8dff'; g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); }      // the other player (blue: player two, yellow: player one), pinned to the rim when far away
   for (const cp of COPS) {
@@ -4716,6 +4738,10 @@ function drawMini() {
   }
   for (const b of RB) { const q = tx(b.x, b.y, false); if (!q) continue; g.fillStyle = '#3f7dff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.fillRect(q[0] - 8, q[1] - 8, 16, 16); g.strokeRect(q[0] - 8, q[1] - 8, 16, 16); }
   for (const g2 of GOONS) if (g2.on) { const q = tx(g2.x, g2.y, true); if (q) { g2l(g, q, 9); } }
+  // a crew's chasers (and the car with your things), pinned to the rim so you always see where they come from
+  for (const ab of ABZL) if (ab.on && (ab.loot || !ab.leave)) { const q = tx(ab.x, ab.y, true); if (!q) continue; const fl = (G.t * 4 | 0) & 1;
+    g.fillStyle = ab.css; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke();
+    g.strokeStyle = ab.loot ? '#ff2a2a' : fl ? '#ff2a2a' : 'rgba(255,42,42,.4)'; g.lineWidth = ab.loot ? 4 : 3; g.beginPath(); g.arc(q[0], q[1], ab.loot ? 17 + Math.sin(performance.now() / 160) * 3 : 14, 0, TAU); g.stroke(); }
   if (RIV.on) { const q = tx(RIV.x, RIV.y, false); if (q) { g.fillStyle = '#16181f'; g.strokeStyle = '#3dffa0'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); } }
   if (G.race && G.race.opp.on) { const q = tx(G.race.opp.x, G.race.opp.y, true); if (q) { g.fillStyle = '#ff5a3c'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); } }
   if (G.up.radar && G.up.radar < 3) for (const b of BLITZ) { const q = tx(b.x, b.y, false); if (!q) continue; g.fillStyle = '#ff5a4d'; g.beginPath(); g.moveTo(q[0], q[1] - 10); g.lineTo(q[0] + 9, q[1] + 7); g.lineTo(q[0] - 9, q[1] + 7); g.closePath(); g.fill(); }
@@ -4972,6 +4998,7 @@ function renderTitle() {
   $('t-garage').hidden = P.tut < 2; careerTitle();
 }
 function toTitle() {
+  chaseOff(); lootOff();
   coopEnd();
   rmQuit(); if (G.admin || G.rek || G.rm0 || !P) { G.admin = false; G.rek = false; G.rm0 = false; useSlot(SLOT); }
   G.mode = 'title'; G.live = false; G.titleS = 200; $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle();
@@ -5007,6 +5034,7 @@ function startShift(admin) {
   else { if (lent) toast('Pleite? Die Zentrale streckt dir 20 € Wechselgeld vor.'); if (AU.radio && !G.tutor) toast('Radio: ' + radioName() + ' · ' + hint('radio') + ' wechselt den Sender', 'radio'); }
 }
 function endShift(why) {
+  chaseOff(); lootOff();
   if (G.over) return; coopNightEnd(); G.over = true; G.mode = 'end'; if (DLG) { DLG = null; $('dialog').hidden = true; }
   if (G.race) endRace(false, null, true); if (G.loot > 0) { if (G.heat > 0) G.loot = 0; else lootSafe('Im Berufsverkehr untergetaucht.'); }          // still being chased at dawn: the bag is gone
   const s = G.stats, lappen = why === 'lappen', tut = G.tutor; G.endWhy = why; if (P) guideEnd();
@@ -5246,7 +5274,9 @@ function initInput() {
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !PAD.act) b.blur(); });
   addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); setTimeout(resize, 900); }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
 }
-function resize() { const cv = $('gl'), w = Math.round(cv.clientWidth || innerWidth), h = Math.round(cv.clientHeight || innerHeight); _rsz = w + 'x' + h;          /* the canvas's real box, not innerWidth: on some phones they disagree after turning, and the picture gets stretched */ document.documentElement.style.setProperty('--hz', clamp(Math.min(h / 640, (CO.split ? w / 2 : w) / 1100), .5, 1).toFixed(3)); document.documentElement.style.setProperty('--dz', clamp(Math.min(h / 520, w / 620), .6, 1).toFixed(3)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; }
+function resize() { const cv = $('gl'), w = Math.round(cv.clientWidth || innerWidth), h = Math.round(cv.clientHeight || innerHeight); _rsz = w + 'x' + h;          /* the canvas's real box, not innerWidth: on some phones they disagree after turning, and the picture gets stretched */ document.documentElement.style.setProperty('--hz', clamp(Math.min(h / 640, (CO.split ? w / 2 : w) / 1100), .5, 1).toFixed(3)); const dz = clamp(Math.min(h / 520, w / 620), .6, 1); document.documentElement.style.setProperty('--dz', dz.toFixed(3));
+  /* the visible height in the zoomed windows' own units. Safari and Chrome disagree on whether vh inside a zoomed box gets zoomed too, px always does: so windows measure themselves in px */
+  document.documentElement.style.setProperty('--vhz', ((window.visualViewport ? visualViewport.height : innerHeight) / dz).toFixed(1) + 'px'); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; }
 
 
 /* ================= couch co-op =================
@@ -6541,7 +6571,7 @@ function initLos() {
    Runners sell out of a warehouse on their own and put the money into its cash box. */
 const LAGER = [
   { id: 'gleim', name: 'Keller an der Gleimstraße', x: -520, y: 640, price: 1200, night: 0 },
-  { id: 'helm', name: 'Remise am Helmholtzplatz', x: 210, y: 330, price: 600, night: 0 },          // the first one is at home, where your runners are safe
+  { id: 'helm', name: 'Bunker am Helmholtzplatz', x: 210, y: 330, price: 600, night: 0 },          // the first one is at home, where your runners are safe
   { id: 'kolle', name: 'Hinterhof am Kollwitzplatz', x: -160, y: -560, price: 2000, night: 0 },
   { id: 'boetz', name: 'Garagenhof im Bötzowviertel', x: 1080, y: -900, price: 3500, night: 0 },
 ];
@@ -6648,7 +6678,7 @@ function dlgLager(l) {
 /* the wholesaler: crates only, delivered into the warehouse you pick */
 function dlgGross(g, pick) {
   const own = lagerOwn();
-  if (!own.length) { dialog({ kind: 'gross', tag: 'Big M', title: g.name, text: '„Ick verkauf nur kistenweise. Wo willste dit denn hinpacken, in dein Handschuhfach? Kauf dir ’n Lager, die Remise am Helmholtzplatz is frei.“', opts: [{ label: 'Schon gut', esc: 1, fn: () => { } }] }); return; }
+  if (!own.length) { dialog({ kind: 'gross', tag: 'Big M', title: g.name, text: '„Ick verkauf nur kistenweise. Wo willste dit denn hinpacken, in dein Handschuhfach? Kauf dir ’n Lager, der Bunker am Helmholtzplatz is frei.“', opts: [{ label: 'Schon gut', esc: 1, fn: () => { } }] }); return; }
   const l = pick || own.slice().sort((a, b) => (lagerCap(b) - P.lager[b.id].stock) - (lagerCap(a) - P.lager[a.id].stock))[0], L = P.lager[l.id], fl = lagerCap(l) - L.stock, re = () => dlgGross(g, l);
   // below 10 Big M asks exactly what the Ticker asks (incl. its 8-and-more price); from 10 on it gets cheaper: 62 % at 25, 55 % from 50
   const p0 = G.depotPrice, lin = (n, a, b, x, y) => x + (y - x) * (n - a) / (b - a);
@@ -6870,7 +6900,7 @@ const SPECIAL = [
   { boosts: 3, trait: 'ramm', course: [[127, -543], [416, -864], [733, -590], [1009, -497], [1058, -454]], id: 'bigm', who: 'Big M', ch: 'bigm', car: 'suv', col: 0x0a0a0c, k: 1.1, hard: 1.25, x: 276, y: -678, on: 'Prenzlauer Allee', night: 6, dist: [950, 1300], prize: 'Lager kaufen und kistenweise bei ihm holen',
     call: ['Big M', 'Prenzlauer Allee 34. Man sagt, du willst groß einsteigen. Dann komm vorbei und zeig, dass de fahren kannst.'],
     pre: ['Big M. Kistenweise, keine Fragen. Aber ick verkauf nich an jeden, der mit ’nem Taxi vorfährt.', 'Rennen, lange Strecke. Schlägst du mich, kannste Lager kaufen, und ick liefer dir die Kisten direkt rein. Verlierst du, siehste mich morgen wieder.', 'Und ick fahr nich zimperlich. Meine Jungs ooch nich, die stehn irgendwo uff der Strecke. Drei Turbo, nur dass de’s weeßt.'],
-    win: ['Respekt. Dit hab ick lange nich erlebt.', 'Deal: Kauf dir ’n Lager, die Remise am Helmholtzplatz is frei. Dann holste bei mir, kistenweise. Und nimm meinen Neffen Paul mit, der will laufen.'],
+    win: ['Respekt. Dit hab ick lange nich erlebt.', 'Deal: Kauf dir ’n Lager, der Bunker am Helmholtzplatz is frei. Dann holste bei mir, kistenweise. Und nimm meinen Neffen Paul mit, der will laufen.'],
     lose: 'Zu langsam für die großen Mengen. Komm morgen wieder.',
     give: () => { recruit('Praktikanten-Paul', true); bizMarks(); banner('Freigeschaltet', 'Lager und Läufer', 'Lager auf der Karte (blaue Vierecke) · Big M liefert ganze Kisten', 'kiez'); setTimeout(() => { if (G.live) taxiQuit(); }, 9000); } },
 ];
@@ -8122,7 +8152,7 @@ function revBossRace(id) {
 }
 /* ---------- the night ---------- */
 function revStart() {
-  G.rev = { aggro: {}, chase: null, atk: null, atkT: 0, q: [], cur: null, curT: 0, runners: [], cool: 100 };
+  G.rev = { loot: null, aggro: {}, chase: null, atk: null, atkT: 0, q: [], cur: null, curT: 0, runners: [], cool: 100 };
   for (const f of REV.figs) revFigOff(f); REV.own = []; for (const c of ABZL) c.kill();
   if (G.tutor || !P) return;
   if (P.seen.chef) G.depotPrice = 50;                                 // the tickers work for you now
@@ -8134,6 +8164,14 @@ function revStart() {
 }
 function revTick(dt) {
   const R = G.rev; if (!R) return;
+  const chased = !!R.chase && G.live && !G.over; if ($('chase-warn').hidden === chased) { $('chase-warn').hidden = !chased; $('chase-edge').hidden = !chased; }
+  const L = R.loot;
+  if (L && G.mode === 'play') {
+    L.t -= dt; const c = L.car;
+    if (!c.on || L.t <= 0) lootEnd(false);
+    else if (c.stun > 0 || (c.near < 7 && c.speed() < 2.5)) lootEnd(true);           // rammed hard (that stuns them) or boxed in
+    else { $('loot-warn').hidden = false; $('lw-t').textContent = Math.ceil(L.t) + ' s · ' + Math.round(c.near) + ' m'; }
+  }
   for (const c of ABZL) if (c.on) c.update(dt);
   const C = R.chase;
   if (C) {
@@ -8211,12 +8249,21 @@ function abzCars(id) {
 }
 function abzStart(id, rid, n, T) {
   const R = G.rev; if (R.chase) { R.chase.t = Math.max(R.chase.t, 30); return; }
-  const cars = abzCars(id).slice(0, n || 1); for (const c of cars) for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40);      // close by: they come from round the corner
+  const cars = abzCars(id).filter(c => !c.loot).slice(0, n || 1); for (const c of cars) { c.leave = false; for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40); }      // cars still driving off from the last chase turn round      // close by: they come from round the corner
   R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false };
   toast('Abzieher ' + CREWS[id].gen + ' sind hinter dir her. Häng sie ab!', 'bad'); sfx('heat');
 }
+const chaseOff = () => { $('chase-warn').hidden = true; $('chase-edge').hidden = true; };
+const lootOff = () => { $('loot-warn').hidden = true; };
+function lootEnd(got) {
+  const L = G.rev && G.rev.loot; if (!L) return; G.rev.loot = null; lootOff(); const c = L.car; c.loot = false; c.vmax = c.vmax0 || c.vmax; c.leave = true;
+  if (!got) { toast('Weg. Deine Sachen sind verloren.', 'bad'); return; }
+  const k = Math.min(L.n, Math.max(0, G.maxStock - G.stock)); G.stock += k; G.money += L.cash; G.stats.abzEur = Math.max(0, (G.stats.abzEur || 0) - L.cash);
+  c.stun = 3; CAM.shake = .5; sfx('good'); say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
+  toast('Zurückgeholt: ' + [k ? k + ' Päckchen' : '', L.cash > 0 ? eur(L.cash) : ''].filter(Boolean).join(' und ') + (k < L.n ? ' · ' + (L.n - k) + ' passten nicht mehr in den Kofferraum' : '') + '.', 'good');
+}
 function abzEnd(escaped) {
-  const C = G.rev.chase; if (!C) return; G.rev.chase = null; for (const c of C.cars) c.leave = true;
+  const C = G.rev.chase; if (!C) return; G.rev.chase = null; chaseOff(); for (const c of C.cars) c.leave = true;
   if (!escaped) return;
   G.stats.abzEsc++; toast('Abgehängt. Das spricht sich rum.', 'good'); sfx('good'); addXp(15); revHit(revById(C.rid), 3);
 }
@@ -8229,10 +8276,13 @@ function dlgAbzug() {
   const C = G.rev.chase; if (!C) return; const cr = CREWS[C.crew], cash = Math.max(0, Math.round(G.money * 100) / 100), n = G.stock;
   // caught: they take every package and every euro in the car. The warehouse stays yours
   pay(cash, 'abzEur'); G.stock = 0; G.orders.slice().forEach(dropOrder); if (!n && cash <= 0) G.dmg = Math.min(95, G.dmg + 20 * G.cs.armor);
-  abzLose(C); for (const c of C.cars) c.leave = true; G.rev.chase = null; G.rev.aggro[C.crew] = 0; G.stats.abz++; sfx('bad');
+  abzLose(C); for (const c of C.cars) c.leave = true; G.rev.chase = null; chaseOff(); G.rev.aggro[C.crew] = 0; G.stats.abz++; sfx('bad');
+  /* one of them drives off with your things: ram that car before it is gone and you get it all back (the territory they won back stays theirs) */
+  const lc = C.cars.filter(c => c.on).sort((a, b) => a.near - b.near)[0];
+  if (lc && (n || cash > 0)) { lc.loot = true; lc.fl = null; lc.vmax0 = lc.vmax; lc.vmax = Math.min(lc.vmax, 21); G.rev.loot = { car: lc, n, cash, crew: C.crew, t: 50, T: 50 }; }
   dialog({
     kind: 'gang', tag: 'Erwischt', title: cr.n, text: '„' + cr.abz + '“',
-    meta: (n || cash > 0 ? 'Weg: ' + [n ? n + (n === 1 ? ' Päckchen' : ' Päckchen') : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Nichts dabei, also gab es Beulen') + ' · dein Lager finden sie nicht',
+    meta: (G.rev.loot ? 'Sie hauen mit deinen Sachen ab. Ramm ihren Wagen, dann ist alles wieder deins · ' : '') + (n || cash > 0 ? 'Weg: ' + [n ? n + (n === 1 ? ' Päckchen' : ' Päckchen') : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Nichts dabei, also gab es Beulen') + ' · dein Lager finden sie nicht',
     opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }]
   });
 }
@@ -8241,7 +8291,7 @@ function dlgAbzug() {
 function dlgRunner(ref) {
   const r = ref.r, cr = CREWS[r.crew], free = G.maxStock - G.stock, n = Math.min(free, ref.loot);
   dialog({
-    kind: 'gang', tag: 'Läufer ' + cr.gen, title: ref.name, text: '„' + cr.run + '“', meta: r.n + ' · ' + cr.kurz + ' bei ' + revHold(r) + ' %' + (revCan(cr) ? '' : ' · übernehmen erst als ' + RANKS[cr.rank][0]),
+    kind: 'gang', tag: 'Läufer ' + cr.gen, title: ref.name, text: '„' + cr.run + '“', warn: revMine(r) ? null : ['Vorsicht: Wenn du abziehst, wirst du verfolgt!', 'Wenn sie dich packen, verlierst du alles, was du dabeihast: Päckchen und Geld.'], meta: r.n + ' · ' + cr.kurz + ' bei ' + revHold(r) + ' %' + (revCan(cr) ? '' : ' · übernehmen erst als ' + RANKS[cr.rank][0]),
     opts: [
       { label: 'Abziehen', sub: (n ? n + ' Päckchen und ' : '') + eur0(ref.cash) + ' · die Bande kommt sofort', fn: () => {
         G.stock += n; G.stats.rob++; G.stats.robEur += ref.cash; earn(ref.cash); rmMarker(ref.mk); revFigOff(ref.fig); ref.gone = true; ref.back = ref.n < 2 ? 150 : 1e9; say(PL.x, PL.y, pick(['Das gibt Ärger!', 'Ich sag’s der Chefin!', 'Ey! Das ist Diebstahl!', 'Das wirst du bereuen!']));
@@ -8333,7 +8383,9 @@ function revMini(g, x0, y0, x1, y1) {
 }
 function revOverlay(g, tx, big, z) {                   // moving things and labels, in screen pixels
   if (!REV.on) return;
-  for (const c of ABZL) if (c.on) { const q = tx(c.x, c.y); if (!q) continue; g.fillStyle = c.css; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], (big ? 7 : 4.5 * z), 0, TAU); g.fill(); g.stroke(); }
+  for (const c of ABZL) if (c.on) { const q = tx(c.x, c.y); if (!q) continue; g.fillStyle = c.css; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], (big ? 7 : 4.5 * z), 0, TAU); g.fill(); g.stroke();
+    if (!c.loot && !c.leave) { g.strokeStyle = (G.t * 4 | 0) & 1 ? '#ff2a2a' : 'rgba(255,42,42,.4)'; g.lineWidth = big ? 3 : 2; g.beginPath(); g.arc(q[0], q[1], big ? 11 : 7.5 * z, 0, TAU); g.stroke(); }
+    if (c.loot) { const rr = (big ? 13 : 9 * z) + Math.sin(performance.now() / 160) * (big ? 3 : 2 * z); g.strokeStyle = '#ff2a2a'; g.lineWidth = big ? 3.5 : 2.5; g.beginPath(); g.arc(q[0], q[1], rr, 0, TAU); g.stroke(); } }
   if (!revOn()) return;
   for (const o of REV.own) { const q = tx(o.x, o.y); if (!q) continue; const s = big ? 5 : 3.2 * z; g.fillStyle = hex6(HOME_COL); g.strokeStyle = '#0b0e1a'; g.lineWidth = 2; g.beginPath(); g.moveTo(q[0], q[1] - s); g.lineTo(q[0] + s, q[1] + s); g.lineTo(q[0] - s, q[1] + s); g.closePath(); g.fill(); g.stroke(); }
   if (!big) return;
@@ -8402,7 +8454,7 @@ const TIPS = {
   vip: ['Ein VIP', 'Die weiße Säule ist ein VIP. Er zahlt das Zweieinhalbfache, ist aber bald weg. Steht auf der Karte als weißer Punkt.'],
   fremd: ['Fremdes Revier', 'Du bist jetzt im Revier einer Bande. Lieferungen zahlen hier mehr, aber die Bande sieht das nicht gern. Die Prozentzahl am Straßenschild zeigt, wie stark sie hier ist.'],
   runner: ['Läufer einer Bande', 'Der rote Punkt ist ein Läufer der Bande. Abziehen bringt Ware und Geld und schwächt die Bande, aber ihre Abzieher kommen sofort.'],
-  abz: ['Abzieher', 'Die Bande ist hinter dir her. Halt nicht an und lass dich nicht einkesseln, sonst nehmen sie dir Ware oder Geld ab. Nach einer Weile geben sie auf.'],
+  abz: ['Abzieher', 'Die Bande ist hinter dir her. Halt nicht an und lass dich nicht einkesseln: Wenn sie dich packen, nehmen sie dir alle Päckchen und das ganze Geld im Auto ab. Dein Lager finden sie nicht. Erwischen sie dich doch, haut einer mit deinen Sachen ab: Ramm seinen Wagen, dann holst du dir alles zurück. Nach einer Weile geben sie auf.'],
   atk: ['Angriff auf dein Revier', 'Eine Bande will ihr Revier zurück. Fahr zur roten Säule, bevor die Zeit abläuft. Verpasst du einen Angriff, wackelt das Revier, beim zweiten ist es weg.'],
   inkasso: ['Mischas Inkasso', 'Die Frist für deine Schulden ist abgelaufen. Mischas Leute suchen dich. Bezahl an einem Ticker oder bei Big M, dann ruft er sie zurück.'],
   mjob: ['Ein Auftrag von Mischa', 'Mischa hat Arbeit für dich. Fahr zur orangen Säule an seiner Garage. Seine Aufträge zahlen gut und bringen Respekt, haben aber immer einen Haken.'],
@@ -8489,7 +8541,7 @@ const CHAP = [
   { id: 'bank', n: 'Eine Sparkasse ausnehmen', u: 'bank', eur: 150, done: () => lifeOf('heists') >= 1, how: () => 'Goldene Säule, danach alle Sterne abschütteln' },
   { id: 'chef', n: 'Chef werden: drei Reviere', u: 'rev', eur: 400, done: () => !!P.seen.chef, how: () => { const r = nextRev(); return revCount() + ' von 3 · ' + (r ? r.n + ': ' + revHow(r) : ''); } },
   { id: 'bigm', n: 'Big M im Rennen schlagen', u: 'lager', eur: 150, done: () => !!P.sp.bigm, how: () => 'Prenzlauer Allee 34 · rote Säule, ein Versuch pro Nacht' },
-  { id: 'lag', n: 'Das erste Lager kaufen', u: 'lager', eur: 120, done: () => lagerOwn().length >= 1, how: () => { const miss = 600 - cash(); return 'Remise am Helmholtzplatz, 600 €' + (miss > 0 ? ' · dir fehlen noch ' + eur0(miss) : ' · kannst du dir leisten'); } },
+  { id: 'lag', n: 'Das erste Lager kaufen', u: 'lager', eur: 120, done: () => lagerOwn().length >= 1, how: () => { const miss = 600 - cash(); return 'Bunker am Helmholtzplatz, 600 €' + (miss > 0 ? ' · dir fehlen noch ' + eur0(miss) : ' · kannst du dir leisten'); } },
   { id: 'run', n: 'Einen Läufer anstellen', u: 'lager', eur: 120, done: () => lagerOwn().some(l => P.lager[l.id].run > 0), how: () => P.crew.length ? 'Im Lager: „Anstellen: ' + P.crew[0] + '“' : 'Gewinn ein Straßenrennen oder tu jemandem einen Gefallen' },
   { id: 'pate', n: 'Pate werden: alle vier Reviere', u: 'rev', eur: 1000, done: () => !!P.seen.pate, how: () => { const r = nextRev(); return revCount() + ' von 4 · ' + (r ? r.n + ': ' + revHow(r) : ''); } },
 ];
