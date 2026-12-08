@@ -912,6 +912,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <div class="lab rm-sec">Gegner</div><div class="rm-seg" id="rm-mode"></div>
     <div class="lab rm-sec">Autos und Tuning</div><div class="rm-pl" id="rm-pl"></div>
     <div class="lab rm-sec" id="rm-bt">Bestzeiten</div><table class="rk-tab"><tbody id="rm-best"></tbody></table>
+    <div id="rm-ghw" hidden><div class="lab rm-sec">Geister · online</div><div class="rm-seg" id="rm-ghs"></div><table class="rk-tab"><tbody id="rm-gtop"></tbody></table></div>
     <div class="rk-btns"><button type="button" id="rm-back">Zurück</button><button type="button" id="rm-go">Los</button></div>
     <p class="rm-note" id="rm-note">Unabhängig von deiner Karriere: alle Autos, alles Tuning frei, nichts wird gespeichert außer Bestzeiten und eigenen Strecken.</p>
   </div>
@@ -920,6 +921,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   <div class="pbox">
     <h2 id="rr-h">Ziel</h2><div class="lab" id="rr-sub"></div>
     <table class="rk-tab"><tbody id="rr-list"></tbody></table>
+    <p class="o-note" id="rr-gh" hidden></p>
     <div class="lab">Bestzeiten auf der Strecke</div><table class="rk-tab"><tbody id="rr-best"></tbody></table>
     <div class="rk-btns"><button type="button" id="rr-menu">Rennmenü</button><button type="button" id="rr-title">Hauptmenü</button><button type="button" id="rr-again">Nochmal</button></div>
   </div>
@@ -952,7 +954,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
 
 <div id="lb" class="screen" hidden>
   <div class="pbox"><div class="c-head"><h2>Bestenliste</h2><button type="button" id="lb-close">Zurück</button></div>
-    <div class="lb-tabs"><button type="button" data-by="xp" class="on">Respekt</button><button type="button" data-by="best">Beste Nacht</button><button type="button" data-by="eur">Insgesamt verdient</button></div>
+    <div class="lb-tabs"><button type="button" data-by="xp" class="on">Respekt</button><button type="button" data-by="best">Beste Nacht</button><button type="button" data-by="eur">Gewinn gesamt</button></div>
     <ol id="lb-list"></ol>
     <p class="o-note" id="lb-note"></p>
   </div>
@@ -4756,6 +4758,7 @@ function drawMini() {
   }
   for (const b of RB) { const q = tx(b.x, b.y, false); if (!q) continue; g.fillStyle = '#3f7dff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.fillRect(q[0] - 8, q[1] - 8, 16, 16); g.strokeRect(q[0] - 8, q[1] - 8, 16, 16); }
   for (const g2 of GOONS) if (g2.on) { const q = tx(g2.x, g2.y, true); if (q) { g2l(g, q, 9); } }
+  if (G.rm && G.rm.ghost && G.rm.ghost.g.visible) { const q = tx(G.rm.ghost.x, G.rm.ghost.y, true); if (q) { g.globalAlpha = .75; g.fillStyle = '#bfe6ff'; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], 8, 0, TAU); g.fill(); g.stroke(); g.globalAlpha = 1; } }
   // a crew's chasers (and the car with your things), pinned to the rim so you always see where they come from
   for (const ab of ABZL) if (ab.on && (ab.loot || !ab.leave)) { const q = tx(ab.x, ab.y, true); if (!q) continue; const fl = (G.t * 4 | 0) & 1;
     g.fillStyle = ab.css; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke();
@@ -5625,7 +5628,7 @@ function coopRaceEnd(msg) {
 
 /* ================= race mode (main menu "Rennen"): fixed tracks or your own, any car with any tuning, against the clock, the AI or each other =================
    Runs on a throw-away profile like the Rekordnacht: the career is not touched. Kept: best times per track and your own tracks. */
-const RMS = { track: 'sp-dj', mode: 'solo', ki: 0, hard: 1.15, last: null, p: [null, { car: 'taxi', lv: { motor: 3, fahrwerk: 3, panzer: 0 }, mate: 3 }, { car: 'pappe', lv: { motor: 3, fahrwerk: 3, panzer: 0 }, mate: 3 }] };
+const RMS = { ghost: true, track: 'sp-dj', mode: 'solo', ki: 0, hard: 1.15, last: null, p: [null, { car: 'taxi', lv: { motor: 3, fahrwerk: 3, panzer: 0 }, mate: 3 }, { car: 'pappe', lv: { motor: 3, fahrwerk: 3, panzer: 0 }, mate: 3 }] };
 const RM_TRACKS_KEY = 'schneetreiben-strecken', RM_TIMES_KEY = 'schneetreiben-rennzeiten';
 const RM_NAMES = { dj: 'Robeson-Sprint', lars: 'Kollwitz-Kurve', rolf: 'Allee-Langstrecke', anwalt: 'Kanzlei-Kurs', baron: 'Baronen-Bahn', bigm: 'Big-M-Tour' };
 function rmTracks() {
@@ -5635,6 +5638,59 @@ function rmTracks() {
   return pre.concat(own.map(t => Object.assign({ own: 1, d: (t.pts.length - 1) + ' Tore · selbst abgesteckt' }, t)));
 }
 const rmTime = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1).replace('.', ','); };
+/* ---------- ghosts: the best lap of a track as a see-through car, like in a kart game ----------
+   Your own best lap is kept on this device; with an online account the fastest lap of everybody comes from the server. */
+const RM_GHOST_KEY = 'schneetreiben-geister', GH = {}, GH_DT = .1;
+const rmKey = tr => { if (!tr.own) return tr.id; let h = 5381; for (const c of JSON.stringify(tr.pts)) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return 'c' + h.toString(36); };    // own tracks: same gates, same key on every device
+function ghLocal() { let o = {}; try { o = JSON.parse(localStorage.getItem(RM_GHOST_KEY) || '{}') || {}; } catch (e) { } return o; }
+async function ghFetch(key) {
+  if (!cloudOn()) return null; const c = GH[key]; if (c && Date.now() - c.at < 60000) return c;
+  const r = await cloudCall('schnee_ghost_get', { p_track: key }); if (!r || r.err) return c || null;
+  GH[key] = { at: Date.now(), best: r.best && Array.isArray(r.best.path) ? r.best : null, top: Array.isArray(r.top) ? r.top : [] }; return GH[key];
+}
+/* the ghost to race: the faster of the online record and your own lap on this device */
+function ghPick(key) {
+  const loc = ghLocal()[key], on = GH[key] && GH[key].best, mine = loc ? { name: 'Du', t: loc.t, car: loc.car, path: loc.p, me: 1 } : null;
+  if (on && (!mine || +on.t <= mine.t)) return { name: on.name, t: +on.t, car: on.car, path: on.path, me: CL.name && on.name.toLowerCase() === CL.name.toLowerCase() };
+  return mine;
+}
+function ghMesh(car) {
+  const g = carMesh(SHAPE[car] ? car : 'taxi', 0xbfe6ff);
+  g.traverse(o => { if (o.material) { o.material = (Array.isArray(o.material) ? o.material[0] : o.material).clone(); o.material.transparent = true; o.material.opacity = .38; o.material.depthWrite = false; if (o.material.color) o.material.color.setHex(0xbfe6ff); if (o.material.emissive) o.material.emissive.setHex(0x335577); } });
+  g.renderOrder = 5; scene.add(g); return g;
+}
+function ghPlace(R) {
+  const G2 = R.ghost; if (!G2) return; const p = G2.path, f = Math.min(R.t / GH_DT, p.length - 1), i = Math.floor(f), k = f - i, a = p[i], b = p[Math.min(i + 1, p.length - 1)];
+  const x = (a[0] + (b[0] - a[0]) * k) / 10, y = (a[1] + (b[1] - a[1]) * k) / 10; let da = (b[2] - a[2]) / 100; da = Math.atan2(Math.sin(da), Math.cos(da));
+  G2.x = x; G2.y = y; place(G2.g, x, y, a[2] / 100 + da * k); G2.g.visible = true;
+}
+function ghRecord(R) { if (R.rec && R.rec.length < 3000 && R.t >= R.rec.length * GH_DT) R.rec.push([Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100)]); }
+function ghDone(R) {
+  if (!R.ghost) return; R.ghost.g.visible = false; scene.remove(R.ghost.g);
+}
+/* after the finish: keep a better lap here, send it online when logged in */
+async function ghSave(R, t) {
+  const tr = R.cfg.track, key = rmKey(tr), all = ghLocal(), old = all[key], note = $('rr-gh');
+  const gn = R.ghost ? (R.ghost.me ? 'dein eigener Geist' : 'der Geist von ' + R.ghost.name) : '', vs = R.ghost ? (t < R.ghost.t ? 'Du warst ' + (R.ghost.t - t).toFixed(1).replace('.', ',') + ' s schneller als ' + gn + '. ' : gn.charAt(0).toUpperCase() + gn.slice(1) + ' war ' + (t - R.ghost.t).toFixed(1).replace('.', ',') + ' s schneller. ') : '';
+  note.hidden = false; note.textContent = vs;
+  if (!R.rec || R.rec.length < 30) return;
+  if (!old || t < old.t) { all[key] = { t: Math.round(t * 100) / 100, car: R.cfg.p1.car, p: R.rec }; try { localStorage.setItem(RM_GHOST_KEY, JSON.stringify(all)); } catch (e) { } note.textContent = vs + 'Neue eigene Bestzeit: dein Geist fährt beim nächsten Mal mit.'; }
+  if (!cloudOn() || !CL.name) { if (cloudOn()) note.textContent += ' Mit einem Online-Konto (Einstellungen) fährt deine Runde auch bei den anderen mit.'; return; }
+  const r = await cloudCall('schnee_ghost_put', { p_name: CL.name, p_pin: CL.pin, p_track: key, p_t: Math.round(t * 100) / 100, p_car: R.cfg.p1.car, p_path: R.rec });
+  delete GH[key];
+  if (r && r.better) { const g = await ghFetch(key); const rec = g && g.best && g.best.name.toLowerCase() === CL.name.toLowerCase(); note.textContent = vs + (rec ? 'Streckenrekord online! Ab jetzt fahren alle gegen deinen Geist.' : 'Deine neue Bestzeit ist online.'); }
+  else if (r && r.ok) note.textContent = vs + 'Online zählt weiter deine bessere Zeit von ' + rmTime(+r.old) + '.';
+}
+function rmGhostUi(tr) {
+  const key = rmKey(tr), w = $('rm-ghw'), solo = RMS.mode !== 'duo';
+  const paint = () => {
+    const pick = ghPick(key), seg = $('rm-ghs'); seg.textContent = '';
+    seg.append(rmBtn('Geist an', pick ? pick.name + ' · ' + rmTime(pick.t) : 'noch keiner gefahren', RMS.ghost, () => { RMS.ghost = true; rmOpen(); }), rmBtn('Geist aus', 'allein fahren', !RMS.ghost, () => { RMS.ghost = false; rmOpen(); }));
+    const top = (GH[key] && GH[key].top) || []; rmBestRows($('rm-gtop'), top.map(e => ({ n: e.name, car: e.car, t: +e.t, d: 'online' })));
+    w.hidden = !solo;
+  };
+  paint(); if (cloudOn()) ghFetch(key).then(() => { if (!$('rmenu').hidden && RMS.track === tr.id) paint(); });
+}
 function rmTimes() { let o = {}; try { o = JSON.parse(localStorage.getItem(RM_TIMES_KEY) || '{}') || {}; } catch (e) { } return o; }
 function rmBestRows(el, list, mark) {
   el.textContent = '';
@@ -5671,7 +5727,7 @@ function rmOpen(sel) {
   const same = RMS.mode === 'duo' && RMS.p[1].car === RMS.p[2].car;
   $('rm-note').textContent = (RMS.mode === 'duo' && !pads ? 'Für zu zweit braucht ihr mindestens einen Controller. ' : '') + (same ? 'Beide im gleichen Modell: es gilt das Tuning von Spieler 1. ' : '') + 'Unabhängig von deiner Karriere: alle Autos, alles Tuning frei, gespeichert werden nur Bestzeiten und eigene Strecken.';
   $('rm-go').disabled = RMS.mode === 'duo' && !pads;
-  const tr = T.find(t => t.id === RMS.track); $('rm-bt').textContent = 'Bestzeiten · ' + tr.n; rmBestRows($('rm-best'), rmTimes()[tr.id]);
+  const tr = T.find(t => t.id === RMS.track); $('rm-bt').textContent = 'Bestzeiten · ' + tr.n; rmBestRows($('rm-best'), rmTimes()[tr.id]); rmGhostUi(tr);
   $('rmenu').hidden = false;
 }
 function rmGo() {
@@ -5707,6 +5763,7 @@ function rmLaunch(cfg) {
     if (!RACER) RACER = new Racer(); const o = RACER; o.setup(RACERS[cfg.ki], cfg.hard);
     Object.assign(o, { x: bx - rx * off, y: by - ry * off, a: ha, gi: 0, line: null }); place(o.g, o.x, o.y, o.a); R.opp = { car: o, gi: 0, done: 0, who: RACERS[cfg.ki].who, carT: RACERS[cfg.ki].car };
   }
+  if (cfg.mode !== 'duo') { R.rec = []; const gp = RMS.ghost && ghPick(rmKey(cfg.track)); if (gp && Array.isArray(gp.path) && gp.path.length > 1) { R.ghost = Object.assign({ g: ghMesh(gp.car), x: bx, y: by }, gp); ghPlace(R); toast('Geist: ' + gp.name + ' · ' + (CARS[gp.car] ? CARS[gp.car].n : gp.car) + ' · ' + rmTime(gp.t), 'good'); } }
   for (const m of MK) if (m.type !== 'gate') m.g.visible = false;      // only the gates stand in the street
   for (const i of [1, 2]) if (R.pl[i]) rmMark(i);
   G.freeze = 3.5; G.routeT = 0; CAM.yaw = ha;
@@ -5730,14 +5787,14 @@ function rmTick(dt) {
     if (G.freeze <= 0) { R.go = true; pop('LOS!', 'plus'); if (CO.on) asP2(() => pop('LOS!', 'plus')); sfx('good'); rumble(.4, .6, 200); }
     if (o) place(o.g, o.x, o.y, o.a); return;
   }
-  R.t += dt;
+  R.t += dt; if (!R.pl[1].done) ghRecord(R); if (R.ghost) ghPlace(R);
   const rest = gi => { let s = 0; for (let k = gi + 1; k < R.legs.length; k++) s += R.legs[k]; return s; };
   for (const i of [1, 2]) {
     const q = R.pl[i]; if (!q || q.done) continue; const car = i === 1 ? PL : PL2, g = R.gates[q.gi];
     if (hyp(car.x - g.x, car.y - g.y) < 11) {
       q.gi++; const fin = q.gi >= R.gates.length; rmMark(i); sfx(fin ? 'good' : 'click');
       const msg = fin ? 'IM ZIEL ' + rmTime(R.t) : 'TOR ' + q.gi + '/' + R.gates.length; if (i === 1) pop(msg, 'plus'); else asP2(() => pop(msg, 'plus'));
-      if (fin) q.done = R.t;
+      if (fin) { q.done = R.t; if (i === 1) R.rec1 = R.t; }
     }
   }
   if (o && !R.opp.done) {
@@ -5745,7 +5802,7 @@ function rmTick(dt) {
     o.drive(dt, g, me - oth); place(o.g, o.x, o.y, o.a);
     if (hyp(o.x - g.x, o.y - g.y) < 9) { R.opp.gi++; o.line = null; if (R.opp.gi >= R.gates.length) { R.opp.done = R.t; toast(R.opp.who + ' ist im Ziel: ' + rmTime(R.t), R.pl[1].done ? '' : 'bad'); } }
   }
-  const q1 = R.pl[1]; setTask(R.cfg.track.n, (q1.done ? 'Im Ziel · ' + rmTime(q1.done) : 'Tor ' + Math.min(q1.gi + 1, R.gates.length) + '/' + R.gates.length + ' · ' + rmTime(R.t)) + (R.opp && R.opp.done && !q1.done ? ' · ' + R.opp.who + ' ist schon da' : ''), clamp(q1.gi / R.gates.length, 0, 1));
+  const q1 = R.pl[1]; setTask(R.cfg.track.n, (q1.done ? 'Im Ziel · ' + rmTime(q1.done) : 'Tor ' + Math.min(q1.gi + 1, R.gates.length) + '/' + R.gates.length + ' · ' + rmTime(R.t)) + (R.ghost && !q1.done ? ' · Geist ' + rmTime(R.ghost.t) : '') + (R.opp && R.opp.done && !q1.done ? ' · ' + R.opp.who + ' ist schon da' : ''), clamp(q1.gi / R.gates.length, 0, 1));
   const humans = [1, 2].filter(i => R.pl[i]);
   if (humans.every(i => R.pl[i].done) || R.t > 900) rmFinish();
 }
@@ -5761,11 +5818,12 @@ function rmFinish() {
   const el = $('rr-list'); el.textContent = '';
   rows.forEach((r, k) => { const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'), c = document.createElement('td'); a.textContent = (k + 1) + '.'; b.textContent = r.n + ' · ' + (CARS[r.car] ? CARS[r.car].n : r.car); c.textContent = r.t ? rmTime(r.t) : 'nicht im Ziel'; tr.append(a, b, c); el.append(tr); });
   rmBestRows($('rr-best'), all[id], marks[0]);
+  $('rr-gh').hidden = true; if (R.pl[1] && R.pl[1].done && R.cfg.mode !== 'duo') ghSave(R, R.pl[1].done); ghDone(R);
   sfx(rec ? 'cash' : 'good'); G.mode = 'end'; G.freeze = 0; setTask(''); $('hud').hidden = true; $('rmres').hidden = false;
 }
 function rmQuit() {
   const R = G.rm; if (!R) return;
-  if (R.opp) R.opp.car.kill();
+  if (R.opp) R.opp.car.kill(); ghDone(R);
   if (R.pl) for (const i of [1, 2]) if (R.pl[i] && R.pl[i].mk) rmMarker(R.pl[i].mk);
   if (R.mks) for (const m of R.mks) rmMarker(m);
   G.rm = null; G.hold = false; G.gpsPick = null; $('rmres').hidden = true; document.body.classList.remove('rmode');
@@ -7964,7 +8022,7 @@ function careerNight(tut, lappen) {
     if (v > (R[k] || 0)) { if (had && lab && (R[k] || 0) > 0) recs.push(lab); R[k] = v; }
   }
   for (const k in LIFE) L[k] = Math.round(((L[k] || 0) + (s[LIFE[k]] || 0)) * 100) / 100;
-  L.nights = (L.nights || 0) + 1; L.eur = Math.round((L.eur || 0) + Math.max(0, p0)); G.live = false; G.closing = true;      // from here on the counters live in the save alone
+  L.nights = (L.nights || 0) + 1; L.eur = Math.max(0, Math.round((L.eur || 0) + p0));      // profit over all nights: a night in the red counts against it G.live = false; G.closing = true;      // from here on the counters live in the save alone
   const best0 = P.best || 0; P.night++;                                       // the night counts as driven for the achievements; endShift does the real increment
   for (let i = 0; i < 4; i++) { P.best = Math.max(P.best || 0, Math.round(G.money - G.startMoney)); const n = achN(); achCheck(true); if (achN() === n) break; }     // an achievement can lift the rank, the rank bonus the best night
   P.night--; G.closing = false;
