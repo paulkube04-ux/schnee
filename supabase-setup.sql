@@ -3,6 +3,9 @@
 
 create extension if not exists pgcrypto;
 
+-- Die App darf das Schema sehen (die Tabelle selbst bleibt unten gesperrt)
+grant usage on schema public to anon, authenticated;
+
 create table if not exists public.saves (
   name       text primary key check (name ~ '^[A-Za-z0-9ÄÖÜäöüß _-]{3,20}$'),
   pin_hash   text not null,
