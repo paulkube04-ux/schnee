@@ -954,7 +954,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
 
 <div id="lb" class="screen" hidden>
   <div class="pbox"><div class="c-head"><h2>Bestenliste</h2><button type="button" id="lb-close">Zurück</button></div>
-    <div class="lb-tabs"><button type="button" data-by="xp" class="on">Respekt</button><button type="button" data-by="best">Beste Nacht</button><button type="button" data-by="eur">Gewinn gesamt</button></div>
+    <div class="lb-tabs"><button type="button" data-by="xp" class="on">Respekt</button><button type="button" data-by="best">Beste Nacht</button><button type="button" data-by="ums">Umsatz gesamt</button></div>
     <ol id="lb-list"></ol>
     <p class="o-note" id="lb-note"></p>
   </div>
@@ -3068,6 +3068,9 @@ var CTX2 = false;            // true while the game runs as player two (couch co
 const P2ID = { mini: 'p2-mini', hitfx: 'p2-hitfx', phone: 'p2-phone', 'ph-msgs': 'p2-ph-msgs', 'ph-offer': 'p2-ph-offer', 'po-text': 'p2-po-text', 'po-meta': 'p2-po-meta', 'po-bar': 'p2-po-bar', pops: 'p2-pops' };
 const $ = id => document.getElementById(CTX2 && P2ID[id] || id);
 const G = { t: 0, mode: 'load' };
+/* revenue: every euro that comes into the till during a night counts, spending does not take it back. G.money is watched for that
+   (a loan, the tutorial's top-up or getting your own stolen cash back set G.noUms and are left out) */
+{ let m = 0; Object.defineProperty(G, 'money', { enumerable: true, get: () => m, set: v => { const d = v - m; m = v; if (d > 0 && (G.live || G.closing) && !G.noUms && !G.admin && !G.rek && !G.rm && G.stats) G.stats.ums = (G.stats.ums || 0) + d; } }); }
 let PL, PLG, DLG = null, RING_GEO, BEAM_GEO;
 const KEY = {}, CAM = { x: 0, y: 0, zoom: 1, uz: 1, shake: 0, yaw: 0, rot: true, pov: false, chase: false, mode: 2, fov: 40, oy: 0, op: 0 }, BASE = { acc: 11, vmax: 27, grip: 7.5, turn: 2.7 };
 const MK = [], HPED = [], POI = { depot: [], werk: [], spaeti: [], lager: [], gross: [], bank: [] };
@@ -5063,7 +5066,7 @@ function endShift(why) {
   if (G.debt > 0) { const v = Math.min(G.debt, G.money); G.money -= v; G.debt = Math.round((G.debt - v) * 100) / 100; s.mischaEnd = v; if (G.debt > 0 && !tut) G.rep = Math.max(0, G.rep - 8); }
   if (tut) {                                         // the rental bill; whatever happened, enough is left for a first car of your own
     const raw = Math.round((19 + s.km * 1.19 + G.dmg * 2.2) * 100) / 100; s.miles = Math.min(raw, Math.max(0, G.money)); G.money -= s.miles;
-    if (G.money < TUTFIX.left) { s.vorschuss = Math.round((TUTFIX.left - G.money) * 100) / 100; G.money = TUTFIX.left; }
+    if (G.money < TUTFIX.left) { s.vorschuss = Math.round((TUTFIX.left - G.money) * 100) / 100; G.noUms = true; G.money = TUTFIX.left; G.noUms = false; }
     P.tut = 1;
   }
   const car = careerNight(tut, lappen);                 // Respekt for the night, counters and records into the save; a rank-up pays into tonight's till
@@ -6062,6 +6065,7 @@ function newProfile() { return { v: 3, night: 0, tut: 0, money: 40, stock: 0, ma
 /* fills gaps, so older saves keep working when the game grows */
 function fixProfile(p) {
   const d = newProfile(); for (const k in d) if (p[k] === undefined) p[k] = d[k];
+  if (p.life && p.life.ums == null) p.life.ums = p.life.eur || 0;          // revenue was not counted before: it is at least the profit
   const g = p.g, n = d.g; for (const k in n) if (g[k] === undefined) g[k] = n[k];
   for (const k in CARS) { if (!g.lv[k]) g.lv[k] = n.lv[k]; if (g.paint[k] == null) g.paint[k] = CARS[k].col; if (!g.paints[k]) g.paints[k] = [CARS[k].col]; if (!g.paints[k].includes(g.paint[k])) g.paints[k].push(g.paint[k]); if (g.neon[k] == null) g.neon[k] = 0; }
   if (!g.owned[g.cur] && g.cur !== 'miles') g.cur = Object.keys(g.owned)[0] || 'miles';
@@ -6135,7 +6139,7 @@ const clScore = p => !p ? -1 : (p.tut || 0) * 1e12 + (p.night || 0) * 1e8 + Math
 const clNewer = (a, b) => !a ? false : !b ? true : a.at && b.at ? a.at > b.at : clScore(a) > clScore(b);
 /* a slot this device does not have keeps what the server had (unless it was deleted here): an empty device never wipes the online copy */
 function clSlots() { const o = {}; for (let i = 1; i <= 3; i++) { const p = i === SLOT && P && !G.admin && readSlot(i) ? P : readSlot(i); o[i] = p ? JSON.parse(JSON.stringify(p)) : CL.del[i] ? null : CL.rs[i] || null;
-    if (p && i === SLOT && G.live && !G.rek && !G.rm && o[i].life) o[i].life.eur = Math.max(0, Math.round((o[i].life.eur || 0) + G.money - G.startMoney)); }      // the leaderboard counts tonight's profit so far
+    if (p && i === SLOT && G.live && !G.rek && !G.rm && o[i].life) { o[i].life.eur = Math.max(0, Math.round((o[i].life.eur || 0) + G.money - G.startMoney)); o[i].life.ums = Math.round((o[i].life.ums || 0) + (G.stats.ums || 0)); } }      // the leaderboard counts tonight's profit so far
   return o; }
 async function cloudPush() {
   if (!cloudOn() || !CL.name || CL.busy) return; if (G.live && !G.rek && !G.rm && !G.admin) syncP();
@@ -6189,7 +6193,7 @@ async function openLb() {
   r.forEach((e, i) => {
     const li = document.createElement('li'), pl = document.createElement('span'), nm = document.createElement('b'), v = document.createElement('span'), sub = document.createElement('small');
     pl.className = 'pl'; pl.textContent = i + 1; nm.textContent = String(e.name || '?'); v.className = 'v';
-    v.textContent = by === 'xp' ? Math.round(e.xp).toLocaleString('de-DE') + ' Respekt' : eur0(by === 'best' ? e.best : e.eur);
+    v.textContent = by === 'xp' ? Math.round(e.xp).toLocaleString('de-DE') + ' Respekt' : eur0(by === 'best' ? e.best : by === 'ums' ? e.ums : e.eur);
     sub.textContent = RANKS[rankOf(+e.xp || 0)][0] + ' · Nacht ' + ((+e.night || 0) + 1);
     if (CL.name && String(e.name).toLowerCase() === CL.name.toLowerCase()) li.className = 'me';
     li.append(pl, nm, v, sub); L.append(li);
@@ -6242,7 +6246,7 @@ function cleanProfile(p) {
   q.sp = flags(p.sp);                   // races won: this line used to sit inside the comment above, so a pasted code forgot every win
   // the career: Respekt, counters, achievements, records, and the streets and places already driven (four characters each)
   const nums = o => { const r = {}; let n = 0; if (o && typeof o === 'object') for (const k in o) if (/^[a-z0-9]{1,16}$/i.test(k) && n++ < 60) r[k] = num(o[k], 0, 1e9, 0); return r; }, ids = v => typeof v === 'string' && /^([a-z0-9]{4}){0,600}$/.test(v) ? v : '';
-  q.xp = int(p.xp, 0, 1e7, 0); q.life = nums(p.life); q.rec = nums(p.rec); q.ach = flags(p.ach, 200); q.kz = ids(p.kz); q.po = ids(p.po); q.kzm = int(p.kzm, 0, 9, 0); q.day = /^\d{8}$/.test(p.day) ? p.day : ''; q.dayN = int(p.dayN, 0, 1e6, 0);
+  q.xp = int(p.xp, 0, 1e7, 0); q.life = nums(p.life); if (q.life.ums == null && q.life.eur) q.life.ums = q.life.eur; q.rec = nums(p.rec); q.ach = flags(p.ach, 200); q.kz = ids(p.kz); q.po = ids(p.po); q.kzm = int(p.kzm, 0, 9, 0); q.day = /^\d{8}$/.test(p.day) ? p.day : ''; q.dayN = int(p.dayN, 0, 1e6, 0);
   // the territories you hold, how firmly each one is held, and the people waiting for work
   q.rvo = {}; q.rvh = {}; for (const r of REVIERE) { if (r.crew !== 'du' && p.rvo && p.rvo[r.id]) q.rvo[r.id] = 1; if (p.rvh && p.rvh[r.id] !== undefined) q.rvh[r.id] = int(p.rvh[r.id], 0, 100, 100); } q.crew = names(p.crew); q.rcr = flags(p.rcr); q.rvw = {}; for (const r of REVIERE) if (q.rvo[r.id] && p.rvw && p.rvw[r.id]) q.rvw[r.id] = 1; q.chd = flags(p.chd); q.fav = flags(p.fav); q.mjN = int(p.mjN, 0, 1e5, 0); q.rvd = {}; for (const c in CREWS) if (p.rvd && p.rvd[c]) q.rvd[c] = int(p.rvd[c], 0, 9, 0);
   if (p.lager && typeof p.lager === 'object') for (const l of LAGER) { const L = p.lager[l.id]; if (L && typeof L === 'object') { const lv = int(L.lv, 1, 3, 1); const run = int(L.run, 0, 2, 0); q.lager[l.id] = { lv, stock: int(L.stock, 0, LCAP[lv - 1], 0), cash: int(L.cash, 0, 1e7, 0), run, who: names(L.who).slice(0, run), dry: L.dry ? 1 : 0 }; } }
@@ -7791,7 +7795,7 @@ const rankPay = () => careerOn() ? 1 + rankOf(P.xp) * .02 : 1;          // every
 const ups = () => G.ups || (G.ups = []);
 
 /* ---------- lifetime counters: what is in the save plus what this night has added so far ---------- */
-const LIFE = { fares: 'fares', deliv: 'deliv', tips: 'tips', km: 'km', pfand: 'pfand', esc: 'esc3', busts: 'busts', vip: 'vip', heists: 'heists', peds: 'peds', rob: 'rob', abzEsc: 'abzEsc', def: 'def', recr: 'recr' };
+const LIFE = { ums: 'ums', fares: 'fares', deliv: 'deliv', tips: 'tips', km: 'km', pfand: 'pfand', esc: 'esc3', busts: 'busts', vip: 'vip', heists: 'heists', peds: 'peds', rob: 'rob', abzEsc: 'abzEsc', def: 'def', recr: 'recr' };
 const lifeOf = k => (P.life[k] || 0) + (G.live && LIFE[k] ? G.stats[LIFE[k]] || 0 : 0);
 const LIVEREC = { drift: () => G.stats.longDrift, lauf: () => G.laufBest, clean: () => G.cleanBest, goals: () => G.goals.filter(g => g.done).length, fares: () => G.stats.fares, deliv: () => G.stats.deliv, km: () => G.stats.km };
 const recOf = k => Math.max(P.rec[k] || 0, G.live && LIVEREC[k] ? LIVEREC[k]() || 0 : 0);
@@ -8023,12 +8027,13 @@ function careerNight(tut, lappen) {
   for (const [k, lab, v] of [['fares', 'meiste Fahrgäste', s.fares], ['deliv', 'meiste Lieferungen', s.deliv], ['drift', 'längster Drift', Math.round(s.longDrift * 10) / 10], ['km', 'meiste Kilometer', Math.round(s.km * 10) / 10], ['clean', '', Math.floor(G.cleanBest)], ['goals', '', G.goals.filter(g => g.done).length]]) {
     if (v > (R[k] || 0)) { if (had && lab && (R[k] || 0) > 0) recs.push(lab); R[k] = v; }
   }
-  for (const k in LIFE) L[k] = Math.round(((L[k] || 0) + (s[LIFE[k]] || 0)) * 100) / 100;
+  for (const k in LIFE) L[k] = Math.round(((L[k] || 0) + (s[LIFE[k]] || 0)) * 100) / 100; G.umsBooked = s.ums || 0;
   L.nights = (L.nights || 0) + 1; G.live = false; G.closing = true;      // from here on the counters live in the save alone
   const best0 = P.best || 0; P.night++;                                       // the night counts as driven for the achievements; endShift does the real increment
   for (let i = 0; i < 4; i++) { P.best = Math.max(P.best || 0, Math.round(G.money - G.startMoney)); const n = achN(); achCheck(true); if (achN() === n) break; }     // an achievement can lift the rank, the rank bonus the best night
   P.night--; G.closing = false;
-  L.eur = Math.max(0, Math.round((L.eur || 0) + G.money - G.startMoney));      // profit over all nights, after the rank bonuses paid at the end: a night in the red counts against it
+  L.eur = Math.max(0, Math.round((L.eur || 0) + G.money - G.startMoney));
+  L.ums = Math.round(((L.ums || 0) + (G.stats.ums || 0) - (G.umsBooked || 0)) * 100) / 100;      // the rank bonus paid while closing came in after the sum above      // profit over all nights, after the rank bonuses paid at the end: a night in the red counts against it
   if (had && best0 > 0 && P.best > best0) recs.unshift('beste Nacht');
   return { recs, gain: P.xp - G.xp0, r0: rankOf(G.xp0) };
 }
@@ -8103,7 +8108,7 @@ function renderCareer() {
   const rows = (id, list) => { const el = $(id); el.textContent = ''; for (const [k, v] of list) { const d = document.createElement('div'); const x = document.createElement('span'); x.textContent = k; const y = document.createElement('b'); y.textContent = v; d.append(x, y); el.append(d); } };
   const sec = v => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
   rows('c-rec', [['Beste Nacht', eur0(P.best || 0)], ['Fahrgäste in einer Nacht', n(recOf('fares'))], ['Lieferungen in einer Nacht', n(recOf('deliv'))], ['Längster Drift', sec(recOf('drift')) + ' s']]);
-  rows('c-life', [['Nächte', n(P.night)], ['Fahrgäste', n(lifeOf('fares'))], ['Lieferungen', n(lifeOf('deliv'))], ['Kilometer', sec(lifeOf('km'))], ['Rennen gewonnen', n(P.wins || 0)], ['Gewinn gesamt', eur0(lifeOf('eur'))]]);
+  rows('c-life', [['Nächte', n(P.night)], ['Fahrgäste', n(lifeOf('fares'))], ['Lieferungen', n(lifeOf('deliv'))], ['Kilometer', sec(lifeOf('km'))], ['Rennen gewonnen', n(P.wins || 0)], ['Umsatz gesamt', eur0(lifeOf('ums'))], ['Gewinn gesamt', eur0(lifeOf('eur'))]]);
   revCareer(); chapList();
   $('c-achn').textContent = achN() + ' von ' + ACH.length;
   const box = $('c-ach'); box.textContent = ''; let grp = '';
@@ -8365,7 +8370,7 @@ function lootHit() {
 function lootEnd(got) {
   const L = G.rev && G.rev.loot; if (!L) return; G.rev.loot = null; lootOff(); const c = L.car; c.loot = false; lootMark(c, false); c.leave = true;
   if (!got) { toast('Weg. Deine Sachen sind verloren.', 'bad'); sfx('bad'); return; }
-  const k = Math.min(L.n, Math.max(0, G.maxStock - G.stock)); G.stock += k; G.money += L.cash; G.stats.abzEur = Math.max(0, (G.stats.abzEur || 0) - L.cash);
+  const k = Math.min(L.n, Math.max(0, G.maxStock - G.stock)); G.stock += k; G.noUms = true; G.money += L.cash; G.noUms = false; G.stats.abzEur = Math.max(0, (G.stats.abzEur || 0) - L.cash);
   c.stun = 3; CAM.shake = .5; sfx('good'); addXp(20); G.stats.lootBack = (G.stats.lootBack || 0) + 1; say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
   const got2 = [k ? k + ' Päckchen' : '', L.cash > 0 ? eur(L.cash) : ''].filter(Boolean).join(' und ');
   dialog({ kind: 'gang', tag: 'Beute zurück', title: 'Alles wieder deins', text: 'Noch ein Rums, dann fliegt die Tasche aus dem Fenster.',
