@@ -214,6 +214,8 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 #atk-warn b { display: block; color: #fff; font-size: 22px; line-height: 1.1; } #atk-warn span { display: block; color: #ffd0d8; font-size: 14px; margin-top: 2px; } #atk-warn.last { animation: cwpulse 1s ease-in-out infinite; }
 body.touch #atk-warn { zoom: var(--hz, 1); top: calc(70px / var(--hz, 1)); } body.touch #atk-warn b { font-size: 28px; } body.touch #atk-warn span { font-size: 17px; }
 #loot-warn { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; text-align: center; padding: 7px 18px 8px; border-radius: 8px; background: rgba(60, 30, 0, .82); border: 2px solid #ffb02e; font-family: var(--f-u); max-width: calc(100vw - 24px); }
+#loot-warn .lw-bar { position: relative; height: 16px; margin: 6px auto 1px; width: min(320px, 70vw); background: rgba(0, 0, 0, .55); border: 1px solid #ffb02e; border-radius: 4px; overflow: hidden; }
+#lw-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(#ff5a3c, #c81e1e); transition: width .25s ease-out; } #loot-warn .lw-bar small { position: relative; font: 700 11px var(--f-u); letter-spacing: .1em; text-transform: uppercase; color: #fff; line-height: 16px; text-shadow: 0 1px 2px #000; }
 #loot-warn b { display: block; color: #ffd27a; font-size: 22px; line-height: 1.1; } #loot-warn span { display: block; color: var(--ivory); font-size: 14px; margin-top: 2px; } #loot-warn em { font-style: normal; color: #ffb02e; font-weight: 700; }
 body.touch #loot-warn { zoom: var(--hz, 1); top: calc(70px / var(--hz, 1)); } body.touch #loot-warn b { font-size: 28px; } body.touch #loot-warn span { font-size: 17px; }
 #chase-edge { position: fixed; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 70px 18px rgba(255, 30, 30, .5); animation: cwedge 1.2s ease-in-out infinite; }
@@ -821,7 +823,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
 <div id="chase-warn" hidden role="alert"><b>Vorsicht, du wirst verfolgt!</b><span>Wenn sie dich packen, verlierst du alles.</span></div>
 <div id="chase-edge" hidden></div>
 <div id="atk-warn" hidden role="status"><b id="aw-b"></b><span id="aw-s"></span></div>
-<div id="loot-warn" hidden role="status"><b>Hol dir dein Zeug zurück!</b><span>Ramm den Wagen mit dem roten Pfeil 3-mal hart · <em id="lw-h"></em> · <em id="lw-t"></em></span></div>
+<div id="loot-warn" hidden role="status"><b>Hol dir dein Zeug zurück!</b><span>Ramm den Wagen mit dem roten Pfeil, bis seine Leiste leer ist · <em id="lw-t"></em></span><div class="lw-bar"><i id="lw-fill"></i><small>Fluchtwagen</small></div></div>
 <div id="dialog" hidden role="dialog" aria-labelledby="d-title">
   <button type="button" id="d-esc" hidden>Schließen <kbd data-fix="back">Esc</kbd></button>
   <div id="d-tag"></div>
@@ -8197,8 +8199,8 @@ function revTick(dt) {
     L.t -= dt; const c = L.car;
     if (!c.on || L.t <= 0) lootEnd(false);
     else {
-      if (c.near < 7 && c.speed() < 1.5 && c.stun <= 0) { L.box += dt; if (L.box > 2) { L.box = 0; lootHit(); } } else L.box = 0;          // boxed in for two seconds counts as a hit too
-      if (G.rev.loot) { $('loot-warn').hidden = false; $('lw-h').textContent = 'Treffer ' + L.hits + ' von ' + LOOT_HITS; $('lw-t').textContent = Math.ceil(L.t) + ' s · ' + Math.round(c.near) + ' m'; }
+      if (c.near < 7.5 && c.speed() < 2) { L.hp -= dt * .09; if (L.hp <= 0) { lootEnd(true); return; } }          // boxed in: the bar drains slowly but steadily
+      if (G.rev.loot) { $('loot-warn').hidden = false; $('lw-fill').style.width = Math.max(0, L.hp * 100).toFixed(1) + '%'; $('lw-t').textContent = Math.ceil(L.t) + ' s · ' + Math.round(c.near) + ' m'; }
     }
   }
   for (const c of ABZL) if (c.on) c.update(dt);
@@ -8285,7 +8287,9 @@ function abzStart(id, rid, n, T) {
 }
 const chaseOff = () => { $('chase-warn').hidden = true; $('chase-edge').hidden = true; };
 const lootOff = () => { $('loot-warn').hidden = true; };
-const LOOT_HITS = 3;
+/* how much one hard ram takes off the getaway car: heavy cars need 2, normal ones 3, light sports cars 4 */
+const lootDmg = () => { const m = (G.cs && G.cs.mass) || PL.mass || 1; return m >= 2.4 ? .51 : m >= .9 ? .34 : .26; };
+const lootNeed = () => Math.ceil(1 / lootDmg() - .001);
 /* a red arrow over the getaway car, so you can tell it from the others */
 function lootMark(c, on) {
   if (on && !c.lm) { const m = new THREE.Mesh(new THREE.ConeGeometry(.9, 1.8, 4), new THREE.MeshBasicMaterial({ color: 0xff2a2a })); m.rotation.x = Math.PI; m.position.y = 4.2; c.g.add(m); c.lm = m; }
@@ -8293,9 +8297,9 @@ function lootMark(c, on) {
 }
 /* a hard ram (or boxing it in) counts as a hit; the third gets everything back */
 function lootHit() {
-  const L = G.rev.loot; if (!L) return; L.hits++; CAM.shake = .7; sfx('crash', .8);
-  if (L.hits >= LOOT_HITS) { lootEnd(true); return; }
-  say(L.car.x, L.car.y, pick(['Ey, lass das!', 'Bist du irre?', 'Die Karre is geliehen!'])); pop('Treffer ' + L.hits + ' von ' + LOOT_HITS, 'good');
+  const L = G.rev.loot; if (!L) return; const d = lootDmg(); L.hp -= d; CAM.shake = .4 + d; sfx('crash', .8);
+  if (L.hp <= 0.001) { lootEnd(true); return; }
+  say(L.car.x, L.car.y, pick(['Ey, lass das!', 'Bist du irre?', 'Die Karre is geliehen!'])); pop('Treffer! −' + Math.round(d * 100) + ' %', 'good');
 }
 function lootEnd(got) {
   const L = G.rev && G.rev.loot; if (!L) return; G.rev.loot = null; lootOff(); const c = L.car; c.loot = false; lootMark(c, false); c.leave = true;
@@ -8303,7 +8307,7 @@ function lootEnd(got) {
   const k = Math.min(L.n, Math.max(0, G.maxStock - G.stock)); G.stock += k; G.money += L.cash; G.stats.abzEur = Math.max(0, (G.stats.abzEur || 0) - L.cash);
   c.stun = 3; CAM.shake = .5; sfx('good'); addXp(20); G.stats.lootBack = (G.stats.lootBack || 0) + 1; say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
   const got2 = [k ? k + ' Päckchen' : '', L.cash > 0 ? eur(L.cash) : ''].filter(Boolean).join(' und ');
-  dialog({ kind: 'gang', tag: 'Beute zurück', title: 'Alles wieder deins', text: 'Nach dem dritten Rums fliegt die Tasche aus dem Fenster.',
+  dialog({ kind: 'gang', tag: 'Beute zurück', title: 'Alles wieder deins', text: 'Noch ein Rums, dann fliegt die Tasche aus dem Fenster.',
     warn: ['Zurückgeholt: ' + got2, (k < L.n ? (L.n - k) + ' Päckchen passten nicht mehr in den Kofferraum. ' : '') + 'Das Revier bleibt trotzdem bei der Bande. +20 Respekt'], gold: true, opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] });
 }
 function abzEnd(escaped) {
@@ -8323,10 +8327,10 @@ function dlgAbzug() {
   abzLose(C); for (const c of C.cars) c.leave = true; G.rev.chase = null; chaseOff(); G.rev.aggro[C.crew] = 0; G.stats.abz++; sfx('bad');
   /* one of them drives off with your things: ram that car before it is gone and you get it all back (the territory they won back stays theirs) */
   const lc = C.cars.filter(c => c.on).sort((a, b) => a.near - b.near)[0];
-  if (lc && (n || cash > 0)) { lc.loot = true; lc.fl = null; lootMark(lc, true); G.rev.loot = { car: lc, n, cash, crew: C.crew, t: 45, T: 45, hits: 0, box: 0 }; }
+  if (lc && (n || cash > 0)) { lc.loot = true; lc.fl = null; lootMark(lc, true); G.rev.loot = { car: lc, n, cash, crew: C.crew, t: 45, T: 45, hp: 1 }; }
   dialog({
     kind: 'gang', tag: 'Erwischt', title: cr.n, text: '„' + cr.abz + '“',
-    warn: G.rev.loot ? ['Einer haut mit deinen Sachen ab!', 'Ramm seinen Wagen ' + LOOT_HITS + '-mal richtig hart, bevor er weg ist (' + G.rev.loot.T + ' Sekunden), dann ist alles wieder deins. Du erkennst ihn am roten Pfeil über dem Auto und am roten Ring auf der Karte.'] : null, gold: !!G.rev.loot,
+    warn: G.rev.loot ? ['Einer haut mit deinen Sachen ab!', 'Ramm seinen Wagen, bis seine Leiste leer ist, bevor er weg ist (' + G.rev.loot.T + ' Sekunden), dann ist alles wieder deins. Mit deinem Auto brauchst du etwa ' + lootNeed() + ' harte Treffer, schwere Autos rammen stärker. Einkesseln leert die Leiste langsam. Du erkennst ihn am roten Pfeil über dem Auto und am roten Ring auf der Karte.'] : null, gold: !!G.rev.loot,
     meta: (n || cash > 0 ? 'Weg: ' + [n ? n + (n === 1 ? ' Päckchen' : ' Päckchen') : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Nichts dabei, also gab es Beulen') + ' · dein Lager finden sie nicht',
     opts: [{ label: G.rev.loot ? 'Hinterher!' : 'Weiterfahren', esc: 1, fn: () => { } }]
   });
@@ -8634,7 +8638,7 @@ const HELP = [
   { u: 'rennen', t: 'Rennen', l: () => NEWS.rennen.l },
   { u: 'rev', t: 'Reviere', l: () => NEWS.rev.l.concat(['Gehört dir ein Revier, kommen dort mehr Anfragen, und deine Läufer sind sicher. Die Bande greift an, um es zurückzuholen. Verpasst du einen Angriff, wackelt es, beim zweiten ist es weg. Dreimal abgewehrt, gibt die Bande auf.', 'Dein Rang entscheidet, wen du übernehmen darfst. Mit drei Revieren bist du Chef, mit allen vier Pate.']) },
   { u: 'rev', t: 'Angriffe auf dein Revier', l: () => ['Warum: Das Revier hast du der Bande abgenommen, und sie will es zurück. Was du tun musst: Fahr zur roten Säule, bevor die Zeit um ist, und vertreib sie (oder zahl ihnen 150 € Abfindung). Was passiert, wenn du es verpasst: Beim ersten Mal wackelt das Revier, beim zweiten Mal ist es weg, und ihre Läufer und Abzieher sind zurück. Dreimal abgewehrt, dann gibt die Bande für immer auf.', 'Angriffe kommen erst, wenn dir ein Revier gehört, und nie während einer Verfolgung, eines Rennens oder wenn die Polizei hinter dir her ist. Die Uhr läuft erst, wenn du das Fenster geschlossen hast. Oben am Bildschirm siehst du, wie viel Zeit bleibt und wie weit es ist.', 'Wackelt ein Revier, steht am Straßenschild ein roter, wackelnder Hinweis. Ein abgewehrter Angriff macht es wieder fest.'] },
-  { u: 'rev', t: 'Abzieher und Beute', l: () => ['Ziehst du in einem fremden Revier einen Läufer ab, schickt die Bande sofort ihre Abzieher. Der Rand wird rot, oben steht „Vorsicht, du wirst verfolgt!“.', 'Packen sie dich (rammen oder einkesseln), nehmen sie alle Päckchen und das ganze Geld im Auto. Dein Lager finden sie nicht.', 'Danach haut einer mit deinen Sachen ab: roter Pfeil über dem Auto, roter Ring auf der Karte. Ramm ihn innerhalb von 45 Sekunden dreimal richtig hart, dann ist alles wieder deins. Die Revier-Prozente bleiben trotzdem bei der Bande.'] },
+  { u: 'rev', t: 'Abzieher und Beute', l: () => ['Ziehst du in einem fremden Revier einen Läufer ab, schickt die Bande sofort ihre Abzieher. Der Rand wird rot, oben steht „Vorsicht, du wirst verfolgt!“.', 'Packen sie dich (rammen oder einkesseln), nehmen sie alle Päckchen und das ganze Geld im Auto. Dein Lager finden sie nicht.', 'Danach haut einer mit deinen Sachen ab: roter Pfeil über dem Auto, roter Ring auf der Karte. Ramm ihn innerhalb von 45 Sekunden, bis seine Leiste leer ist, dann ist alles wieder deins. Wie oft, hängt von deinem Auto ab: ein schwerer SUV schafft es mit 2 harten Treffern, normale Autos brauchen 3, leichte Sportwagen 4. Einkesseln leert die Leiste langsam. Die Revier-Prozente bleiben trotzdem bei der Bande.'] },
   { u: 'rev', t: 'Mischas Aufträge', l: () => ['Ab und zu hat Mischa einen Auftrag: eine Tasche aus einem fremden Revier holen, einen Spitzel abhängen oder eine Eilsendung. Orange Säule an seiner Garage.', 'Jeder Auftrag hat eine Zeit und einen Haken: Abzieher, ein Zivilwagen oder drei Päckchen, die du nicht anrühren darfst.', 'Wenn dir der Laden gehört, ruft Mischa aus seiner Datsche an. Seine alten Rechnungen zahlen besser.'] },
   { u: 'bank', t: 'Sparkassen', l: () => NEWS.bank.l },
   { u: 'lager', t: 'Big M, Lager und Läufer', l: () => NEWS.lager.l.concat(['Den Rest legen sie in die Lagerkasse, abholen kannst du sie jederzeit im Lager. Im eigenen Revier verkaufen sie teurer und sind sicher, im fremden werden sie manchmal abgezogen.', 'Jeder Läufer kann etwas besonders gut: schneller verkaufen, besser verhandeln, nicht erwischt werden oder ein Revier kennen. Stell ihn dort an, wo es sich lohnt.']) },
