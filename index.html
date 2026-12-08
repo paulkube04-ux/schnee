@@ -497,6 +497,8 @@ body.talking #job, body.talking #prompt, body.talking #speedo, body.talking #rad
 .cl-form input { min-width: 0; background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; font: 16px var(--f-b); }
 .cl-form input:focus { outline: 2px solid var(--sodium); outline-offset: 1px; } #cl-msg.ok, #t-cloud.ok { color: var(--mint); } #cl-msg.bad, #t-cloud.bad { color: var(--red); }
 #t-cloud { margin: 6px 0 0; font-size: 14px; opacity: .8; text-align: center; }
+#bk-list { display: grid; gap: 6px; margin-bottom: 4px; } #bk-list button { text-align: left; background: rgba(11, 14, 26, .5); color: var(--ivory); border: 1px solid rgba(235, 226, 189, .4); border-radius: 4px; padding: 7px 12px 8px; font: 15px var(--f-b); } #bk-list button b { display: block; font: 600 16px var(--f-u); } #bk-list button:hover:not(:disabled) { border-color: var(--sodium); } #bk-list button.sure { border-color: var(--red); color: var(--red); } #bk-list button:disabled { opacity: .45; }
+body.touch #bk-list button { min-height: calc(44px / var(--dz, 1)); }
 .o-save { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
 #o-code { grid-column: 1 / -1; grid-row: 2; width: 100%; resize: vertical; min-height: 64px; background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
 #o-code:focus { outline: 2px solid var(--sodium); outline-offset: 1px; }
@@ -955,6 +957,10 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <button type="button" id="o-import">Laden</button>
     </div>
     <p class="o-note" id="o-save-msg" role="status"></p>
+    <h3>Backups</h3>
+    <p class="o-note" id="bk-note"></p>
+    <div id="bk-list"></div>
+    <p class="o-note" id="bk-msg" role="status"></p>
     <div id="o-cloud">
       <h3>Online speichern</h3>
       <p class="o-note" id="cl-note">Mit Name und PIN liegen deine drei Spielstände online. Auf jedem Gerät einloggen, und es geht da weiter, wo du aufgehört hast.</p>
@@ -4996,7 +5002,7 @@ function endShift(why) {
   }
   const car = careerNight(tut, lappen);                 // Respekt for the night, counters and records into the save; a rank-up pays into tonight's till
   const profit = G.money - G.startMoney, best = P.best || 0;
-  if (!G.admin) { P.night++; syncP(); P.best = Math.max(best, Math.round(profit)); G.live = false; saveGame(false); }
+  if (!G.admin) { P.night++; syncP(); P.best = Math.max(best, Math.round(profit)); G.live = false; saveGame(false); nightBackup(); }
   const rank = lappen ? 'Fußgänger' : profit < 0 ? 'Pleitegeier' : s.deliv === 0 ? 'Ehrliche Haut' : profit < 400 ? 'Kiezkurier' : profit < 1100 ? 'Schneekönig vom Helmi' : profit < 5000 ? 'Pate vom Prenzlberg' : 'Legende der Nacht';
   $('e-head').textContent = tut ? 'Erste Nacht geschafft' : lappen ? 'Lappen weg' : 'Feierabend';
   $('e-sub').textContent = tut ? 'Der Mietwagen geht zurück. Rudi hat was für dich in der Garage stehen.' : lappen ? 'Acht Punkte in Flensburg. Du gehst zu Fuß nach Hause. Morgen Nacht darfst du wieder.' : why === 'frueh' ? 'Für heute reicht’s. Du machst zu, bevor die Sonne aufgeht.' : 'Sechs Uhr. Die Sonne geht auf, die Bäcker machen auf, du machst zu.';
@@ -5089,7 +5095,7 @@ function renderOpts() {
   $('o-pro').checked = OPT.pro; $('o-fake').checked = OPT.fake; $('o-spar').checked = sparOn();
   const has = !G.admin && !!readSlot(SLOT), menu = G.mode === 'title';
   $('o-save-note').textContent = G.admin ? 'Im Admin-Modus gibt es keinen Spielstand.' : 'Gewählt ist Spielstand ' + SLOT + ': ' + (has ? slotLine(P) : 'leer') + '. Der Code enthält alles daraus: Geld, Autos, Tuning, Lager, Sender. In einer anderen Kopie des Spiels oder auf einem anderen Gerät hier einfügen und laden.' + (menu ? '' : ' Laden geht nur im Hauptmenü.');
-  $('o-export').disabled = !has; $('o-import').disabled = !menu || G.admin; $('o-import').textContent = 'In Spielstand ' + SLOT + ' laden'; delete $('o-import').dataset.sure;
+  renderBak(); $('o-export').disabled = !has; $('o-import').disabled = !menu || G.admin; $('o-import').textContent = 'In Spielstand ' + SLOT + ' laden'; delete $('o-import').dataset.sure;
   $('o-keys').innerHTML = '<div class="o-h"><span>Aktion</span><span>Tastatur</span><span>Controller</span></div>' + ACTS.map(([a, n]) => {
     const kb = OPT.kb[a].map((c, i) => '<button type="button" data-cap="kb" data-a="' + a + '" data-n="' + i + '"' + (CAP && CAP.dev === 'kb' && CAP.a === a && CAP.n === i ? ' class="cap"' : '') + '>' + (CAP && CAP.dev === 'kb' && CAP.a === a && CAP.n === i ? 'Taste drücken …' : keyName(c)) + '</button>').join('') + (OPT.kb[a].length < 2 ? '<button type="button" class="add" data-cap="kb" data-a="' + a + '" data-n="' + OPT.kb[a].length + '"' + (CAP && CAP.dev === 'kb' && CAP.a === a && CAP.n === OPT.kb[a].length ? '>Taste drücken …' : ' aria-label="Zweite Taste für ' + n + '">+') + '</button>' : '');
     const cap = CAP && CAP.dev === 'pad' && CAP.a === a, pd = a === 'left' || a === 'right' ? '<span class="fix">Linker Stick</span>' : '<button type="button" data-cap="pad" data-a="' + a + '"' + (cap ? ' class="cap"' : '') + '>' + (cap ? 'Knopf drücken …' : OPT.pad[a] ? PLBL[PAD.kind][OPT.pad[a]] || OPT.pad[a] : '–') + '</button>';
@@ -5117,7 +5123,7 @@ function optsClick(e) {
     if (r.err) { msg.className = 'o-note bad'; msg.textContent = r.err; sfx('bad'); return; }
     if (readSlot(SLOT) && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Spielstand ' + SLOT + ' überschreiben? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); msg.className = 'o-note'; msg.textContent = 'Im Code steckt: ' + slotLine(r.p) + '.'; setTimeout(() => { if (b.dataset.sure) renderOpts(); }, 6000); return; }
     try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(r.p)); } catch (er) { msg.className = 'o-note bad'; msg.textContent = 'Der Browser lässt hier nichts speichern.'; return; }
-    useSlot(SLOT); renderTitle(); renderOpts(); radioHud(); cloudSoon(); msg.className = 'o-note ok'; msg.textContent = 'Geladen in Spielstand ' + SLOT + ': ' + slotLine(P) + '.'; sfx('good');
+    useSlot(SLOT); saveGame(false); renderTitle(); renderOpts(); radioHud(); msg.className = 'o-note ok'; msg.textContent = 'Geladen in Spielstand ' + SLOT + ': ' + slotLine(P) + '.'; sfx('good');
   }
 }
 /* Esc always closes exactly one thing, the one on top: a key being assigned, settings, sound, a speech bubble, a scratch card, the garage,
@@ -5956,8 +5962,34 @@ function useSlot(i) { SLOT = i; P = readSlot(i) || newProfile(); GAR = P.g; care
 function syncP() { if (!P || G.admin || G.rek || G.rm) return; for (const k of ['money', 'stock', 'mate', 'kit', 'grip2', 'debt', 'rep', 'depotSeen']) if (G[k] !== undefined) P[k] = G[k]; P.money = Math.max(0, Math.round(P.money * 100) / 100); }
 const ADMKEY = 'schneetreiben-admin-garage';          /* the admin keeps his own garage, apart from the three careers */
 function admGarLoad() { let g = null; try { g = JSON.parse(localStorage.getItem(ADMKEY) || 'null'); } catch (e) { } return g; }
-function saveGame(sync) { if (G.rek || G.rm) return; if (G.admin && P) { try { localStorage.setItem(ADMKEY, JSON.stringify(P.g)); } catch (e) { } return; } if (G.admin || !P) return; if (sync !== false && G.live) syncP(); try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(P)); } catch (e) { } cloudSoon(); }
+function saveGame(sync) { if (G.rek || G.rm) return; if (G.admin && P) { try { localStorage.setItem(ADMKEY, JSON.stringify(P.g)); } catch (e) { } return; } if (G.admin || !P) return; if (sync !== false && G.live) syncP(); P.at = Date.now(); try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(P)); } catch (e) { } cloudSoon(); }
 function saveCareer() { saveGame(); }
+
+/* ---------- backups: at the end of every night the slot is copied aside, and the copy from the night before is kept too ---------- */
+const BAKKEY = 'schneetreiben-backup-';
+function readBak(i) { let a = null; try { a = JSON.parse(localStorage.getItem(BAKKEY + i) || 'null'); } catch (e) { } return Array.isArray(a) ? a.filter(b => b && b.p && b.p.g && b.at) : []; }
+function writeBak(i, a) { try { localStorage.setItem(BAKKEY + i, JSON.stringify(a.slice(0, 2))); return true; } catch (e) { return false; } }
+function nightBackup() {
+  if (G.rek || G.rm || G.admin || !P || !readSlot(SLOT)) return;
+  const a = readBak(SLOT); a.unshift({ at: Date.now(), p: JSON.parse(JSON.stringify(P)) }); writeBak(SLOT, a);
+  if (cloudOn() && CL.name) { clearTimeout(CL.t); cloudPush(); }          // the night's backup goes online right away
+}
+function bakMerge(a, b) { const seen = {}, out = []; for (const x of a.concat(b)) if (x && x.p && x.at && !seen[x.at]) { seen[x.at] = 1; out.push(x); } return out.sort((x, y) => y.at - x.at).slice(0, 2); }
+function renderBak() {
+  const L = $('bk-list'), a = readBak(SLOT), menu = G.mode === 'title' && !G.admin; L.textContent = '';
+  $('bk-note').textContent = G.admin ? 'Im Admin-Modus gibt es keine Backups.' : a.length ? 'Nach jeder Nacht wird Spielstand ' + SLOT + ' auf diesem Gerät gesichert, die Sicherung der Nacht davor bleibt auch.' + (cloudOn() && CL.name ? ' Beide liegen auch online.' : '') + (menu ? ' Antippen lädt ein Backup zurück.' : ' Zurückladen geht im Hauptmenü.') : 'Noch kein Backup für Spielstand ' + SLOT + '. Das erste entsteht am Ende der nächsten Nacht.';
+  a.forEach((b, k) => {
+    const btn = document.createElement('button'), t = document.createElement('b'), sp = document.createElement('span'), d = new Date(b.at);
+    btn.type = 'button'; t.textContent = (k === 0 ? 'Letzte Nacht' : 'Nacht davor') + ' · ' + d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+    let p = null; try { p = fixProfile(JSON.parse(JSON.stringify(b.p))); } catch (e) { } sp.textContent = p ? slotLine(p) : 'beschädigt'; btn.append(t, sp); btn.disabled = !menu || !p;
+    btn.onclick = () => {
+      if (!btn.classList.contains('sure')) { btn.classList.add('sure'); t.textContent = 'Spielstand ' + SLOT + ' damit ersetzen? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); setTimeout(() => { if (btn.isConnected) renderBak(); }, 4000); return; }
+      try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(p)); } catch (e) { $('bk-msg').className = 'o-note bad'; $('bk-msg').textContent = 'Der Browser lässt hier nichts speichern.'; return; }
+      useSlot(SLOT); saveGame(false); renderTitle(); renderOpts(); radioHud(); sfx('good'); $('bk-msg').className = 'o-note ok'; $('bk-msg').textContent = 'Backup geladen: ' + slotLine(P) + '.';
+    };
+    L.append(btn);
+  });
+}
 
 /* ---------- online saves: name + PIN, the three slots kept on a small server (Supabase) ----------
    The server only answers through three functions that check the PIN (see supabase-setup.sql); the key below is the public one. */
@@ -5975,10 +6007,12 @@ async function cloudCall(fn, args) {
 }
 /* how far a career is, to decide which copy of a slot wins when this device and the server disagree */
 const clScore = p => !p ? -1 : (p.tut || 0) * 1e12 + (p.night || 0) * 1e8 + Math.min(p.xp || 0, 9e7) + Math.min(p.money || 0, 1e7) / 1e8;
+/* the copy saved last wins (so a restored backup stays restored); copies from before save times existed are compared by progress */
+const clNewer = (a, b) => !a ? false : !b ? true : a.at && b.at ? a.at > b.at : clScore(a) > clScore(b);
 function clSlots() { const o = {}; for (let i = 1; i <= 3; i++) { const p = i === SLOT && P && !G.admin && readSlot(i) ? P : readSlot(i); o[i] = p ? JSON.parse(JSON.stringify(p)) : null; } return o; }
 async function cloudPush() {
   if (!cloudOn() || !CL.name || CL.busy) return; if (G.live && !G.rek && !G.rm && !G.admin) syncP();
-  CL.busy = true; const r = await cloudCall('schnee_save', { p_name: CL.name, p_pin: CL.pin, p_data: { v: 1, slots: clSlots() } }); CL.busy = false;
+  CL.busy = true; const r = await cloudCall('schnee_save', { p_name: CL.name, p_pin: CL.pin, p_data: { v: 1, slots: clSlots(), bak: { 1: readBak(1), 2: readBak(2), 3: readBak(3) } } }); CL.busy = false;
   CL.err = r.err || ''; if (!r.err) CL.at = Date.now(); else if (r.err !== 'netz') { CL.name = ''; CL.pin = ''; try { localStorage.removeItem(CLKEY); } catch (e) { } }
   cloudShow();
 }
@@ -5997,8 +6031,10 @@ async function cloudLogin(name, pin, fresh, quiet) {
   for (let i = 1; i <= 3; i++) {
     let rp = null; try { rp = remote[i] ? cleanProfile(remote[i]) : null; } catch (e) { }
     const lp = readSlot(i);
-    if (rp && clScore(rp) > clScore(lp) && !(G.live && i === SLOT)) { try { localStorage.setItem(SLOTKEY + i, JSON.stringify(rp)); got.push(i); } catch (e) { } }
+    if (rp && clNewer(rp, lp) && !(G.live && i === SLOT)) { try { localStorage.setItem(SLOTKEY + i, JSON.stringify(rp)); got.push(i); } catch (e) { } }
   }
+  const rb = (r.data && r.data.bak) || {};
+  for (let i = 1; i <= 3; i++) if (Array.isArray(rb[i])) { const clean = rb[i].map(b => { let p = null; try { p = b && cleanProfile(b.p); } catch (e) { } return p && +b.at ? { at: +b.at, p } : null; }).filter(Boolean); writeBak(i, bakMerge(readBak(i), clean)); }
   if (got.includes(SLOT)) useSlot(SLOT);
   if (G.mode === 'title') renderTitle(); if (!$('opts').hidden) renderOpts();
   await cloudPush();
@@ -6042,6 +6078,7 @@ function cleanProfile(p) {
   q.grip2 = num(p.grip2, 0, 5, 0); q.debt = Math.round(num(p.debt, 0, 1e7, 0) * 100) / 100; q.rep = num(p.rep, 0, 100, 50); q.depotSeen = !!p.depotSeen; q.best = int(p.best, 0, 1e9, 0); q.wins = int(p.wins, 0, 1e6, 0);
   const names = a => Array.isArray(a) ? a.filter(x => typeof x === 'string' && /^[\p{L}\- ]{2,28}$/u.test(x)).slice(0, 24) : [];
   q.seen = flags(p.seen, 160);          // seen grows with every card, tip and story beat
+  q.at = int(p.at, 0, 1e14, 0);          // when it was last saved: decides between this device and the online copy
   q.sp = flags(p.sp);                   // races won: this line used to sit inside the comment above, so a pasted code forgot every win
   // the career: Respekt, counters, achievements, records, and the streets and places already driven (four characters each)
   const nums = o => { const r = {}; let n = 0; if (o && typeof o === 'object') for (const k in o) if (/^[a-z0-9]{1,16}$/i.test(k) && n++ < 60) r[k] = num(o[k], 0, 1e9, 0); return r; }, ids = v => typeof v === 'string' && /^([a-z0-9]{4}){0,600}$/.test(v) ? v : '';
