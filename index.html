@@ -206,10 +206,16 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 /* ---------- phones and tablets (body.touch): fixes from a full pass on a 844×390 landscape phone ---------- */
 /* windows: the whole window scrolls instead of a tiny inner list, so "Nix, danke" is always reachable; a real close button */
 #d-warn { margin: 4px 0 10px; padding: 10px 14px; border: 2px solid #ff3b3b; border-radius: 6px; background: rgba(255, 59, 59, .14); font-family: var(--f-u); }
+#d-warn.gold { border-color: #ffb02e; background: rgba(255, 176, 46, .13); } #d-warn.gold b { color: #ffc65a; }
 #d-warn b { display: block; color: #ff5a5a; font-size: 22px; line-height: 1.15; letter-spacing: .01em; } #d-warn span { display: block; margin-top: 3px; color: var(--ivory); font-size: 15px; }
 #chase-warn { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; text-align: center; padding: 8px 18px 9px; border-radius: 8px; background: rgba(120, 0, 0, .78); border: 2px solid #ff3b3b; font-family: var(--f-u); animation: cwpulse 1.2s ease-in-out infinite; max-width: calc(100vw - 24px); }
 #chase-warn b { display: block; color: #fff; font-size: 24px; line-height: 1.1; } #chase-warn span { display: block; color: #ffd0d0; font-size: 14px; margin-top: 2px; }
+#atk-warn { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; text-align: center; padding: 7px 18px 8px; border-radius: 8px; background: rgba(90, 0, 20, .82); border: 2px solid #ff4d6d; font-family: var(--f-u); max-width: calc(100vw - 24px); }
+#atk-warn b { display: block; color: #fff; font-size: 22px; line-height: 1.1; } #atk-warn span { display: block; color: #ffd0d8; font-size: 14px; margin-top: 2px; } #atk-warn.last { animation: cwpulse 1s ease-in-out infinite; }
+body.touch #atk-warn { zoom: var(--hz, 1); top: calc(70px / var(--hz, 1)); } body.touch #atk-warn b { font-size: 28px; } body.touch #atk-warn span { font-size: 17px; }
 #loot-warn { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; text-align: center; padding: 7px 18px 8px; border-radius: 8px; background: rgba(60, 30, 0, .82); border: 2px solid #ffb02e; font-family: var(--f-u); max-width: calc(100vw - 24px); }
+#loot-warn .lw-bar { position: relative; height: 16px; margin: 6px auto 1px; width: min(320px, 70vw); background: rgba(0, 0, 0, .55); border: 1px solid #ffb02e; border-radius: 4px; overflow: hidden; }
+#lw-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(#ff5a3c, #c81e1e); transition: width .25s ease-out; } #loot-warn .lw-bar small { position: relative; font: 700 11px var(--f-u); letter-spacing: .1em; text-transform: uppercase; color: #fff; line-height: 16px; text-shadow: 0 1px 2px #000; }
 #loot-warn b { display: block; color: #ffd27a; font-size: 22px; line-height: 1.1; } #loot-warn span { display: block; color: var(--ivory); font-size: 14px; margin-top: 2px; } #loot-warn em { font-style: normal; color: #ffb02e; font-weight: 700; }
 body.touch #loot-warn { zoom: var(--hz, 1); top: calc(70px / var(--hz, 1)); } body.touch #loot-warn b { font-size: 28px; } body.touch #loot-warn span { font-size: 17px; }
 #chase-edge { position: fixed; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 70px 18px rgba(255, 30, 30, .5); animation: cwedge 1.2s ease-in-out infinite; }
@@ -508,6 +514,11 @@ body.talking #job, body.talking #prompt, body.talking #speedo, body.talking #rad
 .receipt td:last-child { white-space: nowrap; } .receipt td:first-child { padding-right: 8px; }
 .cl-form input { min-width: 0; background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; font: 16px var(--f-b); }
 .cl-form input:focus { outline: 2px solid var(--sodium); outline-offset: 1px; } #cl-msg.ok, #t-cloud.ok { color: var(--mint); } #cl-msg.bad, #t-cloud.bad { color: var(--red); }
+#t-top { display: block; width: 100%; margin: 8px 0 0; padding: 6px 12px 7px; background: rgba(11, 14, 26, .55); border: 1px solid var(--line); border-radius: 6px; color: var(--ivory); text-align: left; font-family: var(--f-b); cursor: pointer; }
+#t-top:hover { border-color: var(--sodium); } #t-top .tt-h { display: block; font: 600 12px var(--f-u); letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 3px; }
+#t-top-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; } #t-top-l li { display: flex; gap: 8px; font-size: 15px; line-height: 1.35; } #t-top-l li i { font-style: normal; font-weight: 700; width: 1.2em; } #t-top-l li:nth-child(1) i { color: #ffd34a; } #t-top-l li:nth-child(2) i { color: #d6dbe4; } #t-top-l li:nth-child(3) i { color: #e0975a; }
+#t-top-l li b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } #t-top-l li span { color: var(--sodium); } #t-top-l li.me b { color: var(--mint); }
+@media (max-height: 460px) { #t-top { padding: 4px 10px 5px; margin-top: 5px; } #t-top .tt-h { display: none; } #t-top-l { grid-auto-flow: column; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } #t-top-l li { font-size: 14px; gap: 5px; } }
 #t-cloud { margin: 6px 0 0; font-size: 14px; opacity: .8; text-align: center; }
 #bk-list { display: grid; gap: 6px; margin-bottom: 4px; } #bk-list button { text-align: left; background: rgba(11, 14, 26, .5); color: var(--ivory); border: 1px solid rgba(235, 226, 189, .4); border-radius: 4px; padding: 7px 12px 8px; font: 15px var(--f-b); } #bk-list button b { display: block; font: 600 16px var(--f-u); } #bk-list button:hover:not(:disabled) { border-color: var(--sodium); } #bk-list button.sure { border-color: var(--red); color: var(--red); } #bk-list button:disabled { opacity: .45; }
 body.touch #bk-list button { min-height: calc(44px / var(--dz, 1)); }
@@ -811,7 +822,8 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
 
 <div id="chase-warn" hidden role="alert"><b>Vorsicht, du wirst verfolgt!</b><span>Wenn sie dich packen, verlierst du alles.</span></div>
 <div id="chase-edge" hidden></div>
-<div id="loot-warn" hidden role="status"><b>Hol dir dein Zeug zurück!</b><span>Ramm ihren Wagen, roter Ring auf der Karte <em id="lw-t"></em></span></div>
+<div id="atk-warn" hidden role="status"><b id="aw-b"></b><span id="aw-s"></span></div>
+<div id="loot-warn" hidden role="status"><b>Hol dir dein Zeug zurück!</b><span>Ramm den Wagen mit dem roten Pfeil, bis seine Leiste leer ist · <em id="lw-t"></em></span><div class="lw-bar"><i id="lw-fill"></i><small>Fluchtwagen</small></div></div>
 <div id="dialog" hidden role="dialog" aria-labelledby="d-title">
   <button type="button" id="d-esc" hidden>Schließen <kbd data-fix="back">Esc</kbd></button>
   <div id="d-tag"></div>
@@ -884,6 +896,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <div class="t-right">
       <div id="slots"></div>
       <p id="t-cloud" hidden></p>
+      <button type="button" id="t-top" hidden aria-label="Bestenliste öffnen"><span class="tt-h">Bestenliste · Respekt</span><ol id="t-top-l"></ol></button>
       <div id="t-day" hidden></div>
       <button type="button" id="start" disabled><span id="start-l">Die Stadt wird gebaut …</span><kbd data-fix="ok">Enter</kbd></button>
       <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin">Admin-Modus</button></div>
@@ -3420,7 +3433,7 @@ function toScreen(x, y, h) { _v3.set(x, h, -y).project(camera); return _v3; }
 function dialog(o) {
   DLG = o; G.mode = 'dialog'; PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
   const el = $('dialog'); el.className = 'k-' + (o.kind || 'kiez'); el.hidden = false; o.p2 = CTX2; el.classList.toggle('p2', CTX2);
-  $('d-tag').textContent = o.tag; $('d-title').textContent = o.title; $('d-text').textContent = o.text || ''; $('d-meta').textContent = o.meta || ''; $('d-meta').hidden = !o.meta; $('d-warn').hidden = !o.warn; if (o.warn) { $('d-warn').firstChild.textContent = o.warn[0]; $('d-warn').lastChild.textContent = o.warn[1] || ''; } $('d-wish').textContent = o.wish || ''; $('d-wish').hidden = !o.wish; $('d-wish').className = o.wishBad ? 'bad' : '';
+  $('d-tag').textContent = o.tag; $('d-title').textContent = o.title; $('d-text').textContent = o.text || ''; $('d-meta').textContent = o.meta || ''; $('d-meta').hidden = !o.meta; $('d-warn').hidden = !o.warn; $('d-warn').classList.toggle('gold', !!o.gold); if (o.warn) { $('d-warn').firstChild.textContent = o.warn[0]; $('d-warn').lastChild.textContent = o.warn[1] || ''; } $('d-wish').textContent = o.wish || ''; $('d-wish').hidden = !o.wish; $('d-wish').className = o.wishBad ? 'bad' : '';
   const box = $('d-opts'), sc = o.keep ? box.scrollTop : 0; box.textContent = '';
   o.opts.forEach((op, i) => {
     if (op.range) {                                                  // a slider row: arrows or the stick move it, the option below it shows the result
@@ -3829,6 +3842,11 @@ class Goon extends Car {
     this.step(dt, thr, st, false); this.hitParked();
     for (const t of TRAF) if (t.on && Math.abs(t.x - this.x) < 6 && Math.abs(t.y - this.y) < 6) this.pushOut(t.x, t.y, 1.5, t.vx, t.vy);
     if (!this.leave && dP < 40 && G.t > this.sayCd) { this.sayCd = G.t + 6; say(this.x, this.y, pick(this.cry || GOONQ)); }
+    // so you can tell them from normal traffic: a spinning red diamond over the roof, and the headlights flash red and blue no more than a club does
+    if (!this.bm) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.55, 0), new THREE.MeshBasicMaterial({ color: 0xff2a2a })); m.scale.set(1, 1.5, 1); this.g.add(m); this.bm = m; }
+    const hunt = !this.leave && !this.loot; this.bm.visible = hunt;
+    if (hunt) { this.bm.position.y = 3.3 + Math.sin(G.t * 4) * .25; this.bm.rotation.y += dt * 3; const k = 1 + .25 * Math.max(0, Math.sin(G.t * 8)); this.bm.scale.set(k, 1.5 * k, k); }
+    if (this.lm && this.loot) { this.lm.position.y = 4.2 + Math.sin(G.t * 5) * .35; this.lm.rotation.y += dt * 2.5; }
     place(this.g, this.x, this.y, this.a);
   }
 }
@@ -4963,7 +4981,7 @@ function simulate(dt) {
     }
   }
   for (const g2 of GOONS) if (g2.on) { const i = carCar(PL, g2); if (i > 0) { imp = Math.max(imp, i * .8); if (i > 6) g2.stun = Math.max(g2.stun, 1.8); } }
-  for (const g2 of ABZL) if (g2.on) { const i = carCar(PL, g2); if (i > 0) { imp = Math.max(imp, i * .8); if (i > 6) g2.stun = Math.max(g2.stun, 1.8); if (G.turbo <= 0 && !g2.leave && G.rev && G.rev.chase && G.rev.chase.cars.includes(g2) && !DLG) G.rev.chase.ram = true; } }      // any touch from the gang ends the chase (see revTick); on turbo you shake them off
+  for (const g2 of ABZL) if (g2.on) { const i = carCar(PL, g2); if (i > 0) { imp = Math.max(imp, i * .8); if (g2.loot && i > 5 && G.t > (g2.hitCd || 0)) { g2.hitCd = G.t + 1; lootHit(); } if (i > 6) g2.stun = Math.max(g2.stun, 1.8); if (G.turbo <= 0 && !g2.leave && G.rev && G.rev.chase && G.rev.chase.cars.includes(g2) && !DLG) G.rev.chase.ram = true; } }      // any touch from the gang ends the chase (see revTick); on turbo you shake them off
   for (const c of COPS) if (c.on && c.type !== 'ww') { const i = carCar(PL, c); if (i > 0) { imp = Math.max(imp, i * .8 * clamp(c.mass / PL.mass, .5, 1.5)); copHit(i, c.type, c.mass); if (i * PL.mass / c.mass > 6) c.stun = Math.max(c.stun, Math.min(3.2, 1.2 * PL.mass)); if (i > 5 && c.mode !== 'chase') addHeat(1, 'Du hast eine Streife gerammt.'); } }
   if (G.race && G.race.opp.on) { const i = carCar(PL, G.race.opp); if (i > 0) imp = Math.max(imp, i * .6); }
   // a sharp turn at speed fools any patrol that is right behind you
@@ -4998,7 +5016,8 @@ function renderTitle() {
   $('t-garage').hidden = P.tut < 2; careerTitle();
 }
 function toTitle() {
-  chaseOff(); lootOff();
+  titleTop();
+  chaseOff(); lootOff(); $('atk-warn').hidden = true;
   coopEnd();
   rmQuit(); if (G.admin || G.rek || G.rm0 || !P) { G.admin = false; G.rek = false; G.rm0 = false; useSlot(SLOT); }
   G.mode = 'title'; G.live = false; G.titleS = 200; $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle();
@@ -5034,7 +5053,7 @@ function startShift(admin) {
   else { if (lent) toast('Pleite? Die Zentrale streckt dir 20 € Wechselgeld vor.'); if (AU.radio && !G.tutor) toast('Radio: ' + radioName() + ' · ' + hint('radio') + ' wechselt den Sender', 'radio'); }
 }
 function endShift(why) {
-  chaseOff(); lootOff();
+  chaseOff(); lootOff(); $('atk-warn').hidden = true;
   if (G.over) return; coopNightEnd(); G.over = true; G.mode = 'end'; if (DLG) { DLG = null; $('dialog').hidden = true; }
   if (G.race) endRace(false, null, true); if (G.loot > 0) { if (G.heat > 0) G.loot = 0; else lootSafe('Im Berufsverkehr untergetaucht.'); }          // still being chased at dawn: the bag is gone
   const s = G.stats, lappen = why === 'lappen', tut = G.tutor; G.endWhy = why; if (P) guideEnd();
@@ -6061,7 +6080,7 @@ function clSlots() { const o = {}; for (let i = 1; i <= 3; i++) { const p = i ==
 async function cloudPush() {
   if (!cloudOn() || !CL.name || CL.busy) return; if (G.live && !G.rek && !G.rm && !G.admin) syncP();
   CL.busy = true; const r = await cloudCall('schnee_save', { p_name: CL.name, p_pin: CL.pin, p_data: { v: 1, slots: clSlots(), bak: { 1: readBak(1), 2: readBak(2), 3: readBak(3) } } }); CL.busy = false;
-  CL.err = r.err || ''; if (!r.err) CL.at = Date.now(); else if (r.err !== 'netz') { CL.name = ''; CL.pin = ''; try { localStorage.removeItem(CLKEY); } catch (e) { } }
+  CL.err = r.err || ''; if (!r.err) { CL.at = Date.now(); TOPT = 0; } else if (r.err !== 'netz') { CL.name = ''; CL.pin = ''; try { localStorage.removeItem(CLKEY); } catch (e) { } }
   cloudShow();
 }
 function cloudSoon() { if (!cloudOn() || !CL.name) return; clearTimeout(CL.t); CL.t = setTimeout(cloudPush, 3000); }
@@ -6086,6 +6105,7 @@ async function cloudLogin(name, pin, fresh, quiet) {
   if (got.includes(SLOT)) useSlot(SLOT);
   if (G.mode === 'title') renderTitle(); if (!$('opts').hidden) renderOpts();
   await cloudPush();
+  titleTop(true);
   if (!quiet) { say('Eingeloggt als ' + CL.name + '.' + (got.length ? ' Vom Server geholt: Spielstand ' + got.join(', ') + '.' : ' Deine Spielstände sind jetzt online.'), 'ok'); sfx('good'); }
 }
 function cloudOut() { clearTimeout(CL.t); CL.name = ''; CL.pin = ''; CL.err = ''; try { localStorage.removeItem(CLKEY); } catch (e) { } $('cl-msg').textContent = 'Ausgeloggt. Die Spielstände bleiben auf diesem Gerät und online.'; $('cl-msg').className = 'o-note'; cloudShow(); }
@@ -6117,8 +6137,17 @@ async function openLb() {
   $('lb-note').textContent = 'Gezählt wird der beste Spielstand jedes Online-Kontos.' + (CL.name ? '' : ' Auf die Liste kommst du mit einem Online-Konto (Einstellungen → Online speichern).');
 }
 function closeLb() { $('lb').hidden = true; }
+/* the top three on the title screen, refreshed at most once a minute */
+let TOPT = 0;
+async function titleTop(force) {
+  if (!cloudOn() || (!force && Date.now() - TOPT < 60000)) return; TOPT = Date.now();
+  const r = await cloudCall('schnee_top', { p_by: 'xp' }), el = $('t-top'), L = $('t-top-l');
+  if (!Array.isArray(r) || !r.length) { el.hidden = true; return; }
+  L.textContent = ''; r.slice(0, 3).forEach((e, i) => { const li = document.createElement('li'), a = document.createElement('i'), b = document.createElement('b'), v = document.createElement('span'); a.textContent = i + 1; b.textContent = String(e.name || '?'); v.textContent = Math.round(e.xp).toLocaleString('de-DE'); if (CL.name && String(e.name).toLowerCase() === CL.name.toLowerCase()) li.className = 'me'; li.append(a, b, v); L.append(li); });
+  el.hidden = false;
+}
 function cloudInit() {
-  $('t-lb').hidden = !cloudOn(); $('t-lb').onclick = openLb; $('lb-close').onclick = closeLb;
+  $('t-lb').hidden = !cloudOn(); $('t-lb').onclick = openLb; $('t-top').onclick = () => { LB_BY = 'xp'; openLb(); }; titleTop(true); $('lb-close').onclick = closeLb;
   for (const b of document.querySelectorAll('.lb-tabs button')) b.onclick = () => { LB_BY = b.dataset.by; openLb(); };
   if (!cloudOn()) { cloudShow(); return; }
   $('cl-login').onclick = () => cloudLogin($('cl-name').value, $('cl-pin').value, false);
@@ -8169,8 +8198,10 @@ function revTick(dt) {
   if (L && G.mode === 'play') {
     L.t -= dt; const c = L.car;
     if (!c.on || L.t <= 0) lootEnd(false);
-    else if (c.stun > 0 || (c.near < 7 && c.speed() < 2.5)) lootEnd(true);           // rammed hard (that stuns them) or boxed in
-    else { $('loot-warn').hidden = false; $('lw-t').textContent = Math.ceil(L.t) + ' s · ' + Math.round(c.near) + ' m'; }
+    else {
+      if (c.near < 7.5 && c.speed() < 2) { L.hp -= dt * .09; if (L.hp <= 0) { lootEnd(true); return; } }          // boxed in: the bar drains slowly but steadily
+      if (G.rev.loot) { $('loot-warn').hidden = false; $('lw-fill').style.width = Math.max(0, L.hp * 100).toFixed(1) + '%'; $('lw-t').textContent = Math.ceil(L.t) + ' s · ' + Math.round(c.near) + ' m'; }
+    }
   }
   for (const c of ABZL) if (c.on) c.update(dt);
   const C = R.chase;
@@ -8188,7 +8219,8 @@ function revTick(dt) {
   if (R.atkT > 0) { R.atkT -= dt; if (R.atkT <= 0) revAttack(); }
   const A = R.atk;
   if (A) {
-    A.t -= dt; if (!G.heist && !G.race) setTask('Revier verteidigen: ' + A.r.n, 'noch ' + Math.ceil(A.t) + ' s · rote Säule auf der Karte', A.t / A.T);
+    A.t -= dt; const aw = $('atk-warn'), busy = !$('chase-warn').hidden || !$('loot-warn').hidden; aw.hidden = busy || DLG || G.mode !== 'play'; if (!aw.hidden) { const wob = revWob(A.r); aw.classList.toggle('last', wob); $('aw-b').textContent = 'Angriff auf ' + A.r.n + '!'; $('aw-s').textContent = 'Rote Säule · noch ' + Math.floor(A.t / 60) + ':' + String(Math.floor(A.t % 60)).padStart(2, '0') + ' · ' + Math.round(hyp(A.mk.x - PL.x, A.mk.y - PL.y) / 10) * 10 + ' m · ' + (wob ? 'sonst ist das Revier weg' : 'sonst wackelt dein Revier'); }
+    if (!G.heist && !G.race) setTask('Revier verteidigen: ' + A.r.n, 'noch ' + Math.ceil(A.t) + ' s · rote Säule auf der Karte', A.t / A.T);
     if (A.t <= 0) revAtkLost();
   }
   for (const ref of R.runners) if (ref.gone && (ref.back -= dt) <= 0) { ref.back = 1e9; if (!revMine(ref.r)) revRunner(ref.r, ref); }
@@ -8255,12 +8287,28 @@ function abzStart(id, rid, n, T) {
 }
 const chaseOff = () => { $('chase-warn').hidden = true; $('chase-edge').hidden = true; };
 const lootOff = () => { $('loot-warn').hidden = true; };
+/* how much one hard ram takes off the getaway car: heavy cars need 2, normal ones 3, light sports cars 4 */
+const lootDmg = () => { const m = (G.cs && G.cs.mass) || PL.mass || 1; return m >= 2.4 ? .51 : m >= .9 ? .34 : .26; };
+const lootNeed = () => Math.ceil(1 / lootDmg() - .001);
+/* a red arrow over the getaway car, so you can tell it from the others */
+function lootMark(c, on) {
+  if (on && !c.lm) { const m = new THREE.Mesh(new THREE.ConeGeometry(.9, 1.8, 4), new THREE.MeshBasicMaterial({ color: 0xff2a2a })); m.rotation.x = Math.PI; m.position.y = 4.2; c.g.add(m); c.lm = m; }
+  if (c.lm) c.lm.visible = on;
+}
+/* a hard ram (or boxing it in) counts as a hit; the third gets everything back */
+function lootHit() {
+  const L = G.rev.loot; if (!L) return; const d = lootDmg(); L.hp -= d; CAM.shake = .4 + d; sfx('crash', .8);
+  if (L.hp <= 0.001) { lootEnd(true); return; }
+  say(L.car.x, L.car.y, pick(['Ey, lass das!', 'Bist du irre?', 'Die Karre is geliehen!'])); pop('Treffer! −' + Math.round(d * 100) + ' %', 'good');
+}
 function lootEnd(got) {
-  const L = G.rev && G.rev.loot; if (!L) return; G.rev.loot = null; lootOff(); const c = L.car; c.loot = false; c.vmax = c.vmax0 || c.vmax; c.leave = true;
-  if (!got) { toast('Weg. Deine Sachen sind verloren.', 'bad'); return; }
+  const L = G.rev && G.rev.loot; if (!L) return; G.rev.loot = null; lootOff(); const c = L.car; c.loot = false; lootMark(c, false); c.leave = true;
+  if (!got) { toast('Weg. Deine Sachen sind verloren.', 'bad'); sfx('bad'); return; }
   const k = Math.min(L.n, Math.max(0, G.maxStock - G.stock)); G.stock += k; G.money += L.cash; G.stats.abzEur = Math.max(0, (G.stats.abzEur || 0) - L.cash);
-  c.stun = 3; CAM.shake = .5; sfx('good'); say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
-  toast('Zurückgeholt: ' + [k ? k + ' Päckchen' : '', L.cash > 0 ? eur(L.cash) : ''].filter(Boolean).join(' und ') + (k < L.n ? ' · ' + (L.n - k) + ' passten nicht mehr in den Kofferraum' : '') + '.', 'good');
+  c.stun = 3; CAM.shake = .5; sfx('good'); addXp(20); G.stats.lootBack = (G.stats.lootBack || 0) + 1; say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
+  const got2 = [k ? k + ' Päckchen' : '', L.cash > 0 ? eur(L.cash) : ''].filter(Boolean).join(' und ');
+  dialog({ kind: 'gang', tag: 'Beute zurück', title: 'Alles wieder deins', text: 'Noch ein Rums, dann fliegt die Tasche aus dem Fenster.',
+    warn: ['Zurückgeholt: ' + got2, (k < L.n ? (L.n - k) + ' Päckchen passten nicht mehr in den Kofferraum. ' : '') + 'Das Revier bleibt trotzdem bei der Bande. +20 Respekt'], gold: true, opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] });
 }
 function abzEnd(escaped) {
   const C = G.rev.chase; if (!C) return; G.rev.chase = null; chaseOff(); for (const c of C.cars) c.leave = true;
@@ -8279,11 +8327,12 @@ function dlgAbzug() {
   abzLose(C); for (const c of C.cars) c.leave = true; G.rev.chase = null; chaseOff(); G.rev.aggro[C.crew] = 0; G.stats.abz++; sfx('bad');
   /* one of them drives off with your things: ram that car before it is gone and you get it all back (the territory they won back stays theirs) */
   const lc = C.cars.filter(c => c.on).sort((a, b) => a.near - b.near)[0];
-  if (lc && (n || cash > 0)) { lc.loot = true; lc.fl = null; lc.vmax0 = lc.vmax; lc.vmax = Math.min(lc.vmax, 21); G.rev.loot = { car: lc, n, cash, crew: C.crew, t: 50, T: 50 }; }
+  if (lc && (n || cash > 0)) { lc.loot = true; lc.fl = null; lootMark(lc, true); G.rev.loot = { car: lc, n, cash, crew: C.crew, t: 45, T: 45, hp: 1 }; }
   dialog({
     kind: 'gang', tag: 'Erwischt', title: cr.n, text: '„' + cr.abz + '“',
-    meta: (G.rev.loot ? 'Sie hauen mit deinen Sachen ab. Ramm ihren Wagen, dann ist alles wieder deins · ' : '') + (n || cash > 0 ? 'Weg: ' + [n ? n + (n === 1 ? ' Päckchen' : ' Päckchen') : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Nichts dabei, also gab es Beulen') + ' · dein Lager finden sie nicht',
-    opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }]
+    warn: G.rev.loot ? ['Einer haut mit deinen Sachen ab!', 'Ramm seinen Wagen, bis seine Leiste leer ist, bevor er weg ist (' + G.rev.loot.T + ' Sekunden), dann ist alles wieder deins. Mit deinem Auto brauchst du etwa ' + lootNeed() + ' harte Treffer, schwere Autos rammen stärker. Einkesseln leert die Leiste langsam. Du erkennst ihn am roten Pfeil über dem Auto und am roten Ring auf der Karte.'] : null, gold: !!G.rev.loot,
+    meta: (n || cash > 0 ? 'Weg: ' + [n ? n + (n === 1 ? ' Päckchen' : ' Päckchen') : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Nichts dabei, also gab es Beulen') + ' · dein Lager finden sie nicht',
+    opts: [{ label: G.rev.loot ? 'Hinterher!' : 'Weiterfahren', esc: 1, fn: () => { } }]
   });
 }
 
@@ -8313,15 +8362,23 @@ function revAttack() {
   if (!s) { R.atkT = 40; return; }
   const T = clamp(55 + hyp(s.x - PL.x, s.y - PL.y) / 8.5, 90, 210);
   R.atk = { r, crew: id, t: T, T, name: 'Angriff: ' + r.n }; R.atk.mk = mkMarker('fight', s, R.atk, 6.2);
-  sms(cr.boss, cr.atk.replace('{r}', r.n), 'bad'); toast('Angriff auf dein Revier ' + r.n + '! Fahr hin und vertreib sie.', 'bad'); sfx('heat');
+  sms(cr.boss, cr.atk.replace('{r}', r.n), 'bad'); sfx('heat');
   if (!G.gpsPick && !G.gpsMode) { G.gpsPick = R.atk.mk; G.routeT = 0; }
+  // say it loud: a window with what, why and what is at stake (the clock only runs once it is closed)
+  const d = P.rvd[id] || 0, wob = revWob(r);
+  const show = () => dialog({ kind: 'gang', tag: 'Angriff auf dein Revier', title: r.n, text: '„' + cr.atk.replace('{r}', r.n) + '“ – ' + cr.boss,
+    warn: [wob ? 'Letzte Chance: Verpasst du diesen Angriff, ist ' + r.n + ' weg!' : 'Fahr zur roten Säule, bevor die Zeit um ist!', 'Warum: Das Revier hast du der Bande abgenommen, und sie will es zurück. Was du tun musst: Fahr zur roten Säule, bevor die Zeit um ist, und vertreib sie (oder zahl ihnen 150 € Abfindung). Was passiert, wenn du es verpasst: Beim ersten Mal wackelt das Revier, beim zweiten Mal ist es weg, und ihre Läufer und Abzieher sind zurück. Dreimal abgewehrt, dann gibt die Bande für immer auf.'],
+    meta: 'Zeit: ' + Math.floor(T / 60) + ':' + String(Math.round(T % 60)).padStart(2, '0') + ' · ' + Math.round(hyp(s.x - PL.x, s.y - PL.y) / 10) * 10 + ' m · Abgewehrt: ' + d + ' von 3' + (wob ? ' · das Revier wackelt schon' : ''),
+    opts: [{ label: 'Hinfahren', sub: 'Navi ist gesetzt', esc: 1, fn: () => { G.gpsPick = R.atk && R.atk.mk; G.routeT = 0; } }] });
+  if (G.mode === 'play' && !DLG) show(); else { toast('Angriff auf dein Revier ' + r.n + '! Fahr zur roten Säule und vertreib sie.', 'bad'); R.q.push(() => { if (G.rev.atk === R.atk) show(); }); }
 }
-function revAtkOff() { const A = G.rev.atk; if (!A) return; rmMarker(A.mk); if (G.gpsPick === A.mk) { G.gpsPick = null; G.routeT = 0; } G.rev.atk = null; if (!G.heist && !G.race) setTask(''); }
+function revAtkOff() { $('atk-warn').hidden = true; const A = G.rev.atk; if (!A) return; rmMarker(A.mk); if (G.gpsPick === A.mk) { G.gpsPick = null; G.routeT = 0; } G.rev.atk = null; if (!G.heist && !G.race) setTask(''); }
 function revAtkLost() {
   const A = G.rev.atk; if (!A) return; const r = A.r, cr = CREWS[A.crew]; revAtkOff();
-  if (!revWob(r)) { P.rvw[r.id] = 1; BIG.dirty = true; toast(r.n + ' wackelt. Verpasst du noch einen Angriff, ist es weg.', 'bad'); sfx('bad'); saveGame(); return; }
+  const tell = (title, big, small) => { if (G.mode === 'play' && !DLG) dialog({ kind: 'gang', tag: 'Angriff verpasst', title, text: '„' + cr.lost.replace('{r}', r.n) + '“', warn: [big, small], opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] }); else toast(big, 'bad'); };
+  if (!revWob(r)) { P.rvw[r.id] = 1; BIG.dirty = true; sfx('bad'); saveGame(); tell(r.n + ' wackelt', 'Dein Revier wackelt jetzt!', 'Du warst nicht rechtzeitig da. Verpasst du noch einen Angriff, ist ' + r.n + ' weg. Wehrst du den nächsten ab, steht es wieder fest.'); return; }
   delete P.rvo[r.id]; delete P.rvw[r.id]; P.rvh[r.id] = 60; BIG.dirty = true; sfx('bad'); G.stats.lostRv++;
-  toast('Revier verloren: ' + r.n + '. ' + cr.n + (cr.pl ? ' sind' : ' ist') + ' zurück.', 'bad');
+  tell('Revier verloren', r.n + ' ist weg!', cr.n + (cr.pl ? ' sind' : ' ist') + ' zurück: Ihre Läufer stehen wieder an den Ecken, ihre Abzieher jagen dich dort, und deine Läufer werden abgezogen. Holen kannst du es dir wie beim ersten Mal: dort liefern und ihre Läufer abziehen.');
   { const lg = LAGER.find(l => l.id === r.id), L = lg && P.lager[lg.id]; if (L && L.run) setTimeout(() => { if (G.live) sms(lagerNames(L)[0] || 'Läufer', 'Dit ' + r.n + ' is weg. Dit Lager is noch unsers, aber ' + CREWS[A.crew].kurz + ' ziehen uns jetzt ständig ab. Hol dir dit Revier zurück.', 'bad'); }, 4000); }
   const old = G.rev.runners.filter(f => f.r === r); if (old.length) for (const f of old) { f.n = 0; revRunner(r, f); } else { revRunner(r, null, 0); revRunner(r, null, 1); }
   saveGame();
@@ -8330,7 +8387,7 @@ function dlgFight() {
   const A = G.rev.atk; if (!A) return; const cr = CREWS[A.crew], fee = 150;
   const won = paid => { const r = A.r, n = P.rvd[A.crew] = (P.rvd[A.crew] || 0) + 1; revAtkOff(); delete P.rvw[r.id]; G.stats.def++; addXp(40); toast(r.n + ' gehalten. ' + (n >= 3 ? cr.n + (cr.pl ? ' geben' : ' gibt') + ' auf.' : 'Abgewehrt: ' + n + ' von 3, dann ' + (cr.pl ? 'geben sie' : 'gibt die Bande') + ' auf.'), 'good'); if (n >= 3) G.rev.q.push(() => crewDown(A.crew)); if (!paid) { earn(120, 'Deine Leute legen zusammen:'); abzStart(A.crew, r.id, 1, 32); } saveGame(); };
   dialog({
-    kind: 'gang', tag: 'Angriff auf dein Revier', title: A.r.n, text: cr.siege, meta: (revWob(A.r) ? 'Das Revier wackelt schon. ' : '') + 'Abgewehrt: ' + (P.rvd[A.crew] || 0) + ' von 3. Beim dritten Mal gibt die Bande auf',
+    kind: 'gang', tag: 'Angriff auf dein Revier', title: A.r.n, text: cr.siege, warn: ['Rechtzeitig da!', 'Vertreib sie oder zahl sie aus, beides zählt als abgewehrt. Dreimal abgewehrt, dann gibt ' + (cr.pl ? 'die Bande' : cr.n) + ' für immer auf. Wegsehen heißt: Die Uhr läuft weiter.'], gold: true, meta: (revWob(A.r) ? 'Das Revier wackelt schon. ' : '') + 'Abgewehrt: ' + (P.rvd[A.crew] || 0) + ' von 3. Beim dritten Mal gibt die Bande auf',
     opts: [
       { label: 'Vertreiben', sub: 'Hupen, Gas, durch. Einer hängt sich an dich dran', fn: () => won(false) },
       { label: 'Abfindung zahlen', sub: eur0(fee) + ', dann ziehen sie friedlich ab', dis: G.money < fee, fn: () => { pay(fee, 'abzEur'); won(true); } },
@@ -8455,7 +8512,7 @@ const TIPS = {
   fremd: ['Fremdes Revier', 'Du bist jetzt im Revier einer Bande. Lieferungen zahlen hier mehr, aber die Bande sieht das nicht gern. Die Prozentzahl am Straßenschild zeigt, wie stark sie hier ist.'],
   runner: ['Läufer einer Bande', 'Der rote Punkt ist ein Läufer der Bande. Abziehen bringt Ware und Geld und schwächt die Bande, aber ihre Abzieher kommen sofort.'],
   abz: ['Abzieher', 'Die Bande ist hinter dir her. Halt nicht an und lass dich nicht einkesseln: Wenn sie dich packen, nehmen sie dir alle Päckchen und das ganze Geld im Auto ab. Dein Lager finden sie nicht. Erwischen sie dich doch, haut einer mit deinen Sachen ab: Ramm seinen Wagen, dann holst du dir alles zurück. Nach einer Weile geben sie auf.'],
-  atk: ['Angriff auf dein Revier', 'Eine Bande will ihr Revier zurück. Fahr zur roten Säule, bevor die Zeit abläuft. Verpasst du einen Angriff, wackelt das Revier, beim zweiten ist es weg.'],
+  atk: ['Angriff auf dein Revier', 'Warum: Das Revier hast du der Bande abgenommen, und sie will es zurück. Was du tun musst: Fahr zur roten Säule, bevor die Zeit um ist, und vertreib sie (oder zahl ihnen 150 € Abfindung). Was passiert, wenn du es verpasst: Beim ersten Mal wackelt das Revier, beim zweiten Mal ist es weg, und ihre Läufer und Abzieher sind zurück. Dreimal abgewehrt, dann gibt die Bande für immer auf.'],
   inkasso: ['Mischas Inkasso', 'Die Frist für deine Schulden ist abgelaufen. Mischas Leute suchen dich. Bezahl an einem Ticker oder bei Big M, dann ruft er sie zurück.'],
   mjob: ['Ein Auftrag von Mischa', 'Mischa hat Arbeit für dich. Fahr zur orangen Säule an seiner Garage. Seine Aufträge zahlen gut und bringen Respekt, haben aber immer einen Haken.'],
   favor: ['Ein Gefallen', 'Jemand steckt in der Klemme. Hol die Person ab, bevor die Zeit abläuft, und setz sie am Ziel ab, ohne Polizei im Nacken. Dann arbeitet sie für dich als Läufer.'],
@@ -8580,6 +8637,8 @@ const HELP = [
   { u: 'lauf', t: 'VIPs', l: () => NEWS.lauf.l },
   { u: 'rennen', t: 'Rennen', l: () => NEWS.rennen.l },
   { u: 'rev', t: 'Reviere', l: () => NEWS.rev.l.concat(['Gehört dir ein Revier, kommen dort mehr Anfragen, und deine Läufer sind sicher. Die Bande greift an, um es zurückzuholen. Verpasst du einen Angriff, wackelt es, beim zweiten ist es weg. Dreimal abgewehrt, gibt die Bande auf.', 'Dein Rang entscheidet, wen du übernehmen darfst. Mit drei Revieren bist du Chef, mit allen vier Pate.']) },
+  { u: 'rev', t: 'Angriffe auf dein Revier', l: () => ['Warum: Das Revier hast du der Bande abgenommen, und sie will es zurück. Was du tun musst: Fahr zur roten Säule, bevor die Zeit um ist, und vertreib sie (oder zahl ihnen 150 € Abfindung). Was passiert, wenn du es verpasst: Beim ersten Mal wackelt das Revier, beim zweiten Mal ist es weg, und ihre Läufer und Abzieher sind zurück. Dreimal abgewehrt, dann gibt die Bande für immer auf.', 'Angriffe kommen erst, wenn dir ein Revier gehört, und nie während einer Verfolgung, eines Rennens oder wenn die Polizei hinter dir her ist. Die Uhr läuft erst, wenn du das Fenster geschlossen hast. Oben am Bildschirm siehst du, wie viel Zeit bleibt und wie weit es ist.', 'Wackelt ein Revier, steht am Straßenschild ein roter, wackelnder Hinweis. Ein abgewehrter Angriff macht es wieder fest.'] },
+  { u: 'rev', t: 'Abzieher und Beute', l: () => ['Ziehst du in einem fremden Revier einen Läufer ab, schickt die Bande sofort ihre Abzieher. Der Rand wird rot, oben steht „Vorsicht, du wirst verfolgt!“.', 'Packen sie dich (rammen oder einkesseln), nehmen sie alle Päckchen und das ganze Geld im Auto. Dein Lager finden sie nicht.', 'Danach haut einer mit deinen Sachen ab: roter Pfeil über dem Auto, roter Ring auf der Karte. Ramm ihn innerhalb von 45 Sekunden, bis seine Leiste leer ist, dann ist alles wieder deins. Wie oft, hängt von deinem Auto ab: ein schwerer SUV schafft es mit 2 harten Treffern, normale Autos brauchen 3, leichte Sportwagen 4. Einkesseln leert die Leiste langsam. Die Revier-Prozente bleiben trotzdem bei der Bande.'] },
   { u: 'rev', t: 'Mischas Aufträge', l: () => ['Ab und zu hat Mischa einen Auftrag: eine Tasche aus einem fremden Revier holen, einen Spitzel abhängen oder eine Eilsendung. Orange Säule an seiner Garage.', 'Jeder Auftrag hat eine Zeit und einen Haken: Abzieher, ein Zivilwagen oder drei Päckchen, die du nicht anrühren darfst.', 'Wenn dir der Laden gehört, ruft Mischa aus seiner Datsche an. Seine alten Rechnungen zahlen besser.'] },
   { u: 'bank', t: 'Sparkassen', l: () => NEWS.bank.l },
   { u: 'lager', t: 'Big M, Lager und Läufer', l: () => NEWS.lager.l.concat(['Den Rest legen sie in die Lagerkasse, abholen kannst du sie jederzeit im Lager. Im eigenen Revier verkaufen sie teurer und sind sicher, im fremden werden sie manchmal abgezogen.', 'Jeder Läufer kann etwas besonders gut: schneller verkaufen, besser verhandeln, nicht erwischt werden oder ein Revier kennen. Stell ihn dort an, wo es sich lohnt.']) },
