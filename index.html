@@ -6134,7 +6134,9 @@ const clScore = p => !p ? -1 : (p.tut || 0) * 1e12 + (p.night || 0) * 1e8 + Math
 /* the copy saved last wins (so a restored backup stays restored); copies from before save times existed are compared by progress */
 const clNewer = (a, b) => !a ? false : !b ? true : a.at && b.at ? a.at > b.at : clScore(a) > clScore(b);
 /* a slot this device does not have keeps what the server had (unless it was deleted here): an empty device never wipes the online copy */
-function clSlots() { const o = {}; for (let i = 1; i <= 3; i++) { const p = i === SLOT && P && !G.admin && readSlot(i) ? P : readSlot(i); o[i] = p ? JSON.parse(JSON.stringify(p)) : CL.del[i] ? null : CL.rs[i] || null; } return o; }
+function clSlots() { const o = {}; for (let i = 1; i <= 3; i++) { const p = i === SLOT && P && !G.admin && readSlot(i) ? P : readSlot(i); o[i] = p ? JSON.parse(JSON.stringify(p)) : CL.del[i] ? null : CL.rs[i] || null;
+    if (p && i === SLOT && G.live && !G.rek && !G.rm && o[i].life) o[i].life.eur = Math.max(0, Math.round((o[i].life.eur || 0) + G.money - G.startMoney)); }      // the leaderboard counts tonight's profit so far
+  return o; }
 async function cloudPush() {
   if (!cloudOn() || !CL.name || CL.busy) return; if (G.live && !G.rek && !G.rm && !G.admin) syncP();
   CL.busy = true; const r = await cloudCall('schnee_save', { p_name: CL.name, p_pin: CL.pin, p_data: { v: 1, slots: clSlots(), bak: { 1: readBak(1), 2: readBak(2), 3: readBak(3) } } }); CL.busy = false;
@@ -8022,10 +8024,11 @@ function careerNight(tut, lappen) {
     if (v > (R[k] || 0)) { if (had && lab && (R[k] || 0) > 0) recs.push(lab); R[k] = v; }
   }
   for (const k in LIFE) L[k] = Math.round(((L[k] || 0) + (s[LIFE[k]] || 0)) * 100) / 100;
-  L.nights = (L.nights || 0) + 1; L.eur = Math.max(0, Math.round((L.eur || 0) + p0));      // profit over all nights: a night in the red counts against it G.live = false; G.closing = true;      // from here on the counters live in the save alone
+  L.nights = (L.nights || 0) + 1; G.live = false; G.closing = true;      // from here on the counters live in the save alone
   const best0 = P.best || 0; P.night++;                                       // the night counts as driven for the achievements; endShift does the real increment
   for (let i = 0; i < 4; i++) { P.best = Math.max(P.best || 0, Math.round(G.money - G.startMoney)); const n = achN(); achCheck(true); if (achN() === n) break; }     // an achievement can lift the rank, the rank bonus the best night
   P.night--; G.closing = false;
+  L.eur = Math.max(0, Math.round((L.eur || 0) + G.money - G.startMoney));      // profit over all nights, after the rank bonuses paid at the end: a night in the red counts against it
   if (had && best0 > 0 && P.best > best0) recs.unshift('beste Nacht');
   return { recs, gain: P.xp - G.xp0, r0: rankOf(G.xp0) };
 }
