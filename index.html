@@ -607,6 +607,15 @@ body.touch #career { padding: 10px; } body.touch .pbox.car { max-height: calc((v
 @keyframes rvwob { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg) scale(1.08); } 75% { transform: rotate(4deg) scale(1.08); } }
 body.touch #sign-rv { font-size: 20px; padding: 2px 9px 3px; vertical-align: 2px; }
 @media (prefers-reduced-motion: reduce) { #sign-rv.wob { animation: none; } }
+#lb { align-items: center; justify-content: center; background: rgba(5, 7, 14, .6); padding: 16px; z-index: 40; }
+#lb .pbox { width: min(520px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; padding: 14px 18px 16px; } #lb h2 { font-size: 34px; margin: 0; }
+.lb-tabs { display: flex; gap: 6px; margin: 10px 0 8px; flex-wrap: wrap; } .lb-tabs button { flex: 1; background: rgba(11, 14, 26, .5); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 7px 8px; font: 600 15px var(--f-u); } .lb-tabs button.on { border-color: var(--sodium); color: var(--sodium); }
+#lb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-family: var(--f-b); }
+#lb-list li { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 2px 10px; padding: 7px 10px; background: rgba(235, 226, 189, .05); border-radius: 5px; }
+#lb-list li .pl { font: 700 20px var(--f-u); opacity: .7; grid-row: span 2; text-align: center; } #lb-list li:nth-child(1) .pl { color: #ffd34a; opacity: 1; } #lb-list li:nth-child(2) .pl { color: #d6dbe4; opacity: 1; } #lb-list li:nth-child(3) .pl { color: #e0975a; opacity: 1; }
+#lb-list li b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #lb-list li .v { font: 700 18px var(--f-u); color: var(--sodium); grid-row: span 2; } #lb-list li small { opacity: .65; font-size: 13px; }
+#lb-list li.me { outline: 2px solid var(--mint); background: rgba(75, 227, 164, .1); } #lb-list .empty { display: block; opacity: .7; background: none; }
+body.touch #lb .pbox { max-height: calc((var(--vh) - 20px) / var(--dz, 1)); } body.touch .lb-tabs button, body.touch #lb-close { min-height: calc(40px / var(--dz, 1)); }
 #inbox { align-items: center; justify-content: center; background: rgba(5, 7, 14, .55); padding: 16px; z-index: 40; }
 #inbox .pbox { width: min(460px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; padding: 14px 16px 16px; border-radius: 14px; }
 #inbox h2 { font-size: 34px; margin: 0; }
@@ -861,7 +870,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <p id="t-cloud" hidden></p>
       <div id="t-day" hidden></div>
       <button type="button" id="start" disabled><span id="start-l">Die Stadt wird gebaut …</span><kbd data-fix="ok">Enter</kbd></button>
-      <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="start-admin">Admin-Modus</button></div>
+      <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin">Admin-Modus</button></div>
     </div>
   </div>
   <p class="t-foot">An den leuchtenden Säulen anhalten, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Häuser, Parks, Läden: © OpenStreetMap-Mitwirkende, ODbL.</p>
@@ -912,6 +921,13 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <div class="i-btns"><button type="button" id="i-ok">Los geht’s</button><button type="button" id="i-help">Alles erklärt: So funktioniert’s</button></div></div>
 </div>
 
+<div id="lb" class="screen" hidden>
+  <div class="pbox"><div class="c-head"><h2>Bestenliste</h2><button type="button" id="lb-close">Zurück</button></div>
+    <div class="lb-tabs"><button type="button" data-by="xp" class="on">Respekt</button><button type="button" data-by="best">Beste Nacht</button><button type="button" data-by="eur">Insgesamt verdient</button></div>
+    <ol id="lb-list"></ol>
+    <p class="o-note" id="lb-note"></p>
+  </div>
+</div>
 <div id="inbox" class="screen" hidden>
   <div class="pbox"><div class="c-head"><h2>Handy</h2><button type="button" id="ib-close">Zurück</button></div><div id="ib-list"></div></div>
 </div>
@@ -5160,6 +5176,7 @@ function initInput() {
     if (CAP && CAP.dev === 'kb') { e.preventDefault(); if (e.code === 'Escape') { CAP = null; renderOpts(); } else setBind('kb', CAP.a, e.code, CAP.n, e.key && e.key.length === 1 && e.key !== ' ' ? e.key.toUpperCase() : null); return; }
     if (!$('opts').hidden) { if (e.code === 'Escape') { e.preventDefault(); CAP ? (CAP = null, renderOpts()) : closeOpts(); } return; }
     if (!$('sound').hidden) { if (e.code === 'Escape') { e.preventDefault(); closeSound(); } return; }
+    if (!$('lb').hidden) { if (e.code === 'Escape') { e.preventDefault(); closeLb(); } return; }
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;      // typing a name: no driving, no pause
     const a = KBMAP[e.code];
     if (a && HOLD[a]) { KEY[a] = true; if (G.mode === 'play') e.preventDefault(); }
@@ -5203,7 +5220,7 @@ function initInput() {
   $('slots').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.slot) { useSlot(+b.dataset.slot); sfx('click'); renderTitle(); }
-    else if (b.dataset.del) { if (b.dataset.sure) { try { localStorage.removeItem(SLOTKEY + b.dataset.del); } catch (er) { } cloudSoon(); if (+b.dataset.del === SLOT) useSlot(SLOT); renderTitle(); } else { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Löschen'; } }, 4000); } }
+    else if (b.dataset.del) { if (b.dataset.sure) { try { localStorage.removeItem(SLOTKEY + b.dataset.del); } catch (er) { } CL.del[b.dataset.del] = 1; cloudSoon(); if (+b.dataset.del === SLOT) useSlot(SLOT); renderTitle(); } else { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Löschen'; } }, 4000); } }
   });
   $('start').onclick = startSlot; $('t-rek').onclick = rekOpen; $('t-race').onclick = () => rmOpen(); $('rm-back').onclick = () => { $('rmenu').hidden = true; }; $('rm-go').onclick = rmGo; $('rr-menu').onclick = () => { $('rmres').hidden = true; toTitle(); rmOpen(); }; $('rr-title').onclick = () => { $('rmres').hidden = true; toTitle(); }; $('rr-again').onclick = () => { $('rmres').hidden = true; rmLaunch(RMS.last); }; $('pe-undo').onclick = rmEditUndo; $('pe-save').onclick = rmEditSave; $('pe-quit').onclick = () => { setPause(false); toTitle(); rmOpen(); }; $('rk-back').onclick = () => { $('rek').hidden = true; }; $('rk-go').onclick = () => { $('rek').hidden = true; rekStart(); }; $('p-pvp').onclick = () => { setPause(false); coopRace(); }; $('start-admin').onclick = () => startShift(true); $('t-garage').onclick = () => { auInit(); loadP(); openGarage(null, 'home'); };
   $('admin').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) adminAct(b.dataset.a); });
@@ -5215,7 +5232,7 @@ function initInput() {
   $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); };
   for (const id of ['p-sound', 't-sound']) $(id).onclick = openSound; for (const id of ['p-opts', 't-opts']) $(id).onclick = openOpts; for (const id of ['p-career', 't-career']) $(id).onclick = openCareer; for (const id of ['p-help', 't-help', 'i-help']) $(id).onclick = openHelp; $('h-close').onclick = closeHelp; $('ib-close').onclick = closeInbox; $('phone').addEventListener('click', e => { if (!e.target.closest('#ph-offer')) openInbox(); });
   /* a tap (or click) beside an open window closes it, like its own Zurück button */
-  for (const [id, btn] of [['help', 'h-close'], ['career', 'c-close'], ['opts', 'o-close'], ['sound', 'snd-close'], ['inbox', 'ib-close'], ['rek', 'rk-back'], ['rmenu', 'rm-back'], ['pause', 'resume']]) $(id).addEventListener('click', e => { if (e.target === $(id) && !$(btn).hidden) $(btn).click(); }); $('i-ok').onclick = infoClose; $('c-close').onclick = closeCareer; $('e-share').onclick = shareNight;
+  for (const [id, btn] of [['help', 'h-close'], ['career', 'c-close'], ['opts', 'o-close'], ['sound', 'snd-close'], ['inbox', 'ib-close'], ['lb', 'lb-close'], ['rek', 'rk-back'], ['rmenu', 'rm-back'], ['pause', 'resume']]) $(id).addEventListener('click', e => { if (e.target === $(id) && !$(btn).hidden) $(btn).click(); }); $('i-ok').onclick = infoClose; $('c-close').onclick = closeCareer; $('e-share').onclick = shareNight;
   $('sound').addEventListener('input', soundInput); $('sound').addEventListener('click', soundClick);
   $('opts').addEventListener('click', optsClick); $('o-pro').onchange = e => { OPT.pro = e.target.checked; saveOpt(); G.routeT = 0; };
   $('o-full').onclick = () => goFull(true);
@@ -5995,7 +6012,7 @@ function renderBak() {
    The server only answers through three functions that check the PIN (see supabase-setup.sql); the key below is the public one. */
 const CLOUD = { url: '', key: '' };           // filled in once the Supabase project exists
 const CLKEY = 'schneetreiben-online';
-const CL = { name: '', pin: '', busy: false, t: 0, at: 0, err: '' };
+const CL = { name: '', pin: '', busy: false, t: 0, at: 0, err: '', rs: {}, del: {} };
 const cloudOn = () => !!(CLOUD.url && CLOUD.key);
 const CLERR = { unbekannt: 'Diesen Namen gibt es noch nicht. Mit „Neues Konto“ anlegen.', falsche_pin: 'Falsche PIN.', gesperrt: 'Zu oft die falsche PIN. In 15 Minuten nochmal.', vergeben: 'Den Namen hat schon jemand.', name_format: 'Name: 3 bis 20 Zeichen, Buchstaben, Ziffern, Leerzeichen, - und _.', pin_format: 'PIN: 4 bis 8 Ziffern.', zu_gross: 'Der Spielstand ist zu groß.', netz: 'Keine Verbindung zum Server. Gespeichert wird auf diesem Gerät, online später.' };
 async function cloudCall(fn, args) {
@@ -6009,7 +6026,8 @@ async function cloudCall(fn, args) {
 const clScore = p => !p ? -1 : (p.tut || 0) * 1e12 + (p.night || 0) * 1e8 + Math.min(p.xp || 0, 9e7) + Math.min(p.money || 0, 1e7) / 1e8;
 /* the copy saved last wins (so a restored backup stays restored); copies from before save times existed are compared by progress */
 const clNewer = (a, b) => !a ? false : !b ? true : a.at && b.at ? a.at > b.at : clScore(a) > clScore(b);
-function clSlots() { const o = {}; for (let i = 1; i <= 3; i++) { const p = i === SLOT && P && !G.admin && readSlot(i) ? P : readSlot(i); o[i] = p ? JSON.parse(JSON.stringify(p)) : null; } return o; }
+/* a slot this device does not have keeps what the server had (unless it was deleted here): an empty device never wipes the online copy */
+function clSlots() { const o = {}; for (let i = 1; i <= 3; i++) { const p = i === SLOT && P && !G.admin && readSlot(i) ? P : readSlot(i); o[i] = p ? JSON.parse(JSON.stringify(p)) : CL.del[i] ? null : CL.rs[i] || null; } return o; }
 async function cloudPush() {
   if (!cloudOn() || !CL.name || CL.busy) return; if (G.live && !G.rek && !G.rm && !G.admin) syncP();
   CL.busy = true; const r = await cloudCall('schnee_save', { p_name: CL.name, p_pin: CL.pin, p_data: { v: 1, slots: clSlots(), bak: { 1: readBak(1), 2: readBak(2), 3: readBak(3) } } }); CL.busy = false;
@@ -6027,7 +6045,7 @@ async function cloudLogin(name, pin, fresh, quiet) {
   if (r.err) { if (quiet) { CL.err = r.err; if (r.err !== 'netz') { try { localStorage.removeItem(CLKEY); } catch (e) { } } cloudShow(); } else { say(CLERR[r.err] || r.err, 'bad'); sfx('bad'); } return; }
   CL.name = r.name; CL.pin = pin; CL.err = ''; try { localStorage.setItem(CLKEY, JSON.stringify({ n: CL.name, p: pin })); } catch (e) { }
   // each slot: whichever copy is further along wins; a slot only one side has is kept
-  const remote = (r.data && r.data.slots) || {}, got = [];
+  const remote = (r.data && r.data.slots) || {}, got = []; CL.rs = {}; CL.del = {}; for (let i = 1; i <= 3; i++) if (remote[i] && typeof remote[i] === 'object') CL.rs[i] = remote[i];
   for (let i = 1; i <= 3; i++) {
     let rp = null; try { rp = remote[i] ? cleanProfile(remote[i]) : null; } catch (e) { }
     const lp = readSlot(i);
@@ -6048,7 +6066,30 @@ function cloudShow() {
   t.className = CL.err ? 'bad' : CL.name ? 'ok' : ''; t.textContent = CL.name ? (CL.err === 'netz' ? 'Online als ' + CL.name + ' · gerade keine Verbindung' : 'Online gespeichert als ' + CL.name) : CL.err && CL.err !== 'netz' ? 'Online-Login abgelaufen: ' + (CLERR[CL.err] || CL.err) + ' Neu einloggen in den Einstellungen.' : 'Online speichern: in den Einstellungen mit Name und PIN';
   if (CL.name) $('cl-note').textContent = 'Eingeloggt als ' + CL.name + '. Jedes Speichern im Spiel landet ein paar Sekunden später auch online.' + (CL.at ? ' Zuletzt online gespeichert um ' + new Date(CL.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '.' : '');
 }
+/* the leaderboard: the ten best accounts, each with its best slot (computed on the server, no PIN needed) */
+let LB_BY = 'xp';
+async function openLb() {
+  if (!cloudOn()) return; $('lb').hidden = false; $('lb').querySelector('.pbox').scrollTop = 0;
+  for (const b of document.querySelectorAll('.lb-tabs button')) b.classList.toggle('on', b.dataset.by === LB_BY);
+  const L = $('lb-list'), by = LB_BY; L.innerHTML = '<li class="empty">Lade …</li>';
+  const r = await cloudCall('schnee_top', { p_by: by }); if (by !== LB_BY || $('lb').hidden) return;
+  L.textContent = '';
+  if (!Array.isArray(r)) { L.innerHTML = '<li class="empty">Gerade keine Verbindung zum Server.</li>'; return; }
+  if (!r.length) { L.innerHTML = '<li class="empty">Noch niemand auf der Liste. Leg ein Online-Konto an und fahr die erste Nacht.</li>'; }
+  r.forEach((e, i) => {
+    const li = document.createElement('li'), pl = document.createElement('span'), nm = document.createElement('b'), v = document.createElement('span'), sub = document.createElement('small');
+    pl.className = 'pl'; pl.textContent = i + 1; nm.textContent = String(e.name || '?'); v.className = 'v';
+    v.textContent = by === 'xp' ? Math.round(e.xp).toLocaleString('de-DE') + ' Respekt' : eur0(by === 'best' ? e.best : e.eur);
+    sub.textContent = RANKS[rankOf(+e.xp || 0)][0] + ' · Nacht ' + ((+e.night || 0) + 1);
+    if (CL.name && String(e.name).toLowerCase() === CL.name.toLowerCase()) li.className = 'me';
+    li.append(pl, nm, v, sub); L.append(li);
+  });
+  $('lb-note').textContent = 'Gezählt wird der beste Spielstand jedes Online-Kontos.' + (CL.name ? '' : ' Auf die Liste kommst du mit einem Online-Konto (Einstellungen → Online speichern).');
+}
+function closeLb() { $('lb').hidden = true; }
 function cloudInit() {
+  $('t-lb').hidden = !cloudOn(); $('t-lb').onclick = openLb; $('lb-close').onclick = closeLb;
+  for (const b of document.querySelectorAll('.lb-tabs button')) b.onclick = () => { LB_BY = b.dataset.by; openLb(); };
   if (!cloudOn()) { cloudShow(); return; }
   $('cl-login').onclick = () => cloudLogin($('cl-name').value, $('cl-pin').value, false);
   $('cl-new').onclick = () => cloudLogin($('cl-name').value, $('cl-pin').value, true);

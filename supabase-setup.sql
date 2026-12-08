@@ -71,3 +71,27 @@ end $$;
 
 revoke all on function public.schnee_register(text, text), public.schnee_load(text, text), public.schnee_save(text, text, jsonb) from public;
 grant execute on function public.schnee_register(text, text), public.schnee_load(text, text), public.schnee_save(text, text, jsonb) to anon, authenticated;
+
+-- Bestenliste: die besten 10 Konten, jeweils mit ihrem besten Spielstand. Braucht keine PIN, zeigt nur Namen und Zahlen.
+create or replace function public.schnee_num(j jsonb)
+returns numeric language sql immutable as $$
+  select case when jsonb_typeof(j) = 'number' then least(greatest((j #>> '{}')::numeric, 0), 1e12) else 0 end
+$$;
+
+create or replace function public.schnee_top(p_by text default 'xp')
+returns jsonb language sql stable security definer set search_path = public as $$
+  with s as (
+    select a.name, v,
+      case p_by when 'best' then schnee_num(v->'best') when 'eur' then schnee_num(v->'life'->'eur') else schnee_num(v->'xp') end as m
+    from public.saves a,
+      jsonb_each(case when jsonb_typeof(a.data->'slots') = 'object' then a.data->'slots' else '{}'::jsonb end) e(k, v)
+    where jsonb_typeof(v) = 'object'
+  ), b as (
+    select distinct on (name) name, m, schnee_num(v->'xp') as xp, schnee_num(v->'night') as night, schnee_num(v->'best') as best, schnee_num(v->'life'->'eur') as eur
+    from s order by name, m desc
+  )
+  select coalesce(jsonb_agg(to_jsonb(t) - 'm' order by t.m desc, t.name), '[]'::jsonb)
+  from (select * from b where m > 0 order by m desc, name limit 10) t
+$$;
+revoke all on function public.schnee_num(jsonb), public.schnee_top(text) from public;
+grant execute on function public.schnee_top(text) to anon, authenticated;
