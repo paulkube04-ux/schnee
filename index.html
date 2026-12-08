@@ -6010,7 +6010,7 @@ function renderBak() {
 
 /* ---------- online saves: name + PIN, the three slots kept on a small server (Supabase) ----------
    The server only answers through three functions that check the PIN (see supabase-setup.sql); the key below is the public one. */
-const CLOUD = { url: '', key: '' };           // filled in once the Supabase project exists
+const CLOUD = { url: 'https://yjducxwjfspsvzignyqu.supabase.co', key: 'sb_publishable_8r6iNdD-_KAI4GcSnrEDzw_6lKjG4Gd' };   // public key: the server only answers through the PIN-checked functions
 const CLKEY = 'schneetreiben-online';
 const CL = { name: '', pin: '', busy: false, t: 0, at: 0, err: '', rs: {}, del: {} };
 const cloudOn = () => !!(CLOUD.url && CLOUD.key);
