@@ -209,6 +209,9 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 #d-warn b { display: block; color: #ff5a5a; font-size: 22px; line-height: 1.15; letter-spacing: .01em; } #d-warn span { display: block; margin-top: 3px; color: var(--ivory); font-size: 15px; }
 #chase-warn { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; text-align: center; padding: 8px 18px 9px; border-radius: 8px; background: rgba(120, 0, 0, .78); border: 2px solid #ff3b3b; font-family: var(--f-u); animation: cwpulse 1.2s ease-in-out infinite; max-width: calc(100vw - 24px); }
 #chase-warn b { display: block; color: #fff; font-size: 24px; line-height: 1.1; } #chase-warn span { display: block; color: #ffd0d0; font-size: 14px; margin-top: 2px; }
+#loot-warn { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; text-align: center; padding: 7px 18px 8px; border-radius: 8px; background: rgba(60, 30, 0, .82); border: 2px solid #ffb02e; font-family: var(--f-u); max-width: calc(100vw - 24px); }
+#loot-warn b { display: block; color: #ffd27a; font-size: 22px; line-height: 1.1; } #loot-warn span { display: block; color: var(--ivory); font-size: 14px; margin-top: 2px; } #loot-warn em { font-style: normal; color: #ffb02e; font-weight: 700; }
+body.touch #loot-warn { zoom: var(--hz, 1); top: calc(70px / var(--hz, 1)); } body.touch #loot-warn b { font-size: 28px; } body.touch #loot-warn span { font-size: 17px; }
 #chase-edge { position: fixed; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 70px 18px rgba(255, 30, 30, .5); animation: cwedge 1.2s ease-in-out infinite; }
 @keyframes cwpulse { 50% { border-color: #ff9a9a; box-shadow: 0 0 22px rgba(255, 59, 59, .6); } } @keyframes cwedge { 50% { box-shadow: inset 0 0 90px 26px rgba(255, 30, 30, .65); } }
 @media (prefers-reduced-motion: reduce) { #chase-warn, #chase-edge { animation: none; } }
@@ -808,6 +811,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
 
 <div id="chase-warn" hidden role="alert"><b>Vorsicht, du wirst verfolgt!</b><span>Wenn sie dich packen, verlierst du alles.</span></div>
 <div id="chase-edge" hidden></div>
+<div id="loot-warn" hidden role="status"><b>Hol dir dein Zeug zurück!</b><span>Ramm ihren Wagen, roter Ring auf der Karte <em id="lw-t"></em></span></div>
 <div id="dialog" hidden role="dialog" aria-labelledby="d-title">
   <button type="button" id="d-esc" hidden>Schließen <kbd data-fix="back">Esc</kbd></button>
   <div id="d-tag"></div>
@@ -3804,11 +3808,15 @@ class Goon extends Car {
   update(dt) {
     if (!this.on) return;
     const dP = hyp(PL.x - this.x, PL.y - this.y), sp = this.speed(); this.near = dP;
-    if (this.leave && dP > 160 || dP > 600) { this.kill(); return; }
+    if (this.loot ? dP > 420 : this.leave && dP > 160 || dP > 600) { this.kill(); return; }
     this.re -= dt;
     if (this.re <= 0) {
       this.re = .5;
-      if (this.leave) { this.tx = this.x + (this.x - PL.x); this.ty = this.y + (this.y - PL.y); }
+      if (this.loot) {                                // the getaway car drives a real route to somewhere far from you
+        if (!this.fl || hyp(this.fl.x - this.x, this.fl.y - this.y) < 25) { let f = null; for (let k = 0; k < 30; k++) { const q = randomSpot(); if (hyp(q.x - PL.x, q.y - PL.y) > 380 && (!f || hyp(q.x - this.x, q.y - this.y) < hyp(f.x - this.x, f.y - this.y))) f = q; } this.fl = f || { x: this.x + (this.x - PL.x) * 4, y: this.y + (this.y - PL.y) * 4 }; }
+        const r = routeBetween(this.x, this.y, this.fl.x, this.fl.y); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = this.x + (this.x - PL.x); this.ty = this.y + (this.y - PL.y); }
+      }
+      else if (this.leave) { this.tx = this.x + (this.x - PL.x); this.ty = this.y + (this.y - PL.y); }
       else if (dP < 28) { this.tx = PL.x + PL.vx * .3; this.ty = PL.y + PL.vy * .3; }
       else { const r = routeBetween(this.x, this.y, PL.x + PL.vx, PL.y + PL.vy); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }
     }
@@ -4649,6 +4657,7 @@ function drawMapOverlay(g, tx, big) {                // tx(x,y) -> [px,py]
     if (mkHid(m)) continue;
     const q = tx(m.x, m.y), s = ((m.type === 'hail' && !(m.ref && m.ref.vip)) || m.type === 'event' ? 3.5 : 5.5) * z; g.fillStyle = m.ref && m.ref.vip ? '#ffffff' : m.ref && m.ref.css ? m.ref.css : MKCSS[m.type]; g.strokeStyle = m.type === 'race' || m.type === 'fin' ? '#ffffff' : '#0b0e1a'; g.lineWidth = 2;
     g.beginPath(); if (MKSQ[m.type]) g.rect(q[0] - s, q[1] - s, s * 2, s * 2); else g.arc(q[0], q[1], s, 0, TAU); g.fill(); g.stroke();
+    if (m.type === 'runner') { const rr = s + (big ? 6 : 4 * z) + Math.sin(performance.now() / 260) * (big ? 1.5 : z); g.save(); g.strokeStyle = '#ff2a2a'; g.lineWidth = big ? 3 : 2.2; g.beginPath(); g.arc(q[0], q[1], rr, 0, TAU); g.stroke(); g.restore(); }
     if (big && MKSQ[m.type] && BIG.k > .42) { g.lineWidth = 3; g.strokeText(m.ref.name, q[0], q[1] + s + 14); g.fillText(m.ref.name, q[0], q[1] + s + 14); }
     if (act.includes(m)) { g.strokeStyle = '#fff'; g.lineWidth = 1.5 * z; g.beginPath(); g.arc(q[0], q[1], s + (4 + Math.sin(G.t * 6) * 1.5) * z, 0, TAU); g.stroke(); }
   }
@@ -4719,6 +4728,7 @@ function drawMini() {
     const on = act.includes(m), q = tx(m.x, m.y, on); if (!q) continue; const vip = m.ref && m.ref.vip, sz = (m.type === 'hail' && !vip) || m.type === 'event' ? 7 : 9; g.fillStyle = vip ? '#ffffff' : m.ref && m.ref.css ? m.ref.css : MKCSS[m.type]; g.lineWidth = 2; g.strokeStyle = m.type === 'race' || m.type === 'fin' ? '#ffffff' : '#0b0e1a';
     g.beginPath(); if (MKSQ[m.type]) g.rect(q[0] - sz, q[1] - sz, sz * 2, sz * 2); else g.arc(q[0], q[1], sz, 0, TAU); g.fill(); g.stroke();
     if (on) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], sz + 7 + Math.sin(G.t * 6) * 3, 0, TAU); g.stroke(); }
+    if (m.type === 'runner') { g.strokeStyle = '#ff2a2a'; g.lineWidth = 3.5; g.beginPath(); g.arc(q[0], q[1], sz + 7 + Math.sin(performance.now() / 260) * 2, 0, TAU); g.stroke(); }
   }
   if (CO.on && PL2) { const q = tx(PL2.x, PL2.y, true); g.fillStyle = CTX2 ? '#ffd23d' : '#3a8dff'; g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); }      // the other player (blue: player two, yellow: player one), pinned to the rim when far away
   for (const cp of COPS) {
@@ -4728,6 +4738,10 @@ function drawMini() {
   }
   for (const b of RB) { const q = tx(b.x, b.y, false); if (!q) continue; g.fillStyle = '#3f7dff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.fillRect(q[0] - 8, q[1] - 8, 16, 16); g.strokeRect(q[0] - 8, q[1] - 8, 16, 16); }
   for (const g2 of GOONS) if (g2.on) { const q = tx(g2.x, g2.y, true); if (q) { g2l(g, q, 9); } }
+  // a crew's chasers (and the car with your things), pinned to the rim so you always see where they come from
+  for (const ab of ABZL) if (ab.on && (ab.loot || !ab.leave)) { const q = tx(ab.x, ab.y, true); if (!q) continue; const fl = (G.t * 4 | 0) & 1;
+    g.fillStyle = ab.css; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke();
+    g.strokeStyle = ab.loot ? '#ff2a2a' : fl ? '#ff2a2a' : 'rgba(255,42,42,.4)'; g.lineWidth = ab.loot ? 4 : 3; g.beginPath(); g.arc(q[0], q[1], ab.loot ? 17 + Math.sin(performance.now() / 160) * 3 : 14, 0, TAU); g.stroke(); }
   if (RIV.on) { const q = tx(RIV.x, RIV.y, false); if (q) { g.fillStyle = '#16181f'; g.strokeStyle = '#3dffa0'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); } }
   if (G.race && G.race.opp.on) { const q = tx(G.race.opp.x, G.race.opp.y, true); if (q) { g.fillStyle = '#ff5a3c'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); } }
   if (G.up.radar && G.up.radar < 3) for (const b of BLITZ) { const q = tx(b.x, b.y, false); if (!q) continue; g.fillStyle = '#ff5a4d'; g.beginPath(); g.moveTo(q[0], q[1] - 10); g.lineTo(q[0] + 9, q[1] + 7); g.lineTo(q[0] - 9, q[1] + 7); g.closePath(); g.fill(); }
@@ -4984,7 +4998,7 @@ function renderTitle() {
   $('t-garage').hidden = P.tut < 2; careerTitle();
 }
 function toTitle() {
-  chaseOff();
+  chaseOff(); lootOff();
   coopEnd();
   rmQuit(); if (G.admin || G.rek || G.rm0 || !P) { G.admin = false; G.rek = false; G.rm0 = false; useSlot(SLOT); }
   G.mode = 'title'; G.live = false; G.titleS = 200; $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle();
@@ -5020,7 +5034,7 @@ function startShift(admin) {
   else { if (lent) toast('Pleite? Die Zentrale streckt dir 20 € Wechselgeld vor.'); if (AU.radio && !G.tutor) toast('Radio: ' + radioName() + ' · ' + hint('radio') + ' wechselt den Sender', 'radio'); }
 }
 function endShift(why) {
-  chaseOff();
+  chaseOff(); lootOff();
   if (G.over) return; coopNightEnd(); G.over = true; G.mode = 'end'; if (DLG) { DLG = null; $('dialog').hidden = true; }
   if (G.race) endRace(false, null, true); if (G.loot > 0) { if (G.heat > 0) G.loot = 0; else lootSafe('Im Berufsverkehr untergetaucht.'); }          // still being chased at dawn: the bag is gone
   const s = G.stats, lappen = why === 'lappen', tut = G.tutor; G.endWhy = why; if (P) guideEnd();
@@ -8138,7 +8152,7 @@ function revBossRace(id) {
 }
 /* ---------- the night ---------- */
 function revStart() {
-  G.rev = { aggro: {}, chase: null, atk: null, atkT: 0, q: [], cur: null, curT: 0, runners: [], cool: 100 };
+  G.rev = { loot: null, aggro: {}, chase: null, atk: null, atkT: 0, q: [], cur: null, curT: 0, runners: [], cool: 100 };
   for (const f of REV.figs) revFigOff(f); REV.own = []; for (const c of ABZL) c.kill();
   if (G.tutor || !P) return;
   if (P.seen.chef) G.depotPrice = 50;                                 // the tickers work for you now
@@ -8151,6 +8165,13 @@ function revStart() {
 function revTick(dt) {
   const R = G.rev; if (!R) return;
   const chased = !!R.chase && G.live && !G.over; if ($('chase-warn').hidden === chased) { $('chase-warn').hidden = !chased; $('chase-edge').hidden = !chased; }
+  const L = R.loot;
+  if (L && G.mode === 'play') {
+    L.t -= dt; const c = L.car;
+    if (!c.on || L.t <= 0) lootEnd(false);
+    else if (c.stun > 0 || (c.near < 7 && c.speed() < 2.5)) lootEnd(true);           // rammed hard (that stuns them) or boxed in
+    else { $('loot-warn').hidden = false; $('lw-t').textContent = Math.ceil(L.t) + ' s · ' + Math.round(c.near) + ' m'; }
+  }
   for (const c of ABZL) if (c.on) c.update(dt);
   const C = R.chase;
   if (C) {
@@ -8228,11 +8249,19 @@ function abzCars(id) {
 }
 function abzStart(id, rid, n, T) {
   const R = G.rev; if (R.chase) { R.chase.t = Math.max(R.chase.t, 30); return; }
-  const cars = abzCars(id).slice(0, n || 1); for (const c of cars) for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40);      // close by: they come from round the corner
+  const cars = abzCars(id).filter(c => !c.loot).slice(0, n || 1); for (const c of cars) { c.leave = false; for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40); }      // cars still driving off from the last chase turn round      // close by: they come from round the corner
   R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false };
   toast('Abzieher ' + CREWS[id].gen + ' sind hinter dir her. Häng sie ab!', 'bad'); sfx('heat');
 }
 const chaseOff = () => { $('chase-warn').hidden = true; $('chase-edge').hidden = true; };
+const lootOff = () => { $('loot-warn').hidden = true; };
+function lootEnd(got) {
+  const L = G.rev && G.rev.loot; if (!L) return; G.rev.loot = null; lootOff(); const c = L.car; c.loot = false; c.vmax = c.vmax0 || c.vmax; c.leave = true;
+  if (!got) { toast('Weg. Deine Sachen sind verloren.', 'bad'); return; }
+  const k = Math.min(L.n, Math.max(0, G.maxStock - G.stock)); G.stock += k; G.money += L.cash; G.stats.abzEur = Math.max(0, (G.stats.abzEur || 0) - L.cash);
+  c.stun = 3; CAM.shake = .5; sfx('good'); say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
+  toast('Zurückgeholt: ' + [k ? k + ' Päckchen' : '', L.cash > 0 ? eur(L.cash) : ''].filter(Boolean).join(' und ') + (k < L.n ? ' · ' + (L.n - k) + ' passten nicht mehr in den Kofferraum' : '') + '.', 'good');
+}
 function abzEnd(escaped) {
   const C = G.rev.chase; if (!C) return; G.rev.chase = null; chaseOff(); for (const c of C.cars) c.leave = true;
   if (!escaped) return;
@@ -8248,9 +8277,12 @@ function dlgAbzug() {
   // caught: they take every package and every euro in the car. The warehouse stays yours
   pay(cash, 'abzEur'); G.stock = 0; G.orders.slice().forEach(dropOrder); if (!n && cash <= 0) G.dmg = Math.min(95, G.dmg + 20 * G.cs.armor);
   abzLose(C); for (const c of C.cars) c.leave = true; G.rev.chase = null; chaseOff(); G.rev.aggro[C.crew] = 0; G.stats.abz++; sfx('bad');
+  /* one of them drives off with your things: ram that car before it is gone and you get it all back (the territory they won back stays theirs) */
+  const lc = C.cars.filter(c => c.on).sort((a, b) => a.near - b.near)[0];
+  if (lc && (n || cash > 0)) { lc.loot = true; lc.fl = null; lc.vmax0 = lc.vmax; lc.vmax = Math.min(lc.vmax, 21); G.rev.loot = { car: lc, n, cash, crew: C.crew, t: 50, T: 50 }; }
   dialog({
     kind: 'gang', tag: 'Erwischt', title: cr.n, text: '„' + cr.abz + '“',
-    meta: (n || cash > 0 ? 'Weg: ' + [n ? n + (n === 1 ? ' Päckchen' : ' Päckchen') : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Nichts dabei, also gab es Beulen') + ' · dein Lager finden sie nicht',
+    meta: (G.rev.loot ? 'Sie hauen mit deinen Sachen ab. Ramm ihren Wagen, dann ist alles wieder deins · ' : '') + (n || cash > 0 ? 'Weg: ' + [n ? n + (n === 1 ? ' Päckchen' : ' Päckchen') : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Nichts dabei, also gab es Beulen') + ' · dein Lager finden sie nicht',
     opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }]
   });
 }
@@ -8351,7 +8383,9 @@ function revMini(g, x0, y0, x1, y1) {
 }
 function revOverlay(g, tx, big, z) {                   // moving things and labels, in screen pixels
   if (!REV.on) return;
-  for (const c of ABZL) if (c.on) { const q = tx(c.x, c.y); if (!q) continue; g.fillStyle = c.css; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], (big ? 7 : 4.5 * z), 0, TAU); g.fill(); g.stroke(); }
+  for (const c of ABZL) if (c.on) { const q = tx(c.x, c.y); if (!q) continue; g.fillStyle = c.css; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], (big ? 7 : 4.5 * z), 0, TAU); g.fill(); g.stroke();
+    if (!c.loot && !c.leave) { g.strokeStyle = (G.t * 4 | 0) & 1 ? '#ff2a2a' : 'rgba(255,42,42,.4)'; g.lineWidth = big ? 3 : 2; g.beginPath(); g.arc(q[0], q[1], big ? 11 : 7.5 * z, 0, TAU); g.stroke(); }
+    if (c.loot) { const rr = (big ? 13 : 9 * z) + Math.sin(performance.now() / 160) * (big ? 3 : 2 * z); g.strokeStyle = '#ff2a2a'; g.lineWidth = big ? 3.5 : 2.5; g.beginPath(); g.arc(q[0], q[1], rr, 0, TAU); g.stroke(); } }
   if (!revOn()) return;
   for (const o of REV.own) { const q = tx(o.x, o.y); if (!q) continue; const s = big ? 5 : 3.2 * z; g.fillStyle = hex6(HOME_COL); g.strokeStyle = '#0b0e1a'; g.lineWidth = 2; g.beginPath(); g.moveTo(q[0], q[1] - s); g.lineTo(q[0] + s, q[1] + s); g.lineTo(q[0] - s, q[1] + s); g.closePath(); g.fill(); g.stroke(); }
   if (!big) return;
@@ -8420,7 +8454,7 @@ const TIPS = {
   vip: ['Ein VIP', 'Die weiße Säule ist ein VIP. Er zahlt das Zweieinhalbfache, ist aber bald weg. Steht auf der Karte als weißer Punkt.'],
   fremd: ['Fremdes Revier', 'Du bist jetzt im Revier einer Bande. Lieferungen zahlen hier mehr, aber die Bande sieht das nicht gern. Die Prozentzahl am Straßenschild zeigt, wie stark sie hier ist.'],
   runner: ['Läufer einer Bande', 'Der rote Punkt ist ein Läufer der Bande. Abziehen bringt Ware und Geld und schwächt die Bande, aber ihre Abzieher kommen sofort.'],
-  abz: ['Abzieher', 'Die Bande ist hinter dir her. Halt nicht an und lass dich nicht einkesseln: Wenn sie dich packen, nehmen sie dir alle Päckchen und das ganze Geld im Auto ab. Dein Lager finden sie nicht. Nach einer Weile geben sie auf.'],
+  abz: ['Abzieher', 'Die Bande ist hinter dir her. Halt nicht an und lass dich nicht einkesseln: Wenn sie dich packen, nehmen sie dir alle Päckchen und das ganze Geld im Auto ab. Dein Lager finden sie nicht. Erwischen sie dich doch, haut einer mit deinen Sachen ab: Ramm seinen Wagen, dann holst du dir alles zurück. Nach einer Weile geben sie auf.'],
   atk: ['Angriff auf dein Revier', 'Eine Bande will ihr Revier zurück. Fahr zur roten Säule, bevor die Zeit abläuft. Verpasst du einen Angriff, wackelt das Revier, beim zweiten ist es weg.'],
   inkasso: ['Mischas Inkasso', 'Die Frist für deine Schulden ist abgelaufen. Mischas Leute suchen dich. Bezahl an einem Ticker oder bei Big M, dann ruft er sie zurück.'],
   mjob: ['Ein Auftrag von Mischa', 'Mischa hat Arbeit für dich. Fahr zur orangen Säule an seiner Garage. Seine Aufträge zahlen gut und bringen Respekt, haben aber immer einen Haken.'],
