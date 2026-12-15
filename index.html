@@ -434,6 +434,10 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 #again { display: flex; justify-content: center; align-items: baseline; }
 /* settings */
 #opts { align-items: center; justify-content: center; background: rgba(8, 10, 20, .86); backdrop-filter: blur(6px); padding: 16px; z-index: 60; }
+.o-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; } .o-tabs button { flex: 1; background: rgba(11, 14, 26, .5); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 7px 10px; font: 600 15px var(--f-u); } .o-tabs button.on { border-color: var(--sodium); color: var(--sodium); background: rgba(255, 159, 67, .1); }
+.o-sec[hidden] { display: none; } .p-btns.o-left { justify-content: flex-start; margin-top: 10px; }
+.o-cam { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .o-cam button { background: rgba(11, 14, 26, .5); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; font: 600 15px var(--f-u); text-align: left; } .o-cam button.on { border-color: var(--sodium); color: var(--sodium); }
+body.touch .o-tabs button, body.touch .o-cam button { min-height: calc(40px / var(--dz, 1)); }
 .pbox.opt { width: min(660px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; }
 .opt h3 { font-family: var(--f-u); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 18px 0 6px; font-weight: 600; }
 .o-check { display: flex; gap: 12px; align-items: flex-start; font-size: 20px; cursor: pointer; } .o-check input { width: 22px; height: 22px; accent-color: var(--sodium); margin-top: 3px; flex: none; }
@@ -703,10 +707,64 @@ body.touch #ph-yes { background: var(--mint); color: #0b0e1a; border-color: var(
 body.touch:has(#ph-offer:not([hidden])) #toasts { top: 300px; }
 body.touch:has(#ph-offer:not([hidden])) #task { display: none; }
 
-/* ---------- touch: messages sit on the right, just above Koffer, Mate and Aktion, and stack upwards; the middle of the screen stays free ---------- */
+/* ---------- touch: short messages stack upwards beside the status column; the middle of the screen stays free ---------- */
 body.touch #toasts, body.touch #task:not([hidden]) ~ #toasts, body.touch:has(#ph-offer:not([hidden])) #toasts { top: auto; left: auto; transform: none; right: calc(10px / var(--hz, 1)); bottom: calc(182px / var(--hz, 1)); width: 330px; align-items: flex-end; flex-direction: column-reverse; gap: 5px; }
 body.touch .toast { text-align: right; max-width: 330px; }
 body.touch .toast.ban { padding: 5px 14px 7px; } body.touch .toast.ban b { font-size: 20px; } body.touch .toast.ban span { font-size: 13px; }
+
+/* ---------- phone layout v2: one Pause button, the street sign top right, the phone as a button with a red dot,
+   Mate right above Gas, Werkzeug by tapping the cases, the offer as a card at the top with room to breathe ---------- */
+#phone, #mapwrap, #kit, #mate { cursor: pointer; }      /* iOS Safari only sends a tap to a plain box that looks clickable */
+body.touch #touch .t-top-r { left: auto; right: 10px; top: 8px; transform: none; }
+body.touch #touch .t-top-r button:not([data-k=pause]) { display: none; }
+body.touch #touch .t-top-r [data-k=pause] { height: 34px; padding: 0 14px; font-size: 14px; }
+body.touch #sign { top: calc(8px / var(--hz, 1)); left: auto; right: calc(92px / var(--hz, 1)); transform: none; transform-origin: right top; max-width: calc(330px / var(--hz, 1)); overflow: hidden; text-overflow: ellipsis; }
+body.touch #sign.new { animation: signnewr .5s; } @keyframes signnewr { from { transform: scale(1.12); } to { transform: none; } }
+body.touch #status { top: calc(50px / var(--hz, 1)); }
+body.touch #task { top: calc(8px / var(--hz, 1)); }
+body.touch #chase-warn, body.touch #atk-warn, body.touch #loot-warn { top: calc(8px / var(--hz, 1)); }
+body.touch:has(#task:not([hidden])) #chase-warn, body.touch:has(#task:not([hidden])) #atk-warn, body.touch:has(#task:not([hidden])) #loot-warn { top: calc(86px / var(--hz, 1)); }
+body.touch #kit, body.touch #mate { pointer-events: auto; border: 1px solid rgba(235, 226, 189, .22); border-radius: 6px; padding: calc(5px / var(--hz, 1)) 8px; min-height: calc(34px / var(--hz, 1)); margin-top: 6px; }
+body.touch #kit { border-color: rgba(255, 138, 61, .5); } body.touch #mate { border-color: rgba(61, 255, 181, .4); }
+body.touch #kit:active, body.touch #mate:active { background: rgba(235, 226, 189, .14); }
+body.touch #kit-c i { width: 22px; height: 16px; } body.touch #mate-c i { width: 12px; height: 22px; }
+/* the buttons on the right: Gas and Bremse as before, Mate right above Gas, the phone above Bremse */
+body.touch #touch [data-k=kit] { display: none; }
+body.touch #touch [data-k=turbo] { right: 35px; bottom: 120px; }
+#t-phone { display: none; }
+body.touch #t-phone { display: flex; align-items: center; justify-content: center; right: 138px; bottom: 114px; color: var(--ivory); }
+#t-phone svg { width: 26px; height: 26px; }
+#t-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #ff3b30; color: #fff; font: 700 12px/20px var(--f-b); font-style: normal; text-align: center; box-shadow: 0 0 0 2px #0b0e1a; }
+#t-phone.ring { animation: tring .6s; } @keyframes tring { 20% { transform: rotate(-12deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(4deg); } }
+body.touch #t-use { right: 200px; bottom: 118px; width: auto; min-width: 54px; height: 46px; border-radius: 23px; padding: 0 14px; font-size: 14px; color: var(--sodium); border-color: var(--sodium); }
+body.touch #t-use[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { #t-phone.ring { animation: none; } }
+/* the phone on the dashboard is gone on a phone screen; an offer comes as a card at the top */
+body.touch #phone { display: none; }
+body.touch #phone:has(#ph-offer:not([hidden])) { display: block; left: 50%; right: auto; top: calc(8px / var(--hz, 1)); bottom: auto; transform: none; translate: -50% 0; width: calc(430px / var(--hz, 1)); z-index: 30; box-shadow: 0 0 0 2px var(--schnee), 0 12px 34px rgba(0, 0, 0, .6); }
+body.touch:has(#ph-offer:not([hidden])) #atk-warn { top: calc(104px / var(--hz, 1)); }
+body.touch:has(#ph-offer:not([hidden])) #sign { visibility: hidden; }      /* the street name steps aside while an offer card is up */
+body.touch #phone:has(#ph-offer:not([hidden])) { background: rgba(11, 14, 26, .95); }
+/* messages sit left of the status column, above the phone, two at most; on short screens (iPhone mini with Safari bars) the career goal leaves the column so Mate still fits */
+body.touch #toasts, body.touch #task:not([hidden]) ~ #toasts, body.touch:has(#ph-offer:not([hidden])) #toasts { right: calc(152px / var(--hz, 1)); width: 300px; }
+body.touch .toast { max-width: 300px; } body.touch #toasts > :nth-child(n+3) { display: none; }
+@media (max-height: 360px) { body.touch #ziel { display: none; } }      /* the card takes the top for its few seconds, the attack banner waits below it */
+body.touch #phone .ph-top, body.touch #ph-msgs { display: none; }
+body.touch #ph-offer { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; padding: calc(7px / var(--hz, 1)) 14px calc(8px / var(--hz, 1)); border-top: 0; }
+body.touch #ph-offer[hidden] { display: none; }
+body.touch #po-text { grid-column: 1; font-size: 21px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+body.touch #po-meta { grid-column: 1; font-size: 18px; margin: 2px 0 3px; } body.touch #po-warn { grid-column: 1; } body.touch #po-barw { grid-column: 1; margin-top: 3px; }
+body.touch .po-btn { grid-column: 2; grid-row: 1 / span 4; gap: 10px; }
+body.touch .po-btn button { flex: none; width: calc(50px / var(--hz, 1)); height: calc(50px / var(--hz, 1)); min-height: 0; border-radius: 50%; padding: 0; font-size: 0; display: grid; place-items: center; }
+body.touch #ph-yes::before { content: '✓'; font-size: calc(26px / var(--hz, 1)); font-weight: 700; } body.touch #ph-no::before { content: '✕'; font-size: calc(24px / var(--hz, 1)); font-weight: 700; }
+#po-warn { margin: 2px 0 6px; padding: 3px 9px; border-radius: 4px; background: #d42a2a; color: #fff; font: 700 14px var(--f-u); letter-spacing: .02em; width: max-content; max-width: 100%; }
+body.touch #po-warn { font-size: 17px; margin: 1px 0 3px; }
+/* in the phone: the radio and the history with every request */
+#ib-radio { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(11, 14, 26, .5); }
+#ib-radio .ir-l { font: 600 12px var(--f-u); letter-spacing: .12em; text-transform: uppercase; opacity: .7; } #ir-n { flex: 1; font: 600 16px var(--f-u); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ib-radio button { min-width: 44px; min-height: 40px; background: rgba(235, 226, 189, .08); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; font: 600 15px var(--f-u); }
+#ib-list .msg.offer { border-left: 3px solid var(--schnee); padding-left: 8px; } #ib-list .msg.note { border-left: 3px solid var(--gold, #f2c14e); padding-left: 8px; } #ib-list .msg.note b { color: var(--gold, #f2c14e); } #ib-list .ib-head { display: block; font: 700 16px var(--f-u); margin: 1px 0; } #ib-list .ib-fg { display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 4px; background: #d42a2a; color: #fff; font: 700 12px var(--f-u); font-style: normal; }
+#ib-list .ib-res { display: block; margin-top: 2px; font-size: 12px; opacity: .7; text-transform: uppercase; letter-spacing: .06em; } #ib-list .ib-res.angenommen { color: var(--mint); opacity: 1; }
 
 /* saver mode: no blur behind panels and cards, it costs a weak graphics chip a full extra pass every frame */
 body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
@@ -769,6 +827,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <div id="ph-offer" hidden>
       <div id="po-text"></div>
       <div id="po-meta"></div>
+      <div id="po-warn" hidden></div>
       <div id="po-barw"><div id="po-bar"></div></div>
       <div class="po-btn"><button type="button" id="ph-yes"><kbd data-act="yes">J</kbd>Annehmen</button><button type="button" id="ph-no"><kbd data-act="no">N</kbd>Ablehnen</button></div>
     </div>
@@ -804,7 +863,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   <div id="touch">
     <div id="t-steer"><div id="t-knob"></div><span>lenken</span></div>
     <button type="button" data-k="gas">Gas</button><button type="button" data-k="brake">Bremse<small>Drift</small></button>
-    <button type="button" data-k="use">Aktion</button><button type="button" data-k="turbo">Mate</button><button type="button" data-k="kit">Koffer</button>
+    <button type="button" data-k="use" id="t-use">Aktion</button><button type="button" data-k="turbo">Mate</button><button type="button" data-k="kit">Koffer</button><button type="button" data-k="phone" id="t-phone" aria-label="Handy öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="10.5" y1="18.4" x2="13.5" y2="18.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><i id="t-badge" hidden></i></button>
     <div class="t-top-r"><button type="button" data-k="pause">Pause</button><button type="button" data-k="map">Karte</button><button type="button" data-k="cam">Kamera</button><button type="button" data-k="radio">Radio</button><button type="button" data-k="cancel">Abbruch</button></div>
   </div>
 </div>
@@ -899,7 +958,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <button type="button" id="t-top" hidden aria-label="Bestenliste öffnen"><span class="tt-h">Bestenliste · Respekt</span><ol id="t-top-l"></ol></button>
       <div id="t-day" hidden></div>
       <button type="button" id="start" disabled><span id="start-l">Die Stadt wird gebaut …</span><kbd data-fix="ok">Enter</kbd></button>
-      <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin">Admin-Modus</button></div>
+      <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin" hidden>Admin-Modus</button></div>
     </div>
   </div>
   <p class="t-foot">An den leuchtenden Säulen anhalten, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Häuser, Parks, Läden: © OpenStreetMap-Mitwirkende, ODbL.</p>
@@ -960,7 +1019,9 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   </div>
 </div>
 <div id="inbox" class="screen" hidden>
-  <div class="pbox"><div class="c-head"><h2>Handy</h2><button type="button" id="ib-close">Zurück</button></div><div id="ib-list"></div></div>
+  <div class="pbox"><div class="c-head"><h2>Handy</h2><button type="button" id="ib-close">Zurück</button></div>
+    <div id="ib-radio"><span class="ir-l">Radio</span><b id="ir-n"></b><button type="button" id="ir-prev" aria-label="Sender zurück">◀</button><button type="button" id="ir-next" aria-label="Nächster Sender">▶</button><button type="button" id="ir-off">Aus</button></div>
+    <div id="ib-list"></div></div>
 </div>
 <div id="help" class="screen" hidden>
   <div class="pbox car hlp">
@@ -992,18 +1053,23 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
 <div id="opts" class="screen" hidden>
   <div class="pbox opt">
     <h2>Einstellungen</h2>
+    <div class="o-tabs" role="tablist"><button type="button" data-ot="spiel" role="tab">Spiel</button><button type="button" data-ot="grafik" role="tab">Grafik</button><button type="button" data-ot="steuer" role="tab">Steuerung</button><button type="button" data-ot="stand" role="tab">Spielstand</button><button type="button" data-ot="extra" role="tab">Erweitert</button></div>
+    <section class="o-sec" data-ot="spiel">
     <label class="o-check"><input type="checkbox" id="o-pro"><span><b>Profi-Modus</b><small>Keine Linie auf der Straße und keine Pfeile am Bildrand. Den Weg zeigt nur noch die Minimap.</small></span></label>
-    <label class="o-check"><input type="checkbox" id="o-spar"><span><b>Sparmodus</b><small>30 Bilder pro Sekunde, keine Kantenglättung. Lässt dem Rechner Luft für anderes, etwa eine Serie nebenher. Auf schwachen Grafikchips von selbst an. Gilt nach dem Neuladen der Seite.</small></span></label>
     <label class="o-check"><input type="checkbox" id="o-fake"><span><b>Erfundene Ladennamen</b><small>Die Läden stehen, wo sie wirklich sind, heißen aber anders. Ausschalten zeigt die echten Namen. Gilt nach dem Neuladen der Seite.</small></span></label>
+    <h3>Kamera</h3>
+    <div class="o-cam" id="o-cam"></div>
+    </section>
+    <section class="o-sec" data-ot="grafik">
+    <label class="o-check"><input type="checkbox" id="o-spar"><span><b>Sparmodus</b><small>30 Bilder pro Sekunde, keine Kantenglättung. Lässt dem Rechner Luft für anderes, etwa eine Serie nebenher. Auf schwachen Grafikchips von selbst an. Gilt nach dem Neuladen der Seite.</small></span></label>
     <button type="button" id="o-full" class="o-full">Vollbild</button>
-    <h3>Spielstand mitnehmen</h3>
-    <p class="o-note" id="o-save-note"></p>
-    <div class="o-save">
-      <button type="button" id="o-export">Code erzeugen und kopieren</button>
-      <textarea id="o-code" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Spielstand-Code" placeholder="Hier erscheint der Code. Zum Laden einen Code einfügen."></textarea>
-      <button type="button" id="o-import">Laden</button>
-    </div>
-    <p class="o-note" id="o-save-msg" role="status"></p>
+    </section>
+    <section class="o-sec" data-ot="steuer">
+    <p class="o-note o-keyhelp">Feld anklicken, dann die neue Taste oder den neuen Controller-Knopf drücken. Esc bricht ab. Liegen Bremse und Handbremse auf demselben Controller-Knopf, bremst er geradeaus und driftet, wenn du ihn in der Kurve antippst. Die Kamera lässt sich außerdem mit gedrückter Maustaste drehen und kippen, Doppelklick stellt sie zurück.</p>
+    <div id="o-keys"></div>
+    <div class="p-btns o-left"><button type="button" id="o-reset">Steuerung zurücksetzen</button></div>
+    </section>
+    <section class="o-sec" data-ot="stand">
     <h3>Backups</h3>
     <p class="o-note" id="bk-note"></p>
     <div id="bk-list"></div>
@@ -1019,12 +1085,25 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <div class="o-save" id="cl-in" hidden><button type="button" id="cl-sync">Jetzt speichern</button><button type="button" id="cl-out">Ausloggen</button></div>
       <p class="o-note" id="cl-msg" role="status"></p>
     </div>
-    <h3>Steuerung</h3>
-    <p class="o-note o-keyhelp">Feld anklicken, dann die neue Taste oder den neuen Controller-Knopf drücken. Esc bricht ab. Liegen Bremse und Handbremse auf demselben Controller-Knopf, bremst er geradeaus und driftet, wenn du ihn in der Kurve antippst. Die Kamera lässt sich außerdem mit gedrückter Maustaste drehen und kippen, Doppelklick stellt sie zurück.</p>
-    <div id="o-keys"></div>
-    <div class="p-btns"><button type="button" id="o-close">Fertig</button><button type="button" id="o-reset">Standard wiederherstellen</button></div>
+    </section>
+    <section class="o-sec" data-ot="extra">
+    <h3>Spielstand als Code</h3>
+    <p class="o-note" id="o-save-note"></p>
+    <div class="o-save">
+      <button type="button" id="o-export">Code erzeugen und kopieren</button>
+      <textarea id="o-code" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Spielstand-Code" placeholder="Hier erscheint der Code. Zum Laden einen Code einfügen."></textarea>
+      <button type="button" id="o-import">Laden</button>
+    </div>
+    <p class="o-note" id="o-save-msg" role="status"></p>
+    <h3>Admin-Modus</h3>
+    <p class="o-note">Zum Ausprobieren: alle Autos, alles Geld, Werkzeuge zum Springen und Auslösen. Zählt nicht für die Karriere und speichert nichts.</p>
+    <button type="button" id="o-admin" class="o-full">Admin-Modus starten</button>
+    <p class="o-note" id="o-admin-note"></p>
+    </section>
+    <div class="p-btns"><button type="button" id="o-close">Fertig</button></div>
   </div>
 </div>
+
 
 <div id="sound" class="screen" hidden>
   <div class="pbox snd">
@@ -3417,10 +3496,20 @@ function say(x, y, text) {
 }
 /* every message of the night stays on the phone: a tap on it opens them all (the game waits meanwhile) */
 const SMSLOG = [];
+function phoneBadge(ring) {
+  const b = $('t-badge'); if (!b) return; const n = G.unread || 0; b.hidden = !n; b.textContent = n > 9 ? '9+' : n;
+  if (ring) { const t = $('t-phone'); t.classList.remove('ring'); void t.offsetWidth; t.classList.add('ring'); }
+}
+function inboxRadio() { $('ir-n').textContent = radioName(); $('ir-off').textContent = AU.radio ? 'Aus' : 'An'; }
+function radioPrev() { let i = AU.radio; do i = (i - 1 + STATIONS.length) % STATIONS.length; while (i && !radioHas(i)); radioSet(i); }
 function openInbox() {
   if (G.mode !== 'play' || !G.live) return;
   const L = $('ib-list'); L.textContent = '';
-  for (const m of SMSLOG) { const d = document.createElement('div'), b = document.createElement('b'), t = document.createElement('i'), sp = document.createElement('span'); d.className = 'msg ' + m.cls; b.textContent = m.from; t.textContent = m.t != null ? clockStr(m.t) : ''; sp.textContent = m.text; d.append(t, b, sp); L.append(d); }
+  G.unread = 0; phoneBadge(); inboxRadio();
+  for (const m of SMSLOG) { const d = document.createElement('div'), b = document.createElement('b'), t = document.createElement('i'), sp = document.createElement('span'); d.className = 'msg ' + m.cls; b.textContent = m.from; t.textContent = m.t != null ? clockStr(m.t) : ''; sp.textContent = m.text; d.append(t, b); if (m.head) { const h = document.createElement('strong'); h.className = 'ib-head'; h.textContent = m.head; d.append(h); } d.append(sp);
+    if (m.fg) { const w = document.createElement('em'); w.className = 'ib-fg'; w.textContent = '⚠ Fremdes Gebiet (' + m.fg + ')'; d.append(w); }
+    if (m.res) { const r = document.createElement('small'); r.className = 'ib-res ' + m.res; r.textContent = m.res; d.append(r); }
+    L.append(d); }
   if (!SMSLOG.length) { const p = document.createElement('p'); p.id = 'ib-empty'; p.textContent = 'Noch keine Nachrichten heute Nacht.'; L.append(p); }
   G.mode = 'inbox'; $('inbox').hidden = false; $('inbox').querySelector('.pbox').scrollTop = 0;
 }
@@ -3429,6 +3518,7 @@ function sms(from, text, cls) {
   const d = document.createElement('div'); d.className = 'msg ' + (cls || ''); const b = document.createElement('b'); b.textContent = from; const s = document.createElement('span'); s.textContent = text;
   d.append(b, s); $('ph-msgs').prepend(d); while ($('ph-msgs').children.length > 3) $('ph-msgs').lastChild.remove();
   SMSLOG.unshift({ from, text, cls: cls || '', t: G.clock }); if (SMSLOG.length > 80) SMSLOG.pop();
+  if (G.mode !== 'inbox') { G.unread = (G.unread || 0) + 1; phoneBadge(true); }
   $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz'); sfx('ring');
 }
 const _v3 = new THREE.Vector3();
@@ -3436,7 +3526,7 @@ function toScreen(x, y, h) { _v3.set(x, h, -y).project(camera); return _v3; }
 
 /* ---------- dialogs ("Aktionsfenster") ---------- */
 function dialog(o) {
-  DLG = o; G.mode = 'dialog'; PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
+  DLG = o; o.at = performance.now(); G.mode = 'dialog'; PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
   const el = $('dialog'); el.className = 'k-' + (o.kind || 'kiez'); el.hidden = false; o.p2 = CTX2; el.classList.toggle('p2', CTX2);
   $('d-tag').textContent = o.tag; $('d-title').textContent = o.title; $('d-text').textContent = o.text || ''; $('d-meta').textContent = o.meta || ''; $('d-meta').hidden = !o.meta; $('d-warn').hidden = !o.warn; $('d-warn').classList.toggle('gold', !!o.gold); if (o.warn) { $('d-warn').firstChild.textContent = o.warn[0]; $('d-warn').lastChild.textContent = o.warn[1] || ''; } $('d-wish').textContent = o.wish || ''; $('d-wish').hidden = !o.wish; $('d-wish').className = o.wishBad ? 'bad' : '';
   const box = $('d-opts'), sc = o.keep ? box.scrollTop : 0; box.textContent = '';
@@ -3451,7 +3541,7 @@ function dialog(o) {
     const b = document.createElement('button'); b.type = 'button'; b.disabled = !!op.dis; b.dataset.i = i; if (op.cls) b.className = op.cls;
     const k = document.createElement('kbd'); k.textContent = i + 1; const l = document.createElement('span'); l.className = 'ol'; l.textContent = op.label;
     b.append(k, l); if (op.sub) { const s = document.createElement('span'); s.className = 'os'; s.textContent = op.sub; b.append(s); }
-    b.onclick = () => choose(i); box.append(b);
+    b.onclick = () => { if (DLG && !DLG.keep && TCH.on && performance.now() - DLG.at < 380) return; choose(i); }; box.append(b);      // the tap that opened a window (Öffnen) must not also pick the option under the finger
   });
   for (const op of o.opts) if (op.range) op.range.upd();
   box.scrollTop = sc;
@@ -3510,6 +3600,7 @@ function rmMarker(m) { if (!m) return; scene.remove(m.g); const i = MK.indexOf(m
 function mkShow(m, on) { m.off = !on; m.g.visible = on; }
 const mkHid = m => m.off || (m.type === 'hail' && !!G.fare) || (m.own && m.own !== (CTX2 ? 2 : 1)) || (G.race && m.type !== 'fin' && m.type !== 'pin');      // during a race only the finish (and your own map pin) is shown
 function checkMarkers(dt) {
+  G.useCtx = '';
   if (G.rm) return;                                                        // race mode: no shops, no passengers, just the track
   const sp = PL.speed();
   const fm = G.fare && G.fare.mk, atDest = fm && !fm.off && hyp(fm.x - PL.x, fm.y - PL.y) <= fm.r + 1;      // the passenger's destination comes first, even when it is a Mate place
@@ -3524,7 +3615,7 @@ function checkMarkers(dt) {
     if (d > m.r + 3) { m[ck] = false; m[dk] = 0; continue; }
     if (d > m.r) continue;
     if (CTX2 && !P2OK[m.type]) { if (sp < 1.6 && !(m.p2n > G.t)) { m.p2n = G.t + 8; toast(m.type === 'pin' ? 'Die Markierung ist von Spieler 1.' : 'Hier muss Spieler 1 ran.'); } continue; }
-    if (m[ck]) { if (KEY.use && m.type !== 'pin') { KEY.use = false; openMarker(m); return; } continue; }     // E opens it again while you are still standing there
+    if (m[ck]) { if (m.type !== 'pin' && !CTX2) G.useCtx = 'Öffnen'; if (KEY.use && m.type !== 'pin') { KEY.use = false; openMarker(m); return; } continue; }     // E opens it again while you are still standing there
     if (m.type === 'hail' && G.fare) continue;
     if (G.race && m.type !== 'pin') continue;                          // nobody stops for errands in the middle of a race
     if (sp < 1.6 || KEY.use || (TCH.on && !CTX2)) { m[dk] += dt; if (m[dk] > .22 || KEY.use || (TCH.on && !CTX2)) { m[ck] = true; m[dk] = 0; openMarker(m); return; } } else m[dk] = 0;      // on a touch screen driving into the pillar is enough
@@ -3662,31 +3753,36 @@ function fine(v) { return pay(Math.round(v * (anwalt() ? .5 : 1)), 'fines'); }  
 
 /* ---------- the side business ---------- */
 const stockNeed = () => G.orders.reduce((a, b) => a + b.qty, 0);
+const hunted = () => !!(G.rev && (G.rev.chase || G.rev.loot));
+/* the offer card: the red tag says plainly when the address lies in a crew's territory, and every request lands in the phone's history too */
+function offerShow(o, text, meta, foreign) {
+  $('ph-offer').hidden = false; $('ph-offer').classList.toggle('short', o.miss > 0);
+  $('po-text').textContent = text; $('po-meta').textContent = meta;
+  const w = $('po-warn'); w.hidden = !foreign; if (foreign) w.textContent = '⚠ Fremdes Gebiet (' + foreign + '): die Bande kann dich jagen';
+  o.log = { from: 'Anfrage', text, cls: 'offer', t: G.clock, fg: foreign || '', res: '' }; SMSLOG.unshift(o.log); if (SMSLOG.length > 80) SMSLOG.pop();
+  sfx('ring'); $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz');
+}
 function newOffer(near) {
   if (tutBusy()) { const f = G.tutS >= 0 && TUT[G.tutS].fix; if (f) tutOffer(f); return; }       // the first night always rings with the same two customers
   for (let k = 0; k < 30; k++) {
     const spot = randomSpot(), d = hyp(spot.x - PL.x, spot.y - PL.y); if (d < (near ? 160 : 240) || d > (near ? 520 : 1100)) continue;
     if (MK.some(m => hyp(m.x - spot.x, m.y - spot.y) < 25)) continue;
     const big = !near && Math.random() < .1 + Math.min(.14, P.night * .02), qty = near ? 1 : big ? Math.min(G.maxStock, pick([5, 5, 6, 8])) : pick([1, 1, 2, 2, 2, 3]), [price, rv, rvText] = revOffer(spot, big ? 135 : Math.round(rnd(85, 120) / 5) * 5), cust = pick(CUST), miss = stockNeed() + qty - G.stock;
-    G.offer = { spot, qty, price, cust, t: 17, d, big, miss, rv };
-    $('ph-offer').hidden = false; $('ph-offer').classList.toggle('short', miss > 0);            // red: you do not carry enough for this one
-    $('po-text').textContent = (big ? 'Großbestellung. ' : '') + pick(SMS).replace('{q}', qty).replace('{s}', spot.name);
-    $('po-meta').textContent = qty + ' × ' + eur0(price) + ' = ' + eur0(qty * price) + ' · ' + Math.round(d / 10) * 10 + ' m' + rvText + (miss > 0 ? ' · dir ' + (miss === 1 ? 'fehlt 1 Päckchen' : 'fehlen ' + miss + ' Päckchen') : '');
-    sfx('ring'); $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz'); return;
+    G.offer = { spot, qty, price, cust, t: 17, d, big, miss, rv };            // short (red): you do not carry enough for this one
+    const fr = rvText.indexOf('Fremdrevier') > 0 ? CREWS[revAt(spot.x, spot.y).crew].kurz : '';
+    offerShow(G.offer, (big ? 'Großbestellung. ' : '') + pick(SMS).replace('{q}', qty).replace('{s}', spot.name),
+      qty + ' × ' + eur0(price) + ' = ' + eur0(qty * price) + ' · ' + Math.round(d / 10) * 10 + ' m' + (fr ? ' · zahlt mehr' : rvText) + (miss > 0 ? ' · dir ' + (miss === 1 ? 'fehlt 1 Päckchen' : 'fehlen ' + miss + ' Päckchen') : ''), fr); return;
   }
 }
 function tutOffer(f) {
   const spot = spotNear(f.x, f.y), d = hyp(spot.x - PL.x, spot.y - PL.y), cust = CUST[f.c], qty = 1, price = TUTFIX.price, miss = stockNeed() + qty - G.stock;
-  G.offer = { spot, qty, price, cust, t: 17, d, big: false, miss, rv: null };
-  $('ph-offer').hidden = false; $('ph-offer').classList.remove('short');
-  $('po-text').textContent = f.sms.replace('{s}', spot.name);
-  $('po-meta').textContent = qty + ' × ' + eur0(price) + ' = ' + eur0(qty * price) + ' · ' + Math.round(d / 10) * 10 + ' m';
-  sfx('ring'); $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz');
+  G.offer = { spot, qty, price, cust, t: 17, d, big: false, miss: 0, rv: null };
+  offerShow(G.offer, f.sms.replace('{s}', spot.name), qty + ' × ' + eur0(price) + ' = ' + eur0(qty * price) + ' · ' + Math.round(d / 10) * 10 + ' m', '');
 }
 /* Saying no (or not answering) makes the next request wait longer each time, so nobody flips through offers until a fat one shows up. */
 function offerNo(n) { G.declines = Math.min(6, G.declines + n); G.slowOffer = true; G.nextOffer = 14 + 13 * G.declines + rnd(0, 6); }
 function answerOffer(yes, timeout) {
-  const o = G.offer; if (!o) return; G.offer = null; $('ph-offer').hidden = true;
+  const o = G.offer; if (!o) return; G.offer = null; $('ph-offer').hidden = true; if (o.log) o.log.res = yes ? 'angenommen' : timeout ? 'verpasst' : 'abgelehnt';
   if (!yes) { if (tutBusy()) { G.nextOffer = 4; toast(timeout ? 'Zu lange gewartet. Der ruft gleich nochmal an.' : 'Kalle: „Den nimmste an, dit is zum Üben. Der ruft gleich nochmal.“'); return; }
     offerNo(timeout ? .5 : 1); if (!timeout && G.declines >= 2 && !G.tutor) toast('Wer dauernd ablehnt, kriegt seltener Anfragen.'); return; }
   if (G.orders.length >= 3) { toast('Drei Aufträge reichen. Erst liefern.', 'bad'); return; }
@@ -4450,7 +4546,7 @@ function updJobs(dt) {
   // phone orders: never more than three at once. With none in hand the next request comes within seconds, unless you just turned one down.
   if (G.depotSeen && !G.race && !G.heist && (!G.hold || G.tutOffer)) {
     if (G.offer) { G.offer.t -= dt; $('po-bar').style.transform = 'scaleX(' + clamp(G.offer.t / 17, 0, 1) + ')'; if (G.offer.t <= 0) answerOffer(false, true); }
-    else if (G.orders.length < 3) {
+    else if (G.orders.length < 3 && !hunted()) {                     // while a crew hunts you (or you hunt your stolen stuff) the phone stays quiet
       if (!G.orders.length && !G.slowOffer) G.nextOffer = Math.min(G.nextOffer, 3.5);
       G.nextOffer -= dt * revRate(); if (G.nextOffer <= 0) { G.nextOffer = 5; G.slowOffer = false; newOffer(G.tutor && !G.stats.deliv); }
     }
@@ -5001,7 +5097,7 @@ function simulate(dt) {
   stepWorld(dt, true); updPolice(dt); if (G.mode !== 'play') return;
   coopStep(dt);
   if (G.rm && G.rm.edit && KEY.use) { KEY.use = false; rmEditAdd(); }      // laying out your own track
-  updJobs(dt); checkMarkers(dt); KEY.use = false;
+  updJobs(dt); checkMarkers(dt); KEY.use = false; touchCtx();
   coopErrands(dt); updHeli(dt); updPfand(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); updBiz(dt); updStory(dt); updEdgeWall();
   { const ri = updRival(dt); if (ri > 4.5) crash(ri); }
   if (G.mode !== 'play' && G.mode !== 'dialog') return;
@@ -5106,6 +5202,8 @@ const HOLD = { up: 1, down: 1, left: 1, right: 1, hb: 1 };
 const OPT = { v: 3, pro: false, fake: true, cam: 3, kb: JSON.parse(JSON.stringify(DEF_KB)), pad: Object.assign({}, DEF_PAD), kl: {} };
 try { const o = JSON.parse(localStorage.getItem('schneetreiben-opt') || '{}'); if (o.kb) for (const k in DEF_KB) if (Array.isArray(o.kb[k])) OPT.kb[k] = o.kb[k]; if (o.pad) for (const k in DEF_PAD) if (typeof o.pad[k] === 'string') OPT.pad[k] = o.pad[k]; OPT.pro = !!o.pro; if (typeof o.spar === 'boolean') OPT.spar = o.spar; OPT.fake = o.fake === undefined ? true : !!o.fake; /* made-up shop names unless you switch the real ones on */ if (o.v >= 3 && o.cam >= 0 && o.cam < 4) OPT.cam = o.cam; /* older settings: the camera starts behind the car */ if (o.kl) OPT.kl = o.kl;
   if (!(o.v >= 2) && OPT.pad.down === 'r1' && OPT.pad.hb === 'l2') OPT.pad.down = 'l2';          // the layout before brake and drift shared a button
+  OPT.mob = o.mob;
+  if (!o.mob && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) { OPT.spar = true; OPT.fake = false; OPT.mob = 1; try { localStorage.setItem('schneetreiben-opt', JSON.stringify(OPT)); } catch (e) { } }      // phones and tablets: saving mode on and the real shop names, once (afterwards the player decides)
 } catch (e) { }
 function goFull(asked) {
   const d = document, el = d.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
@@ -5134,7 +5232,7 @@ function bindBuild() { KBMAP = {}; for (const a in OPT.kb) for (const c of OPT.k
 /* the key or button for an action, named for whatever you are playing with right now */
 function hint(a) {
   if (CTX2) { const g = coopPad(), k = g ? padKind(g.id) : 'xbox', b = { up: 'r2', down: 'l2', hb: 'l2', use: 'a', horn: 'b', turbo: 'l1', kit: 'x', yes: 'up', no: 'down' }[a]; return b ? PLBL[k][b] || b : '–'; }      // player two's buttons are fixed, see coopStep
-  if (TCH.on && !PAD.act) { const t = { up: 'Gas', down: 'Bremse', hb: 'Bremse', left: 'Lenkrad', right: 'Lenkrad', use: 'Aktion', turbo: 'Mate', kit: 'Koffer', map: 'Karte', radio: 'Radio', cam: 'Kamera', pause: 'Pause', yes: 'Annehmen', no: 'Ablehnen', cancel: 'Abbruch' }[a]; return t ? '„' + t + '“' : '–'; }      // phone: the names on the buttons
+  if (TCH.on && !PAD.act) { const t = { up: 'Gas', down: 'Bremse', hb: 'Bremse', left: 'Lenkrad', right: 'Lenkrad', use: 'Öffnen', turbo: 'Mate', kit: 'Werkzeug oben rechts', map: 'Minikarte', radio: 'Handy', cam: 'Einstellungen', pause: 'Pause', yes: 'Annehmen', no: 'Ablehnen', cancel: 'Abbrechen' }[a]; return t ? '„' + t + '“' : '–'; }      // phone: the names on the buttons
   if (PAD.act) { const b = OPT.pad[a]; return b ? PLBL[PAD.kind][b] || b : a === 'left' || a === 'right' ? PLBL[PAD.kind].ls : '–'; } return keyName(OPT.kb[a][0]); }
 function refreshHints() {
   for (const el of document.querySelectorAll('[data-act]')) el.textContent = hint(el.dataset.act);
@@ -5155,12 +5253,18 @@ function doAct(a) {
   if (a === 'map') { if (G.mode === 'play' || G.mode === 'map') toggleMap(); return; }
   if (G.mode !== 'play') return;
   if (a === 'horn') honk(); else if (a === 'use') KEY.use = true; else if (a === 'yes') answerOffer(true); else if (a === 'no') answerOffer(false); else if (a === 'radio') radioNext();
+  else if (a === 'phone') openInbox();
   else if (a === 'cancel') dlgCancel(); else if (a === 'turbo') useTurbo(); else if (a === 'kit') useKit(); else if (a === 'pov') togglePov(); else if (a === 'cam') camCycle(); else if (a === 'gps') cycleGps();
 }
 /* settings window: pro mode, and the table of keys and buttons */
 function openOpts() { $('opts').hidden = false; $('o-save-msg').textContent = ''; $('o-code').value = ''; renderOpts(); }
 function closeOpts() { CAP = null; $('opts').hidden = true; refreshHints(); }
+let OPT_TAB = 'spiel';
 function renderOpts() {
+  for (const b of document.querySelectorAll('.o-tabs button')) { b.classList.toggle('on', b.dataset.ot === OPT_TAB); b.setAttribute('aria-selected', b.dataset.ot === OPT_TAB); }
+  for (const sec of document.querySelectorAll('.o-sec')) sec.hidden = sec.dataset.ot !== OPT_TAB;
+  $('o-cam').innerHTML = CAMNAME.map((n, i) => '<button type="button" data-cam="' + i + '"' + (CAM.mode === i ? ' class="on"' : '') + '>' + n + '</button>').join('');
+  $('o-admin').disabled = G.mode !== 'title'; $('o-admin-note').textContent = G.mode === 'title' ? '' : 'Geht nur aus dem Hauptmenü.';
   $('o-pro').checked = OPT.pro; $('o-fake').checked = OPT.fake; $('o-spar').checked = sparOn();
   const has = !G.admin && !!readSlot(SLOT), menu = G.mode === 'title';
   $('o-save-note').textContent = G.admin ? 'Im Admin-Modus gibt es keinen Spielstand.' : 'Gewählt ist Spielstand ' + SLOT + ': ' + (has ? slotLine(P) : 'leer') + '. Der Code enthält alles daraus: Geld, Autos, Tuning, Lager, Sender. In einer anderen Kopie des Spiels oder auf einem anderen Gerät hier einfügen und laden.' + (menu ? '' : ' Laden geht nur im Hauptmenü.');
@@ -5179,7 +5283,10 @@ function setBind(dev, a, v, n, label) {
 function KBMAPhas(c, not) { for (const k in OPT.kb) if (k !== not && OPT.kb[k].includes(c)) return true; return false; }
 function optsClick(e) {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.cap) { CAP = { dev: b.dataset.cap, a: b.dataset.a, n: +b.dataset.n || 0 }; renderOpts(); }
+  if (b.dataset.ot) { OPT_TAB = b.dataset.ot; CAP = null; renderOpts(); $('opts').querySelector('.pbox').scrollTop = 0; sfx('click'); }
+  else if (b.dataset.cam) { setCam(+b.dataset.cam); renderOpts(); }
+  else if (b.id === 'o-admin') { if (G.mode !== 'title') return; closeOpts(); $('start-admin').click(); }
+  else if (b.dataset.cap) { CAP = { dev: b.dataset.cap, a: b.dataset.a, n: +b.dataset.n || 0 }; renderOpts(); }
   else if (b.id === 'o-reset') { OPT.kb = JSON.parse(JSON.stringify(DEF_KB)); OPT.pad = Object.assign({}, DEF_PAD); OPT.kl = {}; CAP = null; bindBuild(); saveOpt(); renderOpts(); toast('Steuerung zurückgesetzt.'); }
   else if (b.id === 'o-close') closeOpts();
   else if (b.id === 'o-export') {
@@ -5207,6 +5314,8 @@ function onEsc() {
   if (!$('career').hidden) return closeCareer();
   if (!$('opts').hidden) return closeOpts();
   if (!$('sound').hidden) return closeSound();
+  if (!$('lb').hidden && typeof closeLb === 'function') return closeLb();
+  if (G.mode === 'inbox') return closeInbox();
   if (G.mode === 'talk') return talkNext();
   if (G.mode === 'los') return closeLos();
   if (G.mode === 'garage') return closeGarage();
@@ -5283,7 +5392,7 @@ function initInput() {
   $('p-coopcar').onclick = () => coopCarNext();
   let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); } };
   $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); };
-  for (const id of ['p-sound', 't-sound']) $(id).onclick = openSound; for (const id of ['p-opts', 't-opts']) $(id).onclick = openOpts; for (const id of ['p-career', 't-career']) $(id).onclick = openCareer; for (const id of ['p-help', 't-help', 'i-help']) $(id).onclick = openHelp; $('h-close').onclick = closeHelp; $('ib-close').onclick = closeInbox; $('phone').addEventListener('click', e => { if (!e.target.closest('#ph-offer')) openInbox(); });
+  for (const id of ['p-sound', 't-sound']) $(id).onclick = openSound; for (const id of ['p-opts', 't-opts']) $(id).onclick = openOpts; for (const id of ['p-career', 't-career']) $(id).onclick = openCareer; for (const id of ['p-help', 't-help', 'i-help']) $(id).onclick = openHelp; $('h-close').onclick = closeHelp; $('ib-close').onclick = closeInbox; $('ir-prev').onclick = () => { radioPrev(); inboxRadio(); }; $('ir-next').onclick = () => { radioNext(); inboxRadio(); }; $('ir-off').onclick = () => { if (AU.radio) { G.radioLast = AU.radio; radioSet(0); } else radioSet(G.radioLast && radioHas(G.radioLast) ? G.radioLast : 1); inboxRadio(); }; $('phone').addEventListener('click', e => { if (!e.target.closest('#ph-offer')) openInbox(); });
   /* a tap (or click) beside an open window closes it, like its own Zurück button */
   for (const [id, btn] of [['help', 'h-close'], ['career', 'c-close'], ['opts', 'o-close'], ['sound', 'snd-close'], ['inbox', 'ib-close'], ['lb', 'lb-close'], ['rek', 'rk-back'], ['rmenu', 'rm-back'], ['pause', 'resume']]) $(id).addEventListener('click', e => { if (e.target === $(id) && !$(btn).hidden) $(btn).click(); }); $('i-ok').onclick = infoClose; $('c-close').onclick = closeCareer; $('e-share').onclick = shareNight;
   $('sound').addEventListener('input', soundInput); $('sound').addEventListener('click', soundClick);
@@ -5493,7 +5602,7 @@ function coopErrands(dt) {
     if (G.fare) G.fare.t += dt;
     if (G.depotSeen && !G.race && !G.heist) {
       if (G.offer) { G.offer.t -= dt; $('po-bar').style.transform = 'scaleX(' + clamp(G.offer.t / 17, 0, 1) + ')'; if (G.offer.t <= 0) answerOffer(false, true); }
-      else if (G.orders.length < 3) {
+      else if (G.orders.length < 3 && !hunted()) {
         if (!G.orders.length && !G.slowOffer) G.nextOffer = Math.min(G.nextOffer, 6);
         G.nextOffer -= dt * revRate(); if (G.nextOffer <= 0) { G.nextOffer = 5; G.slowOffer = false; newOffer(false); }
       }
@@ -5838,8 +5947,8 @@ function rmEditStart() {
   G.admin = false; P = rmProfile(RMS.p[1], null); G.rm0 = true; G.rm = { pre: 1 };
   startShift(false);
   G.hold = true; G.evT = 1e9; G.raceT = 1e9; G.rivT = 1e9; G.rm = { edit: true, pts: [], mks: [] }; document.body.classList.add('rmode');
-  setTask('Strecke abstecken', 'Aktionstaste: Punkt setzen · Pause: speichern', -1);
-  toast('Fahr deine Strecke ab und drück die Aktionstaste (E, ✕ oder A), wo ein Tor hin soll. Der erste Punkt ist der Start. Speichern im Pause-Menü.', 'good');
+  setTask('Strecke abstecken', (TCH.on ? '„Tor setzen“' : 'Aktionstaste') + ': Punkt setzen · Pause: speichern', -1);
+  toast(TCH.on ? 'Fahr deine Strecke ab und tipp auf „Tor setzen“, wo ein Tor hin soll. Der erste Punkt ist der Start. Speichern im Pause-Menü.' : 'Fahr deine Strecke ab und drück die Aktionstaste (E, ✕ oder A), wo ein Tor hin soll. Der erste Punkt ist der Start. Speichern im Pause-Menü.', 'good');
 }
 function rmEditAdd() {
   const R = G.rm, last = R.pts[R.pts.length - 1];
@@ -7287,9 +7396,20 @@ function storyStart() {
   if (!P.seen.kalle && !G.admin) { P.seen.kalle = 1; setTimeout(() => sms('Kalle', 'Streifen siehst du am blauen Fächer vor dem Auto. Da drin unter 70 bleiben und brav sein, dann lassen sie dich in Ruhe. Die Zivilen fahren ohne Fächer.', 'kalle'), 15000); }
   // special opponents wait at their corner until you have beaten them
   let fresh = null;
-  for (const sp of SPECIAL) { if (P.sp[sp.id] || P.night < sp.night || (sp.id === 'dj' && GAR.radio.dj) || (sp.need && !sp.need())) continue; /* Lars only turns up once the cup holder is maxed out */ raceMark(sp); if (!P.seen['sp' + sp.id]) fresh = sp; }
+  for (const sp of SPECIAL) { if (P.sp[sp.id] || P.night < sp.night || (sp.id === 'dj' && GAR.radio.dj) || (sp.need && !sp.need())) continue; /* Lars only turns up once the cup holder is maxed out */ raceMark(sp); if (!P.seen['sp' + sp.id]) { if (sp.id === 'bigm') P.seen.spbigm = 1; else fresh = sp; } }      // Big M's own nightly text says where he waits
   if (unl('rennen')) for (const sp of REMATCH) { if (P.sp[sp.id] || !(P.sp[sp.base] || (sp.base === 'dj' && GAR.radio.dj)) || P.night < sp.night) continue; raceMark(sp); if (!P.seen['sp' + sp.id]) fresh = sp; }
   if (fresh && !G.admin) { P.seen['sp' + fresh.id] = 1; setTimeout(() => { if (G.mode !== 'title') sms(fresh.call[0], fresh.call[1]); }, 7000); }
+  if (!G.admin && !G.rm) setTimeout(() => { if (G.live && !G.rm && !G.admin && !G.tutor && G.mode !== 'title') sms('Big M', bigmNote()); }, 12000);
+}
+/* every night Big M texts where the story stands and what comes next, short, so nobody misses that he can be raced */
+function bigmNote() {
+  const n = UNL.lager - P.night;
+  if (n > 0) return (n === 1 ? 'Ab morgen' : 'In ' + n + ' Nächten') + ' wart ick an der Prenzlauer Allee 34. Schlägste mich im Rennen, wirste Großhändler: eigenes Lager, Kisten von mir. Bis dahin: Respekt sammeln, Rang hoch.';
+  if (!P.sp.bigm) return 'Ick wart an der Prenzlauer Allee 34, rote Säule uff der Karte. Schlägste mich im Rennen, kannste Lager koofen und ick liefer kistenweise. Een Versuch pro Nacht.';
+  if (!lagerOwn().length) return 'Deal is Deal: Kauf dir ’n Lager, die blauen Vierecke uff der Karte. Dann liefer ick die Kisten direkt rein, und deine Läufer verkoofen für dich.';
+  const r = revCount();
+  if (r < REVIERE.length) return 'Läuft. Jetzt die Reviere: ' + r + ' von ' + REVIERE.length + ' jehören dir. Liefer in den Revieren der Banden und zieh ihre Läufer ab, bis sie bei 0 % sind. Alle ' + REVIERE.length + ', dann biste der Pate.';
+  return 'Der janze Prenzlauer Berg jehört dir. Pass uff, die Banden wollen ihre Kieze zurück.';
 }
 function updStory(dt) {
   if (G.rm) return rmTick(dt);
@@ -7802,7 +7922,14 @@ const recOf = k => Math.max(P.rec[k] || 0, G.live && LIVEREC[k] ? LIVEREC[k]() |
 
 /* ---------- a wide toast with a headline: rank-ups, achievements, milestones. One at a time, so the road stays visible ---------- */
 const BANQ = []; let banBusy = false;
-function banner(tag, title, text, cls) { BANQ.push([tag, title, text, cls]); if (!banBusy) banNext(); }
+function banner(tag, title, text, cls) {
+  if (TCH.on && !CO.on) { phoneNote(tag, title, text, cls); return; }      // on a phone: successes, promotions and unlocks land in the phone with a red dot instead of a big card on the map
+  BANQ.push([tag, title, text, cls]); if (!banBusy) banNext();
+}
+function phoneNote(tag, title, text, cls) {
+  SMSLOG.unshift({ from: tag, head: title, text: text || '', cls: 'note ' + (cls || ''), t: G.clock }); if (SMSLOG.length > 80) SMSLOG.pop();
+  if (G.mode !== 'inbox') { G.unread = (G.unread || 0) + 1; phoneBadge(true); } sfx('good');
+}
 function banNext() {
   const q = BANQ.shift(); if (!q) { banBusy = false; return; } banBusy = true;
   const d = document.createElement('div'); d.className = 'toast ban ' + (q[3] || '');
@@ -9055,6 +9182,11 @@ addEventListener('keydown', () => padUI(false), true);
 addEventListener('mousedown', () => padUI(false), true);
 
 /* ---------- touch screen: steering pad under the left thumb, pedals under the right, the rest as small buttons ---------- */
+/* the one button that comes and goes on a phone: "Öffnen" in a pillar you closed, "Tor setzen" while laying out a track */
+function touchCtx() {
+  if (!TCH.on) return; const t = G.rm && G.rm.edit ? 'Tor setzen' : G.useCtx || '', b = $('t-use');
+  if (b.dataset.l !== t) { b.dataset.l = t; b.textContent = t; b.hidden = !t; }
+}
 function initTouch() {
   // nothing on a touch screen should get selected, called out or zoomed by a long or double tap; text fields stay usable
   const field = e => { const t = e.target && (e.target.nodeType === 1 ? e.target : e.target.parentElement); return !!(t && t.closest('textarea, input')); };
@@ -9084,8 +9216,11 @@ function initTouch() {
   sp.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; sp.setPointerCapture(sid); sx0 = e.clientX; sp.classList.add('on'); });
   sp.addEventListener('pointermove', e => { if (e.pointerId !== sid) return; const d = clamp((e.clientX - sx0) / 54, -1, 1); TCH.st = -Math.sign(d) * Math.pow(Math.abs(d), 1.25); kn.style.transform = 'translateX(' + (d * 48) + 'px)'; });
   sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end);
+  $('kit').addEventListener('click', () => { if (TCH.on) useKit(); }); $('mate').addEventListener('click', () => { if (TCH.on) useTurbo(); });
   for (const b of document.querySelectorAll('#touch [data-k]')) {
-    const k = b.dataset.k, dn = e => { e.preventDefault(); b.classList.add('on'); if (k === 'gas') TCH.gas = true; else if (k === 'brake') TCH.brk = true; else doAct(k); };
+    // a button that opens a window acts on the finished tap: acting on touch-down would let the same tap land on the new window's backdrop and close it again
+    const k = b.dataset.k, late = k === 'phone' || k === 'pause'; if (late) b.addEventListener('click', () => doAct(k));
+    const k2 = k, dn = e => { e.preventDefault(); b.classList.add('on'); if (k2 === 'gas') TCH.gas = true; else if (k2 === 'brake') TCH.brk = true; else if (!late) doAct(k2); };
     const up = e => { e.preventDefault(); b.classList.remove('on'); if (k === 'gas') TCH.gas = false; else if (k === 'brake') TCH.brk = false; };
     b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
   }
