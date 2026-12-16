@@ -7428,9 +7428,9 @@ const SPECIAL = [
 SPECIAL.push({ boosts: 2, again: 1, course: [[154, 246], [158, 187], [-59, 307], [-48, 360], [154, 246], [158, 187], [-59, 307], [-48, 360], [68, 301]], id: 'santa', who: 'Weihnachtsmann', vs: 'den Weihnachtsmann', ch: 'santa', car: 'sleigh', col: 0xc8202a, k: .92, hard: 1.1, x: 68, y: 301, on: 'Lettestraße', night: 1, dist: [900, 1400], prize: 'ein Geschenk zum Aufmachen', need: () => XMAS,
   call: ['Weihnachtsmann', 'Ho ho ho! Helmholtzplatz, am Weihnachtsmarkt. Zwei Runden um den Platz, du gegen meinen Schlitten. Wer gewinnt, macht ein Geschenk auf.'],
   pre: ['Ho ho ho! Na, Taxi? Ick hab heut Nacht noch ’ne Menge Schornsteine vor mir, aber für ’ne Runde reicht’s.', 'Zwei Runden um den Helmholtzplatz. Gewinnst du, darfste ein Geschenk aufmachen. Was drin is, weeß ick selber nich so jenau.'],
-  win: ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Hier, dein Geschenk. Mach’s uff!'],
+  get win() { return GAR.tops.muetze ? ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Hier, dein Geschenk. Mach’s uff!'] : ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Weeßte wat? Meine Mütze kriegste. Die kommt dir jleich uffs Dach, für immer.', 'Und hier noch dein Geschenk. Mach’s uff!']; },
   lose: 'Ho ho ho! Zwee Rentierstärken, Taxi. Morgen Nacht steh ick wieder hier.',
-  give: () => openGift() });
+  give: () => { if (!GAR.tops.muetze) { GAR.tops.muetze = 1; GAR.top = 'muetze'; applyCar(); toast('Die Weihnachtsmütze sitzt auf deinem Dach. In der Garage unter Dachschmuck.', 'good'); } openGift(); } });
 /* a beaten boss wants a rematch two nights later: harder, and for money */
 const REMATCH = [
   ['dj', 450, 'Revanche, Taxi. Ick hab am Moped jeschraubt. Diesmal um Kohle. Aber ohne Kratzer, mein Moped is frisch lackiert.', 'Wieder du. Ick verkauf dit Moped.', 'clean'],
@@ -7582,7 +7582,7 @@ function sleighModel(col) {
   return g;
 }
 
-/* ---------- the present: tap it, it shakes, the lid flies off, and inside is money, two Päckchen or, once, the Santa hat for your roof ---------- */
+/* ---------- the present: tap it, it shakes, the lid flies off, and inside is money or two Päckchen (the Santa hat comes with the first win itself) ---------- */
 let GIFT = null;
 function openGift() {
   G.mode = 'gift'; GIFT = { open: false }; sfx('good');
@@ -7593,14 +7593,9 @@ function giftAct() {
   if (GIFT.open) { if (GIFT.ready) closeGift(); return; }
   GIFT.open = true; const el = $('gift'); el.classList.add('shake'); sfx('click');
   setTimeout(() => {
-    let r = Math.random(), big, txt;
-    if (!GAR.tops.muetze && r < .2) {
-      GAR.tops.muetze = 1; GAR.top = 'muetze'; applyCar(); big = 'Weihnachtsmütze'; txt = 'Sitzt schon auf deinem Dach. Gehört dir für immer, in der Garage unter Dachschmuck.';
-    } else {
-      const room = G.maxStock - G.stock;
-      if (r < .5 && room > 0) { const n = Math.min(2, room); G.stock += n; big = n + ' Päckchen'; txt = 'Liegen schon im Kofferraum. Frohes Verkaufen.'; }
-      else { const v = pick([250, 250, 500, 500, 750, 1000]); earn(v); big = eur0(v); txt = 'Bar auf die Hand. Vom Weihnachtsmann, steuerfrei.'; }
-    }
+    const room = G.maxStock - G.stock; let big, txt;
+    if (Math.random() < .5 && room > 0) { const n = Math.min(2, room); G.stock += n; big = n + ' Päckchen'; txt = 'Liegen schon im Kofferraum. Frohes Verkaufen.'; }
+    else { const v = pick([250, 250, 500, 500, 750, 1000]); earn(v); big = eur0(v); txt = 'Bar auf die Hand. Vom Weihnachtsmann, steuerfrei.'; }
     el.classList.remove('shake'); el.classList.add('open'); sfx('cash');
     $('gift-big').textContent = big; $('gift-txt').textContent = txt; $('gift-out').hidden = false; saveGame();
     setTimeout(() => { if (GIFT) GIFT.ready = true; }, 500);
