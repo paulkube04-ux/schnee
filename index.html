@@ -2674,27 +2674,86 @@ function snowify(gb, k, greenOnly) {                       // the colour of ever
     for (let v = 0; v < 3; v++) { const o = i + v * 3; if (greenOnly && !(c[o + 1] > c[o] * 1.05 && c[o + 1] > c[o + 2])) continue; for (let q = 0; q < 3; q++) c[o + q] = c[o + q] * (1 - k) + S[q] * k; }
   }
 }
-function xmasMarket() {                                    // Kulturbrauerei: a big tree in the main courtyard, stalls round it, like the Lucia market
+/* ---------- the Lucia market in the Kulturbrauerei courtyard, after a photo: stalls in a row along both walls, a lane down the middle,
+   a red and white carousel, the big tree at the north end, strings of lights across the lane, standing tables and people ---------- */
+function xmasMarket() {
   if (!W.streets.some(s => s.name === 'Knaackstraße')) return;
-  const x = -288, y = -129, o = W.d.osm || {}, busy = [];   // the middle of the long courtyard between the brewery wings (Schönhauser Allee, Danziger, Knaack-, Sredzkistraße)
-  for (const k of ['bench', 'tree']) { const a = o[k] || []; for (let i = 0; i + 1 < a.length; i += 2) if (hyp(a[i] / 10 - x, a[i + 1] / 10 - y) < 18) busy.push([a[i] / 10, a[i + 1] / 10]); }
-  { const a = o.eq || []; for (let i = 0; i + 2 < a.length; i += 3) if (hyp(a[i + 1] / 10 - x, a[i + 2] / 10 - y) < 18) busy.push([a[i + 1] / 10, a[i + 2] / 10]); }   // benches, trees, play things already there
-  I.trunk.add(x, y, 0, 0, 1.4, 2.2, 1.4, 0x3b3029); I.fir.add(x, y, 1.2, 0, 10, 17, 10, 0x1f4a2c);
-  for (let i = 0; i < 46; i++) { const f = .1 + .82 * (i / 46), a = i * 2.4, rad = 10 * (.5 - .44 * f); I.ebox.add(x + Math.cos(a) * rad, y + Math.sin(a) * rad, 1.2 + 17 * f, 0, .35, .35, .35, [0xffd27a, 0xff3b3b, 0xffe9b0][i % 3]); }
-  I.ebox.add(x, y, 18.3, Math.PI / 4, 1.1, 1.1, 1.1, 0xffe48a); I.glow.add(x, y, .4, 0, 44, 1, 44, 0x6a5030);
-  addColCircle(x, y, 4.2, 8);
-  for (let k = 0, put = 0; k < 10 && put < 8; k++) {
-    const a = k / 10 * TAU + .3, sx = x + Math.cos(a) * 10.5, sy = y + Math.sin(a) * 10.5;
-    if (busy.some(b => hyp(b[0] - sx, b[1] - sy) < 3.4)) continue; put++;
-    const fa = a + Math.PI, ang = fa + Math.PI / 2, fx = Math.cos(fa), fy = Math.sin(fa);
-    I.box.add(sx, sy, 0, ang, 3.2, 2.3, 2.2, 0x7a5232);
-    I.box.add(sx, sy, 2.3, ang, 3.8, .22, 2.8, k % 2 ? 0xe8e2d0 : 0xb0302a); I.box.add(sx, sy, 2.52, ang, 3.6, .35, 1.4, k % 2 ? 0xb0302a : 0xe8e2d0);
-    I.ebox.add(sx + fx * 1.12, sy + fy * 1.12, .95, ang, 2.8, .9, .08, 0xffd9a0);
-    for (let j = 0; j < 6; j++) { const s = -1.6 + j * .64; I.ebox.add(sx + fx * 1.4 + Math.cos(ang) * s, sy + fy * 1.4 + Math.sin(ang) * s, 2.25, 0, .14, .14, .14, j % 2 ? 0xff3b3b : 0xffe2a0); }
-    I.glow.add(sx + fx * 3, sy + fy * 3, .37, 0, 11, 1, 11, 0x6a4a28);
-    const r = []; for (const [u, v] of [[-1.7, -1.2], [1.7, -1.2], [1.7, 1.2], [-1.7, 1.2]]) r.push(sx + Math.cos(ang) * u - Math.sin(ang) * v, sy + Math.sin(ang) * u + Math.cos(ang) * v); addColRing(r);
+  const two = (g, a, b, c, d, col) => { gq(g, a, b, c, d, col); gq(g, d, c, b, a, col); };          // seen from both sides
+  const huts = [], obst = [];                                 // [x, y, facing]; things people must not stand in
+  // west wall: straight, the stalls look east; east wall runs at a slant, the stalls look west-ish
+  const xw = y => -304.2 - Math.max(0, y + 130) * .04;
+  for (let y = -153; y <= -95; y += 4.4) huts.push([xw(y) + 1.8, y, 0]);
+  { const P0 = [-268.2, -144], P1 = [-276.3, -109], L = hyp(P1[0] - P0[0], P1[1] - P0[1]), d = [(P1[0] - P0[0]) / L, (P1[1] - P0[1]) / L], n = [-d[1], d[0]];
+    for (let t = 2.4; t < L - 1.5; t += 4.4) huts.push([P0[0] + d[0] * t + n[0] * 1.8, P0[1] + d[1] * t + n[1] * 1.8, Math.atan2(n[1], n[0])]); }
+  const SIGN = [0xffd27a, 0xff6b4a, 0x7fd8ff, 0xffe9b0, 0xff4a6a, 0x9dff9a];
+  huts.forEach(([x, y, fa], k) => {
+    const st = k % 5 === 2 ? 'tent' : k % 5 === 4 ? 'red' : 'hut', ang = fa + Math.PI / 2, f = [Math.cos(fa), Math.sin(fa)], r = [Math.cos(ang), Math.sin(ang)];
+    const at = (fw, al) => [x + f[0] * fw + r[0] * al, y + f[1] * fw + r[1] * al];
+    const wall = st === 'tent' ? 0xe4e0d4 : st === 'red' ? 0x5a1a1e : [0x7a5232, 0x6a4428, 0x8a6038][k % 3];
+    if (st === 'tent') { for (const [fw, al] of [[1.1, -1.7], [1.1, 1.7], [-1.1, -1.7], [-1.1, 1.7]]) I.box.add(...at(fw, al), 0, ang, .1, 2.3, .1, 0xd8d4c8); I.box.add(x, y, 0, ang, 3.3, 1.0, 2.1, 0x8a6038); I.ebox.add(...at(-.6, 0), 1.0, ang, 3.0, 1.2, .1, 0xffe2b0); }
+    else { I.box.add(x, y, 0, ang, 3.4, 2.3, 2.3, wall); I.ebox.add(...at(1.16, 0), .95, ang, 2.8, .95, .08, 0xffd9a0); }
+    I.box.add(...at(1.28, 0), .98, ang, 3.0, .08, .4, 0x4a3020);                          // counter
+    // pitched roof, the ridge along the row
+    const g = cgb('roof', x, y), rc = C(st === 'tent' ? '#efece4' : st === 'red' ? '#3a1216' : '#2e2a2a'), H = st === 'tent' ? 3.5 : 3.15, E = 2.3;
+    const p = (fw, al, h) => [...at(fw, al), h];
+    two(g, p(1.55, -1.95, E), p(1.55, 1.95, E), p(0, 1.95, H), p(0, -1.95, H), rc);
+    two(g, p(-1.4, -1.95, E), p(-1.4, 1.95, E), p(0, 1.95, H), p(0, -1.95, H), rc);
+    if (st !== 'tent') I.ebox.add(...at(1.42, 0), 2.45, ang, 2.6, .42, .06, SIGN[k % SIGN.length]);        // the lit sign
+    if (st === 'red') for (const al of [-1.3, 0, 1.3]) I.ebox.add(...at(1.5, al), 2.95, Math.PI / 4, .28, .28, .06, 0xffe48a);   // stars, like the Glühwein hut
+    for (let j = 0; j < 8; j++) I.ebox.add(...at(1.58, -1.8 + j * .52), 2.25, 0, .13, .13, .13, j % 3 ? 0xffe2a0 : 0xff4a3a);   // fairy lights on the eaves
+    I.glow.add(...at(2.6, 0), .37, 0, 9, 1, 9, 0x6a4a28);
+    const ring = []; for (const [fw, al] of [[-1.25, -1.8], [-1.25, 1.8], [1.35, 1.8], [1.35, -1.8]]) ring.push(...at(fw, al)); addColRing(ring);
+    obst.push([...at(.2, 0), 2.6]);
+  });
+  // the carousel: a striped canopy over a lit round platform, little horses and cars going round
+  { const cx = -286.5, cy = -137, R = 4.2, N = 16, g = cgb('plain', cx, cy), red = C('#c4262c'), wht = C('#f2ece0'), gold = C('#e8b84a'), plat = C('#b08850');
+    const pt = (a, r2, h) => [cx + Math.cos(a) * r2, cy + Math.sin(a) * r2, h];
+    for (let i = 0; i < N; i++) {
+      const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, col = i % 2 ? red : wht;
+      gtri(g, pt(a0, R + .5, 3.7), pt(a1, R + .5, 3.7), [cx, cy, 5.7], col); gtri(g, pt(a1, R + .5, 3.7), pt(a0, R + .5, 3.7), [cx, cy, 5.7], col);
+      two(g, pt(a0, R + .5, 3.15), pt(a1, R + .5, 3.15), pt(a1, R + .5, 3.7), pt(a0, R + .5, 3.7), i % 2 ? gold : red);      // the frieze
+      gtri(g, pt(a0, R, .45), pt(a1, R, .45), [cx, cy, .45], plat); gtri(g, pt(a1, R, .45), pt(a0, R, .45), [cx, cy, .45], plat);
+      two(g, pt(a0, R, 0), pt(a1, R, 0), pt(a1, R, .45), pt(a0, R, .45), red);
+      I.ebox.add(...pt(a0 + .1, R + .55, 3.42).slice(0, 2), 3.42, 0, .16, .16, .16, 0xfff0c0);
+    }
+    I.box.add(cx, cy, .45, 0, 1.0, 3.3, 1.0, 0xe8b84a); I.ebox.add(cx, cy, 5.8, 0, .5, .5, .5, 0xffe48a);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .2, [hx, hy] = pt(a, R - 1.3, 0); I.box.add(hx, hy, .45, 0, .06, 2.75, .06, 0xe8b84a);
+      I.deco.add(hx, hy, 1.0 + (i % 2) * .25, a + Math.PI / 2, .9, .45, .28, [0xf2ece0, 0x6a3a22, 0xd8b048, 0x8a2a2a][i % 4]); I.deco.add(hx + Math.cos(a + Math.PI / 2) * .45, hy + Math.sin(a + Math.PI / 2) * .45, 1.3 + (i % 2) * .25, a, .28, .4, .2, [0xf2ece0, 0x6a3a22, 0xd8b048, 0x8a2a2a][i % 4]); }
+    I.glow.add(cx, cy, .4, 0, 22, 1, 22, 0x7a5a30); addColCircle(cx, cy, R + .2, 12); obst.push([cx, cy, R + 1.4]); }
+  // the big tree at the north end
+  { const x = -288.5, y = -102;
+    I.trunk.add(x, y, 0, 0, 1.4, 2.2, 1.4, 0x3b3029); I.fir.add(x, y, 1.2, 0, 10, 17, 10, 0x1f4a2c);
+    for (let i = 0; i < 46; i++) { const f = .1 + .82 * (i / 46), a = i * 2.4, rad = 10 * (.5 - .44 * f); I.ebox.add(x + Math.cos(a) * rad, y + Math.sin(a) * rad, 1.2 + 17 * f, 0, .35, .35, .35, [0xffd27a, 0xff3b3b, 0xffe9b0][i % 3]); }
+    I.ebox.add(x, y, 18.3, Math.PI / 4, 1.1, 1.1, 1.1, 0xffe48a); I.glow.add(x, y, .4, 0, 30, 1, 30, 0x6a5030); addColCircle(x, y, 4.2, 8); obst.push([x, y, 5.6]); }
+  // strings of lights across the lane, sagging a little
+  const east = y => -268.2 - (y + 144) * (8.1 / 35);
+  for (let y = -150; y <= -106; y += 5.5) {
+    const ax = xw(y) + 3.2, ay = y, bx = (y < -144 ? -289 : east(y + 2.5) - 3.2), by = y + 2.5, n = Math.max(6, Math.round(hyp(bx - ax, by - ay) / 1.1));
+    for (let i = 0; i <= n; i++) { const t = i / n; I.ebox.add(ax + (bx - ax) * t, ay + (by - ay) * t, 4.3 - Math.sin(t * Math.PI) * .7, 0, .14, .14, .14, i % 4 ? 0xffe6b0 : 0xffb070); }
   }
-  W.pois.push({ name: 'Weihnachtsmarkt', x, y: y - 1 });
+  // standing tables
+  const tables = [[-292, -124], [-284, -121], [-293, -114], [-282, -112], [-289, -129]];
+  for (const [x, y] of tables) { I.deco.add(x, y, 0, 0, .12, 1.05, .12, 0x3a3c42); I.deco.add(x, y, 1.05, Math.PI / 8, .8, .06, .8, 0x6a4428); obst.push([x, y, .9]); }
+  // people: in front of the stalls, round the tables, by the carousel
+  const SK = [0xd9a982, 0xb07a52, 0xe8c0a0, 0x8a5a3a, 0xe0b090], COAT = [0x23262e, 0x5a2a2a, 0x2a3a5a, 0xcfc4ae, 0x3a4a3a, 0x6a6a72, 0x8a6a4a], PANTS = [0x1e2028, 0x2e3a52, 0x3a342c], HAT = [0xc8302a, 0xe8e4d8, 0x2a2a30, 0x3a6aa8, 0xd8b048];
+  const free = (x, y) => !obst.some(([ox, oy, r]) => hyp(x - ox, y - oy) < r + .45);
+  const spots = [];
+  huts.forEach(([x, y, fa], k) => { if (k % 2 === 0) spots.push([x + Math.cos(fa) * 2.3, y + Math.sin(fa) * 2.3, fa + Math.PI]); });
+  for (const [x, y] of tables) for (let j = 0; j < 3; j++) { const a = j * 2.1 + x; spots.push([x + Math.cos(a) * .75, y + Math.sin(a) * .75, a + Math.PI]); }
+  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; spots.push([-286.5 + Math.cos(a) * 6.2, -137 + Math.sin(a) * 6.2, a + Math.PI]); }
+  for (let i = 0; i < 18; i++) { const x = -298 + hs1(i * 7.1) * 18, y = -146 + hs1(i * 3.3 + 1) * 42; spots.push([x, y, hs1(i * 5.7) * TAU]); }
+  let k = 0;
+  for (const [x, y, fa] of spots) {
+    if (!free(x, y)) continue; obst.push([x, y, .5]); k++;
+    const tall = .92 + hs1(k * 1.7) * .16, f = [Math.cos(fa), Math.sin(fa)], ang = fa;
+    const b = (fw, side, h0, sx, sy, sz, col) => I.deco.add(x + f[0] * fw - f[1] * side, y + f[1] * fw + f[0] * side, h0 * tall, ang, sx, sy * tall, sz, col);
+    const coat = COAT[k % COAT.length];
+    b(0, -.11, 0, .18, .82, .16, PANTS[k % PANTS.length]); b(0, .11, 0, .18, .82, .16, PANTS[k % PANTS.length]);
+    b(0, 0, .8, .32, .72, .48, coat); b(0, -.3, .85, .14, .6, .14, coat); b(0, .3, .85, .14, .6, .14, coat);
+    b(0, 0, 1.52, .24, .26, .24, SK[k % SK.length]);
+    if (k % 3) b(0, 0, 1.74, .26, k % 3 === 1 ? .16 : .1, .26, HAT[k % HAT.length]);
+  }
+  W.pois.push({ name: 'Weihnachtsmarkt', x: -288, y: -126 });
 }
 const SNOW = { pts: null, t: 0 };
 function snowInit() {
@@ -2746,7 +2805,7 @@ function buildWorld() {
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
   add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
-  for (const [kind, mat] of [['wall', MAT.wall], ['roof', MAT.roof]]) for (const gb of CG[kind].values()) {
+  for (const [kind, mat] of [['wall', MAT.wall], ['roof', MAT.roof], ['plain', MAT.roof]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
     const m = new THREE.Mesh(gb.build(), mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
   }
   for (const k in I) I[k].build();
