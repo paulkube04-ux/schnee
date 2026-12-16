@@ -1729,7 +1729,7 @@ function disc(gb, x, y, r, h, col, us) {
 }
 function buildStreets() {
   const cWalk = C('#4c5064'), cCurb = C('#80849a'), cAsph = C('#2a2d3a'), cAsphM = C('#262935'), cCob = C('#3b3a46'), cPath = C('#5a5868');
-  const cMark = C('#a6abbd'), cRail = C('#6f7890'), cMed = C('#34374a'), cZeb = C('#b4b9cc');
+  const cMark = C('#a6abbd'), cRail = C('#4e5466'), cMed = C('#34374a'), cZeb = C('#b4b9cc');
   for (const st of W.streets) {
     const road = st.cob ? GND.cob : GND.asph, cr = st.cob ? cCob : (st.c <= 1 ? cAsphM : cAsph), us = st.cob ? 4.8 : 14, hR = Y.road + (3 - Math.min(3, st.c)) * .008 + (st.cob ? 0 : .004);
     for (const s of st.segs) {
@@ -1745,18 +1745,28 @@ function buildStreets() {
       else disc(GND.walk, x, y, st.w, Y.path, cPath, 6.4);
     }
     if (st.c > 3) continue;
-    // markings
+    // markings: never painted onto another street's carriageway (where streets cross without sharing a junction node, the lines used to run straight across)
+    const other = (s, t, off) => {
+      const x = s.ax + s.dx * t + s.dy * off, y = s.ay + s.dy * t - s.dx * off, cx = Math.floor(x / HC), cy = Math.floor(y / HC);
+      for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iy = cy - 1; iy <= cy + 1; iy++) { const arr = W.shash.get(hkey(ix, iy)); if (!arr) continue;
+        for (const o of arr) { if (o.st === st || (st.name && o.st.name === st.name) || o.st.c > 3 || o.out) continue; let u = (x - o.ax) * o.dx + (y - o.ay) * o.dy; const ea = W.deg[o.a] >= 3 ? 13 : 0, eb = W.deg[o.b] >= 3 ? 13 : 0; u = u < -ea ? -ea : u > o.len + eb ? o.len + eb : u; if (hyp(o.ax + o.dx * u - x, o.ay + o.dy * u - y) < o.st.w + .6) return true; } }      // past a junction the crossing goes on over the far carriageway
+      return false;
+    };
+    const line = (s, tA, tB, off, hw) => {                       // a solid line, broken wherever it would cross another street
+      let a = null; for (let t = tA; t <= tB + .01; t += 1) { const ok = !other(s, Math.min(t, tB), off); if (ok && a === null) a = t; if ((!ok || t + 1 > tB + .01) && a !== null) { const e = ok ? tB : t - .5; if (e - a > .6) stripOff(GND.mark, s, a, e, off, hw, Y.mark, cMark); a = null; } }
+    };
+    const dash = (s, tA, tB, off) => { if (!other(s, tA, off) && !other(s, tB, off) && !other(s, (tA + tB) / 2, off)) stripOff(GND.mark, s, tA, tB, off, .09, Y.mark, cMark); };
     for (const s of st.segs) {
       const t0 = W.deg[s.a] >= 3 ? W.nodeR[s.a] + 3 : 0, t1 = s.len - (W.deg[s.b] >= 3 ? W.nodeR[s.b] + 3 : 0);
-      if (st.tram) for (const sg of [1, -1]) for (const o of [-.72, .72]) stripOff(GND.mark, s, 0, s.len, sg * (st.tro + o), .07, Y.rail, cRail);
-      if (st.sch) { stripOff(GND.mark, s, 0, s.len, 0, 3.9, Y.med, cMed); for (const sg of [1, -1]) stripOff(GND.mark, s, 0, s.len, sg * 4.1, .1, Y.mark, cMark); }
+      if (st.tram) for (const sg of [1, -1]) for (const o of [-.72, .72]) stripOff(GND.mark, s, 0, s.len, sg * (st.tro + o), .06, Y.rail, cRail);
+      if (st.sch) { stripOff(GND.mark, s, 0, s.len, 0, 3.9, Y.med, cMed); for (const sg of [1, -1]) line(s, 0, s.len, sg * 4.1, .1); }
       if (t1 - t0 < 6) continue;
       if (st.lanes.length === 2) {
         const o = (st.lanes[0] + st.lanes[1]) / 2;
-        for (const sg of [1, -1]) for (let t = t0; t + 3 < t1; t += 9) stripOff(GND.mark, s, t, t + 3, sg * o, .09, Y.mark, cMark);
-        if (!st.tram) for (const sg of [1, -1]) stripOff(GND.mark, s, t0, t1, sg * .22, .08, Y.mark, cMark);
+        for (const sg of [1, -1]) for (let t = t0; t + 3 < t1; t += 9) dash(s, t, t + 3, sg * o);
+        if (!st.tram) for (const sg of [1, -1]) line(s, t0, t1, sg * .22, .08);
       } else if (st.c <= 2 && !st.tram && !st.sch) {
-        for (let t = t0; t + 3 < t1; t += 9) stripOff(GND.mark, s, t, t + 3, 0, .09, Y.mark, cMark);
+        for (let t = t0; t + 3 < t1; t += 9) dash(s, t, t + 3, 0);
       }
     }
   }
