@@ -182,9 +182,9 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 .g-stat { display: grid; grid-template-columns: 112px 1fr 88px; align-items: center; gap: 8px; font-size: 15px; color: var(--dim); }
 .g-stat i { height: 7px; background: rgba(235, 226, 189, .1); border-radius: 2px; overflow: hidden; } .g-stat i b { display: block; height: 100%; background: var(--ivory); transform-origin: left; }
 .g-stat em { font-style: normal; color: var(--ivory); text-align: right; font-variant-numeric: tabular-nums; }
-#g-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
-.g-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: rgba(235, 226, 189, .04); border: 1px solid var(--line); border-radius: 4px; }
-.g-rl { flex: 1; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; } .g-rl b { font-size: 19px; } .g-rl small { grid-column: 1 / -1; font-family: var(--f-b); font-size: 13px; color: var(--dim); line-height: 1.3; }
+#g-body { flex: 1; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+.g-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 9px 10px; background: rgba(235, 226, 189, .04); border: 1px solid var(--line); border-radius: 4px; }
+.g-rl { flex: 1 1 170px; min-width: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; } .g-rl b { font-size: 19px; } .g-rl small { grid-column: 1 / -1; font-family: var(--f-b); font-size: 13px; color: var(--dim); line-height: 1.3; }
 .pips { display: flex; gap: 4px; } .pips i { width: 16px; height: 6px; border-radius: 1px; background: rgba(235, 226, 189, .16); } .pips i.on { background: #ff8a3d; box-shadow: 0 0 6px #ff8a3d; }
 .g-row button, .g-car button { background: #ff8a3d; color: #15120a; border: 0; border-radius: 3px; padding: 8px 11px; font-size: 16px; font-weight: 700; white-space: nowrap; }
 .g-row button:disabled { background: rgba(235, 226, 189, .1); color: var(--dim); cursor: default; }
@@ -257,6 +257,12 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 .rm-seg { display: flex; gap: 6px; flex-wrap: wrap; } .rm-seg button { flex: 1 1 140px; }
 .rm-pl { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
 .rm-card { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; } .rm-card h3 { margin: 0 0 6px; font: 700 17px var(--f-u); }
+.rm-bud { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; } .rm-same { display: flex; align-items: center; gap: 8px; font: 600 15px var(--f-u); cursor: pointer; } .rm-same input { width: 18px; height: 18px; accent-color: var(--sodium); }
+.rm-set { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; } .rm-slide { display: grid; grid-template-columns: 130px 1fr 96px; align-items: center; gap: 10px; font: 600 15px var(--f-u); } .rm-slide b { text-align: right; color: var(--sodium); font-size: 17px; }
+.rm-slide input { width: 100%; accent-color: var(--sodium); } .rm-cnt { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 10px; font: 600 15px var(--f-u); } .rm-num { display: flex; gap: 4px; }
+.rm-num button { flex: 1; min-width: 0; max-width: 40px; padding: 4px 0; background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; font: 700 15px var(--f-u); cursor: pointer; } .rm-num button.on { border-color: var(--sodium); background: rgba(255, 159, 67, .2); color: var(--sodium); }
+.rm-card .rm-slide, .rm-card .rm-cnt { grid-template-columns: 112px 1fr 84px; } .rm-card .rm-cnt { grid-template-columns: 112px 1fr; } .rm-build p { margin: 0 0 8px; } .rm-build p b { display: block; font: 700 19px var(--f-u); } .rm-build p small { display: block; color: var(--dim); font-size: 14px; } .rm-build p small.bad { color: #ff7a7a; }
+.rm-build .rm-gar { width: 100%; background: var(--sodium); color: #15120a; border: 0; border-radius: 4px; padding: 9px 10px; font: 700 16px var(--f-u); cursor: pointer; }
 .rm-card select { width: 100%; font: 600 16px var(--f-u); padding: 6px; background: #151a2c; color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; margin-bottom: 6px; }
 .rm-tune { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; font-size: 15px; }
 .rm-step { display: flex; gap: 3px; } .rm-step button { width: 26px; height: 24px; border-radius: 3px; border: 1px solid var(--line); background: rgba(235, 226, 189, .05); }
@@ -798,6 +804,7 @@ body.touch #po-warn { font-size: 17px; margin: 1px 0 3px; }
 
 /* saver mode: no blur behind panels and cards, it costs a weak graphics chip a full extra pass every frame */
 body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+#g-money.neg { color: #ff7a7a; } .g-row > button:first-of-type, .g-row > button:last-child { margin-left: auto; }
 .g-row button.g-down { background: rgba(255, 79, 160, .16); color: #ff8fc4; box-shadow: inset 0 0 0 1px rgba(255, 79, 160, .6); margin-right: 6px; padding: 8px 9px; }
 .g-row button { white-space: normal; max-width: 48%; flex-shrink: 0; } .g-row button.g-down { max-width: none; }
 #d-wish { font-family: var(--f-u); font-size: 17px; font-weight: 700; color: #3dffb5; background: rgba(61, 255, 181, .1); border-left: 3px solid #3dffb5; padding: 6px 10px; margin: 6px 0 8px; }
@@ -949,7 +956,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <div><div class="lab">Schrauber-Rudi</div><p id="gi-text"></p><button type="button" id="gi-next">Weiter</button></div>
   </div>
   <div class="gpanel">
-    <div class="g-head"><div><div class="lab" id="g-where">Werkstatt</div><div id="g-car"></div></div><div class="g-money"><div class="lab">Kasse</div><b id="g-money"></b></div></div>
+    <div class="g-head"><div><div class="lab" id="g-where">Werkstatt</div><div id="g-car"></div></div><div class="g-money"><div class="lab" id="g-mlab">Kasse</div><b id="g-money"></b></div></div>
     <div class="g-tabs"><button type="button" data-tab="tuning">Tuning</button><button type="button" data-tab="optik">Optik</button><button type="button" data-tab="haus">Autohaus</button><button type="button" data-tab="extra">Extras</button></div>
     <div id="g-stats"></div>
     <div id="g-body"></div>
@@ -999,7 +1006,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <h2>Rennen</h2>
     <div class="lab rm-sec">Strecke</div><div class="rm-grid" id="rm-tracks"></div>
     <div class="lab rm-sec">Gegner</div><div class="rm-seg" id="rm-mode"></div>
-    <div class="lab rm-sec">Autos und Tuning</div><div class="rm-pl" id="rm-pl"></div>
+    <div class="lab rm-sec" id="rm-plh">Autos und Tuning</div><div class="rm-pl" id="rm-pl"></div>
     <div class="lab rm-sec" id="rm-bt">Bestzeiten</div><table class="rk-tab"><tbody id="rm-best"></tbody></table>
     <div id="rm-ghw" hidden><div class="lab rm-sec">Geister · online</div><div class="rm-seg" id="rm-ghs"></div><table class="rk-tab"><tbody id="rm-gtop"></tbody></table></div>
     <div class="rk-btns"><button type="button" id="rm-back">Zurück</button><button type="button" id="rm-go">Los</button></div>
@@ -5799,11 +5806,13 @@ function coopCarNext() {
 }
 function coopSetCar(t) {
   CO.car = t; if (t === 'miles') CO.rent = true;
-  const cs = carStats(t, GAR.lv[t] || { motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 });
+  const own = G.rm && P && P.co && P.co.lv && P.co.pick === t ? P.co : null;        // race mode: player two built this car himself
+  const cs = carStats(t, own ? own.lv : GAR.lv[t] || { motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 });
   P2S.cs = cs; P2S.maxStock = cs.stock; if (P2S.stock > cs.stock) { P2S.stock = cs.stock; }
   Object.assign(PL2, { mass: cs.mass, offroad: cs.offroad, cl: t === 'roller' ? .5 : clamp(cs.L / 2 - 1.05, .85, 1.6), cr: t === 'roller' ? .5 : cs.L > 5 ? 1.08 : 1.0, de: cs.de });
   if (PL2G) scene.remove(PL2G);
-  const paint = GAR.paint && GAR.paint[t] != null ? GAR.paint[t] : CARS[t].col, g = carMesh(t, paint), S = SHAPE[t];
+  const paint = own && own.paint != null ? own.paint : GAR.paint && GAR.paint[t] != null ? GAR.paint[t] : CARS[t].col, g = carMesh(t, paint), S = SHAPE[t];
+  if (own) carExtras(g, t, own.lv, paint, own.neon, own.top);
   const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: P2COL, transparent: true, opacity: .55, depthWrite: false })); ring.scale.setScalar(3.3); ring.position.y = .3; ring.renderOrder = 9; g.add(ring);
   const sign = new THREE.Mesh(new THREE.BoxGeometry(.5, .2, 1), new THREE.MeshBasicMaterial({ color: t === 'miles' ? 0x1fd6c0 : P2COL })); sign.position.set(S.rx != null ? S.rx : 0, (S.rt || 1.5) + .14, 0); g.add(sign);
   PL2G = g; scene.add(g); if (CO.on) place(g, PL2.x, PL2.y, PL2.a);
@@ -6049,6 +6058,73 @@ function coopRaceEnd(msg) {
    Runs on a throw-away profile like the Rekordnacht: the career is not touched. Kept: best times per track and your own tracks. */
 const RMS = { ghost: true, track: 'sp-dj', mode: 'solo', ki: 0, hard: 1.15, last: null, p: [null, { car: 'taxi', lv: { motor: 3, fahrwerk: 3, panzer: 0 }, mate: 3 }, { car: 'pappe', lv: { motor: 3, fahrwerk: 3, panzer: 0 }, mate: 3 }] };
 const RM_TRACKS_KEY = 'schneetreiben-strecken', RM_TIMES_KEY = 'schneetreiben-rennzeiten';
+/* ---------- duel with a budget: you agree on a track and a budget, then each of you builds a car in the garage ----------
+   The garage works like the admin one: every car stands there, everything can be tried and sold back for the full price.
+   What counts is the car you sit in when you press "Fertig": its price, its motor, chassis and body must fit the budget.
+   Every car keeps its own tuning, so you can kit out one, then the next, and compare. Paint, body kit and roof things cost nothing here.
+   Budget, Turbo-Mate and toolkits are set in the race menu, the same for both or, without the tick, for each player on his own. */
+const BUD_MIN = 500, BUD_MAX = 20000, BUD_STEP = 250;          // the slider's last stop beyond BUD_MAX means: no limit
+RMS.same = true; RMS.set = { 1: { bud: 5000, mate: 3, kit: 2 }, 2: { bud: 5000, mate: 3, kit: 2 } }; RMS.b = { 1: null, 2: null };
+const budSet = i => RMS.same ? RMS.set[1] : RMS.set[i];
+const budOf = i => budSet(i).bud;                                // 0: no limit
+const budOn = () => !!(G.rm && G.rm.bud);
+const BUD_UP = ['motor', 'fahrwerk', 'panzer'];
+function budCost(g, t) {
+  t = t || g.cur; const l = g.lv[t] || {}; let c = CARS[t].price;
+  for (const k of BUD_UP) { const u = UPG.find(x => x.k === k); for (let i = 0; i < (l[k] || 0); i++) c += u.p[i]; }
+  return c;
+}
+/* does the car t (default: the one you sit in) still fit with extra euros on top? Otherwise say how much is missing */
+function budFits(extra, t) {
+  const lim = budOn() ? budOf(G.rm.bud) : 0; if (!lim) return true;
+  const c = budCost(GAR, t) + extra; if (c <= lim) return true;
+  sfx('bad'); toast('Passt nicht ins Budget: ' + eur0(c - lim) + ' zu viel. Verkauf erst was oder nimm was Billigeres.', 'bad'); return false;
+}
+const freeLbl = p => G.admin ? 'gratis statt ' + eur0(p) : budOn() ? 'gratis' : eur0(p);       // cosmetics: free for the admin and in the race garage
+const freeP = p => G.admin || budOn() ? 0 : p;
+/* into the garage for player i: a throw-away profile, every car in it; coming back you find your garage as you left it */
+function budGarage(i) {
+  auInit(); $('rmenu').hidden = true;
+  const q = newProfile(); Object.assign(q, { tut: 2, night: 0, money: 0 }); q.seen = Object.assign({ kalle: 1 }, q.seen);
+  const old = RMS.b[i];
+  if (old && old.g) q.g = JSON.parse(JSON.stringify(old.g));
+  else { for (const k of CAR_ORDER) q.g.owned[k] = true; q.g.cur = 'taxi'; }
+  fixProfile(q);
+  G.admin = false; P = q; G.rm0 = true; G.rm = { bud: i };
+  loadP(); G.rm = { bud: i };
+  GAR_UI.tab = old ? 'tuning' : 'haus';
+  openGarage(null, 'rm');
+}
+/* "Fertig": the car you sit in is your race car */
+function budDone() {
+  const i = G.rm && G.rm.bud; if (!i) return;
+  garReset(); GAR_UI.prev = null;
+  const t = GAR.cur;
+  RMS.b[i] = { car: t, lv: Object.assign({}, GAR.lv[t]), cup: GAR.cup, paint: GAR.paint[t], neon: GAR.neon[t], top: GAR.top, cost: budCost(GAR), g: JSON.parse(JSON.stringify(GAR)) };
+  sfx('good'); $('garage').hidden = true; garageScene(false); if (PLG) PLG.visible = false;
+  toTitle(); rmOpen();
+}
+const budOver = (b, i) => !!(b && budOf(i) && b.cost > budOf(i));
+const budCfg = (b, i) => ({ car: b.car, lv: Object.assign({ motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 }, b.lv), mate: budSet(i).mate, kit: budSet(i).kit, paint: b.paint, neon: b.neon, top: b.top || '' });
+/* the race-menu controls: a slider for the budget, steps for Turbo-Mate and toolkits */
+function budControls(o, onChange) {
+  const box = document.createElement('div'); box.className = 'rm-set';
+  const lb = document.createElement('label'); lb.className = 'rm-slide';
+  const nm = document.createElement('span'); nm.textContent = 'Budget'; const val = document.createElement('b');
+  const r = document.createElement('input'); r.type = 'range'; r.min = BUD_MIN; r.max = BUD_MAX + BUD_STEP; r.step = BUD_STEP; r.value = o.bud || BUD_MAX + BUD_STEP; r.setAttribute('aria-label', 'Budget');
+  const show = () => { val.textContent = o.bud ? eur0(o.bud) : 'Ohne Limit'; };
+  r.oninput = () => { const v = +r.value; o.bud = v > BUD_MAX ? 0 : v; show(); };
+  r.onchange = () => onChange();
+  show(); lb.append(nm, r, val); box.append(lb);
+  const steps = (label, key, max) => {
+    const row = document.createElement('div'); row.className = 'rm-cnt'; const l = document.createElement('span'); l.textContent = label; row.append(l);
+    const st = document.createElement('div'); st.className = 'rm-num';
+    for (let v = 0; v <= max; v++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = v; b.className = v === o[key] ? 'on' : ''; b.onclick = () => { o[key] = v; onChange(); }; st.append(b); }
+    row.append(st); box.append(row);
+  };
+  steps('Turbo-Mate', 'mate', 5); steps('Werkzeugkoffer', 'kit', 5);
+  return box;
+}
 const RM_NAMES = { dj: 'Robeson-Sprint', lars: 'Kollwitz-Kurve', rolf: 'Allee-Langstrecke', anwalt: 'Kanzlei-Kurs', baron: 'Baronen-Bahn', bigm: 'Big-M-Tour' };
 function rmTracks() {
   const pre = SPECIAL.filter(sp => sp.course && RM_NAMES[sp.id]).map(sp => ({ id: 'sp-' + sp.id, n: RM_NAMES[sp.id], d: 'Die Strecke von ' + sp.who, pts: [[sp.x, sp.y]].concat(sp.course) }));
@@ -6133,7 +6209,30 @@ function rmOpen(sel) {
   md.append(rmBtn('Gegen KI', RACERS[RMS.ki].who + ' · ' + (RMS.hard < 1.1 ? 'locker' : RMS.hard < 1.2 ? 'normal' : 'hart'), RMS.mode === 'ki', () => { if (RMS.mode === 'ki') { RMS.ki = (RMS.ki + 1) % RACERS.length; if (!RMS.ki) RMS.hard = RMS.hard < 1.1 ? 1.15 : RMS.hard < 1.2 ? 1.28 : 1.02; } RMS.mode = 'ki'; rmOpen(); }));
   md.append(rmBtn('Zu zweit', pads ? 'Splitscreen' + (pads < 2 ? ' · Spieler 1 mit Tastatur' : '') : 'Erst einen Controller verbinden', RMS.mode === 'duo', () => { RMS.mode = 'duo'; rmOpen(); }));
   const pl = $('rm-pl'); pl.textContent = '';
-  for (const i of RMS.mode === 'duo' ? [1, 2] : [1]) {
+  $('rm-plh').textContent = RMS.mode === 'duo' ? 'Budget und Garage' : 'Autos und Tuning';
+  if (RMS.mode === 'duo') {
+    const top = document.createElement('div'); top.className = 'rm-bud';
+    const tick = document.createElement('label'); tick.className = 'rm-same'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = RMS.same;
+    cb.onchange = () => { RMS.same = cb.checked; if (!RMS.same) RMS.set[2] = Object.assign({}, RMS.set[1]); rmOpen(); };
+    tick.append(cb, document.createTextNode(' Für beide gleich: Budget, Turbo-Mate und Werkzeugkoffer')); top.append(tick);
+    if (RMS.same) top.append(budControls(RMS.set[1], rmOpen));
+    pl.append(top);
+    for (const i of [1, 2]) {
+      const b = RMS.b[i], card = document.createElement('div'); card.className = 'rm-card rm-build';
+      const h = document.createElement('h3'); h.textContent = 'Spieler ' + i; card.append(h);
+      if (!RMS.same) card.append(budControls(RMS.set[i], rmOpen));
+      const p1 = document.createElement('p');
+      if (b) {
+        const nm = document.createElement('b'); nm.textContent = CARS[b.car].n; p1.append(nm);
+        const det = document.createElement('small'); det.textContent = 'Motor ' + (b.lv.motor || 0) + ' · Fahrwerk ' + (b.lv.fahrwerk || 0) + ' · Karosserie ' + (b.lv.panzer || 0); p1.append(det);
+        const lim = budOf(i), co = document.createElement('small'); co.className = budOver(b, i) ? 'bad' : ''; co.textContent = budOver(b, i) ? eur0(b.cost) + ': ' + eur0(b.cost - lim) + ' über dem Budget, bitte umbauen' : eur0(b.cost) + (lim ? ' von ' + eur0(lim) : ' verbaut'); p1.append(co);
+      } else { const nm = document.createElement('small'); nm.textContent = 'Noch kein Auto. In der Garage stehen alle, du kannst alles ausprobieren und wieder verkaufen.'; p1.append(nm); }
+      card.append(p1);
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'rm-gar'; go.textContent = b ? 'Umbauen in der Garage' : 'In die Garage'; go.onclick = () => budGarage(i); card.append(go);
+      pl.append(card);
+    }
+  }
+  for (const i of RMS.mode === 'duo' ? [] : [1]) {
     const c = RMS.p[i], card = document.createElement('div'); card.className = 'rm-card';
     const h = document.createElement('h3'); h.textContent = 'Spieler ' + i; card.append(h);
     const sel = document.createElement('select'); for (const k of CAR_ORDER.concat(['miles'])) { if (!CARS[k] || !SHAPE[k]) continue; const o = document.createElement('option'); o.value = k; o.textContent = CARS[k].n; if (k === c.car) o.selected = true; sel.append(o); }
@@ -6143,22 +6242,25 @@ function rmOpen(sel) {
     row('Motor', () => c.lv.motor, v => { c.lv.motor = v; }, 3); row('Fahrwerk', () => c.lv.fahrwerk, v => { c.lv.fahrwerk = v; }, 3); row('Karosserie', () => c.lv.panzer, v => { c.lv.panzer = v; }, 3); row('Turbo-Mate', () => c.mate, v => { c.mate = v; }, 5);
     card.append(tu); pl.append(card);
   }
-  const same = RMS.mode === 'duo' && RMS.p[1].car === RMS.p[2].car;
-  $('rm-note').textContent = (RMS.mode === 'duo' && !pads ? 'Für zu zweit braucht ihr mindestens einen Controller. ' : '') + (same ? 'Beide im gleichen Modell: es gilt das Tuning von Spieler 1. ' : '') + 'Unabhängig von deiner Karriere: alle Autos, alles Tuning frei, gespeichert werden nur Bestzeiten und eigene Strecken.';
-  $('rm-go').disabled = RMS.mode === 'duo' && !pads;
+  const duo = RMS.mode === 'duo', built = !duo || !!(RMS.b[1] && RMS.b[2] && !budOver(RMS.b[1], 1) && !budOver(RMS.b[2], 2));
+  $('rm-note').textContent = (duo && !pads ? 'Für zu zweit braucht ihr mindestens einen Controller. ' : '') + (duo && !built ? 'Erst bauen sich beide nacheinander in der Garage ein Auto im Budget. ' : '') + 'Unabhängig von deiner Karriere: ' + (duo ? 'gespeichert werden nur eigene Strecken.' : 'alle Autos, alles Tuning frei, gespeichert werden nur Bestzeiten und eigene Strecken.');
+  $('rm-go').disabled = duo && (!pads || !built);
   const tr = T.find(t => t.id === RMS.track); $('rm-bt').textContent = 'Bestzeiten · ' + tr.n; rmBestRows($('rm-best'), rmTimes()[tr.id]); rmGhostUi(tr);
   $('rmenu').hidden = false;
 }
 function rmGo() {
   const tr = rmTracks().find(t => t.id === RMS.track); if (!tr) return;
-  const cp = q => q && { car: q.car, lv: Object.assign({}, q.lv), mate: q.mate };
-  $('rmenu').hidden = true; rmLaunch({ track: tr, mode: RMS.mode, ki: RMS.ki, hard: RMS.hard, p1: cp(RMS.p[1]), p2: RMS.mode === 'duo' ? cp(RMS.p[2]) : null });
+  const cp = q => q && { car: q.car, lv: Object.assign({}, q.lv), mate: q.mate }, duo = RMS.mode === 'duo';
+  if (duo && (!RMS.b[1] || !RMS.b[2])) return;
+  $('rmenu').hidden = true; rmLaunch({ track: tr, mode: RMS.mode, ki: RMS.ki, hard: RMS.hard, p1: duo ? budCfg(RMS.b[1], 1) : cp(RMS.p[1]), p2: duo ? budCfg(RMS.b[2], 2) : null, bud: duo });
 }
 /* a throw-away profile with the chosen cars and tuning */
 function rmProfile(p1, p2) {
   const q = newProfile(); Object.assign(q, { tut: 2, night: 0, money: 500, stock: 0, kit: 0, depotSeen: false, debt: 0 }); q.seen = Object.assign({ kalle: 1 }, q.seen);
-  for (const pl of [p2, p1]) if (pl) { q.g.owned[pl.car] = true; q.g.lv[pl.car] = Object.assign({ motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 }, q.g.lv[pl.car] || {}, pl.lv); }
+  for (const pl of [p2, p1]) if (pl) { q.g.owned[pl.car] = true; q.g.lv[pl.car] = Object.assign({ motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 }, q.g.lv[pl.car] || {}, pl.lv); if (pl.paint != null) q.g.paint[pl.car] = pl.paint; if (pl.neon != null) q.g.neon[pl.car] = pl.neon; }
+  if (p1.top) { q.g.tops[p1.top] = 1; q.g.top = p1.top; }
   q.g.cur = p1.car; q.g.cup = Math.max(0, Math.max(p1.mate, p2 ? p2.mate : 0) - 2); q.mate = p1.mate; q.co = { pick: p2 ? p2.car : '', stock: 0, mate: p2 ? p2.mate : 0, kit: 0 };
+  if (p2 && p2.paint != null) Object.assign(q.co, { lv: Object.assign({ motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 }, p2.lv), paint: p2.paint, neon: p2.neon || 0, top: p2.top || '' });
   fixProfile(q); return q;
 }
 function rmLaunch(cfg) {
@@ -6168,6 +6270,7 @@ function rmLaunch(cfg) {
   G.admin = false; P = rmProfile(cfg.p1, cfg.p2); G.rm0 = true; G.rm = { pre: 1 };
   startShift(false);
   G.hold = true; G.evT = 1e9; G.raceT = 1e9; G.rivT = 1e9; G.mate = cfg.p1.mate; document.body.classList.add('rmode');
+  if (cfg.bud) { G.mate = G.mateMax = cfg.p1.mate; G.kit = G.kitMax = cfg.p1.kit || 0; }      // duel: what was agreed in the menu, nothing from the cup holder
   const pts = cfg.track.pts, gates = pts.slice(1).map(q => spotNear(q[0], q[1])), s0 = spotNear(pts[0][0], pts[0][1]), sg = s0.seg;
   const bx = sg.ax + sg.dx * s0.t, by = sg.ay + sg.dy * s0.t, r0 = routeBetween(bx, by, gates[0].x, gates[0].y);
   const p1 = (r0 && r0.pts.find(q => hyp(q[0] - bx, q[1] - by) > 6)) || [gates[0].x, gates[0].y], ha = Math.atan2(p1[1] - by, p1[0] - bx), rx = Math.sin(ha), ry = -Math.cos(ha), off = clamp(sg.st.w * .3, 1.3, 2.4);
@@ -6176,7 +6279,7 @@ function rmLaunch(cfg) {
   const R = G.rm = { cfg, gates, legs, t: 0, go: false, beep: 4, pl: { 1: { gi: 0, mk: null, done: 0 }, 2: null }, opp: null };
   if (cfg.mode === 'duo') {
     const i = coopFreePad(), kb = !PAD.gp || PAD.gp.index === i || [...navigator.getGamepads()].filter(g => g && g.connected).length < 2;
-    if (i >= 0) { coopJoin(i, kb); if (CO.on) { Object.assign(PL2, { x: bx - rx * off, y: by - ry * off, a: ha, vx: 0, vy: 0, vf: 0, vr: 0 }); P2S.mate = Math.min(cfg.p2.mate, P2S.mateMax); P2S.dmg = 0; R.pl[2] = { gi: 0, mk: null, done: 0 }; CO.st.yaw = ha; } }
+    if (i >= 0) { coopJoin(i, kb); if (CO.on) { Object.assign(PL2, { x: bx - rx * off, y: by - ry * off, a: ha, vx: 0, vy: 0, vf: 0, vr: 0 }); if (cfg.bud) { P2S.mateMax = cfg.p2.mate; P2S.kit = P2S.kitMax = cfg.p2.kit; } P2S.mate = Math.min(cfg.p2.mate, P2S.mateMax); P2S.dmg = 0; R.pl[2] = { gi: 0, mk: null, done: 0 }; CO.st.yaw = ha; } }
   }
   if (cfg.mode === 'ki') {
     if (!RACER) RACER = new Racer(); const o = RACER; o.setup(RACERS[cfg.ki], cfg.hard);
@@ -6736,21 +6839,9 @@ function topperMesh(id, S, t) {
 
 /* ---------- player car model ---------- */
 const M_DARK = new THREE.MeshLambertMaterial({ color: 0x15161c, side: THREE.DoubleSide }), _stripe = {};
-function buildPlayerCar(prev) {
-  const t = GAR.cur, S = SHAPE[t], l = GAR.lv[t], paint = prev == null ? GAR.paint[t] : prev, vis = PLG ? PLG.visible : false, high = S.st !== 'sedan', old = PLG;
-  if (PLG) scene.remove(PLG);
-  if (!M_CONE) { M_CONE = new THREE.MeshBasicMaterial({ map: TEX.cone, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, color: 0xfff0c8, opacity: .62 }); M_CONE2 = M_CONE.clone(); M_CONE2.opacity = .26; }
-  const g = carMesh(t, paint), geo = carGeoT(t).body, hw = S.Wd / 2;
-  const hx = S.L / 2 + .01, lz = hw - .33, hl = t === 'roller' ? new MB().box(.98, 1.2, 0, .04, .2, .2, [1, 1, 1]) : new MB().box(hx, S.ly, lz, .08, .2, .44, [1, 1, 1]).box(hx, S.ly, -lz, .08, .2, .44, [1, 1, 1]);
-  if (t === 'stromer') hl.box(hx, S.ly + .12, 0, .06, .05, S.Wd - .5, [1, 1, 1]);
-  g.add(new THREE.Mesh(hl.build(), M_HEAD));
-  const tail = new THREE.Mesh(t === 'roller' ? new MB().box(-1.0, .66, 0, .04, .08, .16, [1, 1, 1]).build() : new MB().box(-hx, S.ly + .04, lz, .08, .2, .44, [1, 1, 1]).box(-hx, S.ly + .04, -lz, .08, .2, .44, [1, 1, 1]).build(), M_TAIL); g.add(tail); g.userData.tail = tail;
-  const cone = new THREE.Mesh(coneGeo(), M_CONE); cone.position.x = S.L / 2 - 2.3; cone.renderOrder = 3; g.add(cone);
-  if (t === 'taxi' && !(typeof taxiOff === 'function' && taxiOff())) { const sign = new THREE.Mesh(new THREE.BoxGeometry(.5, .24, 1), new THREE.MeshBasicMaterial({ color: 0xffd21f })); sign.position.set(S.rx + .4, S.rt + .16, 0); g.add(sign); }
-  if (t === 'miles') { const sign = new THREE.Mesh(new THREE.BoxGeometry(.9, .03, 1.1), new THREE.MeshBasicMaterial({ color: 0x1fd6c0 })); sign.position.set(S.rx, S.rt + .065, 0); g.add(sign); for (const sg of [1, -1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(1.3, .2, .03), new THREE.MeshBasicMaterial({ color: 0x1fd6c0 })); d.position.set(-.15, .62, sg * (hw + .012)); g.add(d); } }
-  const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xebe2bd, transparent: true, opacity: .42, depthWrite: false }));      /* depth-tested: the car itself covers the ring */ ring.scale.setScalar(3.3); ring.position.y = .3; ring.renderOrder = 9; g.add(ring);
-  // faint outline of the car wherever a house is in the way
-  const sil = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xebe2bd, transparent: true, opacity: .5, depthFunc: THREE.GreaterDepth, depthWrite: false })); sil.renderOrder = 8; g.add(sil);
+/* body kit, underglow and roof thing on a car group: the player's car, and in a race-mode duel player two's as well */
+function carExtras(g, t, l, paint, neon, roof) {
+  const S = SHAPE[t], hw = S.Wd / 2, high = S.st !== 'sedan';
   if (l.optik >= 1) {                                         // rear wing
     const top = high ? S.rt + .1 : S.th + .36, x = high ? S.bx + .15 : -S.L / 2 + .3, base = high ? S.rt : S.th;
     const w = new MB().box(x, top, 0, .42, .07, S.Wd * .96, [1, 1, 1]).box(x, (top + base) / 2, S.Wd * .3, .14, top - base, .08, [1, 1, 1]).box(x, (top + base) / 2, -S.Wd * .3, .14, top - base, .08, [1, 1, 1]);
@@ -6769,10 +6860,27 @@ function buildPlayerCar(prev) {
   }
   if (l.optik >= 3) {                                         // underglow
     const pl = new THREE.PlaneGeometry(S.L + 1.8, S.Wd + 2.2); pl.rotateX(-Math.PI / 2);
-    const neon = new THREE.Mesh(pl, new THREE.MeshBasicMaterial({ map: TEX.glow, color: NEONS[GAR.neon[t]][0], blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    const neon = new THREE.Mesh(pl, new THREE.MeshBasicMaterial({ map: TEX.glow, color: NEONS[neon || 0][0], blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
     neon.position.y = .14; neon.renderOrder = 2; g.add(neon);
   }
-  if (GAR.top && !CARS[t].rent) g.add(topperMesh(GAR.top, S, t));
+  if (roof && !CARS[t].rent) g.add(topperMesh(roof, S, t));
+}
+function buildPlayerCar(prev) {
+  const t = GAR.cur, S = SHAPE[t], l = GAR.lv[t], paint = prev == null ? GAR.paint[t] : prev, vis = PLG ? PLG.visible : false, high = S.st !== 'sedan', old = PLG;
+  if (PLG) scene.remove(PLG);
+  if (!M_CONE) { M_CONE = new THREE.MeshBasicMaterial({ map: TEX.cone, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, color: 0xfff0c8, opacity: .62 }); M_CONE2 = M_CONE.clone(); M_CONE2.opacity = .26; }
+  const g = carMesh(t, paint), geo = carGeoT(t).body, hw = S.Wd / 2;
+  const hx = S.L / 2 + .01, lz = hw - .33, hl = t === 'roller' ? new MB().box(.98, 1.2, 0, .04, .2, .2, [1, 1, 1]) : new MB().box(hx, S.ly, lz, .08, .2, .44, [1, 1, 1]).box(hx, S.ly, -lz, .08, .2, .44, [1, 1, 1]);
+  if (t === 'stromer') hl.box(hx, S.ly + .12, 0, .06, .05, S.Wd - .5, [1, 1, 1]);
+  g.add(new THREE.Mesh(hl.build(), M_HEAD));
+  const tail = new THREE.Mesh(t === 'roller' ? new MB().box(-1.0, .66, 0, .04, .08, .16, [1, 1, 1]).build() : new MB().box(-hx, S.ly + .04, lz, .08, .2, .44, [1, 1, 1]).box(-hx, S.ly + .04, -lz, .08, .2, .44, [1, 1, 1]).build(), M_TAIL); g.add(tail); g.userData.tail = tail;
+  const cone = new THREE.Mesh(coneGeo(), M_CONE); cone.position.x = S.L / 2 - 2.3; cone.renderOrder = 3; g.add(cone);
+  if (t === 'taxi' && !(typeof taxiOff === 'function' && taxiOff())) { const sign = new THREE.Mesh(new THREE.BoxGeometry(.5, .24, 1), new THREE.MeshBasicMaterial({ color: 0xffd21f })); sign.position.set(S.rx + .4, S.rt + .16, 0); g.add(sign); }
+  if (t === 'miles') { const sign = new THREE.Mesh(new THREE.BoxGeometry(.9, .03, 1.1), new THREE.MeshBasicMaterial({ color: 0x1fd6c0 })); sign.position.set(S.rx, S.rt + .065, 0); g.add(sign); for (const sg of [1, -1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(1.3, .2, .03), new THREE.MeshBasicMaterial({ color: 0x1fd6c0 })); d.position.set(-.15, .62, sg * (hw + .012)); g.add(d); } }
+  const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xebe2bd, transparent: true, opacity: .42, depthWrite: false }));      /* depth-tested: the car itself covers the ring */ ring.scale.setScalar(3.3); ring.position.y = .3; ring.renderOrder = 9; g.add(ring);
+  // faint outline of the car wherever a house is in the way
+  const sil = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xebe2bd, transparent: true, opacity: .5, depthFunc: THREE.GreaterDepth, depthWrite: false })); sil.renderOrder = 8; g.add(sil);
+  carExtras(g, t, l, paint, GAR.neon[t], GAR.top);
   if (XMAS) g.add(xmasCar(S, t, !!(GAR.top && !CARS[t].rent)));
   // the car is drawn after its own outline, so the outline only shows where a house is in front of it
   g.traverse(o => { if (!o.isMesh || o === ring || o === sil || o === cone || o.material.blending === THREE.AdditiveBlending) return; o.material = o.material.clone(); o.material.transparent = true; o.renderOrder = 9; });
@@ -6827,6 +6935,7 @@ function openGarage(w, ctx) {
   garageScene(true); renderGarage(); auQuiet();
 }
 function closeGarage() {
+  if (GAR_UI.ctx === 'rm') return budDone();
   if (GAR_UI.intro >= 0 && GAR_UI.intro < 2) return;                                   // first buy a car
   if (garReset() | (GAR_UI.prev != null)) { GAR_UI.prev = null; buildPlayerCar(); }
   $('garage').hidden = true; garageScene(false); saveGame();
@@ -6844,8 +6953,9 @@ function garageFrame(dt) {
 }
 function garageOrbit(dx, dy, dz) { const U = GAR_UI; U.a += dx; U.el = clamp(U.el + dy, .06, 1.05); U.r = clamp(U.r * (1 + dz), 5.5, 11.5); U.idle = 0; }
 function buyGar(cost, fn) {
-  if (!G.admin && G.money < cost) { sfx('bad'); toast('Zu wenig Geld. Dir fehlen ' + eur(cost - G.money) + '.', 'bad'); return false; }
-  if (!G.admin) G.money -= cost; G.stats.shop += cost; if (cost > 0) { pop('−' + eur(cost), 'minus'); sfx('cash'); }
+  const free = G.admin || budOn();                                  // race garage: the budget is checked before, nothing is paid
+  if (!free && G.money < cost) { sfx('bad'); toast('Zu wenig Geld. Dir fehlen ' + eur(cost - G.money) + '.', 'bad'); return false; }
+  if (!free) G.money -= cost; G.stats.shop += cost; if (cost > 0) { pop('−' + eur(cost), 'minus'); sfx('cash'); }
   fn(); GAR_UI.prev = null; applyCar(); garageScene(true); saveGame(); renderGarage(); return true;
 }
 /* the stat bars; with alt the change is drawn in: green what you gain, red what you lose, and "before → after" on the right */
@@ -6871,13 +6981,13 @@ function garModel() {
 function garReset() { const U = GAR_UI, had = U.look || U.arm; U.look = null; U.arm = null; return had; }
 function pips(n, max) { let s = '<span class="pips">'; for (let i = 0; i < (max || 3); i++) s += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return s + '</span>'; }
 function upRow(u, lvl, attr) {
-  const mx = u.p.length, max = lvl >= mx, next = max ? null : u.p[lvl], arm = GAR_UI.arm === (attr || 'up') + ':' + u.k, price = (G.admin ? 'gratis statt ' : '') + eur0(next);
-  return '<div class="g-row' + (arm ? ' arm' : '') + '"><div class="g-rl"><b>' + u.n + '</b>' + pips(lvl, mx) + '<small>' + (max ? u.d[mx - 1] + ' · voll ausgebaut' : (arm ? 'Angesehen: ' : 'Nächste Stufe: ') + u.d[lvl] + (u.e ? ' · ' + u.e : '')) + '</small></div>' +
-    (G.admin && lvl > 0 ? '<button type="button" class="g-down" data-down="' + (attr || 'up') + ':' + u.k + '" title="Admin: eine Stufe zurück">−1</button>' : '') +
+  const mx = u.p.length, max = lvl >= mx, next = max ? null : u.p[lvl], arm = GAR_UI.arm === (attr || 'up') + ':' + u.k, price = u === OPTIK ? freeLbl(next) : (G.admin ? 'gratis statt ' : '') + eur0(next), bo = budOn();
+  return '<div class="g-row' + (arm ? ' arm' : '') + '"><div class="g-rl"><b>' + u.n + '</b>' + pips(lvl, mx) + '<small>' + (max ? u.d[mx - 1] + ' · voll ausgebaut' : (arm ? 'Angesehen: ' : 'Nächste Stufe: ') + u.d[lvl] + (u.e ? ' · ' + u.e : '')) + (bo && lvl > 0 && u !== OPTIK ? ' · Verkaufen bringt ' + eur0(u.p[lvl - 1]) + ' zurück' : '') + '</small></div>' +
+    ((G.admin || bo) && lvl > 0 ? '<button type="button" class="g-down" data-down="' + (attr || 'up') + ':' + u.k + '" title="' + (bo ? 'Eine Stufe zurückgeben, voller Preis zurück ins Budget' : 'Admin: eine Stufe zurück') + '">' + (bo ? (u === OPTIK ? 'Abbauen' : 'Verkaufen') : '−1') + '</button>' : '') +
     '<button type="button" class="' + (arm ? 'arm' : 'look') + '" data-' + (attr || 'up') + '="' + u.k + '"' + (max ? ' disabled' : '') + '>' + (max ? 'Maximal' : arm ? 'Jetzt kaufen · ' + price : 'Ansehen · Stufe ' + (lvl + 1) + ' · ' + price) + '</button></div>';
 }
 function shopRow(it, attr, own, on, arm, words) {
-  const price = (G.admin ? 'gratis statt ' : '') + eur0(it.p), lock = it.quest && !own && !G.admin;
+  const price = freeLbl(it.p), lock = it.quest && !own && !G.admin && !budOn();
   return '<div class="g-row' + (arm ? ' arm' : '') + '"><div class="g-rl"><b>' + it.n + '</b><small>' + it.d + (on ? ' · ' + words[2] : own ? ' · gehört dir' : '') + '</small></div><button type="button" class="' + (own ? '' : arm ? 'arm' : 'look') + '" data-' + attr + '="' + it.id + '"' + (lock ? ' disabled' : '') + '>' +
     (on ? words[1] : own ? words[0] : lock ? (it.lock || 'Nur für den Paten') : arm ? 'Jetzt kaufen · ' + price : words[3] + ' · ' + price) + '</button></div>';
 }
@@ -6889,26 +6999,35 @@ const GINTRO = [
   'Jut. Unter „Tuning“ mach ick dir die Kiste schneller und stabiler, unter „Optik“ gibt’s Lack und Spoiler, im „Autohaus“ stehn die dicken Dinger, und „Extras“ sind Polizeifunk, Blitzerabwehr und Radiosender. Jetzt ab auf die Straße.'];
 function renderGarage() {
   const t = GAR.cur, c = CARS[t], l = GAR.lv[t], U = GAR_UI, intro = U.intro, body = $('g-body'), sc = body.scrollTop, keep = typeof padKeep === 'function' ? padKeep($('garage')) : null;
-  $('g-where').textContent = U.ctx === 'shift' ? 'Werkstatt · ' + (U.w ? U.w.name : 'Garage') : 'Deine Garage · vor Nacht ' + (P.night + 1); $('g-car').textContent = U.look ? 'Vorschau: ' + CARS[U.look].n : c.n;
-  $('g-money').textContent = G.admin ? 'unendlich' : eur(G.money);
-  for (const b of document.querySelectorAll('#garage [data-tab]')) { b.classList.toggle('on', b.dataset.tab === U.tab); b.disabled = intro >= 0 && intro < 2 && b.dataset.tab !== 'haus'; }
+  const bo = budOn(), bc = bo ? budCost(GAR) : 0, lim = bo ? budOf(G.rm.bud) : 0;
+  $('g-where').textContent = bo ? 'Renngarage · Spieler ' + G.rm.bud : U.ctx === 'shift' ? 'Werkstatt · ' + (U.w ? U.w.name : 'Garage') : 'Deine Garage · vor Nacht ' + (P.night + 1); $('g-car').textContent = U.look ? 'Vorschau: ' + CARS[U.look].n : c.n;
+  $('g-mlab').textContent = bo ? (lim ? 'Frei von ' + eur0(lim) : 'Verbaut · ohne Limit') : 'Kasse';
+  $('g-money').textContent = G.admin ? 'unendlich' : bo ? eur0(lim ? lim - bc : bc) : eur(G.money);
+  $('g-money').classList.toggle('neg', bo && !!lim && bc > lim);
+  if (bo && U.tab === 'extra') U.tab = 'tuning';
+  for (const b of document.querySelectorAll('#garage [data-tab]')) { b.classList.toggle('on', b.dataset.tab === U.tab); b.disabled = intro >= 0 && intro < 2 && b.dataset.tab !== 'haus'; b.hidden = bo && b.dataset.tab === 'extra'; }
   const nx = U.arm && U.arm.startsWith('up:') && U.arm !== 'up:optik' ? Object.assign({}, l, { [U.arm.slice(3)]: Math.min(3, l[U.arm.slice(3)] + 1) }) : null;
   $('g-stats').innerHTML = U.tab === 'haus' || U.tab === 'extra' ? '' : statBars(t, nx ? carStats(t, nx) : null);
   let h = '', h2 = '';
-  if (U.tab === 'tuning') h = c.rent ? '<p class="g-note">Am Mietwagen wird nicht geschraubt. Kauf dir im Autohaus was Eigenes.</p>' : LOOKHINT + UPG.map(u => upRow(u, l[u.k])).join('');
+  const BUDHINT = '<p class="g-hint">' + (lim ? 'Budget ' + eur0(lim) + ' für Auto, Motor, Fahrwerk und Karosserie.' : 'Ohne Limit: nimm, was du willst.') + ' Verkaufen gibt den vollen Preis zurück, jedes Auto behält sein Tuning: so kannst du vergleichen. Optik ist gratis. „Fertig“ heißt: Das Auto, in dem du sitzt, fährt das Rennen.</p>';
+  if (U.tab === 'tuning') h = c.rent ? '<p class="g-note">Am Mietwagen wird nicht geschraubt. Kauf dir im Autohaus was Eigenes.</p>' : bo ? BUDHINT + UPG.filter(u => BUD_UP.includes(u.k)).map(u => upRow(u, l[u.k])).join('') : LOOKHINT + UPG.map(u => upRow(u, l[u.k])).join('');
   else if (U.tab === 'optik') {
     if (c.rent) h = '<p class="g-note">Der Mietwagen bleibt, wie er ist.</p>';
     else {
       const pv = U.prev, own = GAR.paints[t], cur = GAR.paint[t], sel = pv == null ? cur : pv, nm = (PAINTS.find(p => p[0] === sel) || [0, 'Sonderlack'])[1], has = own.includes(sel);
-      h = LOOKHINT + upRow(OPTIK, l.optik) + '<div class="lab g-sub">Lackierung · ' + (TCH.on ? 'antippen' : 'anklicken') + ' zum Ansehen · neue Farbe ' + ((G.admin ? 'gratis statt ' : '') + eur0(PAINT_PRICE)) + ', bezahlte Farben bleiben für dieses Auto gratis</div><div class="g-sw">' +
+      h = LOOKHINT + upRow(OPTIK, l.optik) + '<div class="lab g-sub">Lackierung · ' + (TCH.on ? 'antippen' : 'anklicken') + ' zum Ansehen · neue Farbe ' + freeLbl(PAINT_PRICE) + (bo ? '' : ', bezahlte Farben bleiben für dieses Auto gratis') + '</div><div class="g-sw">' +
         PAINTS.map((p, i) => '<button type="button" data-paint="' + i + '" title="' + p[1] + '" aria-label="' + p[1] + (own.includes(p[0]) ? ', gekauft' : '') + '" class="' + (sel === p[0] ? 'on ' : '') + (own.includes(p[0]) ? 'own' : '') + '" style="--c:' + hex6(p[0]) + '"></button>').join('') + '</div>' +
-        '<div class="g-row g-paint"><div class="g-rl"><b>' + nm + '</b><small>' + (sel === cur ? 'ist gerade drauf' : has ? 'schon bezahlt, Wechsel gratis' : 'Vorschau, noch nicht gekauft') + '</small></div><button type="button" data-paintbuy="1"' + (sel === cur ? ' disabled' : '') + '>' + (sel === cur ? 'Aktuelle Farbe' : has || (G.admin ? 'Umlackieren · gratis statt ' : 'Lackieren · ') + eur0(PAINT_PRICE)) + '</button></div>';
+        '<div class="g-row g-paint"><div class="g-rl"><b>' + nm + '</b><small>' + (sel === cur ? 'ist gerade drauf' : has ? 'schon bezahlt, Wechsel gratis' : 'Vorschau, noch nicht gekauft') + '</small></div><button type="button" data-paintbuy="1"' + (sel === cur ? ' disabled' : '') + '>' + (sel === cur ? 'Aktuelle Farbe' : has || bo ? 'Umlackieren · gratis' : (G.admin ? 'Umlackieren · gratis statt ' : 'Lackieren · ') + eur0(PAINT_PRICE)) + '</button></div>';
       h2 = '<div class="lab g-sub">Dachschmuck · gehört dir, passt auf jedes Auto, kann nichts außer auffallen</div>' + TOPS.filter(tp => tp.id !== 'muetze' || XMAS || GAR.tops.muetze).map(tp => shopRow(tp, 'top', GAR.tops[tp.id], GAR.top === tp.id, U.arm === 'top:' + tp.id, ['Aufsetzen', 'Abnehmen', 'ist drauf', 'Ansehen'])).join('');
       if (l.optik >= 3) h += '<div class="lab g-sub">Neonfarbe · gratis</div><div class="g-sw">' + NEONS.map((p, i) => '<button type="button" data-neon="' + i + '" title="' + p[1] + '" aria-label="' + p[1] + '" class="' + (GAR.neon[t] === i ? 'on' : '') + '" style="--c:' + hex6(p[0]) + '"></button>').join('') + '</div>';
     }
   } else if (U.tab === 'haus') {
     h = LOOKHINT + CAR_ORDER.map(k => {
-      const cc = CARS[k], own = GAR.owned[k], cur = k === t, lock = intro >= 0 && intro < 2 && (k !== 'taxi' || intro === 0), look = U.look === k, price = (G.admin ? 'gratis statt ' : '') + eur0(cc.price);      // first listen to Rudi, then the taxi, the rest later
+      const cc = CARS[k], own = GAR.owned[k] && !bo, cur = k === t, lock = intro >= 0 && intro < 2 && (k !== 'taxi' || intro === 0), look = U.look === k, price = (G.admin ? 'gratis statt ' : '') + eur0(cc.price);
+      if (bo) { const kc = budCost(GAR, k), over = lim && kc > lim, tuned = kc > cc.price;
+        return '<div class="g-car' + (cur ? ' cur' : '') + (look ? ' look' : '') + '"><div class="g-ct"><b>' + cc.n + '</b><span>' + (cur ? 'du sitzt drin · ' + eur0(kc) : eur0(cc.price) + (tuned ? ' · mit Tuning ' + eur0(kc) : '')) + '</span></div><p>' + cc.d + '</p>' +
+          (look ? '<div class="lab g-cmp">Dein ' + CARS[t].n + ' → dieser</div>' + statBars(t, carStats(k), cc) : statBars(k)) +
+          (cur ? '' : '<button type="button" class="' + (look ? 'arm' : 'look') + '" data-car="' + k + '">' + (look ? (over ? 'Zu teuer · ' + eur0(kc - lim) + ' über Budget' : 'Nehmen · ' + eur0(kc)) : 'Ansehen · ' + eur0(kc)) + '</button>') + '</div>'; }      // first listen to Rudi, then the taxi, the rest later
       return '<div class="g-car' + (cur ? ' cur' : '') + (look ? ' look' : '') + '"><div class="g-ct"><b>' + cc.n + '</b><span>' + (cur ? 'fährst du gerade' : look ? 'steht auf der Bühne' : own ? 'in der Garage' : price) + '</span></div><p>' + cc.d + '</p>' +
         (look ? '<div class="lab g-cmp">Dein ' + CARS[t].n + ' → dieser</div>' + statBars(t, carStats(k), cc) : statBars(k)) +
         (cur ? '' : '<button type="button" class="' + (look && !own ? 'arm' : own ? '' : 'look') + '" data-car="' + k + '"' + (lock ? ' disabled' : '') + '>' + (own ? 'Einsteigen' : lock && intro === 0 ? 'Erst Rudi zuhören' : look ? 'Jetzt kaufen · ' + price : 'Ansehen · ' + price) + '</button>') + '</div>';
@@ -6918,7 +7037,7 @@ function renderGarage() {
       STATIONS.map((s, i) => { if (!s) return ''; const on = radioHas(i); return '<div class="g-row"><div class="g-rl"><b>' + s.n + '</b><small>' + (s.free ? 'ab Werk im Radio' : s.quest ? (on ? 'beim Rennen gewonnen' : 'gibt es nicht zu kaufen: Den Sender musst du dir verdienen') : s.d) + '</small></div><button type="button" class="' + (U.arm === 'radio:' + s.id ? 'arm' : 'look') + '" data-radio="' + s.id + '"' + (on || s.quest ? ' disabled' : '') + '>' + (on ? 'Im Radio' : s.quest ? 'Sondermission' : U.arm === 'radio:' + s.id ? 'Jetzt kaufen · ' + ((G.admin ? 'gratis statt ' : '') + eur0(RADIO_PRICE)) : ((G.admin ? 'gratis statt ' : '') + eur0(RADIO_PRICE))) + '</button></div>'; }).join('');
   }
   body.innerHTML = h + h2; body.scrollTop = sc;
-  $('g-close').firstChild.textContent = intro >= 0 && intro < 2 ? 'Erst ein Auto kaufen ' : U.ctx === 'shift' ? 'Zurück auf die Straße ' : 'In die Nacht starten '; $('g-close').disabled = intro >= 0 && intro < 2;
+  $('g-close').firstChild.textContent = bo ? 'Fertig · zurück zum Rennen ' : intro >= 0 && intro < 2 ? 'Erst ein Auto kaufen ' : U.ctx === 'shift' ? 'Zurück auf die Straße ' : 'In die Nacht starten '; $('g-close').disabled = intro >= 0 && intro < 2;
   $('g-menu').hidden = U.ctx !== 'home';
   const gi = $('g-intro'); gi.hidden = intro < 0; if (intro >= 0) { $('gi-text').textContent = TCH.on ? GINTRO[intro].replace('Zieh mit der Maus', 'Wisch mit dem Finger') : GINTRO[intro]; $('gi-next').hidden = intro !== 0; drawFace($('gi-face'), 'rudi'); }
   if (keep) keep();
@@ -6926,33 +7045,33 @@ function renderGarage() {
 function garageClick(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const t = GAR.cur, l = GAR.lv[t], U = GAR_UI;
-  if (b.dataset.down && G.admin) {                                  // admin only: take one level back off, for testing
+  if (b.dataset.down && (G.admin || budOn())) {                    // admin and race garage: take one level back off; in the race garage the full price goes back into the budget
     const [at, k] = b.dataset.down.split(':'), u = at === 'ex' ? XUP.find(x => x.k === k) : k === 'optik' ? OPTIK : UPG.find(x => x.k === k), o = at === 'ex' ? GAR : l;
-    if (o[k] > 0) { o[k]--; garReset(); toast(u.n + ' jetzt Stufe ' + o[k] + '.'); sfx('click'); applyCar(); garageScene(true); saveGame(); renderGarage(); }
+    if (o[k] > 0) { o[k]--; garReset(); toast(budOn() && u !== OPTIK ? u.n + ' verkauft, jetzt Stufe ' + o[k] + '. ' + eur0(u.p[o[k]]) + ' zurück ins Budget.' : u.n + ' jetzt Stufe ' + o[k] + '.'); sfx(budOn() ? 'cash' : 'click'); applyCar(); garageScene(true); saveGame(); renderGarage(); }
     return;
   }
   if (b.id === 'gi-next') { U.intro = Object.keys(GAR.owned).length ? 2 : 1; if (U.intro === 2) U.tab = 'tuning'; sfx('click'); renderGarage(); return; }
   // look first: the first tap on anything for sale shows it, the second buys it. Any other tap puts the preview away
-  const key = b.dataset.up ? 'up:' + b.dataset.up : b.dataset.ex ? 'ex:' + b.dataset.ex : b.dataset.radio ? 'radio:' + b.dataset.radio : b.dataset.car && !GAR.owned[b.dataset.car] ? 'car:' + b.dataset.car : b.dataset.top && !GAR.tops[b.dataset.top] ? 'top:' + b.dataset.top : b.dataset.horn && !GAR.horns[b.dataset.horn] ? 'horn:' + b.dataset.horn : null;
+  const key = b.dataset.up ? 'up:' + b.dataset.up : b.dataset.ex ? 'ex:' + b.dataset.ex : b.dataset.radio ? 'radio:' + b.dataset.radio : b.dataset.car && (!GAR.owned[b.dataset.car] || budOn()) ? 'car:' + b.dataset.car : b.dataset.top && !GAR.tops[b.dataset.top] ? 'top:' + b.dataset.top : b.dataset.horn && !GAR.horns[b.dataset.horn] ? 'horn:' + b.dataset.horn : null;
   if (key && U.arm !== key) { const wasLook = U.look; U.arm = key; U.look = key.startsWith('car:') ? key.slice(4) : null; if (U.look || key === 'up:optik' || wasLook || key.startsWith('top:')) { if (U.look) U.prev = null; garModel(); } sfx(key.startsWith('horn:') ? 'horn_' + key.slice(5) : 'click'); renderGarage(); return; }
   if (!key && (U.arm || U.look)) { const wasModel = U.look || U.arm === 'up:optik' || (U.arm && U.arm.startsWith('top:')); garReset(); if (wasModel && !b.dataset.paint) garModel(); }
   if (key) { U.arm = null; U.look = null; }
   if (b.dataset.tab) { U.tab = b.dataset.tab; if (U.prev != null) { U.prev = null; buildPlayerCar(); garageScene(true); } sfx('click'); renderGarage(); $('g-body').scrollTop = 0; }
   else if (b.id === 'g-close') closeGarage();
   else if (b.id === 'g-menu') leaveGarage();
-  else if (b.dataset.up) { const u = b.dataset.up === 'optik' ? OPTIK : UPG.find(x => x.k === b.dataset.up), lv = l[u.k]; if (lv < 3) buyGar(G.admin ? 0 : u.p[lv], () => { l[u.k]++; toast(u.n + ' Stufe ' + l[u.k] + ': ' + u.d[l[u.k] - 1], 'good'); }); }
+  else if (b.dataset.up) { const u = b.dataset.up === 'optik' ? OPTIK : UPG.find(x => x.k === b.dataset.up), lv = l[u.k]; if (lv < 3 && (u === OPTIK || budFits(u.p[lv]))) buyGar(G.admin || (u === OPTIK && budOn()) ? 0 : u.p[lv], () => { l[u.k]++; toast(u.n + ' Stufe ' + l[u.k] + ': ' + u.d[l[u.k] - 1], 'good'); }); }
   else if (b.dataset.paint) { const p = PAINTS[+b.dataset.paint][0]; U.prev = p === GAR.paint[t] ? null : p; sfx('click'); buildPlayerCar(U.prev); garageScene(true); U.idle = 0; renderGarage(); }     // look first, pay later
-  else if (b.dataset.paintbuy) { const p = U.prev; if (p == null) return; const has = GAR.paints[t].includes(p); buyGar(has || G.admin ? 0 : PAINT_PRICE, () => { GAR.paint[t] = p; if (!has) GAR.paints[t].push(p); toast(has ? 'Umlackiert. Kostet nix, die Farbe hattest du schon.' : 'Frisch lackiert. Die Farbe gehört jetzt zu diesem Auto.', 'good'); }); }
+  else if (b.dataset.paintbuy) { const p = U.prev; if (p == null) return; const has = GAR.paints[t].includes(p); buyGar(has || G.admin || budOn() ? 0 : PAINT_PRICE, () => { GAR.paint[t] = p; if (!has) GAR.paints[t].push(p); toast(has ? 'Umlackiert. Kostet nix, die Farbe hattest du schon.' : 'Frisch lackiert. Die Farbe gehört jetzt zu diesem Auto.', 'good'); }); }
   else if (b.dataset.neon) { GAR.neon[t] = +b.dataset.neon; sfx('click'); applyCar(U.prev); garageScene(true); saveGame(); renderGarage(); }
   else if (b.dataset.car) {
     const k = b.dataset.car;
-    if (GAR.owned[k]) { GAR.cur = k; sfx('click'); U.prev = null; applyCar(); garageScene(true); saveGame(); renderGarage(); toast('Du fährst jetzt: ' + CARS[k].n); }
+    if (GAR.owned[k]) { if (budOn() && !budFits(0, k)) { garModel(); renderGarage(); return; } GAR.cur = k; sfx('click'); U.prev = null; applyCar(); garageScene(true); saveGame(); renderGarage(); toast('Du fährst jetzt: ' + CARS[k].n); }
     else if (buyGar(G.admin ? 0 : CARS[k].price, () => { GAR.owned[k] = true; GAR.cur = k; toast('Gekauft: ' + CARS[k].n + '. Glückwunsch!', 'good'); }) && U.intro >= 0 && U.intro < 2) { U.intro = 2; U.tab = 'tuning'; renderGarage(); }
   }
   else if (b.dataset.top) {
     const id = b.dataset.top, tp = TOPS.find(x => x.id === id);
     if (GAR.tops[id]) { GAR.top = GAR.top === id ? '' : id; sfx('click'); applyCar(U.prev); garageScene(true); saveGame(); renderGarage(); }
-    else buyGar(G.admin ? 0 : tp.p, () => { GAR.tops[id] = 1; GAR.top = id; toast(tp.n + ' sitzt. Das sieht man von Weitem.', 'good'); });
+    else buyGar(freeP(tp.p), () => { GAR.tops[id] = 1; GAR.top = id; toast(tp.n + ' sitzt. Das sieht man von Weitem.', 'good'); });
   }
   else if (b.dataset.horn) {
     const id = b.dataset.horn, hn = HORNS.find(x => x.id === id);
