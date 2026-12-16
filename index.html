@@ -727,14 +727,19 @@ body.touch:has(#task:not([hidden])) #chase-warn, body.touch:has(#task:not([hidde
 body.touch #kit, body.touch #mate { pointer-events: auto; border: 1px solid rgba(235, 226, 189, .22); border-radius: 6px; padding: calc(5px / var(--hz, 1)) 8px; min-height: calc(34px / var(--hz, 1)); margin-top: 6px; }
 body.touch #kit { border-color: rgba(255, 138, 61, .5); } body.touch #mate { border-color: rgba(61, 255, 181, .4); }
 body.touch #kit:active, body.touch #mate:active { background: rgba(235, 226, 189, .14); }
+body.touch #mate { display: none !important; }      /* on a phone the Mate button above Gas carries the count, so the status column stays short */
+body.touch #t-mate { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+#t-mate small { font-size: 11px; font-weight: 600; opacity: .8; } #t-mate small:empty { display: none; }
+body.touch #t-mate.live { background: rgba(61, 255, 181, .3); box-shadow: 0 0 14px var(--mint); } body.touch #t-mate.empty { opacity: .45; }
+@media (max-height: 400px) { body.touch #ziel span { display: none; } }
 body.touch #kit-c i { width: 22px; height: 16px; } body.touch #mate-c i { width: 12px; height: 22px; }
 /* the buttons on the right: Gas and Bremse as before, Mate right above Gas, the phone above Bremse */
 body.touch #touch [data-k=kit] { display: none; }
 body.touch #touch [data-k=turbo] { right: 35px; bottom: 120px; }
 #t-phone { display: none; }
-body.touch #t-phone { display: flex; align-items: center; justify-content: center; right: 138px; bottom: 114px; color: var(--ivory); }
-#t-phone svg { width: 26px; height: 26px; }
-#t-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #ff3b30; color: #fff; font: 700 12px/20px var(--f-b); font-style: normal; text-align: center; box-shadow: 0 0 0 2px #0b0e1a; }
+body.touch #t-phone { display: flex; align-items: center; justify-content: center; right: 140px; bottom: 116px; width: 50px; height: 50px; border-radius: 13px; background: rgba(11, 14, 26, .85); border: 1px solid rgba(235, 226, 189, .35); }
+#t-phone span { font-size: 27px; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+#t-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #ff3b30; color: #fff; font: 700 12px/20px var(--f-b); font-style: normal; text-align: center; box-shadow: 0 0 0 2px #0b0e1a; }
 #t-phone.ring { animation: tring .6s; } @keyframes tring { 20% { transform: rotate(-12deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(4deg); } }
 body.touch #t-use { right: 200px; bottom: 118px; width: auto; min-width: 54px; height: 46px; border-radius: 23px; padding: 0 14px; font-size: 14px; color: var(--sodium); border-color: var(--sodium); }
 body.touch #t-use[hidden] { display: none; }
@@ -863,7 +868,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   <div id="touch">
     <div id="t-steer"><div id="t-knob"></div><span>lenken</span></div>
     <button type="button" data-k="gas">Gas</button><button type="button" data-k="brake">Bremse<small>Drift</small></button>
-    <button type="button" data-k="use" id="t-use">Aktion</button><button type="button" data-k="turbo">Mate</button><button type="button" data-k="kit">Koffer</button><button type="button" data-k="phone" id="t-phone" aria-label="Handy öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="10.5" y1="18.4" x2="13.5" y2="18.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><i id="t-badge" hidden></i></button>
+    <button type="button" data-k="use" id="t-use">Aktion</button><button type="button" data-k="turbo" id="t-mate">Mate<small id="t-mate-n"></small></button><button type="button" data-k="kit">Koffer</button><button type="button" data-k="phone" id="t-phone" aria-label="Handy öffnen"><span aria-hidden="true">📱</span><i id="t-badge" hidden></i></button>
     <div class="t-top-r"><button type="button" data-k="pause">Pause</button><button type="button" data-k="map">Karte</button><button type="button" data-k="cam">Kamera</button><button type="button" data-k="radio">Radio</button><button type="button" data-k="cancel">Abbruch</button></div>
   </div>
 </div>
@@ -4916,7 +4921,7 @@ function hud() {
   $('prompt').hidden = !again; if (again) setT($('prompt-t'), mkLabel(again) + ' nochmal öffnen');
   pipsHud($('mate-c'), G.mate, G.mateMax); pipsHud($('kit-c'), G.kit, G.kitMax); $('kit').hidden = G.kit <= 0; $('mate').hidden = G.mate <= 0 && G.turbo <= 0;      // only what you carry
   const gl = $('goals').children.length > 0; $('goals').hidden = !gl; $('status').querySelector('.gl').hidden = !gl;
-  $('turbo-bar').style.transform = 'scaleX(' + clamp(G.turbo / TURBO_T, 0, 1) + ')'; $('mate').classList.toggle('live', G.turbo > 0);
+  $('turbo-bar').style.transform = 'scaleX(' + clamp(G.turbo / TURBO_T, 0, 1) + ')'; $('mate').classList.toggle('live', G.turbo > 0); if (TCH.on) { setT($('t-mate-n'), G.mate + '/' + G.mateMax); const tb = $('t-mate'); tb.classList.toggle('live', G.turbo > 0); tb.classList.toggle('empty', G.mate <= 0 && G.turbo <= 0); }      // on a phone the Mate button itself shows the bottles
   $('turbofx').classList.toggle('on', G.turbo > 0);
   setT($('kmh'), String(Math.round(Math.abs(PL.vf) * 3.6)));
   const ns = nearestSeg(PL.x, PL.y, false, 0); let nm = ns && ns.d < ns.seg.st.w + ns.seg.st.s + 4 ? ns.seg.st.name : '';
@@ -7399,16 +7404,18 @@ function storyStart() {
   for (const sp of SPECIAL) { if (P.sp[sp.id] || P.night < sp.night || (sp.id === 'dj' && GAR.radio.dj) || (sp.need && !sp.need())) continue; /* Lars only turns up once the cup holder is maxed out */ raceMark(sp); if (!P.seen['sp' + sp.id]) { if (sp.id === 'bigm') P.seen.spbigm = 1; else fresh = sp; } }      // Big M's own nightly text says where he waits
   if (unl('rennen')) for (const sp of REMATCH) { if (P.sp[sp.id] || !(P.sp[sp.base] || (sp.base === 'dj' && GAR.radio.dj)) || P.night < sp.night) continue; raceMark(sp); if (!P.seen['sp' + sp.id]) fresh = sp; }
   if (fresh && !G.admin) { P.seen['sp' + fresh.id] = 1; setTimeout(() => { if (G.mode !== 'title') sms(fresh.call[0], fresh.call[1]); }, 7000); }
-  if (!G.admin && !G.rm) setTimeout(() => { if (G.live && !G.rm && !G.admin && !G.tutor && G.mode !== 'title') sms('Big M', bigmNote()); }, 12000);
+  if (!G.admin && !G.rm) setTimeout(() => { if (G.live && !G.rm && !G.admin && !G.tutor && G.mode !== 'title') { const t = bigmNote(); if (t) sms('Big M', t); } }, 12000);
 }
-/* every night Big M texts where the story stands and what comes next, short, so nobody misses that he can be raced */
+/* from the night he turns up, Big M texts each night what you can do right now: race him, buy a warehouse, take a district; nothing about later */
 function bigmNote() {
-  const n = UNL.lager - P.night;
-  if (n > 0) return (n === 1 ? 'Ab morgen' : 'In ' + n + ' Nächten') + ' wart ick an der Prenzlauer Allee 34. Schlägste mich im Rennen, wirste Großhändler: eigenes Lager, Kisten von mir. Bis dahin: Respekt sammeln, Rang hoch.';
+  if (P.night < UNL.lager) return '';
   if (!P.sp.bigm) return 'Ick wart an der Prenzlauer Allee 34, rote Säule uff der Karte. Schlägste mich im Rennen, kannste Lager koofen und ick liefer kistenweise. Een Versuch pro Nacht.';
   if (!lagerOwn().length) return 'Deal is Deal: Kauf dir ’n Lager, die blauen Vierecke uff der Karte. Dann liefer ick die Kisten direkt rein, und deine Läufer verkoofen für dich.';
-  const r = revCount();
-  if (r < REVIERE.length) return 'Läuft. Jetzt die Reviere: ' + r + ' von ' + REVIERE.length + ' jehören dir. Liefer in den Revieren der Banden und zieh ihre Läufer ab, bis sie bei 0 % sind. Alle ' + REVIERE.length + ', dann biste der Pate.';
+  if (revCount() < REVIERE.length) {
+    const open = REVIERE.filter(r => !revMine(r) && CREWS[r.crew] && revCan(CREWS[r.crew]));
+    if (open.length) return 'Die Banden kannste dir jetzt vornehmen: Liefer ' + open.map(r => r.in || 'dort').join(' oder ') + ' und zieh ihre Läufer ab, bis sie bei 0 % sind. Dann jehört dir dit Revier.';
+    return 'Lass deine Läufer verkoofen, während du fährst. Die Kasse holste im Lager ab, neue Kisten bei mir.';
+  }
   return 'Der janze Prenzlauer Berg jehört dir. Pass uff, die Banden wollen ihre Kieze zurück.';
 }
 function updStory(dt) {
