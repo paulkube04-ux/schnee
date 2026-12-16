@@ -3759,12 +3759,12 @@ function fine(v) { return pay(Math.round(v * (anwalt() ? .5 : 1)), 'fines'); }  
 /* ---------- the side business ---------- */
 const stockNeed = () => G.orders.reduce((a, b) => a + b.qty, 0);
 const hunted = () => !!(G.rev && (G.rev.chase || G.rev.loot));
-/* the offer card: the red tag says plainly when the address lies in a crew's territory, and every request lands in the phone's history too */
+/* the offer card: the red tag says plainly when the address lies in a crew's territory; requests do not stay in the phone (an accepted one shows at the bottom as the job, a declined or missed one is gone) */
 function offerShow(o, text, meta, foreign) {
   $('ph-offer').hidden = false; $('ph-offer').classList.toggle('short', o.miss > 0);
   $('po-text').textContent = text; $('po-meta').textContent = meta;
   const w = $('po-warn'); w.hidden = !foreign; if (foreign) w.textContent = '⚠ Fremdes Gebiet (' + foreign + '): die Bande kann dich jagen';
-  o.log = { from: 'Anfrage', text, cls: 'offer', t: G.clock, fg: foreign || '', res: '' }; SMSLOG.unshift(o.log); if (SMSLOG.length > 80) SMSLOG.pop();
+  o.fg = foreign || '';
   sfx('ring'); $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz');
 }
 function newOffer(near) {
@@ -3787,13 +3787,13 @@ function tutOffer(f) {
 /* Saying no (or not answering) makes the next request wait longer each time, so nobody flips through offers until a fat one shows up. */
 function offerNo(n) { G.declines = Math.min(6, G.declines + n); G.slowOffer = true; G.nextOffer = 14 + 13 * G.declines + rnd(0, 6); }
 function answerOffer(yes, timeout) {
-  const o = G.offer; if (!o) return; G.offer = null; $('ph-offer').hidden = true; if (o.log) o.log.res = yes ? 'angenommen' : timeout ? 'verpasst' : 'abgelehnt';
+  const o = G.offer; if (!o) return; G.offer = null; $('ph-offer').hidden = true;
   if (!yes) { if (tutBusy()) { G.nextOffer = 4; toast(timeout ? 'Zu lange gewartet. Der ruft gleich nochmal an.' : 'Kalle: „Den nimmste an, dit is zum Üben. Der ruft gleich nochmal.“'); return; }
     offerNo(timeout ? .5 : 1); if (!timeout && G.declines >= 2 && !G.tutor) toast('Wer dauernd ablehnt, kriegt seltener Anfragen.'); return; }
   if (G.orders.length >= 3) { toast('Drei Aufträge reichen. Erst liefern.', 'bad'); return; }
   G.declines = 0; G.slowOffer = false; G.nextOffer = rnd(14, 30);
   const r = routeBetween(PL.x, PL.y, o.spot.x, o.spot.y), dist = r ? r.dist : o.d;
-  const ord = { spot: o.spot, qty: o.qty, price: o.price, cust: o.cust, t: 55 + dist / 7.5, late: false, big: o.big, via: false, rv: o.rv }; ord.mk = mkMarker('order', o.spot, ord); G.orders.push(ord); G.routeT = 0;
+  const ord = { spot: o.spot, qty: o.qty, price: o.price, cust: o.cust, t: 55 + dist / 7.5, late: false, big: o.big, via: false, rv: o.rv, fg: o.fg || '' }; ord.mk = mkMarker('order', o.spot, ord); G.orders.push(ord); G.routeT = 0;
   const miss = stockNeed() - G.stock;
   if (miss > 0 && !tutBusy()) dlgStopover(ord, miss); else toast('Auftrag angenommen: ' + o.spot.name + (miss > 0 ? '. Du hast zu wenig Ware dabei!' : ''), miss > 0 ? 'bad' : '');
 }
@@ -4934,7 +4934,7 @@ function hud() {
   if (o) {
     const t = Math.max(0, Math.ceil(o.t)), lack = G.stock < o.qty;
     jobRow('job-snow', (G.viaSrc ? 'Erst Ware holen: ' + G.viaSrc.name + ' · dann ' : 'Lieferung: ') + o.spot.name + ' · ' + o.qty + ' ×',
-      (o.late ? 'Zu spät, 30 % Abzug' : (t / 60 | 0) + ':' + pad2(t % 60)) + ' · ' + m10(rt.snow && rt.snow.d) + (lack && !G.viaSrc ? ' · zu wenig Ware dabei' : '') + (G.orders.length > 1 ? ' · +' + (G.orders.length - 1) + ' weitere' : ''), o.late ? 0 : clamp(o.t / 90, 0, 1));
+      (o.late ? 'Zu spät, 30 % Abzug' : (t / 60 | 0) + ':' + pad2(t % 60)) + ' · ' + m10(rt.snow && rt.snow.d) + (lack && !G.viaSrc ? ' · zu wenig Ware dabei' : '') + (o.fg ? ' · ⚠ Fremdes Gebiet' : '') + (G.orders.length > 1 ? ' · +' + (G.orders.length - 1) + ' weitere' : ''), o.late ? 0 : clamp(o.t / 90, 0, 1));
   } else jobRow('job-snow', '');
   if (G.race) jobRow('job-nav', '');                                    // the banner at the top shows the race
   else jobRow('job-nav', nv ? 'Navi: ' + (G.gpsPick ? mkLabel(nv) : ['', tickOff() ? 'Lager' : 'Ticker', 'Werkstatt', 'Mate'][G.gpsMode]) : '', nv ? m10(rt.nav && rt.nav.d) : '', -1);
