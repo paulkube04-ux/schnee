@@ -103,7 +103,7 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 #ph-msgs { display: flex; flex-direction: column-reverse; gap: 6px; padding: 9px 10px; min-height: 44px; max-height: 190px; overflow: hidden; font-family: var(--f-b); }
 .msg { background: #1d2238; border-radius: 10px 10px 10px 2px; padding: 6px 10px 7px; font-size: 13.5px; line-height: 1.3; }
 .msg b { display: block; font-family: var(--f-u); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--sodium); }
-.msg.kalle b { color: var(--lila); } .msg.bad b { color: var(--red); }
+.msg.kalle b { color: var(--lila); } .msg.santa b { color: #ff6a6a; } .msg.bad b { color: var(--red); }
 #ph-offer { border-top: 1px solid var(--line); padding: 9px 10px 10px; background: rgba(159, 230, 255, .07); }
 #po-text { font-family: var(--f-b); font-size: 14.5px; line-height: 1.3; }
 #po-meta { font-size: 15px; font-weight: 600; color: var(--schnee); margin: 3px 0 7px; font-variant-numeric: tabular-nums; }
@@ -7424,13 +7424,13 @@ const SPECIAL = [
     lose: 'Zu langsam für die großen Mengen. Komm morgen wieder.',
     give: () => { recruit('Praktikanten-Paul', true); bizMarks(); banner('Freigeschaltet', 'Lager und Läufer', 'Lager auf der Karte (blaue Vierecke) · Big M liefert ganze Kisten', 'kiez'); setTimeout(() => { if (G.live) taxiQuit(); }, 9000); } },
 ];
-// the Weihnachtsmann (only with Christmas on): two laps round Helmholtzplatz, every night, and the winner opens a present
-SPECIAL.push({ boosts: 2, again: 1, course: [[154, 246], [158, 187], [-59, 307], [-48, 360], [154, 246], [158, 187], [-59, 307], [-48, 360], [68, 301]], id: 'santa', who: 'Weihnachtsmann', vs: 'den Weihnachtsmann', ch: 'santa', car: 'sleigh', col: 0xc8202a, k: .92, hard: 1.1, x: 68, y: 301, on: 'Lettestraße', night: 1, dist: [900, 1400], prize: 'ein Geschenk zum Aufmachen', need: () => XMAS,
-  call: ['Weihnachtsmann', 'Ho ho ho! Helmholtzplatz, am Weihnachtsmarkt. Zwei Runden um den Platz, du gegen meinen Schlitten. Wer gewinnt, macht ein Geschenk auf.'],
+// the Weihnachtsmann (only with Christmas on): two laps round Helmholtzplatz, one try a night until you have beaten him once; the winner gets his hat and opens a present
+SPECIAL.push({ boosts: 2, xmas: 1, course: [[154, 246], [158, 187], [-59, 307], [-48, 360], [154, 246], [158, 187], [-59, 307], [-48, 360], [68, 301]], id: 'santa', who: 'Weihnachtsmann', vs: 'den Weihnachtsmann', ch: 'santa', car: 'sleigh', col: 0xc8202a, k: .92, hard: 1.1, x: 68, y: 301, on: 'Lettestraße', night: 1, dist: [900, 1400], prize: 'seine Mütze fürs Dach und ein Geschenk zum Aufmachen', need: () => XMAS,
+  call: ['Weihnachtsmann', 'Ho ho ho! Komm an den Helmholtzplatz, Lettestraße am Weihnachtsmarkt. Zwei Runden um den Platz, du gegen meinen Schlitten. Wer gewinnt, kriegt Geschenke.'],
   pre: ['Ho ho ho! Na, Taxi? Ick hab heut Nacht noch ’ne Menge Schornsteine vor mir, aber für ’ne Runde reicht’s.', 'Zwei Runden um den Helmholtzplatz. Gewinnst du, darfste ein Geschenk aufmachen. Was drin is, weeß ick selber nich so jenau.'],
-  get win() { return GAR.tops.muetze ? ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Hier, dein Geschenk. Mach’s uff!'] : ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Weeßte wat? Meine Mütze kriegste. Die kommt dir jleich uffs Dach, für immer.', 'Und hier noch dein Geschenk. Mach’s uff!']; },
+  win: ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Weeßte wat? Meine Mütze kriegste. Für dein Dach, für immer. Und dann haste noch wat zum Uffmachen.'],
   lose: 'Ho ho ho! Zwee Rentierstärken, Taxi. Morgen Nacht steh ick wieder hier.',
-  give: () => { if (!GAR.tops.muetze) { GAR.tops.muetze = 1; GAR.top = 'muetze'; applyCar(); toast('Die Weihnachtsmütze sitzt auf deinem Dach. In der Garage unter Dachschmuck.', 'good'); } openGift(); } });
+  give: () => santaHat() });
 /* a beaten boss wants a rematch two nights later: harder, and for money */
 const REMATCH = [
   ['dj', 450, 'Revanche, Taxi. Ick hab am Moped jeschraubt. Diesmal um Kohle. Aber ohne Kratzer, mein Moped is frisch lackiert.', 'Wieder du. Ick verkauf dit Moped.', 'clean'],
@@ -7584,6 +7584,19 @@ function sleighModel(col) {
 
 /* ---------- the present: tap it, it shakes, the lid flies off, and inside is money or two Päckchen (the Santa hat comes with the first win itself) ---------- */
 let GIFT = null;
+const SANTA_SMS = [
+  'Ho ho ho! Komm mal an den Helmholtzplatz, Lettestraße am Weihnachtsmarkt. Ick hab Geschenke für dich dabei, aber erst musste mich schlagen.',
+  'Ick steh wieder am Helmholtzplatz beim Weihnachtsmarkt. Zwei Runden gegen Rudolph und mich, und wer gewinnt, kriegt Geschenke.',
+  'Na, Taxi? Rudolph scharrt schon mit den Hufen. Helmholtzplatz, Lettestraße. Der Sack is voll mit Geschenken, die wollen jewonnen werden.',
+  'Ho ho ho! Biste brav jewesen? Egal. Komm an den Helmholtzplatz, fahr gegen mich, und dann gibt’s Geschenke.'];
+function santaHat() {
+  GAR.tops.muetze = 1; saveGame();
+  if (GAR.top === 'muetze') return openGift();
+  const was = GAR.top && TOPS.find(t => t.id === GAR.top);
+  dialog({ kind: 'race', tag: 'Vom Weihnachtsmann', title: 'Mütze gleich aufsetzen?', text: 'Die Weihnachtsmütze gehört jetzt dir. Wenn nicht jetzt, findest du sie in der Garage unter Dachschmuck.', opts: [
+    { label: 'Ja, gleich aufs Dach', sub: was ? 'statt ' + was.n : 'sieht man von Weitem', focus: 1, fn: () => { GAR.top = 'muetze'; applyCar(); saveGame(); openGift(); } },
+    { label: 'Nee, erst mal nicht', sub: 'bleibt in der Garage', esc: 1, fn: () => openGift() }] });
+}
 function openGift() {
   G.mode = 'gift'; GIFT = { open: false }; sfx('good');
   $('gift').hidden = false; $('gift').className = 'screen'; $('gift-out').hidden = true; $('gift-hint').textContent = TCH.on ? 'Tippen zum Aufmachen' : 'Klicken oder Leertaste zum Aufmachen';
@@ -7703,7 +7716,7 @@ function endRace(win, msg, silent) {
   G.stats.races++;
   if (rc.sp) {
     const sp = rc.sp;
-    if (win) { sfx('good'); pop('GEWONNEN', 'plus'); if (!sp.again) P.sp[sp.id] = 1; P.wins++; G.stats.raceWin++; jobDone('sp', 0); talk(sp.ch, sp.win, () => { sp.give(); if (!sp.again) toast('Gewonnen: ' + sp.prize + '.', 'good'); if (!sp.base && !sp.again) revBossRace(sp.ch); saveGame(); }); }
+    if (win) { sfx('good'); pop('GEWONNEN', 'plus'); P.sp[sp.id] = 1; P.wins++; G.stats.raceWin++; jobDone('sp', 0); talk(sp.ch, sp.win, () => { sp.give(); if (!sp.xmas) toast('Gewonnen: ' + sp.prize + '.', 'good'); if (!sp.base && !sp.xmas) revBossRace(sp.ch); saveGame(); }); }
     else { sfx('bad'); laufEnd('Rennen verloren.'); talk(sp.ch, [sp.lose, rc.mate0 < rc.mateMax && rc.rule !== 'noturbo' ? mateTip(rc) : pick(['Kleiner Tipp: Fahr mal in die Garage und schraub an deiner Karre. Motor, Reifen, Turbo-Mate. So gewinnst du gegen mich nie.', 'Weißte, woran’s liegt? An der Kiste. Ab in die Garage, Tuning, dann reden wir weiter.', 'Mit dem Serienmotor? Echt jetzt? Geh mal in die Garage, bevor du wiederkommst.'])]); }                 // one try a night: the marker is back tomorrow
     return;
   }
@@ -7769,8 +7782,11 @@ function storyStart() {
   if (!P.seen.kalle && !G.admin) { P.seen.kalle = 1; setTimeout(() => sms('Kalle', 'Streifen siehst du am blauen Fächer vor dem Auto. Da drin unter 70 bleiben und brav sein, dann lassen sie dich in Ruhe. Die Zivilen fahren ohne Fächer.', 'kalle'), 15000); }
   // special opponents wait at their corner until you have beaten them
   let fresh = null;
-  for (const sp of SPECIAL) { if (P.sp[sp.id] || P.night < sp.night || (sp.id === 'dj' && GAR.radio.dj) || (sp.need && !sp.need())) continue; /* Lars only turns up once the cup holder is maxed out */ raceMark(sp); if (!P.seen['sp' + sp.id]) { if (sp.id === 'bigm') P.seen.spbigm = 1; else fresh = sp; } }      // Big M's own nightly text says where he waits
+  for (const sp of SPECIAL) { if (P.sp[sp.id] || P.night < sp.night || (sp.id === 'dj' && GAR.radio.dj) || (sp.need && !sp.need())) continue; /* Lars only turns up once the cup holder is maxed out */ raceMark(sp); if (!P.seen['sp' + sp.id]) { if (sp.id === 'bigm') P.seen.spbigm = 1; else if (!sp.xmas) fresh = sp; } }      // Big M's own nightly text says where he waits
   if (unl('rennen')) for (const sp of REMATCH) { if (P.sp[sp.id] || !(P.sp[sp.base] || (sp.base === 'dj' && GAR.radio.dj)) || P.night < sp.night) continue; raceMark(sp); if (!P.seen['sp' + sp.id]) fresh = sp; }
+  // the Weihnachtsmann texts at the start of every night until you have beaten him once
+  if (XMAS && !P.sp.santa && !G.admin) { const sp = SPECIAL.find(x => x.id === 'santa'), first = !P.seen.spsanta; P.seen.spsanta = 1;
+    if (P.night >= sp.night) setTimeout(() => { if (G.mode !== 'title' && !P.sp.santa) sms('Weihnachtsmann', first ? sp.call[1] : pick(SANTA_SMS), 'santa'); }, fresh ? 16000 : 6000); }
   if (fresh && !G.admin) { P.seen['sp' + fresh.id] = 1; setTimeout(() => { if (G.mode !== 'title') sms(fresh.call[0], fresh.call[1]); }, 7000); }
   if (!G.admin && !G.rm) setTimeout(() => { if (G.live && !G.rm && !G.admin && !G.tutor && G.mode !== 'title') { const t = bigmNote(); if (t) sms('Big M', t); } }, 12000);
 }
@@ -8422,7 +8438,7 @@ const ACH = [
   { id: 'rev3', g: 'Rennen', n: 'Revanche verweigert', d: '3 Revanchen gewinnen', t: 3, v: () => REMATCH.filter(s => P.sp[s.id]).length, xp: 120 },
   { id: 'r1', g: 'Rennen', n: 'Ampelstart', d: 'Ein Rennen gewinnen', t: 1, v: () => P.wins, xp: 30 },
   { id: 'r10', g: 'Rennen', n: 'Kiez-Champion', d: '10 Rennen gewinnen', t: 10, v: () => P.wins, xp: 100 },
-  { id: 'sp', g: 'Rennen', n: 'Keiner mehr übrig', d: 'Alle Herausforderer im Rennen schlagen', t: () => SPECIAL.filter(s => !s.again).length, v: () => SPECIAL.filter(s => !s.again && P.sp[s.id]).length, xp: 200 },
+  { id: 'sp', g: 'Rennen', n: 'Keiner mehr übrig', d: 'Alle Herausforderer im Rennen schlagen', t: () => SPECIAL.filter(s => !s.xmas).length, v: () => SPECIAL.filter(s => !s.xmas && P.sp[s.id]).length, xp: 200 },
   { id: 'rv1', g: 'Revier', n: 'Revierchef', d: 'Das erste Revier übernehmen', t: 1, v: () => revCount() - 1, xp: 60 },
   { id: 'chef', g: 'Revier', n: 'Der Laden gehört dir', d: 'Drei von vier Revieren halten', t: 3, v: () => revCount(), xp: 150 },
   { id: 'rvall', g: 'Revier', n: 'Pate vom Prenzlauer Berg', d: 'Alle vier Reviere halten', t: () => REVIERE.length, v: () => revCount(), xp: 400 },
@@ -8609,7 +8625,7 @@ function careerNight(tut, lappen) {
 function careerNext() {
   const out = [], money = P.money;
   if (dayOpen()) out.push('Tagesauftrag heute: ' + dayJob().t + ' (' + eur0(DAY_EUR) + ')');
-  const sp = SPECIAL.find(x => !x.again && !P.sp[x.id] && P.night >= x.night && !(x.id === 'dj' && P.g.radio.dj)); if (sp) out.push(sp.who + ' wartet auf ein Rennen. Preis: ' + sp.prize);
+  const sp = SPECIAL.find(x => !x.xmas && !P.sp[x.id] && P.night >= x.night && !(x.id === 'dj' && P.g.radio.dj)); if (sp) out.push(sp.who + ' wartet auf ein Rennen. Preis: ' + sp.prize);
   const car = CAR_ORDER.filter(k => !P.g.owned[k]).sort((a, b) => CARS[a].price - CARS[b].price)[0];
   if (car) { const c = CARS[car], miss = c.price - money; if (miss <= 0) out.push('Garage: ' + c.n + ' für ' + eur0(c.price) + ' kannst du dir jetzt leisten'); else if (miss <= Math.max(700, money)) out.push('Garage: ' + c.n + ' für ' + eur0(c.price) + ', dir fehlen noch ' + eur0(miss)); }
   let best = null, br = .45; for (const a of ACH) { if (P.ach[a.id]) continue; const t = achT(a), v = a.v(); if (!(t > 1)) continue; const r = v / t; if (r > br && r < 1) { br = r; best = [a, v, t]; } }
