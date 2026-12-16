@@ -3889,7 +3889,73 @@ function mkLabel(m) {
   if (m.type === 'fin') return m.ref && m.ref.name && m.ref.name !== 'Ziel' ? m.ref.name : 'Ziellinie';
   return m.ref.name;
 }
+/* ---------- race gates: across the whole street, a post on each pavement and a banner overhead; it counts when you drive between the posts ----------
+   A race spot lies at the kerb; gateSpot moves it to the middle of the street and keeps the street's direction and half width with it. */
+function gateSpot(sp) {
+  if (!sp || !sp.seg || sp.gate) return sp;
+  const s = sp.seg, t = sp.t != null ? sp.t : s.len / 2, cx = s.ax + s.dx * t, cy = s.ay + s.dy * t;
+  return Object.assign({}, sp, { x: cx, y: cy, gate: { cx, cy, dx: s.dx, dy: s.dy, hw: s.st.w + .8 } });
+}
+/* through the gate? Within a few metres of the line across the street and between the posts (a little slack on the pavement).
+   wide: for the computer rivals, which only aim at the middle; anything without a gate is still a round pillar */
+function gatePassed(car, sp, wide) {
+  const q = sp && (sp.gate || (sp.spot && sp.spot.gate));
+  if (!q) return hyp(car.x - sp.x, car.y - sp.y) < (wide ? 9 : 10);
+  const ox = car.x - q.cx, oy = car.y - q.cy, along = Math.abs(ox * q.dx + oy * q.dy), across = Math.abs(ox * q.dy - oy * q.dx);
+  return (along < (wide ? 6.5 : 4.5) && across < q.hw + (wide ? 3 : 1.5)) || (!!wide && along + across < 7);
+}
+/* where a computer rival steers for a gate: the right-hand lane for the way he comes, never the middle
+   (on Schönhauser Allee that is where the viaduct pillars stand, elsewhere tram masts or a median) */
+function aimAt(g, o) {
+  const sp = g && (g.gate ? g : g.spot && g.spot.gate ? g.spot : null); if (!sp) return g;
+  const q = sp.gate, dir = (q.cx - o.x) * q.dx + (q.cy - o.y) * q.dy >= 0 ? 1 : -1, off = clamp(q.hw - 4.1, 0, 4.6);
+  return { x: q.cx + q.dy * dir * off, y: q.cy - q.dx * dir * off };
+}
+const _gateTex = {};
+function gateTex(text, k) {                         // the banner: chequered ends, the name of the gate in the middle
+  const key = k + text; if (_gateTex[key]) return _gateTex[key];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'), acc = k === 'gate' ? '#18e0ff' : '#ffffff';
+  g.fillStyle = '#121318'; g.fillRect(0, 0, 512, 96);
+  for (let x = 0; x < 5; x++) for (let y = 0; y < 4; y++) { g.fillStyle = (x + y) % 2 ? '#121318' : acc; g.fillRect(x * 24, y * 24, 24, 24); g.fillRect(512 - (x + 1) * 24, y * 24, 24, 24); }
+  g.font = '700 64px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = acc; g.fillText(text.toUpperCase(), 256, 52);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return (_gateTex[key] = t);
+}
+let _gateMat = null, _gateLine = null;
+function mkGate(type, spot, ref, r) {
+  const q = spot.gate, hw = q.hw, H = 5.4, glow = type === 'gate' ? [.09, .88, 1] : [1, 1, 1], dark = [.07, .075, .09];
+  if (!_gateMat) {
+    _gateMat = { frame: new THREE.MeshBasicMaterial({ vertexColors: true }), beam: {}, line: {} };
+    const c = document.createElement('canvas'); c.width = 64; c.height = 16; const g = c.getContext('2d');
+    for (let x = 0; x < 8; x++) for (let y = 0; y < 2; y++) { g.fillStyle = (x + y) % 2 ? 'rgba(0,0,0,0)' : '#fff'; g.fillRect(x * 8, y * 8, 8, 8); }
+    _gateLine = new THREE.CanvasTexture(c); _gateLine.wrapS = THREE.RepeatWrapping;
+  }
+  const col = type === 'gate' ? MKCOL.gate : 0xffffff;
+  if (!_gateMat.beam[type]) {
+    _gateMat.beam[type] = new THREE.MeshBasicMaterial({ color: col, map: TEX.beam, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .55 });
+    _gateMat.line[type] = new THREE.MeshBasicMaterial({ color: col, map: _gateLine, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .8 });
+  }
+  const g = new THREE.Group(), fr = new MB();
+  for (const z of [-hw, hw]) {
+    fr.box(0, H / 2, z, .36, H, .36, dark);                                     // post
+    for (const y of [1.1, 2.4, 3.7]) fr.box(0, y, z, .42, .34, .42, glow);       // glowing bands, readable at night
+  }
+  fr.box(0, H + .08, 0, .3, .16, hw * 2 + .36, dark).box(0, H - 1.34, 0, .3, .12, hw * 2 + .36, dark);      // the bar the banner hangs from
+  const frame = new THREE.Mesh(fr.build(), _gateMat.frame); g.add(frame);
+  const tex = gateTex(ref && ref.name || 'Ziel', type);
+  for (const sgn of [-1, 1]) {                                                    // one banner for each direction you can come from
+    const pg = new THREE.PlaneGeometry(hw * 2, 1.12); pg.rotateY(-sgn * Math.PI / 2);
+    const ban = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: tex })); ban.position.set(sgn * .17, H - .62, 0); g.add(ban);
+  }
+  const lg = new THREE.PlaneGeometry(1.3, hw * 2); lg.rotateX(-Math.PI / 2);
+  const line = new THREE.Mesh(lg, _gateMat.line[type].clone()); line.material.map = _gateLine.clone(); line.material.map.needsUpdate = true; line.material.map.repeat.set(1, Math.max(1, Math.round(hw * 2 / 2.6))); line.material.map.wrapT = THREE.RepeatWrapping;
+  line.position.y = .26; line.renderOrder = 5; g.add(line);
+  for (const z of [-hw, hw]) { const b = new THREE.Mesh(BEAM_GEO, _gateMat.beam[type]); b.scale.set(.32, 1, .32); b.position.set(0, H, z); b.renderOrder = 5; g.add(b); }
+  place(g, q.cx, q.cy, Math.atan2(q.dy, q.dx), .02); scene.add(g);
+  const dispose = () => { frame.geometry.dispose(); for (const c of g.children) if (c !== frame && c.geometry !== BEAM_GEO) { c.geometry.dispose(); if (c.material !== _gateMat.beam[type]) { if (c.material.map && c.material.map !== tex) c.material.map.dispose(); c.material.dispose(); } } };
+  const m = { type, x: q.cx, y: q.cy, r: r || 4.8, ref, spot, g, ring: line, cool: false, dwell: 0, cool2: false, dwell2: 0, off: false, own: 0, dispose }; MK.push(m); return m;
+}
 function mkMarker(type, spot, ref, r) {
+  if ((type === 'gate' || type === 'fin') && spot && spot.gate) return mkGate(type, spot, ref, r);
   r = r || 4.8;
   const dark = type === 'race' || type === 'fin';            // races are black: a dark column with a white ring, light could not add up to black
   if (!_mkmat[type]) _mkmat[type] = [
@@ -3901,7 +3967,7 @@ function mkMarker(type, spot, ref, r) {
   if (own) for (const c of g.children) c.layers.set(own === 2 ? 5 : 4);
   const m = { type, x: spot.x, y: spot.y, r, ref, spot, g, ring, cool: false, dwell: 0, cool2: false, dwell2: 0, off: false, own }; MK.push(m); return m;
 }
-function rmMarker(m) { if (!m) return; scene.remove(m.g); const i = MK.indexOf(m); if (i >= 0) MK.splice(i, 1); }
+function rmMarker(m) { if (!m) return; scene.remove(m.g); if (m.dispose) { m.dispose(); m.dispose = null; } const i = MK.indexOf(m); if (i >= 0) MK.splice(i, 1); }
 function mkShow(m, on) { m.off = !on; m.g.visible = on; }
 const mkHid = m => m.off || (m.type === 'hail' && !!G.fare) || (m.own && m.own !== (CTX2 ? 2 : 1)) || (G.race && m.type !== 'fin' && m.type !== 'pin');      // during a race only the finish (and your own map pin) is shown
 function checkMarkers(dt) {
@@ -6029,7 +6095,7 @@ function coopRace() {
   if (!CO.on || G.race) return;
   if (CO.pvp) { coopRaceEnd('Wettrennen abgebrochen.'); return; }
   let fin = null;
-  for (let k = 0; k < 40 && !fin; k++) { const sp = randomSpot(), r = routeBetween(PL.x, PL.y, sp.x, sp.y); if (r && r.dist > 650 && r.dist < 1200) fin = sp; }
+  for (let k = 0; k < 40 && !fin; k++) { const sp = randomSpot(), r = routeBetween(PL.x, PL.y, sp.x, sp.y); if (r && r.dist > 650 && r.dist < 1200) fin = gateSpot(sp); }
   if (!fin) { toast('Kein Ziel gefunden. Fahrt ein Stück und versucht es nochmal.'); return; }
   // player two stands right beside player one, same heading
   const rx = Math.sin(PL.a), ry = -Math.cos(PL.a);
@@ -6040,9 +6106,9 @@ function coopRace() {
 }
 function coopRaceTick(dt) {
   const R = CO.pvp; R.t += dt; if (G.freeze > 0) return;
-  const d1 = hyp(PL.x - R.mk.x, PL.y - R.mk.y), d2 = hyp(PL2.x - R.mk.x, PL2.y - R.mk.y);
-  if (d1 < 9 || d2 < 9) {
-    const w = d1 <= d2 ? 1 : 2; CO.wins = CO.wins || [0, 0, 0]; CO.wins[w]++;
+  const d1 = hyp(PL.x - R.mk.x, PL.y - R.mk.y), d2 = hyp(PL2.x - R.mk.x, PL2.y - R.mk.y), p1 = gatePassed(PL, R.mk), p2 = gatePassed(PL2, R.mk);
+  if (p1 || p2) {
+    const w = p1 && (!p2 || d1 <= d2) ? 1 : 2; CO.wins = CO.wins || [0, 0, 0]; CO.wins[w]++;
     const txt = 'Spieler ' + w + ' gewinnt das Wettrennen! Stand ' + CO.wins[1] + ' : ' + CO.wins[2];
     sfx('cash'); coopRaceEnd(null); toast(txt, 'good'); asP2(() => toast(txt, w === 2 ? 'good' : '')); return;
   }
@@ -6271,7 +6337,7 @@ function rmLaunch(cfg) {
   startShift(false);
   G.hold = true; G.evT = 1e9; G.raceT = 1e9; G.rivT = 1e9; G.mate = cfg.p1.mate; document.body.classList.add('rmode');
   if (cfg.bud) { G.mate = G.mateMax = cfg.p1.mate; G.kit = G.kitMax = cfg.p1.kit || 0; }      // duel: what was agreed in the menu, nothing from the cup holder
-  const pts = cfg.track.pts, gates = pts.slice(1).map(q => spotNear(q[0], q[1])), s0 = spotNear(pts[0][0], pts[0][1]), sg = s0.seg;
+  const pts = cfg.track.pts, gates = pts.slice(1).map(q => gateSpot(spotNear(q[0], q[1]))), s0 = spotNear(pts[0][0], pts[0][1]), sg = s0.seg;
   const bx = sg.ax + sg.dx * s0.t, by = sg.ay + sg.dy * s0.t, r0 = routeBetween(bx, by, gates[0].x, gates[0].y);
   const p1 = (r0 && r0.pts.find(q => hyp(q[0] - bx, q[1] - by) > 6)) || [gates[0].x, gates[0].y], ha = Math.atan2(p1[1] - by, p1[0] - bx), rx = Math.sin(ha), ry = -Math.cos(ha), off = clamp(sg.st.w * .3, 1.3, 2.4);
   const legs = []; let px = bx, py = by; for (const g of gates) { const q = routeBetween(px, py, g.x, g.y); legs.push(q ? q.dist : hyp(g.x - px, g.y - py)); px = g.x; py = g.y; }
@@ -6313,7 +6379,7 @@ function rmTick(dt) {
   const rest = gi => { let s = 0; for (let k = gi + 1; k < R.legs.length; k++) s += R.legs[k]; return s; };
   for (const i of [1, 2]) {
     const q = R.pl[i]; if (!q || q.done) continue; const car = i === 1 ? PL : PL2, g = R.gates[q.gi];
-    if (hyp(car.x - g.x, car.y - g.y) < 11) {
+    if (gatePassed(car, g)) {
       q.gi++; const fin = q.gi >= R.gates.length; rmMark(i); sfx(fin ? 'good' : 'click');
       const msg = fin ? 'IM ZIEL ' + rmTime(R.t) : 'TOR ' + q.gi + '/' + R.gates.length; if (i === 1) pop(msg, 'plus'); else asP2(() => pop(msg, 'plus'));
       if (fin) { q.done = R.t; if (i === 1) R.rec1 = R.t; }
@@ -6321,8 +6387,8 @@ function rmTick(dt) {
   }
   if (o && !R.opp.done) {
     const g = R.gates[R.opp.gi], q1 = R.pl[1], me = q1.done ? 0 : hyp(PL.x - R.gates[q1.gi].x, PL.y - R.gates[q1.gi].y) + rest(q1.gi), oth = hyp(o.x - g.x, o.y - g.y) + rest(R.opp.gi);
-    o.drive(dt, g, me - oth); place(o.g, o.x, o.y, o.a);
-    if (hyp(o.x - g.x, o.y - g.y) < 9) { R.opp.gi++; o.line = null; if (R.opp.gi >= R.gates.length) { R.opp.done = R.t; toast(R.opp.who + ' ist im Ziel: ' + rmTime(R.t), R.pl[1].done ? '' : 'bad'); } }
+    o.drive(dt, aimAt(g, o), me - oth); place(o.g, o.x, o.y, o.a);
+    if (gatePassed(o, g, 1)) { R.opp.gi++; o.line = null; if (R.opp.gi >= R.gates.length) { R.opp.done = R.t; toast(R.opp.who + ' ist im Ziel: ' + rmTime(R.t), R.pl[1].done ? '' : 'bad'); } }
   }
   const q1 = R.pl[1]; setTask(R.cfg.track.n, (q1.done ? 'Im Ziel · ' + rmTime(q1.done) : 'Tor ' + Math.min(q1.gi + 1, R.gates.length) + '/' + R.gates.length + ' · ' + rmTime(R.t)) + (R.ghost && !q1.done ? ' · Geist ' + rmTime(R.ghost.t) : '') + (R.opp && R.opp.done && !q1.done ? ' · ' + R.opp.who + ' ist schon da' : ''), clamp(q1.gi / R.gates.length, 0, 1));
   const humans = [1, 2].filter(i => R.pl[i]);
@@ -6364,7 +6430,7 @@ function rmEditAdd() {
   const R = G.rm, last = R.pts[R.pts.length - 1];
   if (last && hyp(PL.x - last[0], PL.y - last[1]) < 30) { toast('Zu nah am letzten Punkt. Mindestens 30 Meter weiter.'); return; }
   const n = R.pts.length; R.pts.push([Math.round(PL.x), Math.round(PL.y)]);
-  R.mks.push(mkMarker('gate', spotNear(PL.x, PL.y), { name: n ? 'Tor ' + n : 'Start' }, 6)); pop(n ? 'TOR ' + n : 'START', 'plus'); sfx('click');
+  R.mks.push(mkMarker('gate', gateSpot(spotNear(PL.x, PL.y)), { name: n ? 'Tor ' + n : 'Start' }, 6)); pop(n ? 'TOR ' + n : 'START', 'plus'); sfx('click');
   setTask('Strecke abstecken', R.pts.length + (R.pts.length === 1 ? ' Punkt' : ' Punkte') + ' · Pause: speichern', -1);
 }
 function rmEditUndo() { const R = G.rm; if (!R || !R.edit || !R.pts.length) return; R.pts.pop(); rmMarker(R.mks.pop()); setPause(true); }
@@ -7650,6 +7716,9 @@ class Racer extends Car {
     let look = clamp(7 + sp * .5, 9, 20), tx = fin.x, ty = fin.y; const Ln = this.line;
     for (let i = 0, px = this.x, py = this.y; i + 1 < Ln.length; i++) { const q = Ln[i + 1], d = hyp(q[0] - px, q[1] - py); if (d >= look || i + 2 === Ln.length) { const f = d > 0 ? Math.min(1, look / d) : 1; tx = px + (q[0] - px) * f; ty = py + (q[1] - py) * f; break; } look -= d; px = q[0]; py = q[1]; }
     if (hyp(fin.x - this.x, fin.y - this.y) < 30) { tx = fin.x; ty = fin.y; }
+    else if (W.via && W.via.project(this.x, this.y).d < 9) {      // along Schönhauser Allee: keep to the right-hand carriageway, the U2 pillars stand down the middle
+      const ns = nearestSeg(this.x, this.y, true, 0);
+      if (ns && Math.abs(ns.seg.dx * hx + ns.seg.dy * hy) > .8) { const off = 4.4 * clamp((this.cd - 14) / 26, 0, 1); tx += hy * off; ty -= hx * off; } }
     const sh = this.trait === 'wendig' || this.trait === 'ramm' ? (this.block = null, 0) : this.dodge(sp, hx, hy); this.sh = (this.sh || 0) + (sh - (this.sh || 0)) * Math.min(1, dt * 6); tx += -hy * this.sh * 1.7; ty += hx * this.sh * 1.7;
     const pdx = PL.x - this.x, pdy = PL.y - this.y, pf = pdx * hx + pdy * hy, plat = -pdx * hy + pdy * hx, pd = hyp(pdx, pdy);
     if (this.trait === 'block' && pf < -2 && pd < 30 && G.race && G.race.go) { const s = clamp(plat, -3, 3); tx += -hy * s; ty += hx * s; }      // Rolf: sits on your line when you are right behind him
@@ -7772,11 +7841,12 @@ function startRace(m, stake) {
   for (let k = 0; k < 40 && !fin && ring.length; k++) { const q = pick(ring), d = curbSpot(q, rnd(8, q.len - 8), Math.random() < .5 ? 1 : -1); r = routeBetween(bx, by, d.x, d.y); if (r && r.dist > lo && r.dist < hi && !MK.some(z => hyp(z.x - d.x, z.y - d.y) < 20)) fin = d; }
   let gates = null, legs = null;
   if (sp && sp.course) {                                   // story races: a fixed course through the Kiez, gate by gate, the last point is the finish
-    gates = sp.course.map(p => spotNear(p[0], p[1])); legs = []; let tot = 0, px = bx, py = by;
+    gates = sp.course.map(p => gateSpot(spotNear(p[0], p[1]))); legs = []; let tot = 0, px = bx, py = by;
     for (const g of gates) { const q = routeBetween(px, py, g.x, g.y), d = q ? q.dist : hyp(g.x - px, g.y - py); legs.push(d); tot += d; px = g.x; py = g.y; }
     fin = gates[0]; r = routeBetween(bx, by, fin.x, fin.y) || { dist: legs[0], pts: [[bx, by], [fin.x, fin.y]] }; r = Object.assign({}, r, { dist: tot });
   }
   if (!fin) { toast('„Heute nich. Zu viel los uff der Straße.“'); return; }
+  fin = gateSpot(fin);
   if (stake) pay(stake);
   if (!RACER) RACER = new Racer();
   // how hard: special races have their own value; street races get harder with the stake and a little with every night
@@ -7815,18 +7885,18 @@ function updRace(dt) {
   }
   rc.t += dt;
   const me = (G.rt.nav ? G.rt.nav.d : hyp(PL.x - rc.fin.x, PL.y - rc.fin.y)) + restOf(rc, rc.gi), ofin = rc.gates ? rc.gates[o.gi] : rc.fin, lead = o.rd + restOf(rc, o.gi || 0) - me;
-  o.drive(dt, ofin, -lead); place(o.g, o.x, o.y, o.a);
-  if (rc.gates && o.gi < rc.gates.length - 1 && hyp(o.x - ofin.x, o.y - ofin.y) < 9) { o.gi++; o.line = null; }      // the rival takes the same gates
-  if (rc.gates && rc.gi < rc.gates.length - 1 && hyp(PL.x - rc.fin.x, PL.y - rc.fin.y) < 10) {             // through the gate: the next one lights up
+  o.drive(dt, aimAt(ofin, o), -lead); place(o.g, o.x, o.y, o.a);
+  if (rc.gates && o.gi < rc.gates.length - 1 && gatePassed(o, ofin, 1)) { o.gi++; o.line = null; }      // the rival takes the same gates
+  if (rc.gates && rc.gi < rc.gates.length - 1 && gatePassed(PL, rc.fin)) {             // through the gate: the next one lights up
     rc.gi++; rmMarker(rc.fin); const last = rc.gi === rc.gates.length - 1; rc.fin = mkMarker('fin', rc.gates[rc.gi], { name: last ? 'Ziel' : 'Tor ' + (rc.gi + 1) }, 8); G.routeT = 0;
     pop(last ? 'LETZTES STÜCK' : 'TOR ' + rc.gi + '/' + rc.gates.length, 'plus'); sfx('click');
   }
   setTask('Rennen gegen ' + vsName(rc), raceSub(), clamp(1 - me / rc.d0, 0, 1));
   if (rc.rule === 'clean' && rc.hits > 0) return endRace(false, 'Kratzer! Abgemacht war ohne.');
   if (rc.sp && rc.sp.trait === 'ramm' && !rc.blk && me < rc.d0 * .7) { rc.blk = 1; crewBlock(rc.sp); }      // Big M's boys block the road somewhere ahead
-  if ((!rc.gates || rc.gi === rc.gates.length - 1) && hyp(PL.x - rc.fin.x, PL.y - rc.fin.y) < 10) return endRace(true);
+  if ((!rc.gates || rc.gi === rc.gates.length - 1) && gatePassed(PL, rc.fin)) return endRace(true);
   const oEnd = rc.gates ? rc.gates[rc.gates.length - 1] : rc.fin;
-  if ((!rc.gates || o.gi === rc.gates.length - 1) && hyp(o.x - oEnd.x, o.y - oEnd.y) < 8) return endRace(false, rc.who + ' war zuerst da.');
+  if ((!rc.gates || o.gi === rc.gates.length - 1) && gatePassed(o, oEnd, 1)) return endRace(false, rc.who + ' war zuerst da.');
   if (rc.t > Math.max(240, rc.d0 / 6)) endRace(false, 'Das hat zu lange gedauert.');
 }
 function endRace(win, msg, silent) {
