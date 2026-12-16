@@ -1250,7 +1250,8 @@ function addEdge(ax, ay, bx, by) {
 /* a fence panel: its own collision edge, and the pieces that make it up so it can be knocked flat */
 function fencePanel(ax, ay, bx, by, kind) { const p = { e: addEdge(ax, ay, bx, by), ax, ay, bx, by, kind, hs: [], down: false, t: 0, sg: 1, m0: null }; W.efn[p.e] = p; W.fen.push(p); return p; }
 const FEN = { car: null, k: 1, fall: [], st: 0 };
-function addColRing(r) { for (let i = 0, n = r.length, j = n - 2; i < n; j = i, i += 2) addEdge(r[j], r[j + 1], r[i], r[i + 1]); }
+let MUTE = false;                                  // while true, building goes nowhere: for the one map house that is really the hill round the Max-Schmeling-Halle
+function addColRing(r) { if (MUTE) return; for (let i = 0, n = r.length, j = n - 2; i < n; j = i, i += 2) addEdge(r[j], r[j + 1], r[i], r[i + 1]); }
 function addColCircle(x, y, rad, n) { const r = []; for (let i = 0; i < n; i++) r.push(x + Math.cos(i / n * TAU) * rad, y + Math.sin(i / n * TAU) * rad); addColRing(r); }
 
 /* push a circle out of all solid edges; returns true on contact, normal in COL */
@@ -1516,6 +1517,7 @@ class GB {                                       // geometry builder, map coords
 }
 const QUV = [0, 0, 1, 0, 1, 1, 0, 1];
 function cgb(kind, x, y, uv) {
+  if (MUTE) return new GB(uv);
   const m = CG[kind] || (CG[kind] = new Map());
   const k = Math.floor((x - W.box.x0) / CH) + ',' + Math.floor((y - W.box.y0) / CH);
   let g = m.get(k); if (!g) m.set(k, g = new GB(uv)); return g;
@@ -1541,6 +1543,7 @@ function polyH(gb, rings, hs, col) {
 class Inst {                                     // instanced props, split into map chunks so they get culled
   constructor(geo, mat, cast) { this.geo = geo; this.mat = mat; this.cast = cast; this.ch = new Map(); this.n = 0; }
   add(x, y, h, rot, sx, sy, sz, color) {
+    if (MUTE) return { c: { m: [], col: [] }, i: 0 };
     const k = Math.floor((x - W.box.x0) / CH) + ',' + Math.floor((y - W.box.y0) / CH);
     let c = this.ch.get(k); if (!c) this.ch.set(k, c = { m: [], col: [], cx: (Math.floor((x - W.box.x0) / CH) + .5) * CH + W.box.x0, cy: (Math.floor((y - W.box.y0) / CH) + .5) * CH + W.box.y0 });
     c.m.push(x, y, h, rot, sx, sy, sz); c.col.push(color === undefined ? 0xffffff : color); this.n++;
@@ -2016,7 +2019,11 @@ function wallRing(gb, r, h0, h1, pal, ex) {
 }
 function buildBlocks() {
   const yGreen = C('#2a4535'), yGrey = C('#30323f');
+  const hs = W.d.spec.find(sp => sp.k === 'halle'), hc = hs ? centroid(dec(hs.r)) : null;
   for (const b of W.d.blocks) {
+    MUTE = false;
+    if (hc) { const w = b.w[0]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < w.length; i += 2) { x0 = Math.min(x0, w[i] / 10); x1 = Math.max(x1, w[i] / 10); y0 = Math.min(y0, w[i + 1] / 10); y1 = Math.max(y1, w[i + 1] / 10); }
+      if (hc[0] > x0 && hc[0] < x1 && hc[1] > y0 && hc[1] < y1) { MUTE = true; W.hallHill = dec(w); } }   // the hill round the hall: same random numbers spent, nothing built; buildHall uses its outline
     const outer = b.w.map(dec), yards = b.y.map(dec), c = centroid(outer[0]);
     const fl = b.t === 1 ? rpick([5, 5, 6]) : b.t === 2 ? (b.n === 'Kulturbrauerei' ? 5 : 4) : rpick([3, 3, 3, 4, 4, 4, 4, 5]);          // storeys
     const H = fl * 3.2, flat = !!b.flat, Ht = flat ? H : H + 1.5;
@@ -2045,6 +2052,7 @@ function buildBlocks() {
     for (const t of b.top) polyFlat(rg, t.map(dec), Ht, top, 13);
     if (b.t === 2) brickWorks(outer[0], yards, H, b.n, rg);
   }
+  MUTE = false;
   if (W.kb) kbCorner();
 }
 
@@ -2287,6 +2295,65 @@ const hs1 = i => hsh(i, 7.31);                                  // a fixed numbe
 const gtri = (g, a, b, c, col) => { g.v(a[0], a[1], a[2], col); g.v(b[0], b[1], b[2], col); g.v(c[0], c[1], c[2], col); };
 const gq = (g, a, b, c, d, col) => g.quad(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2], col);
 
+/* the Max-Schmeling-Halle, seen from the front it is symmetric: a light box in the middle with a glass front and solar panels
+   on its flat roof, and on both sides a grass hill that falls away to the side and runs the same all the way to the back.
+   The map has the hill as a house around the hall (see buildBlocks); its outline gives the size. */
+function buildHall(quad, around) {
+  const pts = []; for (const r of [quad, around]) if (r) for (let i = 0; i < r.length; i += 2) pts.push([r[i], r[i + 1]]);
+  let best = null;                                           // the smallest rectangle round the outline, turned to fit
+  for (let a = 0; a < 90; a += .5) {
+    const t = a * Math.PI / 180, X = [Math.cos(t), Math.sin(t)], Y = [-X[1], X[0]]; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (const p of pts) { const u = p[0] * X[0] + p[1] * X[1], v = p[0] * Y[0] + p[1] * Y[1]; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+    if (!best || (u1 - u0) * (v1 - v0) < best.A) best = { A: (u1 - u0) * (v1 - v0), X, Y, u0, u1, v0, v1 };
+  }
+  let { X, Y, u0, u1, v0, v1 } = best;
+  if (v1 - v0 > u1 - u0) { [X, Y] = [[-Y[0], -Y[1]], X]; [u0, u1, v0, v1] = [-v1, -v0, u0, u1]; }       // X runs across the front, Y from the back to the front
+  if (Y[1] < 0) { X = [-X[0], -X[1]]; Y = [-Y[0], -Y[1]]; [u0, u1, v0, v1] = [-u1, -u0, -v1, -v0]; }   // the front faces north, to Am Falkplatz
+  const hw = (u1 - u0) / 2 - .5, D = v1 - v0 - 1, cu = (u0 + u1) / 2, cv = (v0 + v1) / 2;
+  const at = (s, t, h) => [X[0] * (cu + s) + Y[0] * (cv - D / 2 + t), X[1] * (cu + s) + Y[1] * (cv - D / 2 + t), h];   // s across, t from the back
+  const cw = hw * .44, HB = 12, HC = 15, berm = s => HB * clamp((hw - Math.abs(s)) / (hw - cw), 0, 1);
+  const c = at(0, D / 2, 0), g = cgb('roof', c[0], c[1], true);
+  const grass = [C('#3d6a37'), C('#386332')], white = C('#d6d7d1'), back = C('#b6b7b1'), glass = C('#1b2433'), roof = C('#a9aba8'), solar = C('#2c3850'), sky = C('#2a3140');
+  const warm = k => shade(C('#e2b87c'), .55 + hs1(k) * .35);
+  const panes = (s0, s1, t, rows, p, seed) => {               // lit windows on a glass face: like every other lit window in town
+    const n = Math.max(1, Math.round(Math.abs(s1 - s0) / 1.6));
+    for (let k = 0; k < n; k++) { const a = lerp(s0, s1, (k + .12) / n), b = lerp(s0, s1, (k + .88) / n);
+      rows.forEach(([h0, h1], ri) => { if (hs1(seed + k * 7 + ri * 131) > p[ri]) return; gq(GND.emis, at(a, t, h0), at(b, t, h0), at(b, t, h1), at(a, t, h1), warm(seed + k + ri * 17)); }); }
+  };
+  for (const sg of [-1, 1]) {
+    // the hill: grass from the box down to the ground at the side, the same from back to front
+    const n = 6; for (let k = 0; k < n; k++) gq(g, at(sg * cw, D * k / n, HB), at(sg * hw, D * k / n, 0), at(sg * hw, D * (k + 1) / n, 0), at(sg * cw, D * (k + 1) / n, HB), grass[k % 2]);
+    for (let k = 1; k <= 5; k++) { const t = D * k / 6, sa = sg * (cw + 3), sb = sg * (hw - 8);   // skylights running down the hill
+      gq(g, at(sa, t - 1.1, berm(sa) + .08), at(sb, t - 1.1, berm(sb) + .08), at(sb, t + 1.1, berm(sb) + .08), at(sa, t + 1.1, berm(sa) + .08), sky); }
+    for (const [t, col] of [[D, shade(grass[0], .8)], [0, shade(grass[1], .75)]]) { const a = at(sg * cw, t, 0), b = at(sg * hw, t, 0), top = at(sg * cw, t, HB); g.v(a[0], a[1], 0, col); g.v(b[0], b[1], 0, col); g.v(top[0], top[1], HB, col); }
+    // the long low glass band at the front, under the hill
+    const s5 = sg * (hw - 5 / HB * (hw - cw)), tf = D + .06;
+    gq(g, at(sg * cw, tf, .3), at(s5, tf, .3), at(s5, tf, 4.6), at(sg * cw, tf, 4.6), glass);
+    panes(sg * cw, s5, tf + .03, [[.5, 4.3]], [.55], sg > 0 ? 300 : 400);
+    // the box's side walls above the hill, with a row of small windows
+    gq(g, at(sg * cw, 0, HB), at(sg * cw, D, HB), at(sg * cw, D, HC), at(sg * cw, 0, HC), back);
+    for (let t = 4; t < D - 4; t += 4.5) if (hs1(t * 3 + sg) < .45) { const o = sg * (cw + .06); gq(GND.emis, at(o, t, 12.4), at(o, t + 2.4, 12.4), at(o, t + 2.4, 14.4), at(o, t, 14.4), warm(t * 5)); }
+  }
+  // the box: glass front with the foyer behind, a white band on top, concrete back, flat roof with solar panels
+  const tf = D, o = .5;
+  gq(g, at(-cw, tf, 0), at(cw, tf, 0), at(cw, tf, 9), at(-cw, tf, 9), glass);                                  // two floors of foyer glass
+  gq(g, at(-cw, tf, 9), at(cw, tf, 9), at(cw, tf, HC - 1.4), at(-cw, tf, HC - 1.4), back);
+  gq(g, at(-cw, tf + o, HC - 1.4), at(cw, tf + o, HC - 1.4), at(cw, tf + o, HC), at(-cw, tf + o, HC), white);
+  gq(g, at(-cw, tf, HC - 1.4), at(cw, tf, HC - 1.4), at(cw, tf + o, HC - 1.4), at(-cw, tf + o, HC - 1.4), back);
+  panes(-cw, cw, tf + .06, [[.3, 4.2], [4.8, 8.6]], [.92, .62], 100);
+  for (let k = -2; k <= 2; k++) gq(GND.emis, at(k * 4 - 1.2, tf + .1, 0), at(k * 4 + 1.2, tf + .1, 0), at(k * 4 + 1.2, tf + .1, 2.7), at(k * 4 - 1.2, tf + .1, 2.7), C('#fff0cf'));   // the doors
+  gq(g, at(-cw, 0, 0), at(cw, 0, 0), at(cw, 0, HC), at(-cw, 0, HC), back);
+  panes(-cw * .6, cw * .6, -.06, [[.3, 2.8]], [.5], 500);
+  gq(g, at(-cw, 0, HC), at(cw, 0, HC), at(cw, D + o, HC), at(-cw, D + o, HC), roof);
+  for (let t = 6; t < D - 6; t += 7) for (const sg of [-1, 1]) gq(g, at(sg * 4, t, HC + .05), at(sg * (cw - 3), t, HC + .05), at(sg * (cw - 3), t + 3.6, HC + .05), at(sg * 4, t + 3.6, HC + .05), solar);
+  gq(g, at(-1.5, 4, HC + .05), at(1.5, 4, HC + .05), at(1.5, D - 4, HC + .05), at(-1.5, D - 4, HC + .05), sky);
+  for (let s = -cw; s <= cw + .1; s += 3) { const p = at(s, D + o - .2, HC); I.deco.add(p[0], p[1], HC, Math.atan2(X[1], X[0]), .07, 1.1, .07, 0xb9bec6); }
+  { const a = at(-cw, D + o - .2, HC + 1.05), b = at(cw, D + o - .2, HC + 1.05); gq(g, a, b, [b[0], b[1], HC + 1.12], [a[0], a[1], HC + 1.12], C('#b9bec6')); }
+  // flags and light on the forecourt
+  for (const k of [-1, 0, 1]) { const p = at(k * 5, D + 16, 0); I.box.add(p[0], p[1], 0, 0, .2, 12.5, .2, 0xc9ccd2); I.deco.add(p[0] + X[0] * 1.2, p[1] + X[1] * 1.2, 8.4, Math.atan2(X[1], X[0]), 2.2, 3.8, .06, k ? 0x2f8f9a : 0xe3e8ea); }
+  const gl = at(0, D + 9, 0); I.glow.add(gl[0], gl[1], .36, 0, 54, 1, 54, 0x5a4428);
+  addColRing([...at(-hw, 0, 0).slice(0, 2), ...at(hw, 0, 0).slice(0, 2), ...at(hw, D, 0).slice(0, 2), ...at(-hw, D, 0).slice(0, 2)]);
+}
 /* the stadium: earth banks with concrete terraces all round, the main stand with its brick block and floating roof on
    the long west side, a red running track round a striped pitch, and four floodlight masts leaning over the corners */
 function buildStadion(r) {
@@ -2443,6 +2510,9 @@ function buildLandmarks() {
     } else if (sp.k === 'stadion') {
       wallRing(new GB(true), r, 0, 6.8, PLATTE, null);                     // spends the same random numbers as the old box did, so the city around stays the same
       buildStadion(r); mauerpark(r);
+    } else if (sp.k === 'halle') {
+      wallRing(new GB(true), r, 0, 6.4, PLATTE, { H: 6.4, Ht: 6.4, flat: true, shop: false });   // the old box's random numbers, spent the same way
+      buildHall(r, W.hallHill);
     } else {
       const arc = /Arcaden/.test(sp.n), h = sp.k === 'theater' ? 16 : sp.k === 'halle' ? 6.4 : arc ? 19.2 : 9.6;
       wallRing(wg, r, 0, h, sp.k === 'theater' ? [C('#9a948a')] : arc ? [C('#b9ad98'), C('#c4b8a2'), C('#ada28f')] : PLATTE, { H: h, Ht: h, flat: true, shop: sp.k === 'mall' && !arc });
