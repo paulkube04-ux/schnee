@@ -2279,6 +2279,117 @@ function placeSkyline(t) {
   if (!SKY.g) return; const cx = camera.position.x, cz = camera.position.z, dx = SKY.x - cx, dz = -SKY.y - cz, d = Math.hypot(dx, dz) || 1, D = Math.min(d, camera.far * .85), k = D / d;
   SKY.g.position.set(cx + dx * k, 0, cz + dz * k); SKY.g.scale.setScalar(k); const on = (t * 1.2 | 0) & 1; for (const l of SKY.lights) l.visible = !!on;
 }
+/* ---------- Jahnsportpark ----------
+   Built like the rest of the city: flat colours and straight edges, all of it in the merged
+   wall and roof meshes and the instanced boxes, so it adds no draw calls, no lights and no textures.
+   The world's random numbers are not touched (hs1 below), so the rest of the city stays as it was. */
+const hs1 = i => hsh(i, 7.31);                                  // a fixed number from i, without touching the world's random numbers
+const gtri = (g, a, b, c, col) => { g.v(a[0], a[1], a[2], col); g.v(b[0], b[1], b[2], col); g.v(c[0], c[1], c[2], col); };
+const gq = (g, a, b, c, d, col) => g.quad(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2], col);
+
+/* the stadium: earth banks with concrete terraces all round, the main stand with its brick block and floating roof on
+   the long west side, a red running track round a striped pitch, and four floodlight masts leaning over the corners */
+function buildStadion(r) {
+  const n = r.length / 2, ccw = ringArea(r) > 0, c = centroid(r);
+  const inset = d => {                                       // the outline moved inwards by d metres (it is convex)
+    const L = [];
+    for (let i = 0; i < n; i++) {
+      const ax = r[2 * i], ay = r[2 * i + 1], bx = r[2 * ((i + 1) % n)], by = r[2 * ((i + 1) % n) + 1], l = hyp(bx - ax, by - ay), dx = (bx - ax) / l, dy = (by - ay) / l;
+      const nx = ccw ? -dy : dy, ny = ccw ? dx : -dx; L.push([ax + nx * d, ay + ny * d, dx, dy]);
+    }
+    const o = [];
+    for (let i = 0; i < n; i++) {
+      const p = L[(i + n - 1) % n], q = L[i], den = p[2] * q[3] - p[3] * q[2];
+      if (Math.abs(den) < 1e-6) { o.push([q[0], q[1]]); continue; }
+      const t = ((q[0] - p[0]) * q[3] - (q[1] - p[1]) * q[2]) / den; o.push([p[0] + p[2] * t, p[1] + p[3] * t]);
+    }
+    return o;
+  };
+  const g = cgb('roof', c[0], c[1], true), wg = cgb('wall', c[0], c[1], true);
+  const grass = [C('#3b6635'), C('#345d2f')], walk = C('#a5a39c'), conc = [C('#8d8f8c'), C('#7e807d')], riser = C('#666865');
+  const rings = [[-3, 0], [6, 8], [8.5, 8]]; for (let k = 1; k <= 6; k++) rings.push([8.5 + k * 1.5, 8 - k]);         // [inset, height]: foot of the bank a little outside the outline, its top, the walk, then six steps down to 2 m
+  const R = rings.map(([d]) => inset(d)), ex = R.map((p, k) => p.map(q => [q[0], q[1], rings[k][1]]));
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    gq(g, ex[0][i], ex[0][j], ex[1][j], ex[1][i], grass[i % 2]);                       // the bank, grass outside
+    gq(g, ex[1][i], ex[1][j], ex[2][j], ex[2][i], walk);                               // the walk along the top
+    for (let k = 2; k < rings.length - 1; k++) {                                       // a tread, then the drop to the next one
+      const a = ex[k][i], b = ex[k][j], a2 = [R[k + 1][i][0], R[k + 1][i][1], rings[k][1]], b2 = [R[k + 1][j][0], R[k + 1][j][1], rings[k][1]];
+      gq(g, a, b, b2, a2, conc[k % 2]); gq(g, a2, b2, ex[k + 1][j], ex[k + 1][i], riser);
+    }
+    const last = ex[rings.length - 1]; gq(g, last[i], last[j], [last[j][0], last[j][1], 0], [last[i][0], last[i][1], 0], riser);
+    const a = R[1][i], b = R[1][j], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), len = hyp(b[0] - a[0], b[1] - a[1]);
+    gq(g, [a[0], a[1], 9.05], [b[0], b[1], 9.05], [b[0], b[1], 9.12], [a[0], a[1], 9.12], C('#9aa0a8'));
+    for (let s = 0; s < len; s += 4) I.deco.add(lerp(a[0], b[0], s / len), lerp(a[1], b[1], s / len), 8, ang, .07, 1.12, .07, 0x9aa0a8);
+  }
+  // the long axis, from the outline
+  let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < n; i++) { const x = r[2 * i] - c[0], y = r[2 * i + 1] - c[1]; sxx += x * x; syy += y * y; sxy += x * y; }
+  const th = .5 * Math.atan2(2 * sxy, sxx - syy), ax = [Math.cos(th), Math.sin(th)], ay = [-ax[1], ax[0]], ST = (s, t) => [c[0] + ax[0] * s + ay[0] * t, c[1] + ax[1] * s + ay[1] * t];
+  // floor, running track, pitch
+  polyFlat(GND.flat, [R[R.length - 1].flat()], .03, C('#2b5530'));
+  const trk = (rad, i, m) => {                               // two straights of 84.4 m and two half circles, eight edges each
+    const q = i / m * 4; let s, t;
+    if (q < 1) { s = -42.2 + 84.4 * q; t = -rad; } else if (q < 2) { const a = -Math.PI / 2 + (q - 1) * Math.PI; s = 42.2 + rad * Math.cos(a); t = rad * Math.sin(a); }
+    else if (q < 3) { s = 42.2 - 84.4 * (q - 2); t = rad; } else { const a = Math.PI / 2 + (q - 3) * Math.PI; s = -42.2 + rad * Math.cos(a); t = rad * Math.sin(a); }
+    return ST(s, t);
+  };
+  const band = (r0, r1, h, col) => { for (let i = 0; i < 32; i++) { const a = trk(r0, i, 32), b = trk(r0, i + 1, 32), cc = trk(r1, i + 1, 32), d = trk(r1, i, 32); GND.flat.flat(a[0], a[1], b[0], b[1], cc[0], cc[1], d[0], d[1], h, col); } };
+  band(36.5, 46.3, .06, C('#a4493a'));
+  for (const rad of [36.5, 39, 41.4, 43.8, 46.3]) band(rad - .06, rad + .06, .07, C('#dcd8cc'));
+  { const m = 32, pts = []; for (let i = 0; i < m; i++) pts.push(...trk(36.44, i, m)); polyFlat(GND.flat, [pts], .065, C('#2a5a30')); }
+  const rect = (s0, t0, s1, t1, h, col) => { const a = ST(s0, t0), b = ST(s1, t0), cc = ST(s1, t1), d = ST(s0, t1); GND.flat.flat(a[0], a[1], b[0], b[1], cc[0], cc[1], d[0], d[1], h, col); };
+  for (let k = 0; k < 12; k++) rect(-52.5 + k * 8.75, -34, -52.5 + (k + 1) * 8.75, 34, .08, k % 2 ? C('#2f7b3b') : C('#286c33'));       // mown stripes
+  const ln = C('#dfe3da'), w = .14, line = (s0, t0, s1, t1) => s0 === s1 ? rect(s0 - w / 2, t0, s0 + w / 2, t1, .09, ln) : rect(s0, t0 - w / 2, s1, t0 + w / 2, .09, ln);
+  line(-52.5, -34, 52.5, -34); line(-52.5, 34, 52.5, 34); line(-52.5, -34, -52.5, 34); line(52.5, -34, 52.5, 34); line(0, -34, 0, 34);
+  for (const sd of [-1, 1]) { const e2 = 52.5 * sd, p = e2 - 16.5 * sd, b = e2 - 5.5 * sd;
+    line(Math.min(e2, p), -20.16, Math.max(e2, p), -20.16); line(Math.min(e2, p), 20.16, Math.max(e2, p), 20.16); line(p, -20.16, p, 20.16);
+    line(Math.min(e2, b), -9.16, Math.max(e2, b), -9.16); line(Math.min(e2, b), 9.16, Math.max(e2, b), 9.16); line(b, -9.16, b, 9.16);
+    const g1 = ST(e2, -3.66), g2 = ST(e2, 3.66), gt = ST(e2, 0); I.box.add(g1[0], g1[1], 0, 0, .14, 2.44, .14, 0xf4f4f4); I.box.add(g2[0], g2[1], 0, 0, .14, 2.44, .14, 0xf4f4f4); I.box.add(gt[0], gt[1], 2.3, th + Math.PI / 2, 7.46, .14, .14, 0xf4f4f4); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, b = (i + 1) / 16 * TAU, p = ST(9.15 * Math.cos(a), 9.15 * Math.sin(a)), q = ST(9.15 * Math.cos(b), 9.15 * Math.sin(b)), l = hyp(q[0] - p[0], q[1] - p[1]);
+    const nx = -(q[1] - p[1]) / l * w / 2, ny = (q[0] - p[0]) / l * w / 2; GND.flat.flat(p[0] + nx, p[1] + ny, q[0] + nx, q[1] + ny, q[0] - nx, q[1] - ny, p[0] - nx, p[1] - ny, .09, ln); }
+  // the main stand on the long west edge: red seats rising from the walk, a brick block behind with lit windows, a roof over it
+  { let e = -1, best = 1e9; for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = hyp(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]), mx = (r[2 * i] + r[2 * j]) / 2; if (l > 120 && mx < best) { best = mx; e = i; } }
+    if (e >= 0) {
+      const j = (e + 1) % n, A = [r[2 * e], r[2 * e + 1]], B = [r[2 * j], r[2 * j + 1]], l = hyp(B[0] - A[0], B[1] - A[1]), D = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], N = ccw ? [-D[1], D[0]] : [D[1], -D[0]];
+      const at = (f, d, h) => [A[0] + D[0] * l * f + N[0] * d, A[1] + D[1] * l * f + N[1] * d, h], f0 = .2, f1 = .8;
+      const seat = [C('#7c2a32'), C('#6a2229')], brick = C('#7e4436'), roofC = C('#5a5f69'), roofU = C('#2a2d34');
+      for (let k = 0; k < 5; k++) {                          // seat rows from the walk (8.5 m in, 8 m up) back to the block
+        const da = 8.5 - k * 1.5, db = 8.5 - (k + 1) * 1.5, ha = 8 + k * 1.5, hb = 8 + (k + 1) * 1.5;
+        gq(g, at(f0, da, ha), at(f1, da, ha), at(f1, da, hb), at(f0, da, hb), riser);
+        gq(g, at(f0, da, hb), at(f1, da, hb), at(f1, db, hb), at(f0, db, hb), seat[k % 2]);
+      }
+      for (const f of [f0, f1]) { gq(g, at(f, 1, 0), at(f, 8.5, 0), at(f, 8.5, 8), at(f, 1, 15.5), brick); }
+      const bl = [at(f0, -4, 0), at(f1, -4, 0), at(f1, 1, 0), at(f0, 1, 0)], H = 18, sides = [[bl[0], bl[1]], [bl[1], bl[2]], [bl[2], bl[3]], [bl[3], bl[0]]];
+      sides.forEach(([p, q], k) => {                         // brick walls with the city's window texture, so the windows light up at night like every other house
+        const len = hyp(q[0] - p[0], q[1] - p[1]), bays = Math.max(1, Math.round(len / 3.2)), u0 = (hs1(k + 40) * 16 | 0) / 16, v0 = (hs1(k + 50) * 8 | 0) / 8, h0 = k === 2 ? 15.5 : 0;
+        wg.quad(p[0], p[1], h0, q[0], q[1], h0, q[0], q[1], H, p[0], p[1], H, shade(BRICKC[k % 3], .95), [u0, v0, u0 + bays / 16, v0, u0 + bays / 16, v0 + (H - h0) / 3.2 / 8, u0, v0 + (H - h0) / 3.2 / 8]);
+      });
+      gq(g, ...bl.map(p => [p[0], p[1], H]), C('#4a4d55'));
+      const rf = [at(f0 - .02, -4.5, 20.5), at(f1 + .02, -4.5, 20.5), at(f1 + .02, 14, 18.5), at(f0 - .02, 14, 18.5)];
+      gq(g, ...rf, roofC); gq(g, ...rf.map(p => [p[0], p[1], p[2] - .7]), roofU);
+      gq(g, [rf[3][0], rf[3][1], rf[3][2] - .7], [rf[2][0], rf[2][1], rf[2][2] - .7], rf[2], rf[3], C('#d8d8d2'));
+      for (const [p, q] of [[rf[0], rf[3]], [rf[1], rf[2]]]) gq(g, [p[0], p[1], p[2] - .7], [q[0], q[1], q[2] - .7], q, p, roofC);
+      for (let f = f0 + .05; f < f1; f += .15) { const p = at(f, 1.5, 0); I.box.add(p[0], p[1], H, 0, .5, 2.2, .5, 0x55585f); }
+      const rr2 = [bl[0], bl[1], bl[2], bl[3]].flatMap(p => [p[0], p[1]]); addColRing(rr2);
+      I.glow.add(...at(.5, -14, 0).slice(0, 2), .36, 0, 60, 1, 60, 0x4a3a30);
+    } }
+  // floodlight masts at the four corners, leaning in, with a grid of lamps facing the pitch
+  const corner = (ks, kt) => { let bi = 0, bv = -1e9; for (let i = 0; i < n; i++) { const x = r[2 * i] - c[0], y = r[2 * i + 1] - c[1], v = ks * (x * ax[0] + y * ax[1]) + kt * 1.8 * (x * ay[0] + y * ay[1]); if (v > bv) { bv = v; bi = i; } } return bi; };
+  const steel = C('#7d838d'), plate = C('#33363d');
+  for (const [ks, kt] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const i = corner(ks, kt), x = r[2 * i], y = r[2 * i + 1], dx = c[0] - x, dy = c[1] - y, dl = hyp(dx, dy), ox = dx / dl, oy = dy / dl;
+    const bx = x - ox * 5, by = y - oy * 5, tx = bx + ox * 5, ty = by + oy * 5, Hm = 42, sq = (px, py, s, h) => [[px - s, py - s, h], [px + s, py - s, h], [px + s, py + s, h], [px - s, py + s, h]];
+    const b0 = sq(bx, by, 1, 0), t0 = sq(tx, ty, .45, Hm);
+    for (let k = 0; k < 4; k++) gq(g, b0[k], b0[(k + 1) % 4], t0[(k + 1) % 4], t0[k], shade(steel, k % 2 ? 1 : .8));
+    for (const hh of [14, 28]) { const f = hh / Hm, px = lerp(bx, tx, f), py = lerp(by, ty, f); I.deco.add(px, py, hh, Math.atan2(oy, ox), 2.4, .3, 2.4, 0x6a707a); }   // platforms
+    const sx = -oy, sy = ox, cz = Hm + 3.5, tilt = .45, up = [ox * Math.sin(tilt), oy * Math.sin(tilt), Math.cos(tilt)], P2 = (a, b, d) => [tx + sx * a + up[0] * b + ox * d, ty + sy * a + up[1] * b + oy * d, cz + up[2] * b];
+    gq(g, P2(-5, -3, 0), P2(5, -3, 0), P2(5, 3, 0), P2(-5, 3, 0), plate);
+    gq(g, P2(-5, -3, -.5), P2(5, -3, -.5), P2(5, 3, -.5), P2(-5, 3, -.5), plate);
+    for (let a = 0; a < 5; a++) for (let b = 0; b < 3; b++) gq(GND.emis, P2(-4.4 + a * 1.9, -2.4 + b * 1.8, .06), P2(-3.2 + a * 1.9, -2.4 + b * 1.8, .06), P2(-3.2 + a * 1.9, -1.2 + b * 1.8, .06), P2(-4.4 + a * 1.9, -1.2 + b * 1.8, .06), C('#eef3ff'));
+    addColCircle(bx, by, 1.6, 6);
+    const pc = [lerp(tx, c[0], .55), lerp(ty, c[1], .55)]; I.glow.add(pc[0], pc[1], .4, 0, 95, 1, 95, 0x3e4a5e);
+  }
+}
 function buildLandmarks() {
   const d = W.d;
   W.pois = [];
@@ -2330,17 +2441,8 @@ function buildLandmarks() {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(R + .3, .35, 6, 48), new THREE.MeshBasicMaterial({ color: 0x4fa8ff })); ring.rotation.x = Math.PI / 2; ring.position.set(c[0], 5.2, -c[1]); scene.add(ring);
       I.glow.add(c[0], c[1] - R - 6, .4, 0, 46, 1, 46, 0x35508a);
     } else if (sp.k === 'stadion') {
-      const inner = []; for (let i = 0; i < r.length; i += 2) inner.push(c[0] + (r[i] - c[0]) * .62, c[1] + (r[i + 1] - c[1]) * .62);
-      wallRing(wg, r, 0, 6.8, PLATTE, null); polyH(rg, [r, inner], [6.8, 1.8], C('#7b7f8c'));
-      polyFlat(GND.flat, [inner], .12, C('#2f7040'));
-      const pitch = []; for (let i = 0; i < r.length; i += 2) pitch.push(c[0] + (r[i] - c[0]) * .4, c[1] + (r[i + 1] - c[1]) * .4);
-      polyFlat(GND.flat, [pitch], .14, C('#3a8a4c'));
-      mauerpark(r);
-      for (let i = 0; i < 4; i++) {
-        const k = Math.floor(i * r.length / 8) * 2, fx = c[0] + (r[k] - c[0]) * 1.06, fy = c[1] + (r[k + 1] - c[1]) * 1.06;
-        I.box.add(fx, fy, 0, 0, .9, 24, .9, 0x555963); I.ebox.add(fx, fy, 24, 0, 3.2, 1.6, 3.2, 0xf4f8ff);
-        I.glow.add(lerp(fx, c[0], .5), lerp(fy, c[1], .5), .4, 0, 110, 1, 110, 0x4a5466);
-      }
+      wallRing(new GB(true), r, 0, 6.8, PLATTE, null);                     // spends the same random numbers as the old box did, so the city around stays the same
+      buildStadion(r); mauerpark(r);
     } else {
       const arc = /Arcaden/.test(sp.n), h = sp.k === 'theater' ? 16 : sp.k === 'halle' ? 6.4 : arc ? 19.2 : 9.6;
       wallRing(wg, r, 0, h, sp.k === 'theater' ? [C('#9a948a')] : arc ? [C('#b9ad98'), C('#c4b8a2'), C('#ada28f')] : PLATTE, { H: h, Ht: h, flat: true, shop: sp.k === 'mall' && !arc });
