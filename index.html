@@ -3894,7 +3894,7 @@ function mkLabel(m) {
 function gateSpot(sp) {
   if (!sp || !sp.seg || sp.gate) return sp;
   const s = sp.seg, t = sp.t != null ? sp.t : s.len / 2, cx = s.ax + s.dx * t, cy = s.ay + s.dy * t;
-  return Object.assign({}, sp, { x: cx, y: cy, gate: { cx, cy, dx: s.dx, dy: s.dy, hw: s.st.w + .8 } });
+  return Object.assign({}, sp, { x: cx, y: cy, ax: sp.x, ay: sp.y, gate: { cx, cy, dx: s.dx, dy: s.dy, hw: s.st.w + .8 } });
 }
 /* through the gate? Within a few metres of the line across the street and between the posts (a little slack on the pavement).
    wide: for the computer rivals, which only aim at the middle; anything without a gate is still a round pillar */
@@ -3904,6 +3904,8 @@ function gatePassed(car, sp, wide) {
   const ox = car.x - q.cx, oy = car.y - q.cy, along = Math.abs(ox * q.dx + oy * q.dy), across = Math.abs(ox * q.dy - oy * q.dx);
   return (along < (wide ? 6.5 : 4.5) && across < q.hw + (wide ? 3 : 1.5)) || (!!wide && along + across < 7);
 }
+/* where a computer rival steers for a gate: a lane at the kerb, never the middle (on Schönhauser Allee that is where the viaduct pillars stand) */
+const aimAt = g => { const q = g && (g.gate ? g : g.spot && g.spot.gate ? g.spot : null); return q ? { x: q.ax, y: q.ay } : g; };
 const _gateTex = {};
 function gateTex(text, k) {                         // the banner: chequered ends, the name of the gate in the middle
   const key = k + text; if (_gateTex[key]) return _gateTex[key];
@@ -6380,7 +6382,7 @@ function rmTick(dt) {
   }
   if (o && !R.opp.done) {
     const g = R.gates[R.opp.gi], q1 = R.pl[1], me = q1.done ? 0 : hyp(PL.x - R.gates[q1.gi].x, PL.y - R.gates[q1.gi].y) + rest(q1.gi), oth = hyp(o.x - g.x, o.y - g.y) + rest(R.opp.gi);
-    o.drive(dt, g, me - oth); place(o.g, o.x, o.y, o.a);
+    o.drive(dt, aimAt(g), me - oth); place(o.g, o.x, o.y, o.a);
     if (gatePassed(o, g, 1)) { R.opp.gi++; o.line = null; if (R.opp.gi >= R.gates.length) { R.opp.done = R.t; toast(R.opp.who + ' ist im Ziel: ' + rmTime(R.t), R.pl[1].done ? '' : 'bad'); } }
   }
   const q1 = R.pl[1]; setTask(R.cfg.track.n, (q1.done ? 'Im Ziel · ' + rmTime(q1.done) : 'Tor ' + Math.min(q1.gi + 1, R.gates.length) + '/' + R.gates.length + ' · ' + rmTime(R.t)) + (R.ghost && !q1.done ? ' · Geist ' + rmTime(R.ghost.t) : '') + (R.opp && R.opp.done && !q1.done ? ' · ' + R.opp.who + ' ist schon da' : ''), clamp(q1.gi / R.gates.length, 0, 1));
@@ -7875,7 +7877,7 @@ function updRace(dt) {
   }
   rc.t += dt;
   const me = (G.rt.nav ? G.rt.nav.d : hyp(PL.x - rc.fin.x, PL.y - rc.fin.y)) + restOf(rc, rc.gi), ofin = rc.gates ? rc.gates[o.gi] : rc.fin, lead = o.rd + restOf(rc, o.gi || 0) - me;
-  o.drive(dt, ofin, -lead); place(o.g, o.x, o.y, o.a);
+  o.drive(dt, aimAt(ofin), -lead); place(o.g, o.x, o.y, o.a);
   if (rc.gates && o.gi < rc.gates.length - 1 && gatePassed(o, ofin, 1)) { o.gi++; o.line = null; }      // the rival takes the same gates
   if (rc.gates && rc.gi < rc.gates.length - 1 && gatePassed(PL, rc.fin)) {             // through the gate: the next one lights up
     rc.gi++; rmMarker(rc.fin); const last = rc.gi === rc.gates.length - 1; rc.fin = mkMarker('fin', rc.gates[rc.gi], { name: last ? 'Ziel' : 'Tor ' + (rc.gi + 1) }, 8); G.routeT = 0;
