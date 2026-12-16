@@ -666,6 +666,8 @@ body.touch #inbox .pbox { max-height: calc(var(--vhz, var(--vh)) - 20px / var(--
 #ziel.wait b { color: #b9bccb; font-weight: 600; }
 body.touch #ziel { margin-bottom: 5px; padding-bottom: 5px; } body.touch #ziel b { font-size: 14px; } body.touch #ziel span { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+#xask { align-items: center; justify-content: center; background: rgba(8, 10, 20, .72); padding: 16px; z-index: 66; }
+.pbox.xask { width: min(520px, 100%); border-top: 5px solid #e8eeff; padding: 18px 24px 20px; } .pbox.xask h2 { margin: 2px 0 8px; font-size: 30px; line-height: 1.05; } .pbox.xask p { margin: 0 0 14px; } #xask .p-btns button#xask-yes, #xask .p-btns button#xask-yes:hover { background: var(--sodium); color: #15120a; border-color: transparent; font-weight: 700; }
 #info { align-items: center; justify-content: center; background: rgba(8, 10, 20, .72); backdrop-filter: blur(3px); padding: 16px; z-index: 65; }
 .pbox.info { width: min(620px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; border-top: 5px solid var(--sodium); padding: 18px 26px 20px; }
 #info.tip .pbox.info { width: min(480px, 100%); border-top-color: var(--schnee); }
@@ -1011,6 +1013,11 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   </div>
 </div>
 
+<div id="xask" class="screen" hidden>
+  <div class="pbox xask"><div class="i-tag">Neu im Dezember</div><h2>Weihnachtsversion anschalten?</h2>
+    <p>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt am Helmholtzplatz und ein Geweih fürs Auto. Umschalten kannst du jederzeit in den Einstellungen unter Grafik.</p>
+    <div class="p-btns"><button type="button" id="xask-yes">Ja, anschalten</button><button type="button" id="xask-no">Nein, danke</button></div></div>
+</div>
 <div id="info" class="screen" hidden>
   <div class="pbox info"><div class="i-tag" id="i-tag"></div><h2 id="i-title"></h2><ul id="i-list"></ul>
     <div class="i-btns"><button type="button" id="i-ok">Los geht’s</button><button type="button" id="i-help">Alles erklärt: So funktioniert’s</button></div></div>
@@ -1067,6 +1074,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     </section>
     <section class="o-sec" data-ot="grafik">
     <label class="o-check"><input type="checkbox" id="o-spar"><span><b>Sparmodus</b><small>30 Bilder pro Sekunde, keine Kantenglättung. Lässt dem Rechner Luft für anderes, etwa eine Serie nebenher. Auf schwachen Grafikchips von selbst an. Gilt nach dem Neuladen der Seite.</small></span></label>
+    <label class="o-check"><input type="checkbox" id="o-xmas"><span><b>Weihnachten</b><small>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt am Helmholtzplatz und ein Geweih fürs Auto. Die Seite lädt dafür neu.</small></span></label>
     <button type="button" id="o-full" class="o-full">Vollbild</button>
     </section>
     <section class="o-sec" data-ot="steuer">
@@ -1743,6 +1751,10 @@ const CROWN = [0x2f4a33, 0x3b5a34, 0x4f6b33, 0x7d6a2a, 0x8a5527, 0x6a4a2a, 0x2a3
 function addTree(x, y, s, isl) {
   if (!isl && W.shash && W.shash.size) { const f = surfaceAt(x, y); if (f.seg && f.seg.st.c !== 4 && f.d < f.seg.st.w - 1) { (W.tSkip = W.tSkip || []).push([x, y, f.seg.st.name]); return; } }      // no trees out on the carriageway or the tram tracks
   const th = 3.4 * s;
+  if (XMAS && hsh(x * 1.7, y * 2.3) < (SPAR ? .32 : .4)) {               // a fir with lights; the same random numbers as a round tree, so the city stays the same
+    const rot = RW() * 6, a = rr(.85, 1.15), b = rr(.85, 1.15); rpick(CROWN); const H = 8.6 * s * a, Wd = 4.6 * s * b;
+    I.trunk.add(x, y, 0, 0, s * .8, 1.2 * s, s * .8, 0x3b3029); I.fir.add(x, y, .8 * s, rot, Wd, H, Wd, FIR[(hsh(x, y) * 4) | 0]); firLights(x, y, .8 * s, H, Wd, SPAR ? 3 : 4, (hsh(y, x) * 4) | 0); return;
+  }
   I.trunk.add(x, y, 0, 0, s, th, s, 0x3b3029);
   I.crown.add(x, y, th + 1.3 * s, RW() * 6, 2.5 * s * rr(.85, 1.15), 2.3 * s, 2.5 * s * rr(.85, 1.15), rpick(CROWN));
 }
@@ -2600,6 +2612,81 @@ function buildViaduct() {
   W.viaMesh = new THREE.Mesh(gb.build(), MAT.via); W.viaMesh.castShadow = true; W.viaMesh.receiveShadow = true; scene.add(W.viaMesh);
 }
 
+/* ---------- Weihnachten (switch in the settings, asked once): snow on roofs and lawns, some trees turn into firs with fairy
+   lights, snow falling, a Christmas tree and market stalls on Helmholtzplatz, antlers and a red nose on your car.
+   Built once when the page loads, into the city's own meshes and instanced boxes; the snow is one more draw call. */
+function firGeo() {
+  const pos = [];
+  for (const [r, h, y] of [[.5, .46, .3], [.37, .4, .58], [.24, .34, .84]]) { const g = new THREE.ConeGeometry(r, h, 7, 1).toNonIndexed(); g.translate(0, y, 0); pos.push(...g.attributes.position.array); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
+const FIR = [0x1f3d2a, 0x24452c, 0x1b3524, 0x2a4a30], FAIRY = [[0xffd27a, 0xffe9b0], [0xff3b3b, 0xffd27a], [0x4fd6ff, 0xf4f4ff], [0xffe14f, 0xff7a3d]];
+function firLights(x, y, h0, H, W, n, k) {                 // little lights on the outside of the fir, in one or two colours, and a star on top
+  const pal = FAIRY[k % FAIRY.length];
+  for (let i = 0; i < n; i++) {
+    const f = .12 + .78 * hsh(x + i * 3.1, y - i * 1.7), a = hsh(x * 1.3 + i, y * .7 + i * 5) * TAU, rad = W * (.5 - .44 * f) * .98;
+    I.ebox.add(x + Math.cos(a) * rad, y + Math.sin(a) * rad, h0 + H * f, 0, .2 + W * .01, .2 + W * .01, .2 + W * .01, pal[i % 2]);
+  }
+  I.ebox.add(x, y, h0 + H * 1.0, Math.PI / 4, .3 + W * .03, .3 + W * .03, .3 + W * .03, 0xffe48a);
+}
+function snowify(gb, k, greenOnly) {                       // the colour of everything that faces up turns towards snow
+  const p = gb.p, c = gb.c, S = [.8, .85, .93];
+  for (let i = 0; i + 8 < p.length; i += 9) {
+    const ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+    if (Math.abs(ny / l) < .45) continue;
+    for (let v = 0; v < 3; v++) { const o = i + v * 3; if (greenOnly && !(c[o + 1] > c[o] * 1.05 && c[o + 1] > c[o + 2])) continue; for (let q = 0; q < 3; q++) c[o + q] = c[o + q] * (1 - k) + S[q] * k; }
+  }
+}
+function xmasMarket() {                                    // Helmholtzplatz: a big tree in the middle, stalls round it
+  const pl = W.d.places.find(p => p[0] === 'Helmholtzplatz'); if (!pl) return;
+  const x = pl[1][0] / 10, y = pl[1][1] / 10;
+  I.trunk.add(x, y, 0, 0, 1.4, 2.2, 1.4, 0x3b3029); I.fir.add(x, y, 1.2, 0, 10, 17, 10, 0x1f4a2c);
+  for (let i = 0; i < 46; i++) { const f = .1 + .82 * (i / 46), a = i * 2.4, rad = 10 * (.5 - .44 * f); I.ebox.add(x + Math.cos(a) * rad, y + Math.sin(a) * rad, 1.2 + 17 * f, 0, .35, .35, .35, [0xffd27a, 0xff3b3b, 0xffe9b0][i % 3]); }
+  I.ebox.add(x, y, 18.3, Math.PI / 4, 1.1, 1.1, 1.1, 0xffe48a); I.glow.add(x, y, .4, 0, 44, 1, 44, 0x6a5030);
+  addColCircle(x, y, 4.2, 8);
+  for (let k = 0; k < 7; k++) {
+    const a = k / 7 * TAU + .3, sx = x + Math.cos(a) * 15, sy = y + Math.sin(a) * 15, fa = a + Math.PI, ang = fa + Math.PI / 2, fx = Math.cos(fa), fy = Math.sin(fa);
+    I.box.add(sx, sy, 0, ang, 3.2, 2.3, 2.2, 0x7a5232);
+    I.box.add(sx, sy, 2.3, ang, 3.8, .22, 2.8, k % 2 ? 0xe8e2d0 : 0xb0302a); I.box.add(sx, sy, 2.52, ang, 3.6, .35, 1.4, k % 2 ? 0xb0302a : 0xe8e2d0);
+    I.ebox.add(sx + fx * 1.12, sy + fy * 1.12, .95, ang, 2.8, .9, .08, 0xffd9a0);
+    for (let j = 0; j < 6; j++) { const s = -1.6 + j * .64; I.ebox.add(sx + fx * 1.4 + Math.cos(ang) * s, sy + fy * 1.4 + Math.sin(ang) * s, 2.25, 0, .14, .14, .14, j % 2 ? 0xff3b3b : 0xffe2a0); }
+    I.glow.add(sx + fx * 3, sy + fy * 3, .37, 0, 11, 1, 11, 0x6a4a28);
+    const r = []; for (const [u, v] of [[-1.7, -1.2], [1.7, -1.2], [1.7, 1.2], [-1.7, 1.2]]) r.push(sx + Math.cos(ang) * u - Math.sin(ang) * v, sy + Math.sin(ang) * u + Math.cos(ang) * v); addColRing(r);
+  }
+  W.pois.push({ name: 'Weihnachtsmarkt', x, y: y - 1 });
+}
+const SNOW = { pts: null, t: 0 };
+function snowInit() {
+  const n = SPAR ? 500 : 1400, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - .5) * 220; pos[i * 3 + 1] = Math.random() * 70; pos[i * 3 + 2] = (Math.random() - .5) * 220; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  SNOW.pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe8eeff, size: 1.1, map: TEX.glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+  SNOW.pts.frustumCulled = false; scene.add(SNOW.pts);
+}
+function snowTick(dt) {
+  const a = SNOW.pts.geometry.attributes.position, p = a.array, cx = PL.x, cz = -PL.y; SNOW.t += dt;
+  for (let i = 0; i < p.length; i += 3) {
+    p[i + 1] -= (2 + (i % 7) * .22) * dt; p[i] += (Math.sin(SNOW.t * .7 + i) * .4 + .5) * dt;
+    if (p[i + 1] < 0) p[i + 1] += 70;
+    if (p[i] - cx > 110) p[i] -= 220; else if (p[i] - cx < -110) p[i] += 220;
+    if (p[i + 2] - cz > 110) p[i + 2] -= 220; else if (p[i + 2] - cz < -110) p[i + 2] += 220;
+  }
+  a.needsUpdate = true;
+}
+function xmasCar(S, t) {                                   // antlers on the roof and a glowing red nose
+  const g = new THREE.Group(); if (t === 'roller') return g;
+  const m = new MB(), br = [.42, .27, .14], x = (S.rx || 0) - .25, y = S.rt || 1.5;
+  for (const z of [.38, -.38]) { const sg = Math.sign(z);
+    m.box(x, y + .3, z, .1, .6, .1, br).box(x, y + .56, z + sg * .16, .1, .08, .36, br).box(x, y + .74, z + sg * .3, .08, .34, .08, br).box(x + .14, y + .46, z, .3, .08, .08, br).box(x + .27, y + .56, z, .08, .24, .08, br); }
+  const am = new THREE.Mesh(m.build(), new THREE.MeshLambertMaterial({ vertexColors: true })); am.castShadow = true; g.add(am);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .2), new THREE.MeshBasicMaterial({ color: 0xff2a2a })); nose.position.set(S.L / 2 + .08, (S.ly || .8) + .1, 0); g.add(nose);
+  return g;
+}
+function xmasAsk() {                                       // once: would you like the Christmas version?
+  if (OPT.xq || G.mode !== 'title' || !$('opts').hidden) return;
+  $('xask').hidden = false;
+}
 function buildWorld() {
   mkTextures(); mkMaterials();
   for (const k of ['base', 'grass', 'walk', 'asph', 'cob', 'isl', 'osm', 'opath']) GND[k] = new GB(true);
@@ -2612,10 +2699,11 @@ function buildWorld() {
   I.post = new Inst(post, MAT.ibox, false); I.trunk = new Inst(trunk, MAT.ibox, false);
   I.crown = new Inst(new THREE.IcosahedronGeometry(1, 0), MAT.crown, true); I.bush = new Inst(new THREE.IcosahedronGeometry(1, 0), MAT.crown, false);
   const drum = new THREE.CylinderGeometry(1, 1, 1, 12); drum.translate(0, .5, 0); I.cyl = new Inst(drum, MAT.ibox, false);
-  I.glow = new Inst(plane, MAT.glow, false);
+  I.glow = new Inst(plane, MAT.glow, false); if (XMAS) I.fir = new Inst(firGeo(), MAT.crown, true);
   I.parked = new Inst(carGeo(9), MAT.car, true); for (const k of ['K', 'H', 'S', 'V']) I['parked' + k] = new Inst(carGeo('9' + k), MAT.car, true);
-  buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); buildCity(); buildSkyline();
+  buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); buildCity(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
   const add = (gb, mat, recv, order) => { if (!gb.p.length) return; const m = new THREE.Mesh(gb.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = order || 0; scene.add(m); return m; };
+  if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
   add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
   for (const [kind, mat] of [['wall', MAT.wall], ['roof', MAT.roof]]) for (const gb of CG[kind].values()) {
@@ -5304,6 +5392,7 @@ function toTitle() {
 }
 function startSlot() { if (P.tut === 1) { loadP(); openGarage(null, 'intro'); } else startShift(false); }
 function startShift(admin) {
+  $('xask').hidden = true;
   admin = admin === true;
   auInit();
   if (admin) { P = newProfile(); P.tut = 2; P.night = 12; P.depotSeen = true; P.seen = { kalle: 1 }; const g = P.g; for (const k of CAR_ORDER) g.owned[k] = true; g.cur = 'taxi'; g.funk = 2; g.blitz = 3; g.cup = g.tool = 3; g.radio = { bunker: 1, schlager: 1, dj: 1 }; for (const l of LAGER) P.lager[l.id] = { lv: 3, stock: 40, cash: 0, run: 1 }; const ag = admGarLoad(); if (ag) { P.g = ag; fixProfile(P); } }
@@ -5379,9 +5468,10 @@ const HOLD = { up: 1, down: 1, left: 1, right: 1, hb: 1 };
 const OPT = { v: 3, pro: false, fake: true, cam: 3, kb: JSON.parse(JSON.stringify(DEF_KB)), pad: Object.assign({}, DEF_PAD), kl: {} };
 try { const o = JSON.parse(localStorage.getItem('schneetreiben-opt') || '{}'); if (o.kb) for (const k in DEF_KB) if (Array.isArray(o.kb[k])) OPT.kb[k] = o.kb[k]; if (o.pad) for (const k in DEF_PAD) if (typeof o.pad[k] === 'string') OPT.pad[k] = o.pad[k]; OPT.pro = !!o.pro; if (typeof o.spar === 'boolean') OPT.spar = o.spar; OPT.fake = o.fake === undefined ? true : !!o.fake; /* made-up shop names unless you switch the real ones on */ if (o.v >= 3 && o.cam >= 0 && o.cam < 4) OPT.cam = o.cam; /* older settings: the camera starts behind the car */ if (o.kl) OPT.kl = o.kl;
   if (!(o.v >= 2) && OPT.pad.down === 'r1' && OPT.pad.hb === 'l2') OPT.pad.down = 'l2';          // the layout before brake and drift shared a button
-  OPT.mob = o.mob;
+  OPT.mob = o.mob; OPT.xmas = !!o.xmas; OPT.xq = !!o.xq;
   if (!o.mob && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) { OPT.spar = true; OPT.fake = false; OPT.mob = 1; try { localStorage.setItem('schneetreiben-opt', JSON.stringify(OPT)); } catch (e) { } }      // phones and tablets: saving mode on and the real shop names, once (afterwards the player decides)
 } catch (e) { }
+const XMAS = !!OPT.xmas;                         // Weihnachten: read once, the world is built with it
 function goFull(asked) {
   const d = document, el = d.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
   if (d.fullscreenElement || d.webkitFullscreenElement || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone) { if (asked && d.exitFullscreen) d.exitFullscreen(); return; }
@@ -5442,7 +5532,7 @@ function renderOpts() {
   for (const sec of document.querySelectorAll('.o-sec')) sec.hidden = sec.dataset.ot !== OPT_TAB;
   $('o-cam').innerHTML = CAMNAME.map((n, i) => '<button type="button" data-cam="' + i + '"' + (CAM.mode === i ? ' class="on"' : '') + '>' + n + '</button>').join('');
   $('o-admin').disabled = G.mode !== 'title'; $('o-admin-note').textContent = G.mode === 'title' ? '' : 'Geht nur aus dem Hauptmenü.';
-  $('o-pro').checked = OPT.pro; $('o-fake').checked = OPT.fake; $('o-spar').checked = sparOn();
+  $('o-pro').checked = OPT.pro; $('o-fake').checked = OPT.fake; $('o-xmas').checked = !!OPT.xmas; $('o-spar').checked = sparOn();
   const has = !G.admin && !!readSlot(SLOT), menu = G.mode === 'title';
   $('o-save-note').textContent = G.admin ? 'Im Admin-Modus gibt es keinen Spielstand.' : 'Gewählt ist Spielstand ' + SLOT + ': ' + (has ? slotLine(P) : 'leer') + '. Der Code enthält alles daraus: Geld, Autos, Tuning, Lager, Sender. In einer anderen Kopie des Spiels oder auf einem anderen Gerät hier einfügen und laden.' + (menu ? '' : ' Laden geht nur im Hauptmenü.');
   renderBak(); $('o-export').disabled = !has; $('o-import').disabled = !menu || G.admin; $('o-import').textContent = 'In Spielstand ' + SLOT + ' laden'; delete $('o-import').dataset.sure;
@@ -5579,6 +5669,9 @@ function initInput() {
   for (const id of ['start', 'start-admin', 't-garage']) $(id).addEventListener('click', () => { if (TCH.on || matchMedia('(pointer: coarse)').matches) goFull(false); });
   $('o-spar').onchange = e => { OPT.spar = e.target.checked; saveOpt(); toast('Gilt ab dem nächsten Laden der Seite.', 'good'); };
   $('o-fake').onchange = e => { OPT.fake = e.target.checked; saveOpt(); toast('Gilt ab dem nächsten Laden der Seite.', 'good'); };
+  $('o-xmas').onchange = e => { OPT.xmas = e.target.checked; OPT.xq = true; saveOpt(); if (G.mode === 'title') { toast('Lädt neu …', 'good'); setTimeout(() => location.reload(), 350); } else toast('Gilt ab dem nächsten Laden der Seite.', 'good'); };
+  $('xask-yes').onclick = () => { OPT.xmas = true; OPT.xq = true; saveOpt(); $('xask-yes').textContent = 'Lädt neu …'; setTimeout(() => location.reload(), 250); };
+  $('xask-no').onclick = () => { OPT.xq = true; saveOpt(); $('xask').hidden = true; };
   radioHud();
   $('ph-yes').onclick = () => answerOffer(true); $('ph-no').onclick = () => answerOffer(false); $('job-x').onclick = () => { if (G.mode === 'play') dlgCancel(); }; $('mapwrap').onclick = toggleMap; $('d-esc').onclick = closeDialog;
   initTouch(); cloudInit();
@@ -6164,6 +6257,7 @@ function initGame() {
   [['Rewaz', 'Rewas-Eck', 268, -480, 'Prenzlauer Allee'], ['Weinberg Weinhandlung', 'Weinhandlung Rebstock', 408, -860], ['Yard', 'Hinterhof-Bar', 136, -548], ['August Fengler', 'Bei August', -222, 128], ['Hola México', 'Hola Tijuana', -855, 691], ['Spätkauf', 'Spätkauf', -740, -852], ['Tante Käthe', 'Tante Grete', -1035, -31], ['REWE P-Ostsee', 'Markt an der Ostseestraße', 940, 1166], ['Willy Bresch', 'Willi Bräsig', 1032, -513, 'Greifswalder Straße'], ['Gegenüber', 'Gegenüber', -202, 1244], ['Lidl Prenzlauer', 'Discounter Prenzlauer Allee', 679, 677, 'Prenzlauer Allee'], ['Arnim-REWE', 'Markt am Arnimplatz', -581, 1124]].forEach(a => mk('spaeti', OPT.fake ? a[1] : a[0], a[2], a[3], a[4] ? { on: a[4] } : null));
   initBiz(mk); initStory(mk);
   initInput(); refreshHints(); kiezInit(); revInit();
+  setTimeout(xmasAsk, 900);
   G.mode = 'title'; G.titleS = 200; PL.x = W.via ? W.via.p[0][0] : 0; PL.y = W.via ? W.via.p[0][1] : 0; CAM.x = PL.x; CAM.y = PL.y;
   $('start').disabled = false; renderTitle();
 }
@@ -6189,6 +6283,7 @@ function frame(now) {
   talkFrame(dt);
   placeSkyline(G.t);
   // saver mode: behind a card, a dialog or the pause screen nothing moves, so the picture is drawn once and then left alone
+  if (SNOW.pts && G.mode !== 'garage') snowTick(dt);
   const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage';
   if (still && _rm === G.mode) return; _rm = still ? G.mode : '';
   coopRender();
@@ -6635,6 +6730,7 @@ function buildPlayerCar(prev) {
     neon.position.y = .14; neon.renderOrder = 2; g.add(neon);
   }
   if (GAR.top && !CARS[t].rent) g.add(topperMesh(GAR.top, S, t));
+  if (XMAS) g.add(xmasCar(S, t));
   // the car is drawn after its own outline, so the outline only shows where a house is in front of it
   g.traverse(o => { if (!o.isMesh || o === ring || o === sil || o === cone || o.material.blending === THREE.AdditiveBlending) return; o.material = o.material.clone(); o.material.transparent = true; o.renderOrder = 9; });
   g.userData.tn = tail.material; g.userData.tb = M_TAILB.clone(); g.userData.tb.transparent = true; g.userData.ring = ring; g.userData.sil = sil; g.userData.cone = cone;
