@@ -530,6 +530,7 @@ body.talking #job, body.talking #prompt, body.talking #speedo, body.talking #rad
 #t-top-l li b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } #t-top-l li span { color: var(--sodium); } #t-top-l li.me b { color: var(--mint); }
 @media (max-height: 460px) { #t-top { padding: 4px 10px 5px; margin-top: 5px; } #t-top .tt-h { display: none; } #t-top-l { grid-auto-flow: column; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } #t-top-l li { font-size: 14px; gap: 5px; } }
 #t-cloud { margin: 6px 0 0; font-size: 14px; opacity: .8; text-align: center; }
+#start-why { margin: 6px 0 0; font-size: 13px; opacity: .7; text-align: center; overflow-wrap: anywhere; }
 #bk-list { display: grid; gap: 6px; margin-bottom: 4px; } #bk-list button { text-align: left; background: rgba(11, 14, 26, .5); color: var(--ivory); border: 1px solid rgba(235, 226, 189, .4); border-radius: 4px; padding: 7px 12px 8px; font: 15px var(--f-b); } #bk-list button b { display: block; font: 600 16px var(--f-u); } #bk-list button:hover:not(:disabled) { border-color: var(--sodium); } #bk-list button.sure { border-color: var(--red); color: var(--red); } #bk-list button:disabled { opacity: .45; }
 body.touch #bk-list button { min-height: calc(44px / var(--dz, 1)); }
 .o-save { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
@@ -995,6 +996,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <button type="button" id="t-top" hidden aria-label="Bestenliste öffnen"><span class="tt-h">Bestenliste · Respekt</span><ol id="t-top-l"></ol></button>
       <div id="t-day" hidden></div>
       <button type="button" id="start" disabled><span id="start-l">Die Stadt wird gebaut …</span><kbd data-fix="ok">Enter</kbd></button>
+      <p id="start-why" hidden></p>
       <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin" hidden>Admin-Modus</button></div>
     </div>
   </div>
@@ -5806,7 +5808,7 @@ function initInput() {
     if (G.mode === 'los') { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); LOS.cur && LOS.cur.done ? closeLos() : revealLos(); } else if (e.code === 'Escape') closeLos(); return; }
     if (G.mode === 'garage') { if (e.code === 'Escape' || (e.code === 'KeyB' && G.admin && !a)) closeGarage(); return; }
     if (G.mode === 'dialog') { if (e.code.startsWith('Digit') || e.code.startsWith('Numpad')) choose(+e.code.slice(-1) - 1); else if (e.code === 'Escape') closeDialog(); return; }
-    if (G.mode === 'title') { if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') startSlot(); return; }
+    if (G.mode === 'title') { if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (window.READY === -1) location.reload(); else startSlot(); } return; }
     if (G.mode === 'end') { if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') nextNight(); return; }
     if (e.code === 'Escape') { if (G.mode === 'map') toggleMap(); else setPause(G.mode === 'play'); return; }
     if (e.code === 'Backquote' || e.code === 'IntlBackslash' || e.key === '^') { if (G.admin) { ADM.open = !ADM.open; renderAdmin(); } return; }
@@ -6577,10 +6579,23 @@ function frame(now) {
   coopRender();
 }
 let _rm = '';
+/* the map is 2 MB: on a shaky phone connection it gets two more tries (fresh, past every cache) before giving up */
+function loadMap(n) {
+  return fetch(n ? 'map.json?neu=' + Date.now() : 'map.json', n ? { cache: 'no-store' } : undefined)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .catch(e => n < 2 ? new Promise(ok => setTimeout(ok, 1200 * (n + 1))).then(() => loadMap(n + 1)) : Promise.reject(e));
+}
+/* if it fails anyway: say which part went wrong and why, and let the big button reload (a home screen app has no reload button) */
+function bootFail(txt, e) {
+  console.error(e); window.READY = -1;
+  $('start-l').textContent = txt; const b = $('start'); b.disabled = false; b.onclick = () => location.reload();
+  const w = $('start-why'); w.textContent = 'Grund: ' + String(e && e.message || e).slice(0, 140); w.hidden = false;
+}
 function boot() {
-  fetch('map.json').then(r => { if (!r.ok) throw new Error('Karte: HTTP ' + r.status); return r.json(); }).then(d => {
-    prepData(d); initScene($('gl')); buildWorld(); initGame(); requestAnimationFrame(frame); window.READY = 1;
-  }).catch(e => { $('start-l').textContent = 'Die Karte konnte nicht geladen werden. Seite neu laden.'; console.error(e); window.READY = -1; });
+  loadMap(0).then(d => {
+    try { prepData(d); initScene($('gl')); buildWorld(); initGame(); } catch (e) { bootFail('Das Spiel konnte nicht starten. Hier tippen zum Neuladen.', e); return; }
+    requestAnimationFrame(frame); window.READY = 1;
+  }, e => bootFail('Die Karte kam nicht an (Internet?). Hier tippen zum Neuladen.', e));
 }
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot); else boot();
 
