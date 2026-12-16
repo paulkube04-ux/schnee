@@ -6254,7 +6254,7 @@ function initGame() {
   mk('depot', 'Onkel Mischas Garage', 120, 520); mk('depot', 'Ticker hinterm Getränkemarkt', 640, -880); mk('depot', 'Ticker an der Zionskirche', -905, -745);
   mk('werk', 'Schrauber-Rudi', -848, -327); mk('werk', 'Kfz-Meister Yilmaz', 910, 303); mk('werk', 'Karren-Kurt', 733, -590);
   // where to get a Mate: Spätis, but also bars and supermarkets, from Moritz' own map. Real name first, the invented one when 'Erfundene Ladennamen' is on
-  [['Rewaz', 'Rewas-Eck', 268, -480, 'Prenzlauer Allee'], ['Weinberg Weinhandlung', 'Weinhandlung Rebstock', 408, -860], ['Yard', 'Hinterhof-Bar', 136, -548], ['August Fengler', 'Bei August', -222, 128], ['Hola México', 'Hola Tijuana', -855, 691], ['Spätkauf', 'Spätkauf', -740, -852], ['Tante Käthe', 'Tante Grete', -1035, -31], ['REWE P-Ostsee', 'Markt an der Ostseestraße', 940, 1166], ['Willy Bresch', 'Willi Bräsig', 1032, -513, 'Greifswalder Straße'], ['Gegenüber', 'Gegenüber', -202, 1244], ['Lidl Prenzlauer', 'Discounter Prenzlauer Allee', 679, 677, 'Prenzlauer Allee'], ['Arnim-REWE', 'Markt am Arnimplatz', -581, 1124]].forEach(a => mk('spaeti', OPT.fake ? a[1] : a[0], a[2], a[3], a[4] ? { on: a[4] } : null));
+  [['Rewaz', 'Rewaz', 268, -480, 'Prenzlauer Allee'], ['Weinberg Weinhandlung', 'Weinhandlung Rebstock', 408, -860], ['Yard', 'Hinterhof-Bar', 136, -548], ['August Fengler', 'Bei August', -222, 128], ['Hola México', 'Hola Tijuana', -855, 691], ['Spätkauf', 'Spätkauf', -740, -852], ['Tante Käthe', 'Tante Grete', -1035, -31], ['REWE P-Ostsee', 'Markt an der Ostseestraße', 940, 1166], ['Willy Bresch', 'Willi Bräsig', 1032, -513, 'Greifswalder Straße'], ['Gegenüber', 'Gegenüber', -202, 1244], ['Lidl Prenzlauer', 'Discounter Prenzlauer Allee', 679, 677, 'Prenzlauer Allee'], ['Arnim-REWE', 'Markt am Arnimplatz', -581, 1124]].forEach(a => mk('spaeti', OPT.fake ? a[1] : a[0], a[2], a[3], a[4] ? { on: a[4] } : null));
   initBiz(mk); initStory(mk);
   initInput(); refreshHints(); kiezInit(); revInit();
   setTimeout(xmasAsk, 900);
@@ -7796,7 +7796,7 @@ const KCOL = { m: ['#eaf4ff'], d: ['#ffcf3f', '#ff7a3d', '#ff5a4d'], c: ['#ffe2a
   k: ['#ffd98a', '#ffc56e'], a: ['#5dff9a'], v: ['#4fd6ff', '#ffe14f', '#ff7ad9'], h: ['#ffe2a8', '#bfd8ff'], t: ['#ff5a4d', '#ffcf3f'], s: ['#bfd8ff', '#ffd0e6', '#d6ffd0', '#ffe9b8', '#e0d0ff', '#f4f4ff'] };
 const OPENP = { m: .65, d: .9, c: .22, r: .6, b: .95, k: .08, a: .25, v: .95, h: .9, t: .5, s: .16 };          // who still has the lights on at night
 function shopName(o, i) {
-  if (!(typeof OPT !== 'undefined' && OPT.fake)) return o[5];
+  if (o[0] === 'z' || !(typeof OPT !== 'undefined' && OPT.fake)) return o[5];
   const grp = { d: 'd', c: 'c', k: 'c', b: 'b', r: 'd' }[o[0]] || 's', pool = SHOPS.filter(s => s[1] === grp);
   return pool[(i * 7 + (o[1] & 15)) % pool.length][0];
 }
@@ -7853,9 +7853,75 @@ function signPages() {              // every name once, white on black, 512 to a
   }
   return out;
 }
+/* ---------- Rewaz on Prenzlauer Allee, after a photo of its front: cream wall over a green plinth, the black sign with the name in red,
+   a dark awning, door, a shop window full of posters, black panels with red and white signs, a notice board, and out on the pavement
+   a beer table with benches, a small table with a red and a white chair, crates, and people sitting there. Boxes and the sign atlas only. */
+const REWAZ = [268, -480];
+function rewazFront(S) {
+  let best = null, bd = 40;                                  // the house front, taken from the shops next door on the same row
+  for (const o of S) { const d = hyp(o[1] / 10 - REWAZ[0], o[2] / 10 - REWAZ[1]); if (d < bd && o[0] !== 'z') { bd = d; best = o; } }
+  if (!best) return;
+  const na = best[3] / 1000, n = [Math.cos(na), Math.sin(na)], R = [-n[1], n[0]], bx = best[1] / 10, by = best[2] / 10;
+  const t = (REWAZ[0] - bx) * R[0] + (REWAZ[1] - by) * R[1], F = [bx + R[0] * t, by + R[1] * t], ang = Math.atan2(R[1], R[0]);
+  W.rewaz = { x: F[0], y: F[1], nx: n[0], ny: n[1] };
+  const at = (out, al) => [F[0] + n[0] * out + R[0] * al, F[1] + n[1] * out + R[1] * al];
+  const box = (out, al, h0, w, h, d, col, lit) => (lit ? I.ebox : I.deco).add(...at(out, al), h0, ang, w, h, d, col);
+  // the front
+  box(.06, 0, 0, 8, 3.3, .12, 0xe2dbb8);                    // cream wall
+  box(.14, 0, 0, 8, .6, .1, 0x2f5a3c);                      // green plinth
+  box(.2, -.65, 3.32, 6.6, .95, .14, 0x141519);             // the black sign
+  box(.16, -2, 0, 1.05, 2.65, .08, 0xf0c98a, true);         // door, lit from inside
+  box(.2, -2.55, 0, .1, 2.75, .12, 0x2a2b30); box(.2, -1.45, 0, .1, 2.75, .12, 0x2a2b30);
+  box(.16, -.2, .6, 2.35, 2.3, .08, 0xffe2a8, true);        // the shop window
+  for (const [al, h0, w, h, col] of [[-.8, 2.45, 1.1, .3, 0xd8262a], [.35, 2.15, .9, .62, 0x2b4f9a], [-.55, 1.35, .7, .85, 0xe9e9e4], [.45, .7, .9, .75, 0x141519], [-.95, .7, .5, .55, 0xd8262a]]) box(.22, al, h0, w, h, .03, col);   // posters
+  box(.24, .38, .95, .6, .18, .02, 0xd8262a);               // "spät shop" in red on the black poster
+  for (const al of [-3.25, 1.6]) {                          // black panels with red and white signs
+    box(.2, al, .65, .95, 2.35, .06, 0x111216);
+    [[2.25, 0xd8262a], [1.6, 0xf2f2f2], [.95, 0xd8262a]].forEach(([h, col], k) => box(.24, al, h, .6, .5, .03, k === 1 ? 0xf2f2f2 : col, k !== 1));
+  }
+  box(.2, 3, .95, 1.25, 1.75, .05, 0x2a2b30); box(.23, 3, 1.02, 1.12, 1.6, .03, 0xe6e6e0);   // notice board
+  // the awning: sloping out over the door and the window, with a short front edge
+  { const g = cgb('roof', F[0], F[1], true), col = C('#3a3f48'), dk = C('#2c3038'), a0 = -3.9, a1 = 2.5;
+    const p = (out, al, h) => [...at(out, al), h];
+    gq(g, p(.25, a0, 3.28), p(.25, a1, 3.28), p(1.45, a1, 2.92), p(1.45, a0, 2.92), col);
+    gq(g, p(1.45, a0, 2.92), p(1.45, a1, 2.92), p(1.45, a1, 2.68), p(1.45, a0, 2.68), dk); }
+  // the name on the sign, in red, from the shops' sign sheets
+  S.push(['z', Math.round(F[0] * 10), Math.round(F[1] * 10), Math.round(na * 1000), 66, 'Rewaz', 0]);                       // always Rewaz, invented names or not
+  { const i = S.length - 1, pg = Math.floor(i / SGN.PER), c = i % SGN.PER, u0 = (c % SGN.COLS) * SGN.W / SGN.S, v0 = Math.floor(c / SGN.COLS) * SGN.H / SGN.S, u1 = u0 + SGN.W / SGN.S, v1 = v0 + SGN.H / SGN.S;
+    const q = (CITY.sq[pg] || (CITY.sq[pg] = [[], [], []]))[0], sw = 4.8, h0 = 3.5, a = at(.3, -.65 - sw / 2), b = at(.3, -.65 + sw / 2);
+    _col.set(0xff2b26); q.push(a[0], a[1], h0, u0, v1, b[0], b[1], h0, u1, v1, b[0], b[1], h0 + sw / 8, u1, v0, a[0], a[1], h0 + sw / 8, u0, v0, _col.r, _col.g, _col.b); }
+  I.glow.add(...at(3, -.5), .36, 0, 13, 1, 13, 0x6a4a24);
+  // out on the pavement
+  const wood = 0x9a6a3a, leg = 0x3a3c42;
+  { const al = 2.4, o = 2.3;                                 // beer table and two benches
+    box(o, al, .72, 2.2, .05, .55, wood); for (const s of [-.95, .95]) box(o, al + s, 0, .05, .72, .45, leg);
+    for (const ob of [o - .62, o + .62]) { box(ob, al, .43, 2.2, .04, .25, wood); for (const s of [-.95, .95]) box(ob, al + s, 0, .05, .43, .22, leg); } }
+  { const al = .3, o = 2.05;                                 // small table, a red chair and a white one
+    box(o, al, .72, .65, .04, .65, 0x9a9da4); box(o, al, 0, .07, .72, .07, leg);
+    const chair = (o2, a2, face, col) => { box(o2, a2, .44, .44, .04, .44, col); box(o2 - face * .2, a2, .44, .44, .45, .04, col); for (const s of [-.18, .18]) box(o2, a2 + s, 0, .04, .44, .38, col); };
+    chair(o + .7, al, 1, 0xc8302a); chair(o - .7, al, -1, 0xe4e4e0); chair(1.75, -1.5, 1, 0xe4e4e0); }
+  box(.7, -3.5, 0, .55, .5, .42, 0xe8e8e8); box(.7, -3.5, .5, .55, .32, .42, 0xc8302a); box(.75, -3.5, .82, .5, .3, .4, 0xe8e8e8);   // cooler and crates
+  // people: sitting, forearms on the table where there is one
+  const SK = [0xd9a982, 0xb07a52, 0xe8c0a0, 0x8a5a3a, 0xe0b090], TOP = [0x2b2f3a, 0x8a2a2a, 0x3a5a8a, 0xd6c8a8, 0x4a6a3a, 0x6a4a7a], PANTS = [0x23262e, 0x3a4a6a, 0x4a4036, 0x2a3a2a], HAIR = [0x2a2018, 0x6a4a2a, 0xd8c080, 0x141414, 0x8a3a20];
+  const person = (o, al, face, k, table) => {                 // face +1: towards the street, -1: towards the shop
+    const f = [n[0] * face, n[1] * face], fa = Math.atan2(f[1], f[0]), P2 = (fw, side) => [F[0] + n[0] * o + R[0] * al + f[0] * fw + R[0] * side, F[1] + n[1] * o + R[1] * al + f[1] * fw + R[1] * side];
+    const b = (fw, side, h0, sx, sy, sz, col) => I.deco.add(...P2(fw, side), h0, fa, sx, sy, sz, col);
+    const top = TOP[k % TOP.length], pants = PANTS[k % PANTS.length], skin = SK[k % SK.length], hair = HAIR[(k * 3) % HAIR.length];
+    b(.38, 0, 0, .14, .46, .34, pants);                     // shins
+    b(.18, 0, .44, .46, .15, .36, pants);                   // thighs
+    b(-.04, 0, .52, .26, .62, .42, top);                    // body
+    b(-.03, 0, 1.15, .22, .24, .2, skin); b(-.05, 0, 1.36, .25, .08, .23, hair);   // head and hair
+    if (table) { b(.24, 0, .76, .36, .09, .44, top); b(.42, 0, .77, .12, .06, .3, skin); }
+    else for (const s of [-.24, .24]) b(.05, s, .62, .12, .42, .1, top);
+  };
+  person(2.75, .3, -1, 0, true); person(1.35, .3, 1, 1, true);                       // at the small table
+  person(2.92, 2.0, -1, 2, true); person(1.68, 2.85, 1, 3, true); person(2.92, 2.85, -1, 4, true);   // on the benches
+  person(1.75, -1.5, 1, 5, false);                                                     // on the white chair by the door
+}
 function cityShops() {
   const S = W.d.shops; if (!S) return; CITY.sq = [];
   for (let i = 0; i < S.length; i++) shopReal(S[i], i);
+  rewazFront(S);
   const pages = signPages(), texs = pages.map(l => { const t = new THREE.DataTexture(l, SGN.S, SGN.S, THREE.LuminanceFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; if (MAXANISO) t.anisotropy = Math.min(4, MAXANISO); t.needsUpdate = true; return t; });
   if (document.fonts && document.fonts.ready && !document.fonts.check('700 25px "Barlow Condensed"')) document.fonts.ready.then(() => { signPages().forEach((l, p) => { texs[p].image.data.set(l); texs[p].needsUpdate = true; }); });
   CITY.sq.forEach((grp, p) => grp.forEach((q, k) => {
