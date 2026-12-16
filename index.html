@@ -2715,7 +2715,7 @@ function snowTick(dt) {
   a.needsUpdate = true;
 }
 function xmasCar(S, t, topped) {                           // antlers on the roof (unless something else sits there) and a glowing red nose
-  const g = new THREE.Group(); if (t === 'roller') return g;
+  const g = new THREE.Group(); if (t === 'roller' || t === 'schlitten') return g;        // the sleigh has its own reindeer
   const m = new MB(), br = [.42, .27, .14], x = (S.rx || 0) - .25, y = S.rt || 1.5;
   for (const z of [.38, -.38]) { const sg = Math.sign(z);
     m.box(x, y + .3, z, .1, .6, .1, br).box(x, y + .56, z + sg * .16, .1, .08, .36, br).box(x, y + .74, z + sg * .3, .08, .34, .08, br).box(x + .14, y + .46, z, .3, .08, .08, br).box(x + .27, y + .56, z, .08, .24, .08, br); }
@@ -5867,7 +5867,7 @@ function coopMenu() {
   setPause(false); coopJoin(i, kb);
 }
 /* player two's car: another one from the garage, never the one player one drives; with only one car a Miles rental */
-const coopCars = () => CAR_ORDER.filter(k => GAR.owned[k] && !(CARS[k] && CARS[k].rent) && (k !== GAR.cur || G.rm)).concat(['miles']);
+const coopCars = () => CAR_ORDER.concat(['schlitten']).filter(k => GAR.owned[k] && !(CARS[k] && CARS[k].rent) && (k !== GAR.cur || G.rm)).concat(['miles']);
 function coopCarType() {
   const list = coopCars(), pick = P && P.co && P.co.pick;                 // chosen in the pause menu; otherwise the first other car, Miles only without one
   return list.includes(pick) ? pick : list[0];
@@ -6528,6 +6528,7 @@ const CARS = {
   pickup: { n: 'Pick-up', price: 2000, acc: 11, vmax: 28, grip: 7, turn: 2.4, stock: 8, armor: .7, mass: 2.7, offroad: true, col: 0x7a2f2c, pitch: .8, tags: ['Geländegängig', 'Rammt gut'], d: 'Pritsche, Allrad, Kuhfänger. Abkürzung durch den Mauerpark? Gerne.' },
   muscle: { n: 'Muscle-Coupé', price: 2600, acc: 15.5, vmax: 35, grip: 6.4, turn: 2.6, stock: 4, armor: .9, mass: 1.15, de: 1.7, col: 0x1d2a4a, pitch: .7, tags: ['Driftmaschine', 'Schnell'], d: 'V8, Heckantrieb, null Vernunft. Driftet fast von allein.' },
   stromer: { n: 'Stromer', price: 3400, acc: 19, vmax: 33, grip: 8.2, turn: 2.8, stock: 6, armor: 1, mass: 1.2, col: 0xd8dbe2, pitch: 2.2, vol: .25, att: .55, tags: ['Flüsterleise', 'Brutaler Antritt'], d: 'Elektro-Limousine. Brutaler Antritt, flüsterleise: Streifen werden später misstrauisch.' },
+  schlitten: { n: 'Schlitten vom Weihnachtsmann', price: 0, quest: true, sleigh: true, acc: 14.5, vmax: 32.5, grip: 8.6, turn: 3.0, stock: 10, armor: 1.1, mass: 1.0, offroad: true, att: 1.4, col: 0xc8202a, pitch: 1.5, vol: .45, tags: ['Großer Geschenkesack', 'Gleitet durch den Park', 'Fällt auf'], d: 'Rot und gold, zwei Rentiere vorne dran, Rudolph mit Nase. Gewonnen, nicht gekauft.' },
   super: { n: 'Supersportler', price: 9000, acc: 22, vmax: 42, grip: 9.6, turn: 3.1, stock: 2, armor: 1.6, mass: .65, att: 1.5, de: 1.2, col: 0xd11a1a, pitch: 1.35, tags: ['Schnellster im Kiez', 'Fällt sofort auf', 'Federleicht: rammt schlecht'], d: 'Italienisch, zwölf Zylinder, flach wie eine Flunder. Jede Streife dreht sich nach dir um. Wer damit rammt, verliert.' },
 };
 const CAR_ORDER = ['taxi', 'roller', 'pappe', 'benz', 'suv', 'kasten', 'hatch', 'pickup', 'muscle', 'stromer', 'super'];
@@ -6546,6 +6547,7 @@ const SHAPE = {
   pickup: { L: 5.3, Wd: 2.0, gc: .42, fh: 1.1, bh: 1.26, th: 1.26, rt: 1.9, cx: 1.35, wx: .9, bx: -.3, tx: -.55, wd: .9, ly: .9, st: 'pickup' },
   muscle: { L: 4.9, Wd: 2.0, gc: .22, fh: .72, bh: .9, th: .84, rt: 1.36, cx: .45, wx: -.15, bx: -1.05, tx: -1.95, wd: .76, ly: .62, st: 'sedan', scoop: 1 },
   stromer: { L: 4.8, Wd: 1.95, gc: .2, fh: .72, bh: .96, th: .98, rt: 1.42, cx: 1.25, wx: .45, bx: -1.0, tx: -2.1, wd: .72, ly: .74, st: 'sedan' },
+  schlitten: { L: 4.8, Wd: 1.5, gc: .1, fh: .9, bh: 1.0, th: 1.0, rt: 2.15, cx: 0, wx: -.9, bx: -1.7, tx: -2.3, wd: .5, ly: .66, st: 'sleigh' },
   super: { L: 4.6, Wd: 2.02, gc: .14, fh: .5, bh: .74, th: .8, rt: 1.1, cx: .95, wx: .1, bx: -.7, tx: -1.3, wd: .68, ly: .5, st: 'sedan', wing: 1 },
   // traffic and parked cars
   a0: { L: 4.6, Wd: 1.9, gc: .25, fh: .78, bh: 1.0, th: .96, rt: 1.5, cx: .95, wx: .4, bx: -1.0, tx: -1.6, wd: .7, ly: .7, st: 'sedan' },
@@ -6589,6 +6591,24 @@ function carParts(S, mb, mt) {
   for (const sx of [wx, -wx]) for (const sg of [1, -1]) { mt.cyl(sx, r, sg * (hw - .1), r, .26, DK); mt.cyl(sx, r, sg * (hw + .035), r * .52, .02, [.55, .57, .62]); }
 }
 /* the retro scooter (DJ-Drehzeug's ride): painted rear cowl, leg shield and front fender, black seat and floorboard, chrome everywhere else, a rider on top */
+/* the Weihnachtsmann's sleigh as your car: the painted body is the sleigh, the rest (runners, Santa, sack, two reindeer) keeps its colours.
+   Centred on the car's middle: the sleigh sits behind, the reindeer pull in front */
+function sleighParts(mb, mt) {
+  const X = -1.3, W1 = [1, 1, 1], gold = [.95, .74, .2], fur = [.48, .3, .16], dk = [.18, .12, .08], white = [.95, .95, .93], skin = [.92, .72, .58], horn = [.82, .74, .58], red = [.78, .1, .12];
+  for (const z of [.58, -.58]) mt.box(X + .05, .08, z, 2.7, .08, .08, gold).box(X + 1.38, .3, z, .08, .48, .08, gold).box(X + 1.2, .52, z, .36, .08, .08, gold).box(X - .5, .2, z, .08, .22, .08, gold).box(X + .6, .2, z, .08, .22, .08, gold);
+  mb.box(X, .55, 0, 1.9, .62, 1.28, W1).box(X + .95, .72, 0, .3, .96, 1.28, W1).box(X - .95, .95, 0, .22, 1.4, 1.28, W1);
+  mt.box(X, .88, .65, 1.95, .07, .04, gold).box(X, .88, -.65, 1.95, .07, .04, gold);
+  mt.box(X - .15, 1.0, 0, .55, .72, .62, red).box(X - .15, 1.32, 0, .58, .08, .66, white).box(X + .04, 1.42, 0, .2, .28, .4, white).box(X - .15, 1.56, 0, .34, .3, .32, skin);
+  mt.box(X - .15, 1.73, 0, .4, .1, .38, white).box(X - .18, 1.86, 0, .3, .18, .28, red).box(X - .24, 1.99, 0, .2, .12, .18, red).box(X - .3, 2.06, .02, .12, .12, .12, white);
+  mt.box(X - .68, 1.05, 0, .5, .62, .7, [.42, .3, .2]).box(X - .68, 1.4, 0, .18, .14, .18, [.3, .2, .12]).box(X - .62, 1.42, .2, .24, .2, .22, [.2, .55, .3]).box(X - .6, 1.44, -.18, .2, .22, .2, [.85, .2, .25]);
+  for (const z of [.3, -.3]) mt.box(X + 1.9, .7, z, 1.2, .04, .04, dk);
+  for (const z of [.38, -.38]) {
+    const x = X + 2.7;
+    mt.box(x, .95, z, 1.05, .42, .34, fur).box(x + .62, 1.28, z, .2, .42, .2, fur).box(x + .82, 1.46, z, .34, .2, .2, fur).box(x - .5, 1.12, z, .1, .14, .14, white);
+    for (const [lx, lz] of [[.38, .12], [.38, -.12], [-.38, .12], [-.38, -.12]]) mt.box(x + lx, .37, z + lz, .1, .74, .1, dk);
+    for (const s of [.1, -.1]) mt.box(x + .72, 1.7, z + s, .05, .3, .05, horn).box(x + .72, 1.84, z + s * 2.2, .05, .05, .22, horn).box(x + .8, 1.8, z + s * 2.6, .14, .05, .05, horn);
+  }
+}
 function rollerParts(mb, mt) {
   const W1 = [1, 1, 1], BK = [.06, .06, .07], CH = [.78, .8, .84], TY = [.05, .05, .06], JK = [.1, .1, .13], HL = [.12, .12, .14];
   mb.prof([[-.98, .34], [-.98, .58], [-.88, .74], [-.62, .82], [-.2, .8], [-.02, .62], [.04, .38], [-.2, .3]], W1, .27);            // rear cowl
@@ -6610,7 +6630,7 @@ function rollerParts(mb, mt) {
 }
 function carGeoT(t) {
   const key = 'T' + t; if (_geo[key]) return _geo[key];
-  const mb = new MB(), mt = new MB(); if (t === 'roller') rollerParts(mb, mt); else carParts(SHAPE[t], mb, mt);
+  const mb = new MB(), mt = new MB(); if (t === 'roller') rollerParts(mb, mt); else if (t === 'schlitten') sleighParts(mb, mt); else carParts(SHAPE[t], mb, mt);
   return _geo[key] = { body: mb.build(), trim: mt.build() };
 }
 const M_TRIM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -6949,10 +6969,11 @@ function buildPlayerCar(prev) {
   if (PLG) scene.remove(PLG);
   if (!M_CONE) { M_CONE = new THREE.MeshBasicMaterial({ map: TEX.cone, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, color: 0xfff0c8, opacity: .62 }); M_CONE2 = M_CONE.clone(); M_CONE2.opacity = .26; }
   const g = carMesh(t, paint), geo = carGeoT(t).body, hw = S.Wd / 2;
-  const hx = S.L / 2 + .01, lz = hw - .33, hl = t === 'roller' ? new MB().box(.98, 1.2, 0, .04, .2, .2, [1, 1, 1]) : new MB().box(hx, S.ly, lz, .08, .2, .44, [1, 1, 1]).box(hx, S.ly, -lz, .08, .2, .44, [1, 1, 1]);
+  const hx = S.L / 2 + .01, lz = hw - .33, hl = t === 'roller' ? new MB().box(.98, 1.2, 0, .04, .2, .2, [1, 1, 1]) : t === 'schlitten' ? new MB().box(.1, .68, .62, .12, .18, .12, [1, 1, 1]).box(.1, .68, -.62, .12, .18, .12, [1, 1, 1]) : new MB().box(hx, S.ly, lz, .08, .2, .44, [1, 1, 1]).box(hx, S.ly, -lz, .08, .2, .44, [1, 1, 1]);
   if (t === 'stromer') hl.box(hx, S.ly + .12, 0, .06, .05, S.Wd - .5, [1, 1, 1]);
   g.add(new THREE.Mesh(hl.build(), M_HEAD));
-  const tail = new THREE.Mesh(t === 'roller' ? new MB().box(-1.0, .66, 0, .04, .08, .16, [1, 1, 1]).build() : new MB().box(-hx, S.ly + .04, lz, .08, .2, .44, [1, 1, 1]).box(-hx, S.ly + .04, -lz, .08, .2, .44, [1, 1, 1]).build(), M_TAIL); g.add(tail); g.userData.tail = tail;
+  if (t === 'schlitten') { const nose = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, .12), new THREE.MeshBasicMaterial({ color: 0xff2020 })); nose.position.set(2.4, 1.46, .38); g.add(nose); }      // Rudolph
+  const tail = new THREE.Mesh(t === 'roller' ? new MB().box(-1.0, .66, 0, .04, .08, .16, [1, 1, 1]).build() : t === 'schlitten' ? new MB().box(-2.38, .62, .5, .04, .1, .14, [1, 1, 1]).box(-2.38, .62, -.5, .04, .1, .14, [1, 1, 1]).build() : new MB().box(-hx, S.ly + .04, lz, .08, .2, .44, [1, 1, 1]).box(-hx, S.ly + .04, -lz, .08, .2, .44, [1, 1, 1]).build(), M_TAIL); g.add(tail); g.userData.tail = tail;
   const cone = new THREE.Mesh(coneGeo(), M_CONE); cone.position.x = S.L / 2 - 2.3; cone.renderOrder = 3; g.add(cone);
   if (t === 'taxi' && !(typeof taxiOff === 'function' && taxiOff())) { const sign = new THREE.Mesh(new THREE.BoxGeometry(.5, .24, 1), new THREE.MeshBasicMaterial({ color: 0xffd21f })); sign.position.set(S.rx + .4, S.rt + .16, 0); g.add(sign); }
   if (t === 'miles') { const sign = new THREE.Mesh(new THREE.BoxGeometry(.9, .03, 1.1), new THREE.MeshBasicMaterial({ color: 0x1fd6c0 })); sign.position.set(S.rx, S.rt + .065, 0); g.add(sign); for (const sg of [1, -1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(1.3, .2, .03), new THREE.MeshBasicMaterial({ color: 0x1fd6c0 })); d.position.set(-.15, .62, sg * (hw + .012)); g.add(d); } }
@@ -7094,14 +7115,14 @@ function renderGarage() {
     if (c.rent) h = '<p class="g-note">Der Mietwagen bleibt, wie er ist.</p>';
     else {
       const pv = U.prev, own = GAR.paints[t], cur = GAR.paint[t], sel = pv == null ? cur : pv, nm = (PAINTS.find(p => p[0] === sel) || [0, 'Sonderlack'])[1], has = own.includes(sel);
-      h = LOOKHINT + upRow(OPTIK, l.optik) + '<div class="lab g-sub">Lackierung · ' + (TCH.on ? 'antippen' : 'anklicken') + ' zum Ansehen · neue Farbe ' + freeLbl(PAINT_PRICE) + (bo ? '' : ', bezahlte Farben bleiben für dieses Auto gratis') + '</div><div class="g-sw">' +
+      h = LOOKHINT + (c.sleigh ? '' : upRow(OPTIK, l.optik)) + '<div class="lab g-sub">Lackierung · ' + (TCH.on ? 'antippen' : 'anklicken') + ' zum Ansehen · neue Farbe ' + freeLbl(PAINT_PRICE) + (bo ? '' : ', bezahlte Farben bleiben für dieses Auto gratis') + '</div><div class="g-sw">' +
         PAINTS.map((p, i) => '<button type="button" data-paint="' + i + '" title="' + p[1] + '" aria-label="' + p[1] + (own.includes(p[0]) ? ', gekauft' : '') + '" class="' + (sel === p[0] ? 'on ' : '') + (own.includes(p[0]) ? 'own' : '') + '" style="--c:' + hex6(p[0]) + '"></button>').join('') + '</div>' +
         '<div class="g-row g-paint"><div class="g-rl"><b>' + nm + '</b><small>' + (sel === cur ? 'ist gerade drauf' : has ? 'schon bezahlt, Wechsel gratis' : 'Vorschau, noch nicht gekauft') + '</small></div><button type="button" data-paintbuy="1"' + (sel === cur ? ' disabled' : '') + '>' + (sel === cur ? 'Aktuelle Farbe' : has || bo ? 'Umlackieren · gratis' : (G.admin ? 'Umlackieren · gratis statt ' : 'Lackieren · ') + eur0(PAINT_PRICE)) + '</button></div>';
       h2 = '<div class="lab g-sub">Dachschmuck · gehört dir, passt auf jedes Auto, kann nichts außer auffallen</div>' + TOPS.filter(tp => tp.id !== 'muetze' || XMAS || GAR.tops.muetze).map(tp => shopRow(tp, 'top', GAR.tops[tp.id], GAR.top === tp.id, U.arm === 'top:' + tp.id, ['Aufsetzen', 'Abnehmen', 'ist drauf', 'Ansehen'])).join('');
       if (l.optik >= 3) h += '<div class="lab g-sub">Neonfarbe · gratis</div><div class="g-sw">' + NEONS.map((p, i) => '<button type="button" data-neon="' + i + '" title="' + p[1] + '" aria-label="' + p[1] + '" class="' + (GAR.neon[t] === i ? 'on' : '') + '" style="--c:' + hex6(p[0]) + '"></button>').join('') + '</div>';
     }
   } else if (U.tab === 'haus') {
-    h = LOOKHINT + CAR_ORDER.map(k => {
+    h = LOOKHINT + CAR_ORDER.concat(GAR.owned.schlitten && !bo ? ['schlitten'] : []).map(k => {
       const cc = CARS[k], own = GAR.owned[k] && !bo, cur = k === t, lock = intro >= 0 && intro < 2 && (k !== 'taxi' || intro === 0), look = U.look === k, price = (G.admin ? 'gratis statt ' : '') + eur0(cc.price);
       if (bo) { const kc = budCost(GAR, k), over = lim && kc > lim, tuned = kc > cc.price;
         return '<div class="g-car' + (cur ? ' cur' : '') + (look ? ' look' : '') + '"><div class="g-ct"><b>' + cc.n + '</b><span>' + (cur ? 'du sitzt drin · ' + eur0(kc) : eur0(cc.price) + (tuned ? ' · mit Tuning ' + eur0(kc) : '')) + '</span></div><p>' + cc.d + '</p>' +
@@ -7629,6 +7650,19 @@ SPECIAL.push({ boosts: 2, xmas: 1, course: [[-412, -150, 'Schönhauser Allee'], 
   win: ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Weeßte wat? Meine Mütze kriegste. Für dein Dach, für immer. Und meinen Sender dazu, Radio Rentier 24,12. Und dann haste noch wat zum Uffmachen.'],
   lose: 'Ho ho ho! Zwee Rentierstärken, Taxi. Morgen Nacht steh ick wieder hier.',
   give: () => santaHat() });
+/* the rematch: from the night after you beat him, Big M's pace, two laps; the winner gets his sleigh as a car */
+const SANTA_LAP = SPECIAL.find(x => x.id === 'santa').course;
+SPECIAL.push({ boosts: 3, xmas: 1, course: SANTA_LAP.concat(SANTA_LAP), id: 'santa2', who: 'Weihnachtsmann', vs: 'den Weihnachtsmann', ch: 'santa', car: 'sleigh', col: 0xc8202a, k: 1.1, hard: 1.25, x: -325, y: -265, on: 'Sredzkistraße', night: 1, dist: [1800, 2200], prize: 'seinen Schlitten, als Auto, mit Rentieren',
+  need: () => XMAS && !!P.sp.santa && P.night > (P.seen.santaN == null ? -1 : P.seen.santaN),
+  call: ['Weihnachtsmann', 'Ho ho ho, Revanche! Komm zur Kulti, Einfahrt Sredzkistraße. Diesmal zwei Runden, und diesmal fahr ick richtig. Gewinnste, kriegste meinen Schlitten.'],
+  pre: ['Da biste ja. Letztes Mal hatte Rudolph Schnupfen. Heute nich.', 'Zwei Runden um die Kulti. Gewinnste, kriegste meinen Schlitten, Rentiere inklusive. Ick nehm dann die U2.'],
+  win: ['Ho ho … nee. Wat? Schon wieder?', 'Na jut, Wort is Wort. Der Schlitten jehört dir, Rudolph und Kollegen inklusive. Die fressen nich viel.', 'Jetzt biste der Weihnachtsmann. Fahr rum und verteil Geschenke, du weeßt schon, wat ick meine. Ho ho ho!'],
+  lose: 'Ho ho ho! Zwei Runden sind wat anderes, wa? Morgen Nacht steh ick wieder hier.',
+  give: () => sleighWon() });
+const SANTA2_SMS = [
+  'Ho ho ho! Revanche an der Kulti, Einfahrt Sredzkistraße. Zwei Runden. Wer gewinnt, kriegt meinen Schlitten.',
+  'Na, Taxi? Rudolph is wieder fit. Komm zur Kulti, zwei Runden um den Block, um den Schlitten.',
+  'Ick steh wieder an der Kulti. Diesmal fahr ick richtig. Gewinnste, haste ’nen Schlitten mit Rentieren.'];
 /* a beaten boss wants a rematch two nights later: harder, and for money */
 const REMATCH = [
   ['dj', 450, 'Revanche, Taxi. Ick hab am Moped jeschraubt. Diesmal um Kohle. Aber ohne Kratzer, mein Moped is frisch lackiert.', 'Wieder du. Ick verkauf dit Moped.', 'clean'],
@@ -7790,8 +7824,15 @@ const SANTA_SMS = [
   'Ho ho ho! Ick steh wieder an der Kulti, an der Einfahrt in der Sredzkistraße. Komm vorbei, gibt Geschenke.',
   'Na, Taxi? Komm doch mal bei der Kulti beim Weihnachtsmarkt vorbei. Rudolph scharrt schon mit den Hufen, und Geschenke gibt’s ooch.',
   'Ho ho ho! Biste brav jewesen? Egal. Komm bei der Kulti vorbei, beim Weihnachtsmarkt. Gibt Geschenke.'];
+function sleighWon() {
+  GAR.owned.schlitten = true; saveGame();
+  if (GAR.cur === 'schlitten') return;
+  dialog({ kind: 'race', tag: 'Vom Weihnachtsmann', title: 'Gleich in den Schlitten?', text: 'Der Schlitten vom Weihnachtsmann gehört jetzt dir: großer Geschenkesack, gleitet durch den Park, fällt auf. Wenn nicht jetzt, steht er in der Garage unter Autohaus.', opts: [
+    { label: 'Ja, ab in den Schlitten', sub: 'statt ' + CARS[GAR.cur].n, focus: 1, fn: () => { GAR.cur = 'schlitten'; applyCar(); saveGame(); toast('Du fährst jetzt den Schlitten vom Weihnachtsmann. Ho ho ho!', 'good'); } },
+    { label: 'Nee, erst mal nicht', sub: 'steht in der Garage', esc: 1, fn: () => { } }] });
+}
 function santaHat() {
-  GAR.tops.muetze = 1; GAR.radio.weihnacht = 1; saveGame();
+  GAR.tops.muetze = 1; GAR.radio.weihnacht = 1; P.seen.santaN = P.night; saveGame();
   const ri = STATIONS.findIndex(s => s && s.id === 'weihnacht'); if (ri > 0 && radioHas(ri)) { radioSet(ri, true); toast('Neuer Sender im Radio: ' + STATIONS[ri].n, 'radio'); }
   if (GAR.top === 'muetze') return openGift();
   const was = GAR.top && TOPS.find(t => t.id === GAR.top);
@@ -7989,6 +8030,8 @@ function storyStart() {
   if (unl('rennen')) for (const sp of REMATCH) { if (P.sp[sp.id] || !(P.sp[sp.base] || (sp.base === 'dj' && GAR.radio.dj)) || P.night < sp.night) continue; raceMark(sp); if (!P.seen['sp' + sp.id]) fresh = sp; }
   // the Weihnachtsmann texts at the start of every night until you have beaten him once
   if (P.sp.santa && GAR && !GAR.radio.weihnacht && !G.admin) { GAR.radio.weihnacht = 1; setTimeout(() => { if (G.mode !== 'title') sms('Weihnachtsmann', 'Ho ho ho! Hab ick doch glatt vergessen: Zu meiner Mütze jehört ooch mein Sender. Radio Rentier 24,12 is jetzt in deinem Radio.', 'santa'); }, 9000); }
+  if (XMAS && P.sp.santa && !P.sp.santa2 && !G.admin && SPECIAL.find(x => x.id === 'santa2').need()) { const sp = SPECIAL.find(x => x.id === 'santa2'), first = !P.seen.spsanta2; P.seen.spsanta2 = 1;
+    setTimeout(() => { if (G.mode !== 'title' && !P.sp.santa2) sms('Weihnachtsmann', first ? sp.call[1] : pick(SANTA2_SMS), 'santa'); }, fresh ? 16000 : 6000); }
   if (XMAS && !P.sp.santa && !G.admin) { const sp = SPECIAL.find(x => x.id === 'santa'), first = !P.seen.spsanta; P.seen.spsanta = 1;
     if (P.night >= sp.night) setTimeout(() => { if (G.mode !== 'title' && !P.sp.santa) sms('Weihnachtsmann', first ? sp.call[1] : pick(SANTA_SMS), 'santa'); }, fresh ? 16000 : 6000); }
   if (fresh && !G.admin) { P.seen['sp' + fresh.id] = 1; setTimeout(() => { if (G.mode !== 'title') sms(fresh.call[0], fresh.call[1]); }, 7000); }
