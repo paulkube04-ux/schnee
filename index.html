@@ -666,6 +666,29 @@ body.touch #inbox .pbox { max-height: calc(var(--vhz, var(--vh)) - 20px / var(--
 #ziel.wait b { color: #b9bccb; font-weight: 600; }
 body.touch #ziel { margin-bottom: 5px; padding-bottom: 5px; } body.touch #ziel b { font-size: 14px; } body.touch #ziel span { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+#gift { align-items: center; justify-content: center; background: radial-gradient(circle at 50% 45%, rgba(90, 20, 24, .78), rgba(8, 10, 20, .9)); z-index: 67; }
+.gift-wrap { text-align: center; padding: 10px 16px; width: min(420px, 100%); } .gift-wrap h2 { margin: 2px 0 4px; font-size: 32px; }
+#gift-box { position: relative; width: 170px; height: 160px; margin: 6px auto 0; display: block; background: none; border: 0; cursor: pointer; padding: 0; }
+#gift-box .g-body { position: absolute; left: 15px; right: 15px; bottom: 0; height: 104px; background: linear-gradient(90deg, transparent 43%, #f2c14e 43% 57%, transparent 57%), #c8202a; border-radius: 6px; box-shadow: inset 0 -12px 0 rgba(0, 0, 0, .18); }
+#gift-box .g-lid { position: absolute; left: 4px; right: 4px; top: 22px; height: 34px; background: linear-gradient(90deg, transparent 43%, #f2c14e 43% 57%, transparent 57%), #e0303a; border-radius: 6px; transition: transform .7s cubic-bezier(.2, .9, .3, 1.2), opacity .7s; z-index: 2; }
+#gift-box .g-lid i { position: absolute; top: -26px; width: 44px; height: 30px; border: 9px solid #f2c14e; border-radius: 50% 50% 10% 50%; }
+#gift-box .g-lid i:first-child { left: 34px; transform: rotate(-18deg); } #gift-box .g-lid i:last-child { right: 34px; transform: scaleX(-1) rotate(-18deg); }
+#gift-box .g-spark { position: absolute; left: 50%; top: 60px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; opacity: 0; box-shadow: 0 0 0 #fff; }
+#gift.shake #gift-box { animation: giftshake .6s ease-in-out; }
+@keyframes giftshake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-8deg) scale(1.04); } 40% { transform: rotate(7deg); } 60% { transform: rotate(-6deg) scale(1.06); } 80% { transform: rotate(4deg); } }
+#gift.open #gift-box .g-lid { transform: translate(40px, -110px) rotate(28deg); opacity: 0; }
+#gift.open #gift-box .g-spark { animation: giftspark .9s ease-out forwards; }
+@keyframes giftspark { 0% { opacity: 1; box-shadow: 0 0 0 0 #fff2b0, 0 0 0 0 #ff6a6a, 0 0 0 0 #7fe0ff, 0 0 0 0 #f2c14e, 0 0 0 0 #fff; } 100% { opacity: 0; box-shadow: -70px -80px 0 2px #fff2b0, 70px -70px 0 2px #ff6a6a, -90px 10px 0 2px #7fe0ff, 85px 20px 0 2px #f2c14e, 0 -110px 0 2px #fff; } }
+#gift-slot { min-height: 150px; margin-top: 10px; } #gift-hint { margin: 0; opacity: .8; } #gift.open #gift-hint { display: none; }
+#gift.open #gift-box .g-body::before { content: ''; position: absolute; left: 7px; right: 7px; top: 0; height: 16px; background: #4a0a10; border-radius: 3px 3px 10px 10px; }
+#gift.open #gift-box .g-body::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 92%; height: 150px; background: linear-gradient(to top, rgba(255, 228, 150, .6), rgba(255, 228, 150, 0)); clip-path: polygon(8% 100%, 92% 100%, 100% 0, 0 0); animation: giftbeam .6s ease-out; pointer-events: none; }
+@media (max-height: 520px) { .gift-wrap h2 { font-size: 24px; } #gift-box { width: 124px; height: 112px; margin-top: 2px; } #gift-box .g-body { left: 11px; right: 11px; height: 74px; } #gift-box .g-lid { top: 16px; height: 25px; } #gift-box .g-lid i { top: -20px; width: 32px; height: 22px; border-width: 7px; } #gift-box .g-lid i:first-child { left: 24px; } #gift-box .g-lid i:last-child { right: 24px; }
+  #gift.open #gift-box .g-body::after { height: 90px; } #gift-slot { min-height: 118px; margin-top: 6px; } #gift-out b { font-size: 30px; } #gift-out p { margin: 2px 0 8px; } #gift-out button { min-height: 42px; } }
+@keyframes giftbeam { from { opacity: 0; transform: scaleY(.2); transform-origin: bottom; } to { opacity: 1; transform: scaleY(1); } }
+#gift-out { animation: giftin .5s cubic-bezier(.2, .9, .3, 1.3); } #gift-out b { display: block; font-size: 40px; line-height: 1.1; color: #f2c14e; text-shadow: 0 0 18px rgba(242, 193, 78, .45); } #gift-out p { margin: 4px 0 12px; }
+#gift-out button { min-height: 46px; padding: 0 26px; font-size: 19px; background: var(--sodium); color: #15120a; border: 0; border-radius: 10px; font-weight: 700; cursor: pointer; }
+@keyframes giftin { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #gift.shake #gift-box, #gift-out, #gift.open #gift-box .g-spark, #gift.open #gift-box .g-body::after { animation: none; } #gift-box .g-lid { transition: none; } }
 #xask { align-items: center; justify-content: center; background: rgba(8, 10, 20, .72); padding: 16px; z-index: 66; }
 .pbox.xask { width: min(520px, 100%); border-top: 5px solid #e8eeff; padding: 18px 24px 20px; } .pbox.xask h2 { margin: 2px 0 8px; font-size: 30px; line-height: 1.05; } .pbox.xask p { margin: 0 0 14px; } #xask .p-btns button#xask-yes, #xask .p-btns button#xask-yes:hover { background: var(--sodium); color: #15120a; border-color: transparent; font-weight: 700; }
 #info { align-items: center; justify-content: center; background: rgba(8, 10, 20, .72); backdrop-filter: blur(3px); padding: 16px; z-index: 65; }
@@ -1013,6 +1036,12 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   </div>
 </div>
 
+<div id="gift" class="screen" hidden>
+  <div class="gift-wrap"><div class="i-tag">Vom Weihnachtsmann</div><h2>Dein Geschenk</h2>
+    <button type="button" id="gift-box" aria-label="Geschenk aufmachen"><span class="g-lid"><i></i><i></i></span><span class="g-body"></span><span class="g-spark"></span></button>
+    <div id="gift-slot"><p id="gift-hint">Tippen zum Aufmachen</p>
+    <div id="gift-out" hidden><b id="gift-big"></b><p id="gift-txt"></p><button type="button" id="gift-ok">Einstecken</button></div></div></div>
+</div>
 <div id="xask" class="screen" hidden>
   <div class="pbox xask"><div class="i-tag">Neu im Dezember</div><h2>Weihnachtsversion anschalten?</h2>
     <p>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt am Helmholtzplatz und ein Geweih fürs Auto. Umschalten kannst du jederzeit in den Einstellungen unter Grafik.</p>
@@ -2678,12 +2707,12 @@ function snowTick(dt) {
   }
   a.needsUpdate = true;
 }
-function xmasCar(S, t) {                                   // antlers on the roof and a glowing red nose
+function xmasCar(S, t, topped) {                           // antlers on the roof (unless something else sits there) and a glowing red nose
   const g = new THREE.Group(); if (t === 'roller') return g;
   const m = new MB(), br = [.42, .27, .14], x = (S.rx || 0) - .25, y = S.rt || 1.5;
   for (const z of [.38, -.38]) { const sg = Math.sign(z);
     m.box(x, y + .3, z, .1, .6, .1, br).box(x, y + .56, z + sg * .16, .1, .08, .36, br).box(x, y + .74, z + sg * .3, .08, .34, .08, br).box(x + .14, y + .46, z, .3, .08, .08, br).box(x + .27, y + .56, z, .08, .24, .08, br); }
-  const am = new THREE.Mesh(m.build(), new THREE.MeshLambertMaterial({ vertexColors: true })); am.castShadow = true; g.add(am);
+  if (!topped) { const am = new THREE.Mesh(m.build(), new THREE.MeshLambertMaterial({ vertexColors: true })); am.castShadow = true; g.add(am); }
   const nose = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .2), new THREE.MeshBasicMaterial({ color: 0xff2a2a })); nose.position.set(S.L / 2 + .08, (S.ly || .8) + .1, 0); g.add(nose);
   return g;
 }
@@ -5520,6 +5549,7 @@ function renderKeys() {
 }
 function doAct(a) {
   if (G.mode === 'inbox') { if (a === 'pause' || a === 'use' || a === 'cancel') closeInbox(); return; }
+  if (G.mode === 'gift') { if (a === 'use' || a === 'pause' || a === 'cancel') giftAct(); return; }
   if (a === 'pause') { if (G.mode === 'map') toggleMap(); else setPause(G.mode === 'play'); return; }
   if (a === 'map') { if (G.mode === 'play' || G.mode === 'map') toggleMap(); return; }
   if (G.mode !== 'play') return;
@@ -5587,6 +5617,7 @@ function onEsc() {
   if (!$('sound').hidden) return closeSound();
   if (!$('lb').hidden && typeof closeLb === 'function') return closeLb();
   if (G.mode === 'inbox') return closeInbox();
+  if (G.mode === 'gift') return giftAct();
   if (G.mode === 'talk') return talkNext();
   if (G.mode === 'los') return closeLos();
   if (G.mode === 'garage') return closeGarage();
@@ -5616,6 +5647,7 @@ function initInput() {
     if (e.code === 'Space' && G.mode !== 'title' && document.activeElement.tagName !== 'BUTTON') e.preventDefault();
     if (e.repeat) return;
     if (G.mode === 'talk') { if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape' || a === 'use') { e.preventDefault(); talkNext(); } return; }
+    if (G.mode === 'gift') { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape' || a === 'use') { e.preventDefault(); giftAct(); } return; }
     if (G.mode === 'los') { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); LOS.cur && LOS.cur.done ? closeLos() : revealLos(); } else if (e.code === 'Escape') closeLos(); return; }
     if (G.mode === 'garage') { if (e.code === 'Escape' || (e.code === 'KeyB' && G.admin && !a)) closeGarage(); return; }
     if (G.mode === 'dialog') { if (e.code.startsWith('Digit') || e.code.startsWith('Numpad')) choose(+e.code.slice(-1) - 1); else if (e.code === 'Escape') closeDialog(); return; }
@@ -5676,6 +5708,7 @@ function initInput() {
   $('o-xmas').onchange = e => { OPT.xmas = e.target.checked; OPT.xq = true; saveOpt(); if (G.mode === 'title') { toast('Lädt neu …', 'good'); setTimeout(() => location.reload(), 350); } else toast('Gilt ab dem nächsten Laden der Seite.', 'good'); };
   $('xask-yes').onclick = () => { OPT.xmas = true; OPT.xq = true; saveOpt(); $('xask-yes').textContent = 'Lädt neu …'; setTimeout(() => location.reload(), 250); };
   $('xask-no').onclick = () => { OPT.xq = true; saveOpt(); $('xask').hidden = true; };
+  $('gift-box').onclick = giftAct; $('gift-ok').onclick = closeGift;
   radioHud();
   $('ph-yes').onclick = () => answerOffer(true); $('ph-no').onclick = () => answerOffer(false); $('job-x').onclick = () => { if (G.mode === 'play') dlgCancel(); }; $('mapwrap').onclick = toggleMap; $('d-esc').onclick = closeDialog;
   initTouch(); cloudInit();
@@ -6282,7 +6315,7 @@ function frame(now) {
     G.t += dt;
     if (W.via) { G.titleS += dt * 9; if (G.titleS > W.via.len - 150) G.titleS = 150; const o = W.via.at(G.titleS, 1, 0, {}); PL.x = o.x; PL.y = o.y; }
     stepWorld(dt, false); updCamera(dt, PL.x, PL.y, true);
-  } else if (G.mode === 'garage') { G.t += dt; garageFrame(dt); radioTick(); } else if (G.mode === 'map') { drawBig(); radioTick(); } else if (G.mode === 'dialog' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info') radioTick();
+  } else if (G.mode === 'garage') { G.t += dt; garageFrame(dt); radioTick(); } else if (G.mode === 'map') { drawBig(); radioTick(); } else if (G.mode === 'dialog' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift') radioTick();
   if (G.mode !== 'play' && G.mode !== 'title' && G.cs && !$('hud').hidden) hud();          // money, goods, Mate: what you buy in a shop window shows at once, not only after closing it
   talkFrame(dt);
   placeSkyline(G.t);
@@ -6429,6 +6462,7 @@ const TOPS = [
   { id: 'spiess', n: 'Dönerspieß', d: 'Dreht sich nicht. Riecht trotzdem.', p: 4000 },
   { id: 'disco', n: 'Discokugel', d: 'Macht aus jeder Kreuzung einen Club.', p: 8000 },
   { id: 'krone', n: 'Goldene Krone', d: 'Massiv. Sinnlos. Unbezahlbar, also fast.', p: 25000 },
+  { id: 'muetze', n: 'Weihnachtsmütze', d: 'Vom Weihnachtsmann persönlich. Gibt es nicht zu kaufen.', p: 0, quest: 1, lock: 'Nur vom Weihnachtsmann' },
   { id: 'pate', n: 'Paten-Krone', d: 'Gibt es nicht zu kaufen. Die gehört dem, dem der ganze Kiez gehört.', p: 0, quest: 1 },
 ];
 const HORNS = [
@@ -6681,6 +6715,11 @@ function topperMesh(id, S, t) {
     m.box(0, .03, 0, .5, .06, .5, [.74, .74, .78]).box(0, .5, 0, .05, 1, .05, [.8, .8, .84]);
     [.4, .46, .44, .4, .34, .26].forEach((w, i) => m.box(0, .18 + i * .115, 0, w, .115, w, [[.55, .3, .14], [.63, .37, .18], [.47, .24, .1]][i % 3])); m.box(0, .9, 0, .16, .08, .16, [.8, .16, .12]).box(0, .98, 0, .1, .06, .1, [.95, .93, .86]);
   }
+  else if (id === 'muetze') {                                                       // a floppy Santa hat: white brim, the red cone bends back, the pompom hangs down behind
+    const rd = [.82, .1, .12], wh = [.96, .96, .94]; m.box(0, .09, 0, .72, .2, .72, wh);
+    [[0, .27, .54, .16], [-.05, .42, .42, .15], [-.13, .55, .3, .12], [-.26, .63, .22, .1], [-.4, .6, .17, .12], [-.52, .5, .14, .14]].forEach(([x, y, w, h]) => m.box(x, y, 0, w, h + .02, w, rd));
+    m.box(-.6, .34, 0, .26, .26, .26, wh);
+  }
   else if (id === 'disco') { m.box(0, .1, 0, .05, .2, .05, [.6, .6, .65]); const b = new THREE.Mesh(new THREE.SphereGeometry(.36, 9, 6), M_DISCO); b.position.y = .52; g.add(b); glow = 0xcfe8ff; }
   else {                                              // the crown; the Pate's is bigger and glows
     const jw = id === 'pate' ? [.3, .9, .65] : [.8, .1, .14];
@@ -6734,7 +6773,7 @@ function buildPlayerCar(prev) {
     neon.position.y = .14; neon.renderOrder = 2; g.add(neon);
   }
   if (GAR.top && !CARS[t].rent) g.add(topperMesh(GAR.top, S, t));
-  if (XMAS) g.add(xmasCar(S, t));
+  if (XMAS) g.add(xmasCar(S, t, !!(GAR.top && !CARS[t].rent)));
   // the car is drawn after its own outline, so the outline only shows where a house is in front of it
   g.traverse(o => { if (!o.isMesh || o === ring || o === sil || o === cone || o.material.blending === THREE.AdditiveBlending) return; o.material = o.material.clone(); o.material.transparent = true; o.renderOrder = 9; });
   g.userData.tn = tail.material; g.userData.tb = M_TAILB.clone(); g.userData.tb.transparent = true; g.userData.ring = ring; g.userData.sil = sil; g.userData.cone = cone;
@@ -6840,7 +6879,7 @@ function upRow(u, lvl, attr) {
 function shopRow(it, attr, own, on, arm, words) {
   const price = (G.admin ? 'gratis statt ' : '') + eur0(it.p), lock = it.quest && !own && !G.admin;
   return '<div class="g-row' + (arm ? ' arm' : '') + '"><div class="g-rl"><b>' + it.n + '</b><small>' + it.d + (on ? ' · ' + words[2] : own ? ' · gehört dir' : '') + '</small></div><button type="button" class="' + (own ? '' : arm ? 'arm' : 'look') + '" data-' + attr + '="' + it.id + '"' + (lock ? ' disabled' : '') + '>' +
-    (on ? words[1] : own ? words[0] : lock ? 'Nur für den Paten' : arm ? 'Jetzt kaufen · ' + price : words[3] + ' · ' + price) + '</button></div>';
+    (on ? words[1] : own ? words[0] : lock ? (it.lock || 'Nur für den Paten') : arm ? 'Jetzt kaufen · ' + price : words[3] + ' · ' + price) + '</button></div>';
 }
 const LOOKHINT = '<p class="g-hint">Erst antippen zum Ansehen, dann noch mal zum Kaufen.</p>';
 const hex6 = c => '#' + c.toString(16).padStart(6, '0');
@@ -6864,7 +6903,7 @@ function renderGarage() {
       h = LOOKHINT + upRow(OPTIK, l.optik) + '<div class="lab g-sub">Lackierung · ' + (TCH.on ? 'antippen' : 'anklicken') + ' zum Ansehen · neue Farbe ' + ((G.admin ? 'gratis statt ' : '') + eur0(PAINT_PRICE)) + ', bezahlte Farben bleiben für dieses Auto gratis</div><div class="g-sw">' +
         PAINTS.map((p, i) => '<button type="button" data-paint="' + i + '" title="' + p[1] + '" aria-label="' + p[1] + (own.includes(p[0]) ? ', gekauft' : '') + '" class="' + (sel === p[0] ? 'on ' : '') + (own.includes(p[0]) ? 'own' : '') + '" style="--c:' + hex6(p[0]) + '"></button>').join('') + '</div>' +
         '<div class="g-row g-paint"><div class="g-rl"><b>' + nm + '</b><small>' + (sel === cur ? 'ist gerade drauf' : has ? 'schon bezahlt, Wechsel gratis' : 'Vorschau, noch nicht gekauft') + '</small></div><button type="button" data-paintbuy="1"' + (sel === cur ? ' disabled' : '') + '>' + (sel === cur ? 'Aktuelle Farbe' : has || (G.admin ? 'Umlackieren · gratis statt ' : 'Lackieren · ') + eur0(PAINT_PRICE)) + '</button></div>';
-      h2 = '<div class="lab g-sub">Dachschmuck · gehört dir, passt auf jedes Auto, kann nichts außer auffallen</div>' + TOPS.map(tp => shopRow(tp, 'top', GAR.tops[tp.id], GAR.top === tp.id, U.arm === 'top:' + tp.id, ['Aufsetzen', 'Abnehmen', 'ist drauf', 'Ansehen'])).join('');
+      h2 = '<div class="lab g-sub">Dachschmuck · gehört dir, passt auf jedes Auto, kann nichts außer auffallen</div>' + TOPS.filter(tp => tp.id !== 'muetze' || XMAS || GAR.tops.muetze).map(tp => shopRow(tp, 'top', GAR.tops[tp.id], GAR.top === tp.id, U.arm === 'top:' + tp.id, ['Aufsetzen', 'Abnehmen', 'ist drauf', 'Ansehen'])).join('');
       if (l.optik >= 3) h += '<div class="lab g-sub">Neonfarbe · gratis</div><div class="g-sw">' + NEONS.map((p, i) => '<button type="button" data-neon="' + i + '" title="' + p[1] + '" aria-label="' + p[1] + '" class="' + (GAR.neon[t] === i ? 'on' : '') + '" style="--c:' + hex6(p[0]) + '"></button>').join('') + '</div>';
     }
   } else if (U.tab === 'haus') {
@@ -7202,6 +7241,7 @@ const CHARS = {
   mischa: { n: 'Onkel Mischa', bg: '#3a2630', skin: '#dcae8c', hair: '#5c5c60', top: '#1d1d22', hat: 'flat', hatc: '#2b2b30', ex: ['stache', 'chain'] },
   steffi: { n: 'Stempel-Steffi', bg: '#2b1b40', skin: '#e6c3a6', hair: '#e9e4d4', top: '#141418', hat: 'pony', ex: ['shades', 'hoops'] },
   anwalt: { n: 'Dr. Schlupfloch', bg: '#1c2230', skin: '#e3c0a2', hair: '#3a3530', top: '#2a3550', hat: 'slick', ex: ['glasses', 'scarf'] },
+  santa: { n: 'Weihnachtsmann', bg: '#5a1418', skin: '#ecc3a2', hair: '#f4f4f2', top: '#c8202a', hat: 'santa', ex: ['beard', 'stache'] },
   kemal: { n: 'Kombi-Kemal', bg: '#3d3420', skin: '#bf8a62', hair: '#15110f', top: '#e9dfb7', hat: 'short', ex: ['beard'] },
 };
 function drawFace(cv, key) {
@@ -7221,6 +7261,7 @@ function drawFace(cv, key) {
   g.fillStyle = c.hair;
   if (c.hat === 'short' || c.hat === 'pony' || c.hat === 'slick') { g.beginPath(); g.moveTo(44, 62); g.quadraticCurveTo(42, 26, 80, 26); g.quadraticCurveTo(118, 26, 116, 62); g.quadraticCurveTo(100, c.hat === 'slick' ? 40 : 46, 80, 46); g.quadraticCurveTo(60, 46, 44, 62); g.fill(); }
   else if (c.hat === 'bald') { rr2(42, 56, 9, 20, 4); rr2(109, 56, 9, 20, 4); }
+  else if (c.hat === 'santa') { g.fillStyle = '#c8202a'; g.beginPath(); g.moveTo(44, 50); g.quadraticCurveTo(60, 8, 118, 18); g.lineTo(116, 50); g.closePath(); g.fill(); g.fillStyle = '#f4f4f2'; rr2(40, 44, 80, 14, 7); g.beginPath(); g.arc(122, 22, 9, 0, TAU); g.fill(); }
   else if (c.hat === 'cap' || c.hat === 'flat') { rr2(44, 46, 72, 14, 4); g.fillStyle = c.hatc; g.beginPath(); g.moveTo(44, 54); g.quadraticCurveTo(44, 24, 80, 24); g.quadraticCurveTo(116, 24, 116, 54); g.closePath(); g.fill(); rr2(c.hat === 'flat' ? 40 : 60, 48, c.hat === 'flat' ? 80 : 74, 9, 4); }
   else if (c.hat === 'helmet') { g.fillStyle = c.hatc; g.beginPath(); g.moveTo(38, 70); g.quadraticCurveTo(34, 16, 80, 16); g.quadraticCurveTo(126, 16, 122, 70); g.lineTo(114, 70); g.lineTo(114, 52); g.lineTo(46, 52); g.lineTo(46, 70); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.14)'; rr2(54, 24, 30, 8, 4); }
   else if (c.hat === 'bike') { g.fillStyle = c.hatc; g.beginPath(); g.moveTo(42, 54); g.quadraticCurveTo(42, 16, 80, 16); g.quadraticCurveTo(118, 16, 118, 54); g.closePath(); g.fill(); g.fillStyle = dark; for (const x of [58, 76, 94]) rr2(x, 24, 8, 22, 4); g.fillStyle = c.hair; rr2(44, 54, 8, 14, 3); rr2(108, 54, 8, 14, 3); g.strokeStyle = '#2a2a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(48, 60); g.lineTo(66, 108); g.moveTo(112, 60); g.lineTo(94, 108); g.stroke(); }
@@ -7383,6 +7424,13 @@ const SPECIAL = [
     lose: 'Zu langsam für die großen Mengen. Komm morgen wieder.',
     give: () => { recruit('Praktikanten-Paul', true); bizMarks(); banner('Freigeschaltet', 'Lager und Läufer', 'Lager auf der Karte (blaue Vierecke) · Big M liefert ganze Kisten', 'kiez'); setTimeout(() => { if (G.live) taxiQuit(); }, 9000); } },
 ];
+// the Weihnachtsmann (only with Christmas on): two laps round Helmholtzplatz, every night, and the winner opens a present
+SPECIAL.push({ boosts: 2, again: 1, course: [[154, 246], [158, 187], [-59, 307], [-48, 360], [154, 246], [158, 187], [-59, 307], [-48, 360], [68, 301]], id: 'santa', who: 'Weihnachtsmann', vs: 'den Weihnachtsmann', ch: 'santa', car: 'sleigh', col: 0xc8202a, k: .92, hard: 1.1, x: 68, y: 301, on: 'Lettestraße', night: 1, dist: [900, 1400], prize: 'ein Geschenk zum Aufmachen', need: () => XMAS,
+  call: ['Weihnachtsmann', 'Ho ho ho! Helmholtzplatz, am Weihnachtsmarkt. Zwei Runden um den Platz, du gegen meinen Schlitten. Wer gewinnt, macht ein Geschenk auf.'],
+  pre: ['Ho ho ho! Na, Taxi? Ick hab heut Nacht noch ’ne Menge Schornsteine vor mir, aber für ’ne Runde reicht’s.', 'Zwei Runden um den Helmholtzplatz. Gewinnst du, darfste ein Geschenk aufmachen. Was drin is, weeß ick selber nich so jenau.'],
+  win: ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Hier, dein Geschenk. Mach’s uff!'],
+  lose: 'Ho ho ho! Zwee Rentierstärken, Taxi. Morgen Nacht steh ick wieder hier.',
+  give: () => openGift() });
 /* a beaten boss wants a rematch two nights later: harder, and for money */
 const REMATCH = [
   ['dj', 450, 'Revanche, Taxi. Ick hab am Moped jeschraubt. Diesmal um Kohle. Aber ohne Kratzer, mein Moped is frisch lackiert.', 'Wieder du. Ick verkauf dit Moped.', 'clean'],
@@ -7412,12 +7460,14 @@ class Racer extends Car {
     if (this.g) this.g.visible = false;
     const key = R.car + R.col; let g = this.mod[key];
     if (!g) {
-      if (R.car === 'moped' || R.car === 'lasti') g = bikeModel(R.car, R.col);
+      if (R.car === 'sleigh') g = sleighModel(R.col);
+      else if (R.car === 'moped' || R.car === 'lasti') g = bikeModel(R.car, R.col);
       else { g = carMesh(R.car, R.col); const S = SHAPE[R.car], hx = S.L / 2 + .02, z = S.Wd / 2 - .34; g.add(new THREE.Mesh(new MB().box(hx, S.ly, z, .06, .2, .44, [1, 1, 1]).box(hx, S.ly, -z, .06, .2, .44, [1, 1, 1]).build(), M_HEAD)); g.add(new THREE.Mesh(new MB().box(-hx, S.ly, z, .06, .2, .44, [1, 1, 1]).box(-hx, S.ly, -z, .06, .2, .44, [1, 1, 1]).build(), M_TAILB)); }
       scene.add(g); this.mod[key] = g;
     }
     this.g = g; const bike = R.car === 'moped' || R.car === 'lasti' || R.car === 'roller';
-    this.cl = bike ? .55 : clamp(SHAPE[R.car].L / 2 - 1.05, .85, 1.6); this.cr = bike ? .55 : 1; this.mass = bike ? .3 : CARS[R.car].mass * (R.trait === 'ramm' ? 5 : 1); this.k = R.k;      // Big M's SUV weighs like a lorry
+    const sled = R.car === 'sleigh';
+    this.cl = sled ? 1.4 : bike ? .55 : clamp(SHAPE[R.car].L / 2 - 1.05, .85, 1.6); this.cr = bike ? .55 : 1; this.mass = sled ? 1 : bike ? .3 : CARS[R.car].mass * (R.trait === 'ramm' ? 5 : 1); this.k = R.k;      // Big M's SUV weighs like a lorry
     // as fast as your own car times the racer's factor, so a race stays a race whatever you drive
     // hard: 1 = as before (DJ, the first race), up to about 1.3 for the big money. Faster, quicker off the line, better through the corners
     this.hard = hard || 1; const hx = this.hard - 1;
@@ -7507,6 +7557,56 @@ class Racer extends Car {
     else if (this.trait !== 'wendig') for (const t of TRAF) if (t.on && Math.abs(t.x - this.x) < 6 && Math.abs(t.y - this.y) < 6) this.pushOut(t.x, t.y, 1.5, t.vx, t.vy, t.mass);      // Lars squeezes through
   }
 }
+/* ---------- the Weihnachtsmann's sleigh: red with gold runners, Santa with his sack, two reindeer in front, Rudolph's nose glowing ---------- */
+function sleighModel(col) {
+  const g = new THREE.Group(), m = new MB(), c = new THREE.Color(col), red = [c.r, c.g, c.b], gold = [.95, .74, .2], wood = [.36, .22, .12];
+  const fur = [.48, .3, .16], dk = [.18, .12, .08], white = [.95, .95, .93], skin = [.92, .72, .58], horn = [.82, .74, .58];
+  for (const z of [.58, -.58]) m.box(.05, .08, z, 2.7, .08, .08, gold).box(1.38, .3, z, .08, .48, .08, gold).box(1.2, .52, z, .36, .08, .08, gold).box(-.5, .2, z, .08, .22, .08, gold).box(.6, .2, z, .08, .22, .08, gold);
+  m.box(0, .55, 0, 1.9, .62, 1.28, red).box(.95, .72, 0, .3, .96, 1.28, red).box(-.95, .95, 0, .22, 1.4, 1.28, red);         // body, curled front, high back
+  m.box(0, .88, .65, 1.95, .07, .04, gold).box(0, .88, -.65, 1.95, .07, .04, gold);
+  m.box(-.15, 1.0, 0, .55, .72, .62, red).box(-.15, 1.32, 0, .58, .08, .66, white);                                          // Santa: coat, fur trim
+  m.box(.04, 1.42, 0, .2, .28, .4, white).box(-.15, 1.56, 0, .34, .3, .32, skin);                                            // beard, face
+  m.box(-.15, 1.73, 0, .4, .1, .38, white).box(-.18, 1.86, 0, .3, .18, .28, red).box(-.24, 1.99, 0, .2, .12, .18, red).box(-.3, 2.06, .02, .12, .12, .12, white);   // hat
+  m.box(-.68, 1.05, 0, .5, .62, .7, [.42, .3, .2]).box(-.68, 1.4, 0, .18, .14, .18, [.3, .2, .12]);                         // the sack
+  m.box(-.62, 1.42, .2, .24, .2, .22, [.2, .55, .3]).box(-.6, 1.44, -.18, .2, .22, .2, [.85, .2, .25]);                      // presents peeking out
+  for (const z of [.3, -.3]) m.box(1.9, .7, z, 1.2, .04, .04, dk);                                                            // harness
+  for (const [x, z] of [[2.7, .38], [2.7, -.38]]) {                                                                         // two reindeer side by side
+    m.box(x, .95, z, 1.05, .42, .34, fur).box(x + .62, 1.28, z, .2, .42, .2, fur).box(x + .82, 1.46, z, .34, .2, .2, fur);
+    for (const [lx, lz] of [[.38, .12], [.38, -.12], [-.38, .12], [-.38, -.12]]) m.box(x + lx, .37, z + lz, .1, .74, .1, dk);
+    m.box(x - .5, 1.12, z, .1, .14, .14, white);
+    for (const s of [.1, -.1]) m.box(x + .72, 1.7, z + s, .05, .3, .05, horn).box(x + .72, 1.84, z + s * 2.2, .05, .05, .22, horn).box(x + .8, 1.8, z + s * 2.6, .14, .05, .05, horn);
+  }
+  const mesh = new THREE.Mesh(m.build(), new THREE.MeshLambertMaterial({ vertexColors: true })); mesh.castShadow = true; g.add(mesh);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, .12), new THREE.MeshBasicMaterial({ color: 0xff2020 })); nose.position.set(3.7, 1.46, .38); g.add(nose);   // Rudolph
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(.14, .2, .14), M_HEAD); lamp.position.set(1.4, .62, .58); g.add(lamp);
+  return g;
+}
+
+/* ---------- the present: tap it, it shakes, the lid flies off, and inside is money, two Päckchen or, once, the Santa hat for your roof ---------- */
+let GIFT = null;
+function openGift() {
+  G.mode = 'gift'; GIFT = { open: false }; sfx('good');
+  $('gift').hidden = false; $('gift').className = 'screen'; $('gift-out').hidden = true; $('gift-hint').textContent = TCH.on ? 'Tippen zum Aufmachen' : 'Klicken oder Leertaste zum Aufmachen';
+}
+function giftAct() {
+  if (!GIFT) return;
+  if (GIFT.open) { if (GIFT.ready) closeGift(); return; }
+  GIFT.open = true; const el = $('gift'); el.classList.add('shake'); sfx('click');
+  setTimeout(() => {
+    let r = Math.random(), big, txt;
+    if (!GAR.tops.muetze && r < .2) {
+      GAR.tops.muetze = 1; GAR.top = 'muetze'; applyCar(); big = 'Weihnachtsmütze'; txt = 'Sitzt schon auf deinem Dach. Gehört dir für immer, in der Garage unter Dachschmuck.';
+    } else {
+      const room = G.maxStock - G.stock;
+      if (r < .5 && room > 0) { const n = Math.min(2, room); G.stock += n; big = n + ' Päckchen'; txt = 'Liegen schon im Kofferraum. Frohes Verkaufen.'; }
+      else { const v = pick([250, 250, 500, 500, 750, 1000]); earn(v); big = eur0(v); txt = 'Bar auf die Hand. Vom Weihnachtsmann, steuerfrei.'; }
+    }
+    el.classList.remove('shake'); el.classList.add('open'); sfx('cash');
+    $('gift-big').textContent = big; $('gift-txt').textContent = txt; $('gift-out').hidden = false; saveGame();
+    setTimeout(() => { if (GIFT) GIFT.ready = true; }, 500);
+  }, 650);
+}
+function closeGift() { $('gift').hidden = true; GIFT = null; if (G.mode === 'gift') G.mode = 'play'; }
 let RACER = null;
 function newChallenge() {
   for (let k = 0; k < 20; k++) {
@@ -7571,7 +7671,8 @@ function startRace(m, stake) {
 const RULE = { noturbo: 'ohne Turbo-Mate', clean: 'ohne Kratzer, ein Rempler und du hast verloren' };
 const restOf = (rc, i) => { let d = 0; if (rc.legs) for (let k = i + 1; k < rc.legs.length; k++) d += rc.legs[k]; return d; };
 const mateTip = rc => 'Du hattest nur ' + rc.mate0 + ' von ' + rc.mateMax + ' Turbo-Mate dabei. Mach den Becherhalter voll, bevor du wiederkommst. Grüne Säulen verkaufen welche.';
-const raceLine = () => G.race ? 'Rennen gegen ' + G.race.who + (G.race.stake ? ' · Einsatz ' + eur0(G.race.stake) : '') : '';
+const vsName = rc => rc.sp && rc.sp.vs || rc.who;      // 'Rennen gegen den Weihnachtsmann', not 'gegen Weihnachtsmann'
+const raceLine = () => G.race ? 'Rennen gegen ' + vsName(G.race) + (G.race.stake ? ' · Einsatz ' + eur0(G.race.stake) : '') : '';
 function raceSub() {
   const rc = G.race; if (!rc) return ''; if (!rc.go) return 'Achtung …';
   const me = (G.rt.nav ? G.rt.nav.d : hyp(PL.x - rc.fin.x, PL.y - rc.fin.y)) + restOf(rc, rc.gi), lead = rc.opp.rd + restOf(rc, rc.opp.gi || 0) - me;
@@ -7580,7 +7681,7 @@ function raceSub() {
 function updRace(dt) {
   const rc = G.race, o = rc.opp;
   if (!rc.go) {
-    const c = Math.max(1, Math.ceil(G.freeze)); setTask('Rennen gegen ' + rc.who, G.freeze > 0 ? 'Start in ' + c + ' …' : 'Los!', -1);
+    const c = Math.max(1, Math.ceil(G.freeze)); setTask('Rennen gegen ' + vsName(rc), G.freeze > 0 ? 'Start in ' + c + ' …' : 'Los!', -1);
     if (c < rc.beep && G.freeze > 0) { rc.beep = c; sfx('click'); pop(String(c), 'plus'); }
     if (G.freeze <= 0) { rc.go = true; pop('LOS!', 'plus'); sfx('good'); rumble(.4, .6, 200); }
     place(o.g, o.x, o.y, o.a); return;
@@ -7593,7 +7694,7 @@ function updRace(dt) {
     rc.gi++; rmMarker(rc.fin); const last = rc.gi === rc.gates.length - 1; rc.fin = mkMarker('fin', rc.gates[rc.gi], { name: last ? 'Ziel' : 'Tor ' + (rc.gi + 1) }, 8); G.routeT = 0;
     pop(last ? 'LETZTES STÜCK' : 'TOR ' + rc.gi + '/' + rc.gates.length, 'plus'); sfx('click');
   }
-  setTask('Rennen gegen ' + rc.who, raceSub(), clamp(1 - me / rc.d0, 0, 1));
+  setTask('Rennen gegen ' + vsName(rc), raceSub(), clamp(1 - me / rc.d0, 0, 1));
   if (rc.rule === 'clean' && rc.hits > 0) return endRace(false, 'Kratzer! Abgemacht war ohne.');
   if (rc.sp && rc.sp.trait === 'ramm' && !rc.blk && me < rc.d0 * .7) { rc.blk = 1; crewBlock(rc.sp); }      // Big M's boys block the road somewhere ahead
   if ((!rc.gates || rc.gi === rc.gates.length - 1) && hyp(PL.x - rc.fin.x, PL.y - rc.fin.y) < 10) return endRace(true);
@@ -7607,7 +7708,7 @@ function endRace(win, msg, silent) {
   G.stats.races++;
   if (rc.sp) {
     const sp = rc.sp;
-    if (win) { sfx('good'); pop('GEWONNEN', 'plus'); P.sp[sp.id] = 1; P.wins++; G.stats.raceWin++; jobDone('sp', 0); talk(sp.ch, sp.win, () => { sp.give(); toast('Gewonnen: ' + sp.prize + '.', 'good'); if (!sp.base) revBossRace(sp.ch); saveGame(); }); }
+    if (win) { sfx('good'); pop('GEWONNEN', 'plus'); if (!sp.again) P.sp[sp.id] = 1; P.wins++; G.stats.raceWin++; jobDone('sp', 0); talk(sp.ch, sp.win, () => { sp.give(); if (!sp.again) toast('Gewonnen: ' + sp.prize + '.', 'good'); if (!sp.base && !sp.again) revBossRace(sp.ch); saveGame(); }); }
     else { sfx('bad'); laufEnd('Rennen verloren.'); talk(sp.ch, [sp.lose, rc.mate0 < rc.mateMax && rc.rule !== 'noturbo' ? mateTip(rc) : pick(['Kleiner Tipp: Fahr mal in die Garage und schraub an deiner Karre. Motor, Reifen, Turbo-Mate. So gewinnst du gegen mich nie.', 'Weißte, woran’s liegt? An der Kiste. Ab in die Garage, Tuning, dann reden wir weiter.', 'Mit dem Serienmotor? Echt jetzt? Geh mal in die Garage, bevor du wiederkommst.'])]); }                 // one try a night: the marker is back tomorrow
     return;
   }
@@ -8326,7 +8427,7 @@ const ACH = [
   { id: 'rev3', g: 'Rennen', n: 'Revanche verweigert', d: '3 Revanchen gewinnen', t: 3, v: () => REMATCH.filter(s => P.sp[s.id]).length, xp: 120 },
   { id: 'r1', g: 'Rennen', n: 'Ampelstart', d: 'Ein Rennen gewinnen', t: 1, v: () => P.wins, xp: 30 },
   { id: 'r10', g: 'Rennen', n: 'Kiez-Champion', d: '10 Rennen gewinnen', t: 10, v: () => P.wins, xp: 100 },
-  { id: 'sp', g: 'Rennen', n: 'Keiner mehr übrig', d: 'Alle Herausforderer im Rennen schlagen', t: () => SPECIAL.length, v: () => SPECIAL.filter(s => P.sp[s.id]).length, xp: 200 },
+  { id: 'sp', g: 'Rennen', n: 'Keiner mehr übrig', d: 'Alle Herausforderer im Rennen schlagen', t: () => SPECIAL.filter(s => !s.again).length, v: () => SPECIAL.filter(s => !s.again && P.sp[s.id]).length, xp: 200 },
   { id: 'rv1', g: 'Revier', n: 'Revierchef', d: 'Das erste Revier übernehmen', t: 1, v: () => revCount() - 1, xp: 60 },
   { id: 'chef', g: 'Revier', n: 'Der Laden gehört dir', d: 'Drei von vier Revieren halten', t: 3, v: () => revCount(), xp: 150 },
   { id: 'rvall', g: 'Revier', n: 'Pate vom Prenzlauer Berg', d: 'Alle vier Reviere halten', t: () => REVIERE.length, v: () => revCount(), xp: 400 },
@@ -8513,7 +8614,7 @@ function careerNight(tut, lappen) {
 function careerNext() {
   const out = [], money = P.money;
   if (dayOpen()) out.push('Tagesauftrag heute: ' + dayJob().t + ' (' + eur0(DAY_EUR) + ')');
-  const sp = SPECIAL.find(x => !P.sp[x.id] && P.night >= x.night && !(x.id === 'dj' && P.g.radio.dj)); if (sp) out.push(sp.who + ' wartet auf ein Rennen. Preis: ' + sp.prize);
+  const sp = SPECIAL.find(x => !x.again && !P.sp[x.id] && P.night >= x.night && !(x.id === 'dj' && P.g.radio.dj)); if (sp) out.push(sp.who + ' wartet auf ein Rennen. Preis: ' + sp.prize);
   const car = CAR_ORDER.filter(k => !P.g.owned[k]).sort((a, b) => CARS[a].price - CARS[b].price)[0];
   if (car) { const c = CARS[car], miss = c.price - money; if (miss <= 0) out.push('Garage: ' + c.n + ' für ' + eur0(c.price) + ' kannst du dir jetzt leisten'); else if (miss <= Math.max(700, money)) out.push('Garage: ' + c.n + ' für ' + eur0(c.price) + ', dir fehlen noch ' + eur0(miss)); }
   let best = null, br = .45; for (const a of ACH) { if (P.ach[a.id]) continue; const t = achT(a), v = a.v(); if (!(t > 1)) continue; const r = v / t; if (r > br && r < 1) { br = r; best = [a, v, t]; } }
