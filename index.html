@@ -1051,7 +1051,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
 </div>
 <div id="xask" class="screen" hidden>
   <div class="pbox xask"><div class="i-tag">Neu im Dezember</div><h2>Weihnachtsversion anschalten?</h2>
-    <p>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt am Helmholtzplatz und ein Geweih fürs Auto. Umschalten kannst du jederzeit in den Einstellungen unter Grafik.</p>
+    <p>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt in der Kulturbrauerei und ein Geweih fürs Auto. Umschalten kannst du jederzeit in den Einstellungen unter Grafik.</p>
     <div class="p-btns"><button type="button" id="xask-yes">Ja, anschalten</button><button type="button" id="xask-no">Nein, danke</button></div></div>
 </div>
 <div id="info" class="screen" hidden>
@@ -1110,7 +1110,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     </section>
     <section class="o-sec" data-ot="grafik">
     <label class="o-check"><input type="checkbox" id="o-spar"><span><b>Sparmodus</b><small>30 Bilder pro Sekunde, keine Kantenglättung. Lässt dem Rechner Luft für anderes, etwa eine Serie nebenher. Auf schwachen Grafikchips von selbst an. Gilt nach dem Neuladen der Seite.</small></span></label>
-    <label class="o-check"><input type="checkbox" id="o-xmas"><span><b>Weihnachten</b><small>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt am Helmholtzplatz und ein Geweih fürs Auto. Die Seite lädt dafür neu.</small></span></label>
+    <label class="o-check"><input type="checkbox" id="o-xmas"><span><b>Weihnachten</b><small>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt in der Kulturbrauerei und ein Geweih fürs Auto. Die Seite lädt dafür neu.</small></span></label>
     <button type="button" id="o-full" class="o-full">Vollbild</button>
     </section>
     <section class="o-sec" data-ot="steuer">
@@ -2649,7 +2649,7 @@ function buildViaduct() {
 }
 
 /* ---------- Weihnachten (switch in the settings, asked once): snow on roofs and lawns, some trees turn into firs with fairy
-   lights, snow falling, a Christmas tree and market stalls on Helmholtzplatz, antlers and a red nose on your car.
+   lights, snow falling, a Christmas tree and market stalls in the Kulturbrauerei, antlers and a red nose on your car.
    Built once when the page loads, into the city's own meshes and instanced boxes; the snow is one more draw call. */
 function firGeo() {
   const pos = [];
@@ -2674,16 +2674,16 @@ function snowify(gb, k, greenOnly) {                       // the colour of ever
     for (let v = 0; v < 3; v++) { const o = i + v * 3; if (greenOnly && !(c[o + 1] > c[o] * 1.05 && c[o + 1] > c[o + 2])) continue; for (let q = 0; q < 3; q++) c[o + q] = c[o + q] * (1 - k) + S[q] * k; }
   }
 }
-function xmasMarket() {                                    // Helmholtzplatz: a big tree in the middle of the square, stalls round it
-  if (!W.streets.some(s => s.name === 'Lettestraße')) return;
-  const x = 54, y = 274, o = W.d.osm || {}, busy = [];      // the middle of the square between Raumer-, Lette-, Lychener and Dunckerstraße
+function xmasMarket() {                                    // Kulturbrauerei: a big tree in the main courtyard, stalls round it, like the Lucia market
+  if (!W.streets.some(s => s.name === 'Knaackstraße')) return;
+  const x = -288, y = -129, o = W.d.osm || {}, busy = [];   // the middle of the long courtyard between the brewery wings (Schönhauser Allee, Danziger, Knaack-, Sredzkistraße)
   for (const k of ['bench', 'tree']) { const a = o[k] || []; for (let i = 0; i + 1 < a.length; i += 2) if (hyp(a[i] / 10 - x, a[i + 1] / 10 - y) < 18) busy.push([a[i] / 10, a[i + 1] / 10]); }
   { const a = o.eq || []; for (let i = 0; i + 2 < a.length; i += 3) if (hyp(a[i + 1] / 10 - x, a[i + 2] / 10 - y) < 18) busy.push([a[i + 1] / 10, a[i + 2] / 10]); }   // benches, trees, play things already there
   I.trunk.add(x, y, 0, 0, 1.4, 2.2, 1.4, 0x3b3029); I.fir.add(x, y, 1.2, 0, 10, 17, 10, 0x1f4a2c);
   for (let i = 0; i < 46; i++) { const f = .1 + .82 * (i / 46), a = i * 2.4, rad = 10 * (.5 - .44 * f); I.ebox.add(x + Math.cos(a) * rad, y + Math.sin(a) * rad, 1.2 + 17 * f, 0, .35, .35, .35, [0xffd27a, 0xff3b3b, 0xffe9b0][i % 3]); }
   I.ebox.add(x, y, 18.3, Math.PI / 4, 1.1, 1.1, 1.1, 0xffe48a); I.glow.add(x, y, .4, 0, 44, 1, 44, 0x6a5030);
   addColCircle(x, y, 4.2, 8);
-  for (let k = 0, put = 0; k < 10 && put < 7; k++) {
+  for (let k = 0, put = 0; k < 10 && put < 8; k++) {
     const a = k / 10 * TAU + .3, sx = x + Math.cos(a) * 10.5, sy = y + Math.sin(a) * 10.5;
     if (busy.some(b => hyp(b[0] - sx, b[1] - sy) < 3.4)) continue; put++;
     const fa = a + Math.PI, ang = fa + Math.PI / 2, fx = Math.cos(fa), fy = Math.sin(fa);
@@ -3650,9 +3650,22 @@ const STATIONS = [null,
   { id: 'pop', n: 'Prenzl Pop 103,4', d: 'Hits für den Stau', bpm: 116, fn: popsong, free: true, gain: .25, files: parts('pop', 13), dur: 353.39 },
   { id: 'bunker', n: 'Bunker FM 99,9', d: 'Techno aus dem Keller', bpm: 128, fn: techno, gain: .3, files: parts('bunker', 7), dur: 356.74 },
   { id: 'schlager', n: 'Schlagerwelle 88,8', d: 'Discofox für die Spätschicht', bpm: 126, fn: schlager, gain: .33, files: parts('schlager', 2), dur: 266.84 },
-  { id: 'dj', n: 'DJ-Drehzeug FM 104,39', d: 'läuft durch, Tag und Nacht', quest: true, gain: .24, files: parts('dj', 9), dur: 362.39 }];
+  { id: 'dj', n: 'DJ-Drehzeug FM 104,39', d: 'läuft durch, Tag und Nacht', quest: true, gain: .24, files: parts('dj', 9), dur: 362.39 },
+  /* the Weihnachtsmann's own station, yours when you beat him. Just put the songs in music/ as weihnacht-00.mp3, weihnacht-01.mp3 …:
+     the game looks which parts are there and reads their length itself. Until there is a file the station does not show up anywhere. */
+  { id: 'weihnacht', n: 'Radio Rentier 24,12', d: 'Weihnachtslieder vom Weihnachtsmann', quest: true, xmas: true, gain: .26, files: parts('weihnacht', 1), dur: 240, auto: true, miss: true }];
 try { const v = localStorage.getItem('schneetreiben-sender'), i = v === 'aus' ? 0 : STATIONS.findIndex(s => s && s.id === v); if (i >= 0) AU.radio = i; } catch (e) { }
-function radioHas(i) { const s = STATIONS[i]; return !!s && (!!s.free || !!G.admin || !!(GAR && GAR.radio[s.id])); }
+function radioHas(i) { const s = STATIONS[i]; return !!s && !s.miss && (!!s.free || !!G.admin || !!(GAR && GAR.radio[s.id])); }
+/* stations marked auto: which numbered parts exist (weihnacht-00.mp3, -01 …), looked up once after loading; also next to index.html, like musProbe */
+function stationScan() {
+  const ok = u => fetch(u, { method: 'HEAD', cache: 'no-store' }).then(r => r.ok).catch(() => false);
+  for (const S of STATIONS) if (S && S.auto) (async () => {
+    const found = [];
+    for (let i = 0; i < 30; i++) { const f = 'music/' + S.id + '-' + String(i).padStart(2, '0') + '.mp3'; if (await ok(f) || await ok(f.replace('music/', ''))) found.push(f); else break; }
+    if (found.length) { S.files = found; S.miss = false; S.t0 = now_s() - Math.random() * S.dur * found.length; radioHud(); }
+  })();
+}
+setTimeout(stationScan, 1500);
 function radioName() { return AU.radio ? STATIONS[AU.radio].n : 'Radio aus'; }
 function radioHud() { const el = $('radio'); if (!el) return; el.className = AU.radio ? 'on st-' + STATIONS[AU.radio].id : ''; setT($('radio-n'), radioName()); }
 function radioSet(i, quiet) {
@@ -3702,7 +3715,7 @@ function fileEl(S) {
   if (S.el || !AU.ctx) return S.el;
   const el = S.el = new Audio(); el.crossOrigin = 'anonymous'; el.preload = 'auto'; S.part = -1;
   const src = AU.ctx.createMediaElementSource(el), g = AU.ctx.createGain(); g.gain.value = S.gain || .8; src.connect(g); g.connect(AU.rad);
-  const seek = () => { if (S.seek > 1 && isFinite(el.duration) && S.seek < el.duration - 2) { try { el.currentTime = S.seek; } catch (e) { } } S.seek = 0; };
+  const seek = () => { if (S.auto && isFinite(el.duration) && el.duration > 5) S.dur = el.duration; if (S.seek > 1 && isFinite(el.duration) && S.seek < el.duration - 2) { try { el.currentTime = S.seek; } catch (e) { } } S.seek = 0; };
   el.addEventListener('loadedmetadata', seek);
   el.addEventListener('ended', () => { filePart(S, (S.part + 1) % S.files.length, 0); if (STATIONS[AU.radio] === S) el.play().catch(() => { }); });
   el.addEventListener('error', () => {
@@ -7100,7 +7113,7 @@ function renderGarage() {
     }).join('');
   } else {
     h = LOOKHINT + XUP.map(u => upRow(u, GAR[u.k], 'ex')).join('') + '<div class="lab g-sub">Hupe · erst anhören, dann kaufen</div>' + HORNS.map(hn => shopRow(hn, 'horn', GAR.horns[hn.id], GAR.horn === hn.id, U.arm === 'horn:' + hn.id, ['Einbauen', 'Ausbauen', 'ist eingebaut', 'Anhören'])).join('') + '<div class="lab g-sub">Radiosender · ' + ((G.admin ? 'gratis statt ' : '') + eur0(RADIO_PRICE)) + ' pro Sender</div>' +
-      STATIONS.map((s, i) => { if (!s) return ''; const on = radioHas(i); return '<div class="g-row"><div class="g-rl"><b>' + s.n + '</b><small>' + (s.free ? 'ab Werk im Radio' : s.quest ? (on ? 'beim Rennen gewonnen' : 'gibt es nicht zu kaufen: Den Sender musst du dir verdienen') : s.d) + '</small></div><button type="button" class="' + (U.arm === 'radio:' + s.id ? 'arm' : 'look') + '" data-radio="' + s.id + '"' + (on || s.quest ? ' disabled' : '') + '>' + (on ? 'Im Radio' : s.quest ? 'Sondermission' : U.arm === 'radio:' + s.id ? 'Jetzt kaufen · ' + ((G.admin ? 'gratis statt ' : '') + eur0(RADIO_PRICE)) : ((G.admin ? 'gratis statt ' : '') + eur0(RADIO_PRICE))) + '</button></div>'; }).join('');
+      STATIONS.map((s, i) => { if (!s || s.miss || (s.xmas && !XMAS && !radioHas(i))) return ''; const on = radioHas(i); return '<div class="g-row"><div class="g-rl"><b>' + s.n + '</b><small>' + (s.free ? 'ab Werk im Radio' : s.quest ? (on ? 'beim Rennen gewonnen' : 'gibt es nicht zu kaufen: Den Sender musst du dir verdienen') : s.d) + '</small></div><button type="button" class="' + (U.arm === 'radio:' + s.id ? 'arm' : 'look') + '" data-radio="' + s.id + '"' + (on || s.quest ? ' disabled' : '') + '>' + (on ? 'Im Radio' : s.quest ? 'Sondermission' : U.arm === 'radio:' + s.id ? 'Jetzt kaufen · ' + ((G.admin ? 'gratis statt ' : '') + eur0(RADIO_PRICE)) : ((G.admin ? 'gratis statt ' : '') + eur0(RADIO_PRICE))) + '</button></div>'; }).join('');
   }
   body.innerHTML = h + h2; body.scrollTop = sc;
   $('g-close').firstChild.textContent = bo ? 'Fertig · zurück zum Rennen ' : intro >= 0 && intro < 2 ? 'Erst ein Auto kaufen ' : U.ctx === 'shift' ? 'Zurück auf die Straße ' : 'In die Nacht starten '; $('g-close').disabled = intro >= 0 && intro < 2;
@@ -7609,11 +7622,11 @@ const SPECIAL = [
     lose: 'Zu langsam für die großen Mengen. Komm morgen wieder.',
     give: () => { recruit('Praktikanten-Paul', true); bizMarks(); banner('Freigeschaltet', 'Lager und Läufer', 'Lager auf der Karte (blaue Vierecke) · Big M liefert ganze Kisten', 'kiez'); setTimeout(() => { if (G.live) taxiQuit(); }, 9000); } },
 ];
-// the Weihnachtsmann (only with Christmas on): two laps round Helmholtzplatz, one try a night until you have beaten him once; the winner gets his hat and opens a present
-SPECIAL.push({ boosts: 2, xmas: 1, course: [[154, 246], [158, 187], [-59, 307], [-48, 360], [154, 246], [158, 187], [-59, 307], [-48, 360], [68, 301]], id: 'santa', who: 'Weihnachtsmann', vs: 'den Weihnachtsmann', ch: 'santa', car: 'sleigh', col: 0xc8202a, k: .92, hard: 1.1, x: 68, y: 301, on: 'Lettestraße', night: 1, dist: [900, 1400], prize: 'seine Mütze fürs Dach und ein Geschenk zum Aufmachen', need: () => XMAS,
-  call: ['Weihnachtsmann', 'Ho ho ho! Komm an den Helmholtzplatz, Lettestraße am Weihnachtsmarkt. Zwei Runden um den Platz, du gegen meinen Schlitten. Wer gewinnt, kriegt Geschenke.'],
-  pre: ['Ho ho ho! Na, Taxi? Ick hab heut Nacht noch ’ne Menge Schornsteine vor mir, aber für ’ne Runde reicht’s.', 'Zwei Runden um den Helmholtzplatz. Gewinnst du, darfste ein Geschenk aufmachen. Was drin is, weeß ick selber nich so jenau.'],
-  win: ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Weeßte wat? Meine Mütze kriegste. Für dein Dach, für immer. Und dann haste noch wat zum Uffmachen.'],
+// the Weihnachtsmann (only with Christmas on): he waits at the Kulturbrauerei's gateway on Sredzkistraße, once round the block clockwise (only right turns, nobody has to cut under the viaduct), one try a night until you have beaten him once; the winner gets his hat and opens a present
+SPECIAL.push({ boosts: 2, xmas: 1, course: [[-412, -150, 'Schönhauser Allee'], [-378, 38, 'Danziger Straße'], [-259, -12, 'Knaackstraße'], [-228, -150, 'Knaackstraße'], [-236, -241, 'Sredzkistraße'], [-325, -269, 'Sredzkistraße']], id: 'santa', who: 'Weihnachtsmann', vs: 'den Weihnachtsmann', ch: 'santa', car: 'sleigh', col: 0xc8202a, k: .92, hard: 1.1, x: -325, y: -265, on: 'Sredzkistraße', night: 1, dist: [900, 1400], prize: 'seine Mütze fürs Dach, sein Radiosender und ein Geschenk zum Aufmachen', need: () => XMAS,
+  call: ['Weihnachtsmann', 'Na, komm doch mal bei der Kulti vorbei, beim Weihnachtsmarkt. Gibt auch Geschenke. Ho ho ho!'],
+  pre: ['Ho ho ho! Na, Taxi? Ick hab heut Nacht noch ’ne Menge Schornsteine vor mir, aber für ’ne Runde reicht’s.', 'Einmal rund um die Kulti: Sredzki, Schönhauser, Danziger, Knaack und zurück zur Einfahrt hier. Gewinnste, darfste ein Geschenk aufmachen. Was drin is, weeß ick selber nich so jenau.'],
+  win: ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Weeßte wat? Meine Mütze kriegste. Für dein Dach, für immer. Und meinen Sender dazu, Radio Rentier 24,12. Und dann haste noch wat zum Uffmachen.'],
   lose: 'Ho ho ho! Zwee Rentierstärken, Taxi. Morgen Nacht steh ick wieder hier.',
   give: () => santaHat() });
 /* a beaten boss wants a rematch two nights later: harder, and for money */
@@ -7773,12 +7786,13 @@ function sleighModel(col) {
 /* ---------- the present: tap it, it shakes, the lid flies off, and inside is money or two Päckchen (the Santa hat comes with the first win itself) ---------- */
 let GIFT = null;
 const SANTA_SMS = [
-  'Ho ho ho! Komm mal an den Helmholtzplatz, Lettestraße am Weihnachtsmarkt. Ick hab Geschenke für dich dabei, aber erst musste mich schlagen.',
-  'Ick steh wieder am Helmholtzplatz beim Weihnachtsmarkt. Zwei Runden gegen Rudolph und mich, und wer gewinnt, kriegt Geschenke.',
-  'Na, Taxi? Rudolph scharrt schon mit den Hufen. Helmholtzplatz, Lettestraße. Der Sack is voll mit Geschenken, die wollen jewonnen werden.',
-  'Ho ho ho! Biste brav jewesen? Egal. Komm an den Helmholtzplatz, fahr gegen mich, und dann gibt’s Geschenke.'];
+  'Na, komm doch mal bei der Kulti vorbei, beim Weihnachtsmarkt. Gibt auch Geschenke.',
+  'Ho ho ho! Ick steh wieder an der Kulti, an der Einfahrt in der Sredzkistraße. Komm vorbei, gibt Geschenke.',
+  'Na, Taxi? Komm doch mal bei der Kulti beim Weihnachtsmarkt vorbei. Rudolph scharrt schon mit den Hufen, und Geschenke gibt’s ooch.',
+  'Ho ho ho! Biste brav jewesen? Egal. Komm bei der Kulti vorbei, beim Weihnachtsmarkt. Gibt Geschenke.'];
 function santaHat() {
-  GAR.tops.muetze = 1; saveGame();
+  GAR.tops.muetze = 1; GAR.radio.weihnacht = 1; saveGame();
+  const ri = STATIONS.findIndex(s => s && s.id === 'weihnacht'); if (ri > 0 && radioHas(ri)) { radioSet(ri, true); toast('Neuer Sender im Radio: ' + STATIONS[ri].n, 'radio'); }
   if (GAR.top === 'muetze') return openGift();
   const was = GAR.top && TOPS.find(t => t.id === GAR.top);
   dialog({ kind: 'race', tag: 'Vom Weihnachtsmann', title: 'Mütze gleich aufsetzen?', text: 'Die Weihnachtsmütze gehört jetzt dir. Wenn nicht jetzt, findest du sie in der Garage unter Dachschmuck.', opts: [
@@ -7841,7 +7855,7 @@ function startRace(m, stake) {
   for (let k = 0; k < 40 && !fin && ring.length; k++) { const q = pick(ring), d = curbSpot(q, rnd(8, q.len - 8), Math.random() < .5 ? 1 : -1); r = routeBetween(bx, by, d.x, d.y); if (r && r.dist > lo && r.dist < hi && !MK.some(z => hyp(z.x - d.x, z.y - d.y) < 20)) fin = d; }
   let gates = null, legs = null;
   if (sp && sp.course) {                                   // story races: a fixed course through the Kiez, gate by gate, the last point is the finish
-    gates = sp.course.map(p => gateSpot(spotNear(p[0], p[1]))); legs = []; let tot = 0, px = bx, py = by;
+    gates = sp.course.map(p => gateSpot(p[2] && spotOn(p[0], p[1], p[2]) || spotNear(p[0], p[1]))); legs = []; let tot = 0, px = bx, py = by;      // a point with a street name may lie on a main road too
     for (const g of gates) { const q = routeBetween(px, py, g.x, g.y), d = q ? q.dist : hyp(g.x - px, g.y - py); legs.push(d); tot += d; px = g.x; py = g.y; }
     fin = gates[0]; r = routeBetween(bx, by, fin.x, fin.y) || { dist: legs[0], pts: [[bx, by], [fin.x, fin.y]] }; r = Object.assign({}, r, { dist: tot });
   }
@@ -7974,6 +7988,7 @@ function storyStart() {
   for (const sp of SPECIAL) { if (P.sp[sp.id] || P.night < sp.night || (sp.id === 'dj' && GAR.radio.dj) || (sp.need && !sp.need())) continue; /* Lars only turns up once the cup holder is maxed out */ raceMark(sp); if (!P.seen['sp' + sp.id]) { if (sp.id === 'bigm') P.seen.spbigm = 1; else if (!sp.xmas) fresh = sp; } }      // Big M's own nightly text says where he waits
   if (unl('rennen')) for (const sp of REMATCH) { if (P.sp[sp.id] || !(P.sp[sp.base] || (sp.base === 'dj' && GAR.radio.dj)) || P.night < sp.night) continue; raceMark(sp); if (!P.seen['sp' + sp.id]) fresh = sp; }
   // the Weihnachtsmann texts at the start of every night until you have beaten him once
+  if (P.sp.santa && GAR && !GAR.radio.weihnacht && !G.admin) { GAR.radio.weihnacht = 1; setTimeout(() => { if (G.mode !== 'title') sms('Weihnachtsmann', 'Ho ho ho! Hab ick doch glatt vergessen: Zu meiner Mütze jehört ooch mein Sender. Radio Rentier 24,12 is jetzt in deinem Radio.', 'santa'); }, 9000); }
   if (XMAS && !P.sp.santa && !G.admin) { const sp = SPECIAL.find(x => x.id === 'santa'), first = !P.seen.spsanta; P.seen.spsanta = 1;
     if (P.night >= sp.night) setTimeout(() => { if (G.mode !== 'title' && !P.sp.santa) sms('Weihnachtsmann', first ? sp.call[1] : pick(SANTA_SMS), 'santa'); }, fresh ? 16000 : 6000); }
   if (fresh && !G.admin) { P.seen['sp' + fresh.id] = 1; setTimeout(() => { if (G.mode !== 'title') sms(fresh.call[0], fresh.call[1]); }, 7000); }
