@@ -842,7 +842,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <div id="watch" hidden><div class="lab">Im Blick der Streife</div><div class="bar"><b id="att"></b></div></div>
     <div id="kit" class="inv"><span class="lab">Werkzeug</span><span id="kit-c"></span><kbd data-act="kit">F</kbd></div>
     <div id="mate"><span class="lab">Turbo-Mate</span><span id="mate-c"></span><kbd data-act="turbo">T</kbd><div class="bar"><b id="turbo-bar"></b></div></div>
-    <div class="lab gl">Schichtziele</div>
+    <div class="lab gl">Schichtziel</div>
     <div id="goals"></div>
   </div>
   <div id="mapwrap">
@@ -998,7 +998,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin" hidden>Admin-Modus</button></div>
     </div>
   </div>
-  <p class="t-foot">An den leuchtenden Säulen anhalten, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Häuser, Parks, Läden: © OpenStreetMap-Mitwirkende, ODbL.</p>
+  <p class="t-foot">In die leuchtenden Säulen fahren, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Häuser, Parks, Läden: © OpenStreetMap-Mitwirkende, ODbL.</p>
 </div>
 
 <div id="rmenu" class="screen" hidden>
@@ -4061,7 +4061,7 @@ function checkMarkers(dt) {
     if (m[ck]) { if (m.type !== 'pin' && !CTX2) G.useCtx = 'Öffnen'; if (KEY.use && m.type !== 'pin') { KEY.use = false; openMarker(m); return; } continue; }     // E opens it again while you are still standing there
     if (m.type === 'hail' && G.fare) continue;
     if (G.race && m.type !== 'pin') continue;                          // nobody stops for errands in the middle of a race
-    if (sp < 1.6 || KEY.use || (TCH.on && !CTX2)) { m[dk] += dt; if (m[dk] > .22 || KEY.use || (TCH.on && !CTX2)) { m[ck] = true; m[dk] = 0; openMarker(m); return; } } else m[dk] = 0;      // on a touch screen driving into the pillar is enough
+    if (sp < 1.6 || KEY.use || !CTX2) { m[dk] += dt; if (m[dk] > .22 || KEY.use || !CTX2) { m[ck] = true; m[dk] = 0; openMarker(m); return; } } else m[dk] = 0;      // driving into the pillar is enough, on a phone and on a laptop; player two in split screen still stops
   }
 }
 function openMarker(m) {
@@ -4898,7 +4898,7 @@ const GOALPOOL = [
 ];
 function pickGoals() {
   const pool = GOALPOOL.filter(g => !(taxiOff() && (g.id === 'fares' || g.id === 'tips' || g.id === 'ram'))); G.goals = [];
-  if (P && !G.tutor && unl('ziele')) /* shift goals from the second night on */ for (let i = 0; i < 3; i++) G.goals.push({ g: pool.splice(Math.random() * pool.length | 0, 1)[0], done: false });
+  if (P && !G.tutor && unl('ziele')) /* one shift goal a night, from the second night on */ for (let i = 0; i < 1; i++) G.goals.push({ g: pool.splice(Math.random() * pool.length | 0, 1)[0], done: false });
   renderGoals();
 }
 function renderGoals() {
@@ -7603,8 +7603,8 @@ const TUT = [
   { id: 'los', t: 'Fahr los', s: () => TCH.on && !PAD.act ? '„Gas“ rechts unten · lenken: Rad links unten zur Seite ziehen · „Bremse“ daneben' : hint('up') + ' Gas · ' + hint('left') + ' und ' + hint('right') + ' lenken · ' + hint('down') + ' Bremse', mk: [],
     on: () => talk('kalle', ['Kalle hier, Taxizentrale. Erste Nacht, wa? Dein eigener Wagen ist noch nich da, also fährste heute einen Mietwagen von Miles. Abgerechnet wird, wenn wir durch sind, nach Kilometern und Kratzern.', 'Erstmal losfahren. Dreh ’ne kleine Runde, bis du die Karre im Griff hast.']),
     ok: () => G.stats.km > .12 },
-  { id: 'hail', t: 'Fahrgast einsammeln', s: () => 'Zur gelben Säule fahren und darin anhalten', mk: ['hail'], nav: () => G.hails[0] && G.hails[0].mk,
-    on: () => talk('kalle', 'Jut. Da winkt schon wer, Oma Hildegard aus der Dunckerstraße. Gelbe Säule heißt Fahrgast. Fahr ran und bleib in der Säule stehen, dann geht das Fenster auf. Die Linie auf der Straße zeigt dir den Weg.'),
+  { id: 'hail', t: 'Fahrgast einsammeln', s: () => 'Zur gelben Säule fahren und reinfahren', mk: ['hail'], nav: () => G.hails[0] && G.hails[0].mk,
+    on: () => talk('kalle', 'Jut. Da winkt schon wer, Oma Hildegard aus der Dunckerstraße. Gelbe Säule heißt Fahrgast. Fahr einfach rein in die Säule, dann geht das Fenster auf. Die Linie auf der Straße zeigt dir den Weg.'),
     tick: tutHail, ok: () => !!G.fare },
   { id: 'fare', t: 'Fahrgast ans Ziel bringen', s: () => 'Der gelben Linie folgen, am Ziel in der Säule halten und kassieren', mk: ['dest'],
     tick: () => { if (!G.fare && !G.stats.fares) tutGo(tutIdx('hail'), true); },
@@ -8735,7 +8735,7 @@ const ACH = [
   { id: 'clean', g: 'Fahren', n: 'Fahrschul-Vorbild', d: '2 Stunden am Stück ohne Kratzer fahren', t: 120, v: () => Math.floor(recOf('clean')), xp: 50 },
   { id: 'pf100', g: 'Fahren', n: 'Flaschensammler', d: '100 Pfandflaschen einsammeln', t: 100, v: () => lifeOf('pfand'), xp: 30 },
   { id: 'pf500', g: 'Fahren', n: 'Pfandkönig', d: '500 Pfandflaschen einsammeln', t: 500, v: () => lifeOf('pfand'), xp: 100 },
-  { id: 'goals', g: 'Fahren', n: 'Streber', d: 'Alle drei Schichtziele in einer Nacht schaffen', t: 3, v: () => recOf('goals'), xp: 50 },
+  { id: 'goals', g: 'Fahren', n: 'Streber', d: 'Das Schichtziel einer Nacht schaffen', t: 1, v: () => recOf('goals'), xp: 50 },
   { id: 'esc1', g: 'Blaulicht', n: 'Abgehängt', d: 'Einer 3-Sterne-Fahndung entkommen', t: 1, v: () => lifeOf('esc'), xp: 30 },
   { id: 'esc10', g: 'Blaulicht', n: 'Phantom', d: '10-mal einer 3-Sterne-Fahndung entkommen', t: 10, v: () => lifeOf('esc'), xp: 100 },
   { id: 'bank1', g: 'Blaulicht', n: 'Abgehoben', d: 'Die Beute aus einer Sparkasse sichern', t: 1, v: () => lifeOf('heists'), xp: 60 },
@@ -9437,14 +9437,14 @@ const unlNight = k => (UNL[k] || 0) + 1;                         // 1-based, as 
 /* ---------- the card before the night: what is new tonight ---------- */
 const NEWS = {
   ziele: { t: 'Ziele und Respekt', l: [
-    'Oben rechts stehen jetzt drei Schichtziele. Jedes geschaffte bringt Geld.',
+    'Oben rechts steht jetzt ein Schichtziel für die Nacht. Schaffst du es, bringt es Geld.',
     'Für jeden Auftrag, jedes Ziel und jede Straße, die du zum ersten Mal fährst, gibt es Respekt. Mit genug Respekt steigst du im Rang auf: Prämie, und jede Fahrt bringt mehr.',
     'Dazu gibt es jeden Tag einen Tagesauftrag mit ' + 200 + ' € extra.'] },
   lauf: { t: 'VIPs', l: [
     'Manche Fahrgäste sind Promis. Das siehst du ihnen vorher nicht an, sie stehen an derselben gelben Säule.',
     'Erst wenn du anhältst, merkst du es: Sie zahlen das Zweieinhalbfache.'] },
   rennen: { t: 'Rennen', l: [
-    'Rote Säulen auf der Karte sind Herausforderer. Fahr hin, halt an und nimm das Rennen an.',
+    'Rote Säulen auf der Karte sind Herausforderer. Fahr rein und nimm das Rennen an.',
     'Ihr startet nebeneinander. Wer zuerst im Ziel ist, gewinnt. Bei Straßenrennen verdoppelt sich der Einsatz.',
     'Jeden Fahrer kannst du einmal pro Nacht fordern. Einige haben besondere Preise, und wen du schlägst, fragt danach oft nach Arbeit.'] },
   lager: { t: 'Big M', l: [
@@ -9585,8 +9585,8 @@ function chapList() {                                   // the career page: the 
 
 /* ---------- help: what every system does, in three rules ---------- */
 const HELP = [
-  { u: 'taxi', t: 'Taxi', l: () => ['Gelbe Säule: Fahrgast. Reinfahren und anhalten, dann geht das Fenster auf.', 'Die gelbe Linie führt zum Ziel. Wer schnell und ohne Kratzer ankommt, bekommt Trinkgeld.', 'Am Ende jeder Nacht zeigt der Bon, was übrig bleibt.'] },
-  { u: 'taxi', t: 'Päckchen und Mischa', l: () => ['Ware gibt es an den Tickern (lila Säulen). Bestellungen kommen aufs Handy, ' + hint('yes') + ' nimmt an.', 'Blaue Säule: Kunde. Reinfahren, anhalten, übergeben. Zu spät zahlt weniger.', 'Auf K kaufen geht, aber Mischa will sein Geld bis zur genannten Uhrzeit. Sonst schickt er sein Inkasso.'] },
+  { u: 'taxi', t: 'Taxi', l: () => ['Gelbe Säule: Fahrgast. Reinfahren, dann geht das Fenster auf.', 'Die gelbe Linie führt zum Ziel. Wer schnell und ohne Kratzer ankommt, bekommt Trinkgeld.', 'Am Ende jeder Nacht zeigt der Bon, was übrig bleibt.'] },
+  { u: 'taxi', t: 'Päckchen und Mischa', l: () => ['Ware gibt es an den Tickern (lila Säulen). Bestellungen kommen aufs Handy, ' + hint('yes') + ' nimmt an.', 'Blaue Säule: Kunde. Reinfahren, übergeben. Zu spät zahlt weniger.', 'Auf K kaufen geht, aber Mischa will sein Geld bis zur genannten Uhrzeit. Sonst schickt er sein Inkasso.'] },
   { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
   { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
   { u: 'ziele', t: 'Ziele und Respekt', l: () => NEWS.ziele.l },
