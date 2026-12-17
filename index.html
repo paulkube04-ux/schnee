@@ -6589,7 +6589,8 @@ function loadMap(n) {
 function bootFail(txt, e) {
   console.error(e); window.READY = -1;
   $('start-l').textContent = txt; const b = $('start'); b.disabled = false; b.onclick = () => location.reload();
-  const w = $('start-why'); w.textContent = 'Grund: ' + String(e && e.message || e).slice(0, 140); w.hidden = false;
+  const fr = String(e && e.stack || '').split('\n').map(l => l.match(/^\s*(?:at\s+)?(?:([\w$.<> ]+?)\s*[@(])?\s*(\S+?):(\d+):\d+\)?\s*$/)).filter(m => m && !/cdnjs|three/.test(m[2]))[0] || [], fn = fr[1], ln = fr[3];          // the first place in the game's own code
+  const w = $('start-why'); w.textContent = 'Grund: ' + String(e && e.message || e).slice(0, 140) + (fn || ln ? ' (' + [fn, ln && 'Zeile ' + ln].filter(Boolean).join(', ') + ')' : ''); w.hidden = false;
 }
 function boot() {
   loadMap(0).then(d => {
@@ -7043,8 +7044,8 @@ function carExtras(g, t, l, paint, neon, roof) {
   }
   if (l.optik >= 3) {                                         // underglow
     const pl = new THREE.PlaneGeometry(S.L + 1.8, S.Wd + 2.2); pl.rotateX(-Math.PI / 2);
-    const neon = new THREE.Mesh(pl, new THREE.MeshBasicMaterial({ map: TEX.glow, color: NEONS[neon || 0][0], blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-    neon.position.y = .14; neon.renderOrder = 2; g.add(neon);
+    const glow = new THREE.Mesh(pl, new THREE.MeshBasicMaterial({ map: TEX.glow, color: NEONS[neon || 0][0], blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    glow.position.y = .14; glow.renderOrder = 2; g.add(glow);
   }
   if (roof && !CARS[t].rent) g.add(topperMesh(roof, S, t));
 }
