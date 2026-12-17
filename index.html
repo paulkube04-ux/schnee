@@ -3734,8 +3734,11 @@ function stationScan() {
     const found = [];
     for (let i = 0; i < 30; i++) { const f = 'music/' + S.id + '-' + String(i).padStart(2, '0') + '.mp3'; if (await ok(f) || await ok(f.replace('music/', ''))) found.push(f); else break; }
     if (found.length) { S.files = found; S.miss = false; S.t0 = now_s() - Math.random() * S.dur * found.length; radioHud(); }
+    else if (STATIONS[AU.radio] === S) radioSet(1, true);          // its songs are gone: back to the first station, without a word
   })();
 }
+/* Radio Rentier only counts as a prize while its songs are on the server */
+function xmasRadio() { const r = STATIONS.find(s => s && s.id === 'weihnacht'); return !!r && !r.miss; }
 setTimeout(stationScan, 1500);
 function radioName() { return AU.radio ? STATIONS[AU.radio].n : 'Radio aus'; }
 function radioHud() { const el = $('radio'); if (!el) return; el.className = AU.radio ? 'on st-' + STATIONS[AU.radio].id : ''; setT($('radio-n'), radioName()); }
@@ -7729,10 +7732,10 @@ const SPECIAL = [
     give: () => { recruit('Praktikanten-Paul', true); bizMarks(); banner('Freigeschaltet', 'Lager und Läufer', 'Lager auf der Karte (blaue Vierecke) · Big M liefert ganze Kisten', 'kiez'); setTimeout(() => { if (G.live) taxiQuit(); }, 9000); } },
 ];
 // the Weihnachtsmann (only with Christmas on): he waits at the Kulturbrauerei's gateway on Sredzkistraße, once round the block clockwise (only right turns, nobody has to cut under the viaduct), one try a night until you have beaten him once; the winner gets his hat and opens a present
-SPECIAL.push({ boosts: 2, xmas: 1, course: [[-412, -150, 'Schönhauser Allee'], [-378, 38, 'Danziger Straße'], [-259, -12, 'Knaackstraße'], [-228, -150, 'Knaackstraße'], [-236, -241, 'Sredzkistraße'], [-325, -269, 'Sredzkistraße']], id: 'santa', who: 'Weihnachtsmann', vs: 'den Weihnachtsmann', ch: 'santa', car: 'sleigh', col: 0xc8202a, k: .92, hard: 1.1, x: -325, y: -265, on: 'Sredzkistraße', night: 1, dist: [900, 1400], prize: 'seine Mütze fürs Dach, sein Radiosender und ein Geschenk zum Aufmachen', need: () => XMAS,
+SPECIAL.push({ boosts: 2, xmas: 1, course: [[-412, -150, 'Schönhauser Allee'], [-378, 38, 'Danziger Straße'], [-259, -12, 'Knaackstraße'], [-228, -150, 'Knaackstraße'], [-236, -241, 'Sredzkistraße'], [-325, -269, 'Sredzkistraße']], id: 'santa', who: 'Weihnachtsmann', vs: 'den Weihnachtsmann', ch: 'santa', car: 'sleigh', col: 0xc8202a, k: .92, hard: 1.1, x: -325, y: -265, on: 'Sredzkistraße', night: 1, dist: [900, 1400], get prize() { return xmasRadio() ? 'seine Mütze fürs Dach, sein Radiosender und ein Geschenk zum Aufmachen' : 'seine Mütze fürs Dach und ein Geschenk zum Aufmachen'; }, need: () => XMAS,
   call: ['Weihnachtsmann', 'Na, komm doch mal bei der Kulti vorbei, beim Weihnachtsmarkt. Gibt auch Geschenke. Ho ho ho!'],
   pre: ['Ho ho ho! Na, Taxi? Ick hab heut Nacht noch ’ne Menge Schornsteine vor mir, aber für ’ne Runde reicht’s.', 'Einmal rund um die Kulti: Sredzki, Schönhauser, Danziger, Knaack und zurück zur Einfahrt hier. Gewinnste, darfste ein Geschenk aufmachen. Was drin is, weeß ick selber nich so jenau.'],
-  win: ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Weeßte wat? Meine Mütze kriegste. Für dein Dach, für immer. Und meinen Sender dazu, Radio Rentier 24,12. Und dann haste noch wat zum Uffmachen.'],
+  get win() { return ['Ho ho … hoppla. Rudolph, du lahme Nase! Na jut, verdient is verdient.', 'Weeßte wat? Meine Mütze kriegste. Für dein Dach, für immer.' + (xmasRadio() ? ' Und meinen Sender dazu, Radio Rentier 24,12.' : '') + ' Und dann haste noch wat zum Uffmachen.']; },
   lose: 'Ho ho ho! Zwee Rentierstärken, Taxi. Morgen Nacht steh ick wieder hier.',
   give: () => santaHat() });
 /* the rematch: from the night after you beat him, Big M's pace, two laps; the winner gets his sleigh as a car */
@@ -7917,7 +7920,7 @@ function sleighWon() {
     { label: 'Nee, erst mal nicht', sub: 'steht in der Garage', esc: 1, fn: () => { } }] });
 }
 function santaHat() {
-  GAR.tops.muetze = 1; GAR.radio.weihnacht = 1; P.seen.santaN = P.night; saveGame();
+  GAR.tops.muetze = 1; if (xmasRadio()) GAR.radio.weihnacht = 1; P.seen.santaN = P.night; saveGame();          // without songs the station follows later, by SMS
   const ri = STATIONS.findIndex(s => s && s.id === 'weihnacht'); if (ri > 0 && radioHas(ri)) { radioSet(ri, true); toast('Neuer Sender im Radio: ' + STATIONS[ri].n, 'radio'); }
   if (GAR.top === 'muetze') return openGift();
   const was = GAR.top && TOPS.find(t => t.id === GAR.top);
@@ -8114,7 +8117,7 @@ function storyStart() {
   for (const sp of SPECIAL) { if (P.sp[sp.id] || P.night < sp.night || (sp.id === 'dj' && GAR.radio.dj) || (sp.need && !sp.need())) continue; /* Lars only turns up once the cup holder is maxed out */ raceMark(sp); if (!P.seen['sp' + sp.id]) { if (sp.id === 'bigm') P.seen.spbigm = 1; else if (!sp.xmas) fresh = sp; } }      // Big M's own nightly text says where he waits
   if (unl('rennen')) for (const sp of REMATCH) { if (P.sp[sp.id] || !(P.sp[sp.base] || (sp.base === 'dj' && GAR.radio.dj)) || P.night < sp.night) continue; raceMark(sp); if (!P.seen['sp' + sp.id]) fresh = sp; }
   // the Weihnachtsmann texts at the start of every night until you have beaten him once
-  if (P.sp.santa && GAR && !GAR.radio.weihnacht && !G.admin) { GAR.radio.weihnacht = 1; setTimeout(() => { if (G.mode !== 'title') sms('Weihnachtsmann', 'Ho ho ho! Hab ick doch glatt vergessen: Zu meiner Mütze jehört ooch mein Sender. Radio Rentier 24,12 is jetzt in deinem Radio.', 'santa'); }, 9000); }
+  if (P.sp.santa && GAR && !GAR.radio.weihnacht && !G.admin && xmasRadio()) { GAR.radio.weihnacht = 1; setTimeout(() => { if (G.mode !== 'title') sms('Weihnachtsmann', 'Ho ho ho! Hab ick doch glatt vergessen: Zu meiner Mütze jehört ooch mein Sender. Radio Rentier 24,12 is jetzt in deinem Radio.', 'santa'); }, 9000); }
   if (XMAS && P.sp.santa && !P.sp.santa2 && !G.admin && SPECIAL.find(x => x.id === 'santa2').need()) { const sp = SPECIAL.find(x => x.id === 'santa2'), first = !P.seen.spsanta2; P.seen.spsanta2 = 1;
     setTimeout(() => { if (G.mode !== 'title' && !P.sp.santa2) sms('Weihnachtsmann', first ? sp.call[1] : pick(SANTA2_SMS), 'santa'); }, fresh ? 16000 : 6000); }
   if (XMAS && !P.sp.santa && !G.admin) { const sp = SPECIAL.find(x => x.id === 'santa'), first = !P.seen.spsanta; P.seen.spsanta = 1;
