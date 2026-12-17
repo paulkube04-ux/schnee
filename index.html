@@ -359,6 +359,12 @@ body.coop #hud > :not(.arrow):not(#bubbles):not(#pops):not(#touch) { zoom: .74; 
 body.coop #status .gl, body.coop #goals, body.coop #radio { display: none; }
 body.coop #phone { bottom: auto; top: 180px; } body.coop #speedo { left: auto; right: 22px; bottom: 26px; }
 body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop #dialog.p2 { left: 75%; }
+/* race mode: a player who is through sees it at once, over his half of the screen, while the other still drives */
+.rm-done { position: fixed; top: 0; bottom: 0; left: 0; width: 50%; display: flex; align-items: flex-start; justify-content: center; padding-top: 16vh; pointer-events: none; z-index: 6; font-family: var(--f-u); color: var(--ivory); }
+#rm-done2 { left: 50%; } body.coop .rm-done { background: rgba(5, 7, 15, .5); align-items: center; padding-top: 0; }
+.rd-card { background: rgba(10, 12, 24, .9); border: 2px solid var(--mint); border-radius: 8px; padding: 14px 26px 16px; text-align: center; box-shadow: 0 0 28px rgba(0, 0, 0, .5); }
+.rd-h { font: 700 44px var(--f-d, var(--f-u)); letter-spacing: .04em; color: var(--mint); text-transform: uppercase; line-height: 1.05; }
+.rd-p { font-size: 26px; font-weight: 700; margin-top: 4px; } .rd-s { font-size: 17px; opacity: .8; margin-top: 6px; } .rd-s:empty { display: none; }
 #p2layer { position: fixed; inset: 0; pointer-events: none; font-family: var(--f-u); color: var(--ivory); }
 #p2line { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #090b14; box-shadow: 0 0 0 1px rgba(235, 226, 189, .16); }
 #p2hud { position: absolute; top: 10px; left: calc(50% + 12px); width: min(250px, calc(25vw - 20px)); background: rgba(11, 14, 26, .82); border: 1px solid var(--line); border-left: 4px solid #3a8dff; border-radius: 4px; padding: 6px 12px 8px; backdrop-filter: blur(5px); zoom: .9; }
@@ -905,6 +911,8 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <div class="t-top-r"><button type="button" data-k="pause">Pause</button><button type="button" data-k="map">Karte</button><button type="button" data-k="cam">Kamera</button><button type="button" data-k="radio">Radio</button><button type="button" data-k="cancel">Abbruch</button></div>
   </div>
 </div>
+<div id="rm-done1" class="rm-done" hidden><div class="rd-card"><div class="rd-h">Im Ziel</div><div class="rd-p"></div><div class="rd-s"></div></div></div>
+<div id="rm-done2" class="rm-done" hidden><div class="rd-card"><div class="rd-h">Im Ziel</div><div class="rd-p"></div><div class="rd-s"></div></div></div>
 <div id="p2layer" hidden>
   <div id="p2line"></div>
   <div id="p2hud"><div class="p2-tag">Spieler 2</div><div id="p2-car"></div><div id="p2-inv"><span>Ware <b id="p2-stock"></b></span></div><div class="lab">Karre</div><div class="bar"><b id="p2-dmg"></b></div><div id="p2-kit" class="inv"><span class="lab">Werkzeug</span><span id="p2-kit-c"></span><kbd id="p2-kit-k">X</kbd></div><div id="p2-mate"><span class="lab">Turbo-Mate</span><span id="p2-mate-c"></span><kbd id="p2-mate-k">LB</kbd><div class="bar"><b id="p2-turbo-bar"></b></div></div></div><div id="p2-hitfx" hidden></div>
@@ -3744,7 +3752,7 @@ function radioName() { return AU.radio ? STATIONS[AU.radio].n : 'Radio aus'; }
 function radioHud() { const el = $('radio'); if (!el) return; el.className = AU.radio ? 'on st-' + STATIONS[AU.radio].id : ''; setT($('radio-n'), radioName()); }
 function radioSet(i, quiet) {
   AU.radio = i; AU.step = 0; AU.next = 0;
-  try { localStorage.setItem('schneetreiben-sender', i ? STATIONS[i].id : 'aus'); } catch (e) { }
+  if (AU.rmPrev == null) try { localStorage.setItem('schneetreiben-sender', i ? STATIONS[i].id : 'aus'); } catch (e) { }      // what you pick in race mode stays there
   const S = STATIONS[i]; if (!quiet) toast(!S ? 'Radio aus' : 'Radio: ' + S.n + ' · ' + S.d, 'radio'); radioHud(); fileSync();
 }
 function radioNext() {
@@ -4056,7 +4064,7 @@ function mkMarker(type, spot, ref, r) {
 }
 function rmMarker(m) { if (!m) return; scene.remove(m.g); if (m.dispose) { m.dispose(); m.dispose = null; } const i = MK.indexOf(m); if (i >= 0) MK.splice(i, 1); }
 function mkShow(m, on) { m.off = !on; m.g.visible = on; }
-const mkHid = m => m.off || (m.type === 'hail' && !!G.fare) || (m.own && m.own !== (CTX2 ? 2 : 1)) || (G.race && m.type !== 'fin' && m.type !== 'pin');      // during a race only the finish (and your own map pin) is shown
+const mkHid = m => m.off || (m.type === 'hail' && !!G.fare) || (m.own && m.own !== (CTX2 ? 2 : 1)) || ((G.race || (G.rm && G.rm.gates)) && m.type !== 'fin' && m.type !== 'gate' && m.type !== 'pin');      // during a race only the finish (and your own map pin) is shown
 function checkMarkers(dt) {
   G.useCtx = '';
   if (G.rm) return;                                                        // race mode: no shops, no passengers, just the track
@@ -5027,7 +5035,7 @@ function navTargets() {
   G.rHid = !!G.race;
   if (!G.race) for (const h of G.hails) if (h.mk) h.mk.g.visible = !h.mk.off && (CO.on || !G.fare);      // yellow pillars only while the back seat is empty (in co-op: per half, see coopRender)
   if (G.gpsPick && (!MK.includes(G.gpsPick) || G.gpsPick.off || (G.fare && G.gpsPick.type === 'hail'))) G.gpsPick = null;
-  if (G.gpsPick && G.gpsPick.type !== 'hail' && G.gpsPick.type !== 'order' && hyp(G.gpsPick.x - PL.x, G.gpsPick.y - PL.y) < 9) { if (G.gpsPick.type === 'pin') rmMarker(G.gpsPick); G.gpsPick = null; G.routeT = 0; }
+  if (G.gpsPick && G.gpsPick.type !== 'hail' && G.gpsPick.type !== 'order' && G.gpsPick.type !== 'gate' && hyp(G.gpsPick.x - PL.x, G.gpsPick.y - PL.y) < 9) { if (G.gpsPick.type === 'pin') rmMarker(G.gpsPick); G.gpsPick = null; G.routeT = 0; }
   if (G.gpsPick) nav = G.gpsPick;
   else if (G.gpsMode) {
     const own = POI.lager.filter(l => P.lager[l.id]), list = [null, tickOff() && own.length ? own : POI.depot, POI.werk, POI.spaeti][G.gpsMode]; nav = list.slice().sort((a, b) => hyp(a.x - PL.x, a.y - PL.y) - hyp(b.x - PL.x, b.y - PL.y))[0].mk;
@@ -6362,18 +6370,19 @@ function rmOpen(sel) {
   md.append(rmBtn('Gegen KI', RACERS[RMS.ki].who + ' · ' + (RMS.hard < 1.1 ? 'locker' : RMS.hard < 1.2 ? 'normal' : 'hart'), RMS.mode === 'ki', () => { if (RMS.mode === 'ki') { RMS.ki = (RMS.ki + 1) % RACERS.length; if (!RMS.ki) RMS.hard = RMS.hard < 1.1 ? 1.15 : RMS.hard < 1.2 ? 1.28 : 1.02; } RMS.mode = 'ki'; rmOpen(); }));
   md.append(rmBtn('Zu zweit', pads ? 'Splitscreen' + (pads < 2 ? ' · Spieler 1 mit Tastatur' : '') : 'Erst einen Controller verbinden', RMS.mode === 'duo', () => { RMS.mode = 'duo'; rmOpen(); }));
   const pl = $('rm-pl'); pl.textContent = '';
-  $('rm-plh').textContent = RMS.mode === 'duo' ? 'Budget und Garage' : 'Autos und Tuning';
-  if (RMS.mode === 'duo') {
+  $('rm-plh').textContent = 'Budget und Garage';
+  {                                                              // every mode builds its car in the garage, a duel builds two
+    const duo = RMS.mode === 'duo', who = duo ? [1, 2] : [1];
     const top = document.createElement('div'); top.className = 'rm-bud';
     const tick = document.createElement('label'); tick.className = 'rm-same'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = RMS.same;
     cb.onchange = () => { RMS.same = cb.checked; if (!RMS.same) RMS.set[2] = Object.assign({}, RMS.set[1]); rmOpen(); };
-    tick.append(cb, document.createTextNode(' Für beide gleich: Budget, Turbo-Mate und Werkzeugkoffer')); top.append(tick);
-    if (RMS.same) top.append(budControls(RMS.set[1], rmOpen));
+    tick.append(cb, document.createTextNode(' Für beide gleich: Budget, Turbo-Mate und Werkzeugkoffer')); if (duo) top.append(tick);
+    if (RMS.same || !duo) top.append(budControls(RMS.set[1], rmOpen));
     pl.append(top);
-    for (const i of [1, 2]) {
+    for (const i of who) {
       const b = RMS.b[i], card = document.createElement('div'); card.className = 'rm-card rm-build';
-      const h = document.createElement('h3'); h.textContent = 'Spieler ' + i; card.append(h);
-      if (!RMS.same) card.append(budControls(RMS.set[i], rmOpen));
+      const h = document.createElement('h3'); h.textContent = duo ? 'Spieler ' + i : 'Dein Auto'; card.append(h);
+      if (!RMS.same && duo) card.append(budControls(RMS.set[i], rmOpen));
       const p1 = document.createElement('p');
       if (b) {
         const nm = document.createElement('b'); nm.textContent = CARS[b.car].n; p1.append(nm);
@@ -6385,7 +6394,7 @@ function rmOpen(sel) {
       pl.append(card);
     }
   }
-  for (const i of RMS.mode === 'duo' ? [] : [1]) {
+  for (const i of []) {                                          // the old pick-a-car cards, no longer shown
     const c = RMS.p[i], card = document.createElement('div'); card.className = 'rm-card';
     const h = document.createElement('h3'); h.textContent = 'Spieler ' + i; card.append(h);
     const sel = document.createElement('select'); for (const k of CAR_ORDER.concat(['miles'])) { if (!CARS[k] || !SHAPE[k]) continue; const o = document.createElement('option'); o.value = k; o.textContent = CARS[k].n; if (k === c.car) o.selected = true; sel.append(o); }
@@ -6395,17 +6404,17 @@ function rmOpen(sel) {
     row('Motor', () => c.lv.motor, v => { c.lv.motor = v; }, 3); row('Fahrwerk', () => c.lv.fahrwerk, v => { c.lv.fahrwerk = v; }, 3); row('Karosserie', () => c.lv.panzer, v => { c.lv.panzer = v; }, 3); row('Turbo-Mate', () => c.mate, v => { c.mate = v; }, 5);
     card.append(tu); pl.append(card);
   }
-  const duo = RMS.mode === 'duo', built = !duo || !!(RMS.b[1] && RMS.b[2] && !budOver(RMS.b[1], 1) && !budOver(RMS.b[2], 2));
-  $('rm-note').textContent = (duo && !pads ? 'Für zu zweit braucht ihr mindestens einen Controller. ' : '') + (duo && !built ? 'Erst bauen sich beide nacheinander in der Garage ein Auto im Budget. ' : '') + 'Unabhängig von deiner Karriere: ' + (duo ? 'gespeichert werden nur eigene Strecken.' : 'alle Autos, alles Tuning frei, gespeichert werden nur Bestzeiten und eigene Strecken.');
-  $('rm-go').disabled = duo && (!pads || !built);
+  const duo = RMS.mode === 'duo', built = (duo ? [1, 2] : [1]).every(i => RMS.b[i] && !budOver(RMS.b[i], i));
+  $('rm-note').textContent = (duo && !pads ? 'Für zu zweit braucht ihr mindestens einen Controller. ' : '') + (!built ? (duo ? 'Erst bauen sich beide nacheinander in der Garage ein Auto im Budget. ' : 'Erst in der Garage ein Auto im Budget bauen. ') : '') + 'Unabhängig von deiner Karriere: ' + (duo ? 'gespeichert werden nur eigene Strecken.' : 'gespeichert werden nur Bestzeiten und eigene Strecken.');
+  $('rm-go').disabled = !built || (duo && !pads);
   const tr = T.find(t => t.id === RMS.track); $('rm-bt').textContent = 'Bestzeiten · ' + tr.n; rmBestRows($('rm-best'), rmTimes()[tr.id]); rmGhostUi(tr);
   $('rmenu').hidden = false;
 }
 function rmGo() {
   const tr = rmTracks().find(t => t.id === RMS.track); if (!tr) return;
-  const cp = q => q && { car: q.car, lv: Object.assign({}, q.lv), mate: q.mate }, duo = RMS.mode === 'duo';
-  if (duo && (!RMS.b[1] || !RMS.b[2])) return;
-  $('rmenu').hidden = true; rmLaunch({ track: tr, mode: RMS.mode, ki: RMS.ki, hard: RMS.hard, p1: duo ? budCfg(RMS.b[1], 1) : cp(RMS.p[1]), p2: duo ? budCfg(RMS.b[2], 2) : null, bud: duo });
+  const duo = RMS.mode === 'duo';
+  if (!RMS.b[1] || (duo && !RMS.b[2])) return;
+  $('rmenu').hidden = true; rmLaunch({ track: tr, mode: RMS.mode, ki: RMS.ki, hard: RMS.hard, p1: budCfg(RMS.b[1], 1), p2: duo ? budCfg(RMS.b[2], 2) : null, bud: true });
 }
 /* a throw-away profile with the chosen cars and tuning */
 function rmProfile(p1, p2) {
@@ -6421,8 +6430,10 @@ function rmLaunch(cfg) {
   if (G.live) toTitle();
   TQ.length = 0;                                                            // no leftover messages from the last run
   G.admin = false; P = rmProfile(cfg.p1, cfg.p2); G.rm0 = true; G.rm = { pre: 1 };
+  if (AU.rmPrev == null) AU.rmPrev = AU.radio;          // your own station, kept for afterwards; nothing in race mode overwrites it
   startShift(false);
-  G.hold = true; G.evT = 1e9; G.raceT = 1e9; G.rivT = 1e9; G.mate = cfg.p1.mate; document.body.classList.add('rmode');
+  G.hold = true; G.evT = 1e9; G.raceT = 1e9; G.rivT = 1e9; G.mate = cfg.p1.mate; document.body.classList.add('rmode'); rmDoneOff();
+  AU.radio = 0; radioHud(); fileSync();      // race mode: radio off at the start, player one can still switch it on
   if (cfg.bud) { G.mate = G.mateMax = cfg.p1.mate; G.kit = G.kitMax = cfg.p1.kit || 0; }      // duel: what was agreed in the menu, nothing from the cup holder
   const pts = cfg.track.pts, gates = pts.slice(1).map(q => gateSpot(spotNear(q[0], q[1]))), s0 = spotNear(pts[0][0], pts[0][1]), sg = s0.seg;
   const bx = sg.ax + sg.dx * s0.t, by = sg.ay + sg.dy * s0.t, r0 = routeBetween(bx, by, gates[0].x, gates[0].y);
@@ -6479,8 +6490,16 @@ function rmTick(dt) {
   }
   const q1 = R.pl[1]; setTask(R.cfg.track.n, (q1.done ? 'Im Ziel · ' + rmTime(q1.done) : 'Tor ' + Math.min(q1.gi + 1, R.gates.length) + '/' + R.gates.length + ' · ' + rmTime(R.t)) + (R.ghost && !q1.done ? ' · Geist ' + rmTime(R.ghost.t) : '') + (R.opp && R.opp.done && !q1.done ? ' · ' + R.opp.who + ' ist schon da' : ''), clamp(q1.gi / R.gates.length, 0, 1));
   const humans = [1, 2].filter(i => R.pl[i]);
+  if (humans.length > 1) for (const i of humans) rmDone(R, i);
   if (humans.every(i => R.pl[i].done) || R.t > 900) rmFinish();
 }
+function rmDone(R, i) {
+  const q = R.pl[i], box = $('rm-done' + i); if (!q || !q.done) { box.hidden = true; return; }
+  const times = [1, 2].map(k => R.pl[k] && R.pl[k].done).concat([R.opp && R.opp.done]).filter(t => t), place = times.filter(t => t < q.done).length + 1;
+  const o = R.pl[i === 1 ? 2 : 1], rest = o && !o.done ? 'Spieler ' + (i === 1 ? 2 : 1) + ' fährt noch · Tor ' + Math.min(o.gi + 1, R.gates.length) + '/' + R.gates.length : '';
+  setT(box.querySelector('.rd-p'), 'Platz ' + place + ' · ' + rmTime(q.done)); setT(box.querySelector('.rd-s'), rest); box.hidden = false;
+}
+const rmDoneOff = () => { $('rm-done1').hidden = true; $('rm-done2').hidden = true; };
 function rmFinish() {
   const R = G.rm; if (!R || R.over) return; R.over = true;
   const all = rmTimes(), id = R.cfg.track.id, list = all[id] || [], d = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }), rows = [], marks = [];
@@ -6494,14 +6513,15 @@ function rmFinish() {
   rows.forEach((r, k) => { const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'), c = document.createElement('td'); a.textContent = (k + 1) + '.'; b.textContent = r.n + ' · ' + (CARS[r.car] ? CARS[r.car].n : r.car); c.textContent = r.t ? rmTime(r.t) : 'nicht im Ziel'; tr.append(a, b, c); el.append(tr); });
   rmBestRows($('rr-best'), all[id], marks[0]);
   $('rr-gh').hidden = true; if (R.pl[1] && R.pl[1].done && R.cfg.mode !== 'duo') ghSave(R, R.pl[1].done); ghDone(R);
-  sfx(rec ? 'cash' : 'good'); G.mode = 'end'; G.freeze = 0; setTask(''); $('hud').hidden = true; $('rmres').hidden = false;
+  sfx(rec ? 'cash' : 'good'); G.mode = 'end'; G.freeze = 0; setTask(''); $('hud').hidden = true; rmDoneOff(); $('rmres').hidden = false;
 }
 function rmQuit() {
   const R = G.rm; if (!R) return;
   if (R.opp) R.opp.car.kill(); ghDone(R);
   if (R.pl) for (const i of [1, 2]) if (R.pl[i] && R.pl[i].mk) rmMarker(R.pl[i].mk);
   if (R.mks) for (const m of R.mks) rmMarker(m);
-  G.rm = null; G.hold = false; G.gpsPick = null; $('rmres').hidden = true; document.body.classList.remove('rmode');
+  G.rm = null; G.hold = false; G.gpsPick = null; $('rmres').hidden = true; document.body.classList.remove('rmode'); rmDoneOff();
+  if (AU.rmPrev != null) { AU.radio = AU.rmPrev; AU.rmPrev = null; radioHud(); fileSync(); }      // back from race mode: your station again
   for (const m of MK) m.g.visible = !m.off;
 }
 /* your own track: drive it, set a point with the action key (E / ✕ / A); the first point is the start. Pause menu: save */
@@ -9818,9 +9838,11 @@ function rumble(strong, weak, ms) {
 /* which window the controller is steering right now, and what can be focused in it */
 function navRoot() {
   if (!$('info').hidden) return $('info'); if (!$('help').hidden) return $('help'); if (!$('career').hidden) return $('career'); if (!$('opts').hidden) return $('opts'); if (!$('sound').hidden) return $('sound');
+  if (G.mode === 'garage') return $('garage');
+  for (const id of ['xask', 'gift', 'lb', 'inbox', 'rmres', 'rmenu', 'rek']) if (!$(id).hidden) return $(id);
   return { garage: $('garage'), dialog: $('dialog'), pause: $('pause'), end: $('end'), title: $('title') }[G.mode] || null;
 }
-function navItems(root) { return [...root.querySelectorAll('button, input[type=range], input[type=checkbox]')].filter(el => !el.disabled && el.id !== 'd-esc' && el.offsetParent !== null && el.getClientRects().length); }      // the close button is ○ on a controller
+function navItems(root) { return [...root.querySelectorAll('button, input[type=range], input[type=checkbox], select')].filter(el => !el.disabled && el.id !== 'd-esc' && el.offsetParent !== null && el.getClientRects().length); }      // the close button is ○ on a controller
 function descr(el) {
   if (el.id) return '#' + el.id;
   let s = ''; for (const k in el.dataset) s += '[data-' + k.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + '="' + String(el.dataset[k]).replace(/"/g, '\\"') + '"]';
@@ -9847,6 +9869,7 @@ function padKeep(root) {
 function navMove(dx, dy, root) {
   const items = navItems(root), cur = document.activeElement; if (!items.length) return;
   if (!items.includes(cur)) { focusEl(items[0]); return; }
+  if (cur.tagName === 'SELECT' && dx) { const n = cur.options.length, i = (cur.selectedIndex + dx + n) % n; cur.selectedIndex = i; cur.dispatchEvent(new Event('change', { bubbles: true })); sfx('click'); return; }
   if (cur.type === 'range' && dx) { cur.value = +cur.value + dx * (+cur.step || 1); cur.dispatchEvent(new Event('input', { bubbles: true })); return; }
   const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best = null, bs = 1e9;
   for (const el of items) {
@@ -9870,8 +9893,10 @@ function navList(step, root) {
 function padBack() {
   if (!$('info').hidden) return infoClose(); if (!$('help').hidden) return closeHelp();
   if (!$('career').hidden) return closeCareer(); if (!$('opts').hidden) return closeOpts(); if (!$('sound').hidden) return closeSound();
+  if (G.mode === 'garage') return closeGarage();
+  if (!$('lb').hidden) return closeLb(); if (!$('inbox').hidden) return closeInbox();
+  if (!$('rmenu').hidden) return $('rm-back').click(); if (!$('rek').hidden) return $('rk-back').click(); if (!$('rmres').hidden) return $('rr-title').click();
   if (G.mode === 'dialog') closeDialog();
-  else if (G.mode === 'garage') closeGarage();
   else if (G.mode === 'pause') setPause(false);
 }
 /* big map: jump to the nearest marker in a direction */
