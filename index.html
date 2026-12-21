@@ -2642,6 +2642,143 @@ function buildLandmarks() {
   for (const p of d.sst) { const x = p[1][0] / 10, y = p[1][1] / 10; W.pois.push({ name: 'S ' + p[0], x, y, s: 1 }); }
 }
 
+/* ---------- Kiez landmarks built by hand, each at a fixed spot (game metres, +y north). Kept simple on purpose:
+   a few clear shapes and one lit sign each, so they read at a glance from the car. No RW: the world stays as it was ---------- */
+function plate(text, bg, fg, w, h, font) {          // a lit station board or name plate: solid background, text squeezed to fit
+  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.max(64, Math.round(1024 * h / w)); const g = c.getContext('2d');
+  const draw = () => { g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = fg; g.font = (font || '700 ') + Math.round(c.height * .62) + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, c.height * .54, 980); };
+  draw(); const t = new THREE.CanvasTexture(c); if (MAXANISO) t.anisotropy = Math.min(8, MAXANISO);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { draw(); t.needsUpdate = true; });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
+}
+function sBadge(x, y, h, ang, r) {                   // the green S disc of the S-Bahn on both faces
+  const g = new THREE.Group(); g.position.set(x, h, -y); g.rotation.y = ang;
+  const d = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .12, 24), new THREE.MeshBasicMaterial({ color: 0x0b8a3a })); d.rotation.x = Math.PI / 2; g.add(d);
+  for (const s of [1, -1]) { const p = plate('S', '#0b8a3a', '#ffffff', r * 1.3, r * 1.3); p.position.z = s * .07; if (s < 0) p.rotation.y = Math.PI; g.add(p); }
+  scene.add(g); I.glow.add(x, y, .4, 0, 12, 1, 12, 0x0e5a2a); return g;
+}
+function uBadge(x, y, h, ang, s) {                   // the blue U square
+  const g = new THREE.Group(); g.position.set(x, h, -y); g.rotation.y = ang;
+  for (const k of [1, -1]) { const p = plate('U', '#1450b4', '#ffffff', s, s); p.position.z = k * .06; if (k < 0) p.rotation.y = Math.PI; g.add(p); }
+  scene.add(g); return g;
+}
+/* a frame for placing parts: origin (x, y), facing f (unit vector); lx to the right of the front, lz towards the front */
+function kFrame(x, y, fx, fy) {
+  const ux = fy, uy = -fx, phi = Math.atan2(uy, ux);           // ux, uy: the right hand when you look at the front
+  const P = (lx, lz) => [x + ux * lx + fx * lz, y + uy * lx + fy * lz];
+  const grp = new THREE.Group(); grp.position.set(x, 0, -y); grp.rotation.y = phi; scene.add(grp);
+  const add = (geo, color, lx, h, lz, basic) => { const m = new THREE.Mesh(geo, basic ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color })); m.position.set(lx, h, -lz); m.castShadow = !basic; m.receiveShadow = true; grp.add(m); return m; };
+  return { P, phi, grp, add, box: (sx, sy, sz, color, lx, h, lz, basic) => add(new THREE.BoxGeometry(sx, sy, sz), color, lx, h + sy / 2, lz, basic), ring: (hw, hd) => { const r = []; for (const [a, b] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]]) r.push(...P(a, b)); addColRing(r); } };
+}
+
+function kThaelmann() {
+  // Lew Kerbel's bronze bust, 1986: 14 m high, 15 m wide, on red granite, the flag behind him and the raised fist. On the paved forecourt off Greifswalder Straße
+  const f = [.82, -.57], K = kFrame(1105 - f[0] * 7, -264 - f[1] * 7, f[0], f[1]);
+  const BR = 0x5c5346, BR2 = 0x6a5e4e, GR = 0x7a3a34;
+  K.box(20, .35, 10, 0x55535a, 0, 0, 0); K.box(17, 2.6, 7.5, GR, 0, .35, 0); K.box(17.6, .3, 8.1, 0x5e2c28, 0, 2.95, 0);
+  const t = plate('ERNST THÄLMANN', '#5a2a26', '#d9c9a0', 9, 1.1, '600 '); t.position.set(0, 1.65, -3.78); t.rotation.y = Math.PI; K.grp.add(t);
+  // the flag: a great fold sweeping up behind his left shoulder
+  const fl = K.box(10.5, 10, 1.6, BR2, -3.2, 2.6, -2.4); fl.rotation.z = .2; fl.rotation.y = .12;
+  const fl2 = K.box(6, 6, 1.4, BR2, -7.4, 6.8, -2.8); fl2.rotation.z = .55;
+  // shoulders and chest, the head with the worker's cap
+  const ch = K.box(13.5, 6.4, 5.6, BR, .6, 3.2, 0); ch.scale.set(1, 1, 1);
+  K.box(10, 1.6, 5, BR, .6, 9.6, 0);
+  const hd = K.add(new THREE.SphereGeometry(2.5, 18, 14), BR, 1, 13, .5); hd.scale.set(1, 1.15, 1.05);
+  K.add(new THREE.CylinderGeometry(2.7, 2.6, 1, 18), BR2, 1, 15.6, .2); K.box(3.6, .3, 1.6, BR2, 1, 14.95, 2.6);
+  // the raised fist, over the flag on his right
+  const ar = K.box(2.1, 6, 2.1, BR, -4.6, 8.5, .4); ar.rotation.z = .25;
+  K.box(2.6, 2.6, 2.6, BR, -6, 13.6, .5);
+  K.ring(9, 4.2);
+  for (const k of [-1, 1]) { const q = K.P(k * 7, 9); I.ebox.add(q[0], q[1], 0, 0, .5, .35, .5, 0xfff1c4); }
+  { const q = K.P(0, 4); I.glow.add(q[0], q[1], .4, 0, 30, 1, 30, 0x6a5a40); }
+}
+
+function kKollwitz() {
+  // Gustav Seitz's seated Käthe Kollwitz on her square, on a plain stone block among the paths
+  const K = kFrame(-76, -492, -.7, -.7), BR = 0x3e3a34;
+  K.box(2.6, 1.5, 2.2, 0x8f8a80, 0, 0, 0); K.box(2.9, .2, 2.5, 0x7a766e, 0, 1.5, 0);
+  K.box(1.5, .7, 1.6, BR, 0, 1.7, .1); K.box(1.3, 1.3, .9, BR, 0, 2.3, -.25);
+  const h = K.add(new THREE.SphereGeometry(.42, 12, 10), BR, 0, 3.95, -.1); h.scale.set(1, 1.15, 1);
+  K.box(1.5, .6, .55, BR, 0, 2.15, .75);
+  K.ring(1.4, 1.2);
+  const q = K.P(0, 1.6); I.glow.add(q[0], q[1], .35, 0, 9, 1, 9, 0x5a5038);
+}
+
+function kRingStation(bx, by, tx, ty, name) {
+  // a Ringbahn station: side platforms with a canopy in the cutting on one side of the bridge, and the clinker brick hall on a deck over the tracks by the bridge
+  if (!W.sPath) return;
+  const sp = W.sPath, sB = sp.project(bx, by).s, dir = Math.sign(sp.project(tx, ty).s - sB) || 1, o = {};
+  const plat = 0x6c6a66, roof = 0x3c4a46, IRON = 0x2a2d35;
+  for (const sd of [1, -1]) {
+    for (let k = 0; k < 22; k++) {                   // the platform, 6 m at a time
+      const s = sB + dir * (24 + k * 6 + 3); sp.at(s, sd, 6, o);
+      I.deco.add(o.x, o.y, -7, o.a, 6.05, .95, 3.6, plat); I.deco.add(o.x + Math.sin(o.a) * sd * 1.7, o.y - Math.cos(o.a) * sd * 1.7, -6.06, o.a, 6.05, .04, .25, 0xd8d0b0);   // white edge line
+      if (k % 2 === 0 && k > 0 && k < 20) {
+        sp.at(s, sd, 7, o); I.box.add(o.x, o.y, -6.05, 0, .22, 3, .22, IRON);
+        sp.at(s, sd, 6.3, o); I.deco.add(o.x, o.y, -3.05, o.a, 12.2, .25, 3.4, roof); I.ebox.add(o.x, o.y, -3.12, o.a, 10, .06, .3, 0xfff1c4);
+      }
+      if (k === 6 || k === 15) { sp.at(s, sd, 7.6, o); const b = plate(name, '#f4f4ee', '#0b5a2a', 4.6, .75); b.position.set(o.x, -4.4, -o.y); b.rotation.y = o.a; scene.add(b); }
+    }
+  }
+  const sH = sB + dir * 17; sp.at(sH, 1, 0, o); const ux = Math.cos(o.a) * dir, uy = Math.sin(o.a) * dir;
+  const K = kFrame(o.x, o.y, -ux, -uy);              // front towards the bridge and the street
+  K.box(26.5, .8, 12, 0x4a4c55, 0, -.8, 0);
+  const BRK = 0x8a4a3a; K.box(15, 6.5, 9, BRK, 0, 0, -.5); K.box(15.4, .5, 9.4, 0xb08060, 0, 6.5, -.5);
+  const rf = new THREE.ConeGeometry(1, 1, 4); rf.rotateY(Math.PI / 4); const rm = K.add(rf, 0x4c4a55, 0, 8.8, -.5); rm.scale.set(15.6 / Math.SQRT2, 3.6, 9.6 / Math.SQRT2);
+  K.box(3.2, 3.4, .2, 0xffd98a, 0, 0, 4.0, true);
+  for (const lx of [-5, 5]) K.box(1.6, 2.6, .2, 0xffc56e, lx, 2.2, 4.0, true);
+  const n = plate(name, '#f4f4ee', '#0b5a2a', 7, 1); n.position.set(0, 4.6, -4.06); n.rotation.y = Math.PI; K.grp.add(n);
+  { const q = K.P(0, 4.2); sBadge(q[0], q[1], 7.2, K.phi, 1); I.glow.add(q[0], q[1], .4, 0, 20, 1, 20, 0x6a5a40); }
+  K.ring(7.5, 4.6);
+}
+
+function kSchoenhauser() {
+  // S+U Schönhauser Allee: the Ringbahn runs under the Arcaden, the U2 stands on its viaduct above the street. Tall S and U signs at both ends of the bridge
+  const X = -327.7, Y = 980.5, dx = .09, dy = .996, nx = dy, ny = -dx;            // along the street (north) and across it
+  for (const [a, s] of [[-14, 1], [14, -1], [-14, -1], [14, 1]]) {
+    const x = X + dx * a + nx * s * 10.6, y = Y + dy * a + ny * s * 10.6, ang = Math.atan2(dy, dx);
+    I.box.add(x, y, 0, 0, .18, 5.4, .18, 0x3a3d47); sBadge(x, y, 5.9, ang, .7); uBadge(x, y, 4.6, ang, 1);
+    addColCircle(x, y, .3, 6);
+  }
+  const b = plate('S+U Schönhauser Allee', '#f4f4ee', '#0b5a2a', 9, 1.2); b.position.set(X + nx * 22, 7.5, -(Y + ny * 22)); b.rotation.y = Math.atan2(ny, nx) - Math.PI / 2; scene.add(b);
+}
+
+function kColosseum() {
+  // Colosseum on Schönhauser Allee: the cinema's name in big red letters over a lit marquee
+  const x = -366.6, y = 813.3, na = -.078, nx = Math.cos(na), ny = Math.sin(na), ang = Math.atan2(nx, -ny);
+  I.deco.add(x + nx * 1.4, y + ny * 1.4, 3.3, ang, 14, .45, 2.8, 0x23263a); I.ebox.add(x + nx * 1.4, y + ny * 1.4, 3.25, ang, 13.4, .08, 2.6, 0xfff1c4);
+  for (const t of [-5, 0, 5]) I.ebox.add(x + nx * 2.75 - ny * t, y + ny * 2.75 + nx * t, 3.3, ang, 3.4, .42, .06, 0xff5a3c);
+  const s = neonSign('COLOSSEUM', '#ff3a2a', 13, 2.2); s.position.set(x + nx * .35, 9.2, -(y + ny * .35)); s.rotation.y = ang; scene.add(s);
+  I.glow.add(x + nx * 6, y + ny * 6, .38, 0, 26, 1, 26, 0x7a2a1a);
+}
+
+function kPrater() {
+  // the Prater on Kastanienallee, Berlin's oldest beer garden: the name over the gate and strings of bulbs over the garden behind
+  const x = -497.8, y = -67.9, na = -.536, nx = Math.cos(na), ny = Math.sin(na), ang = Math.atan2(nx, -ny);
+  const s = neonSign('PRATER', '#ffcf6a', 7, 1.4); s.position.set(x + nx * .3, 4.4, -(y + ny * .3)); s.rotation.y = ang; scene.add(s);
+  for (let r = 0; r < 4; r++) for (let k = -3; k <= 3; k++) {
+    const d = 14 + r * 7, t = k * 4.5, px = x - nx * d - ny * t, py = y - ny * d + nx * t;
+    I.ebox.add(px, py, 4.2 + (k & 1) * .25, 0, .22, .22, .22, 0xffe2a8);
+    if ((k + r) % 2 === 0) I.glow.add(px, py, .3, 0, 10, 1, 10, 0x6a5228);
+  }
+}
+
+function kStadtbad() {
+  // Stadtbad Oderberger Straße (now Hotel Oderberger): the tall gable with the arched windows over the street front
+  const x = -510.5, y = -285.5, na = 1.034, nx = Math.cos(na), ny = Math.sin(na), ang = Math.atan2(nx, -ny), H = 12.8, ST = 0xb79a7c, LT = 0xd9c7a8;
+  for (let k = 0; k < 4; k++) I.box.add(x - nx * .3, y - ny * .3, H + k * 1.6, ang, 14 - k * 3.2, 1.6, .8, ST);
+  I.deco.add(x + nx * .1, y + ny * .1, H + 6.4, ang, 1.6, .9, .9, LT);
+  for (const t of [-4.5, -1.5, 1.5, 4.5]) { I.ebox.add(x + nx * .12 - ny * t, y + ny * .12 + nx * t, 4.2, ang, 1.6, 6.6, .08, 0xffd98a); I.deco.add(x + nx * .2 - ny * t, y + ny * .2 + nx * t, 10.8, ang, 2.2, .35, .3, LT); }
+  const p = plate('STADTBAD', '#b79a7c', '#3a2a20', 6, .9); p.position.set(x + nx * .5, H + 2.2, -(y + ny * .5)); p.rotation.y = ang; scene.add(p);
+  I.glow.add(x + nx * 5, y + ny * 5, .38, 0, 22, 1, 22, 0x5a4a30);
+}
+
+function kiezMarks() {
+  kThaelmann(); kKollwitz(); kSchoenhauser(); kColosseum(); kPrater(); kStadtbad();
+  kRingStation(598.3, 439.1, 518, 492, 'Prenzlauer Allee');        // the bridge, and a point on the platform side
+  kRingStation(1358.7, 37, 1081, 196, 'Greifswalder Straße');
+}
+
 /* ---------- Ringbahn trench + U2 viaduct ---------- */
 function buildRail() {
   const d = W.d, rails = d.rail.map(dec), bx = W.box, m = 500;
@@ -2862,7 +2999,7 @@ function buildWorld() {
   const drum = new THREE.CylinderGeometry(1, 1, 1, 12); drum.translate(0, .5, 0); I.cyl = new Inst(drum, MAT.ibox, false);
   I.glow = new Inst(plane, MAT.glow, false); if (XMAS) I.fir = new Inst(firGeo(), MAT.crown, true);
   I.parked = new Inst(carGeo(9), MAT.car, true); for (const k of ['K', 'H', 'S', 'V']) I['parked' + k] = new Inst(carGeo('9' + k), MAT.car, true);
-  buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); buildCity(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
+  buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); kiezMarks(); buildCity(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
   const add = (gb, mat, recv, order) => { if (!gb.p.length) return; const m = new THREE.Mesh(gb.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = order || 0; scene.add(m); return m; };
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
