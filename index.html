@@ -2139,7 +2139,7 @@ function buildBlocks() {
     const H = fl * 3.2, flat = !!b.flat, Ht = flat ? H : H + 1.5;
     const wg = cgb('wall', c[0], c[1], true), rg = cgb('roof', c[0], c[1], true);
     const pal = b.t === 0 ? FAC : b.t === 1 ? PLATTE : BRICKC;
-    const slope = shade(b.t === 2 ? C('#8a5246') : rpick(SLOPE), rr(.76, .87)), top = b.t === 1 ? shade(rpick(PLTOP), rr(.78, .88)) : b.t === 0 ? shade(C('#6a6c70'), .8 + hsh(c[0], c[1]) * .25) : shade(slope, 1.13);
+    const slope = shade(b.t === 2 ? C('#8a5246') : rpick(SLOPE), rr(.76, .87)), top = b.t === 1 ? shade(rpick(PLTOP), rr(.78, .88)) : shade(slope, 1.13);
     if (b.f) {                 // a real house from OpenStreetMap: its outline, its yards as holes, its number of floors
       // the Kulturbrauerei: yellow brick with red-brown bands, steep red tiled roofs
       const kb = b.t === 2 && b.n === 'Kulturbrauerei', lowB = b.t === 3, Hr = b.f * 3.2, Hrt = flat ? Hr : Hr + (kb ? 3.3 : 1.5), p2 = lowB ? YARDC : kb ? KBRICK : pal;
