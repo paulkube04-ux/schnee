@@ -25,3 +25,15 @@ Ein Datensatz in `haeuser.json`:
 
 Das Spiel (`buildHouses` in `index.html`) baut daraus Wände, Brandwände und Dach. Alles Zufällige dort kommt aus `hsh`, nie aus `RW`,
 damit Bäume, Autos und Aufträge bleiben, wo sie waren. Fehlt `haeuser.json`, baut das Spiel die alten Blöcke wie vorher.
+
+## Fassadenfarben aus OpenStreetMap (2026-12-21)
+
+overpass-api.de und download.geofabrik.de sind aus der Cloud-Umgebung nicht erreichbar (Verbindung wird zurückgesetzt).
+Die OSM-Gebäude gibt es aber auch bei Overture Maps auf S3 (Lizenz der Gebäude: ODbL):
+
+    python3 overture.py buildings building id,names,facade_color,roof_color,roof_material,height,num_floors,geometry,sources /tmp/geo/ov/buildings.parquet
+    python3 overture.py places place id,names,categories,brand,confidence,geometry,basic_category /tmp/geo/ov/places.parquet
+    python3 fassadenfarben.py      # hängt an hs.json je Haus als 12. Feld die Farbe an (Hex ohne #), schreibt hs_fc.json
+
+Stand Dezember 2026: nur rund 190 der 12.900 Häuser im Spielgebiet haben eine Farbe in OSM, davon 120 weiß.
+Das Grau #778899 steht auf Hunderten Häusern gleichzeitig (Massenimport) und wird ignoriert.

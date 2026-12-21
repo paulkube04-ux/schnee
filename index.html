@@ -1008,7 +1008,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin" hidden>Admin-Modus</button></div>
     </div>
   </div>
-  <p class="t-foot">In die leuchtenden Säulen fahren, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Parks, Läden: © OpenStreetMap-Mitwirkende, ODbL. Häuser: 3D-Gebäudemodell LoD2, ALKIS und Luftbild 2025 vom Geoportal Berlin (dl-de/zero-2.0).</p>
+  <p class="t-foot">In die leuchtenden Säulen fahren, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Parks, Läden, Fassadenfarben: © OpenStreetMap-Mitwirkende, ODbL (Fassadenfarben über Overture Maps). Häuser: 3D-Gebäudemodell LoD2, ALKIS und Luftbild 2025 vom Geoportal Berlin (dl-de/zero-2.0).</p>
 </div>
 
 <div id="rmenu" class="screen" hidden>
@@ -2182,13 +2182,20 @@ function houseList() {                     // outlines of everything standing: t
   for (const b of W.d.blocks) if (!W.d.hs || b.t === 2) L.push({ r: dec(b.w[0]), holes: b.w.slice(1).map(dec) });
   return L;
 }
+/* a facade colour someone mapped in OpenStreetMap (building:colour): toned down and mixed into the game's own palette, so a bright yellow house
+   reads as yellow without shouting */
+function osmFac(hex, base) {
+  const c = C('#' + hex), g = (c[0] + c[1] + c[2]) / 3, o = [];
+  for (let k = 0; k < 3; k++) o.push(lerp(base[k], g + (c[k] - g) * .6, .65) * .92);
+  return o;
+}
 function buildHouses() {
   const segs = [], fe = [];
   for (const h of W.d.hs) {
     const [id, t, fl0, e10, r10, d10, rc] = h, E = e10 / 10, R = r10 / 10, D = d10 / 10, rings = h[7].map(hsRing), party = new Map();
     for (let i = 0; i < h[8].length; i += 3) party.set(h[8][i], [h[8][i + 1] / 10, h[8][i + 2] / 10]);
     const c = centroid(rings[0]), q = hsh(id * .713, id * .291), q2 = hsh(id * 1.37, id * .53);
-    const kir = t >= 4, low = !kir && (t === 3 || E < 5), pal = kir ? CHURCHB : low ? YARDC : t === 1 ? PLATTE : FAC, col = shade(pal[(q * pal.length) | 0], .92 + q2 * .14);
+    const kir = t >= 4, low = !kir && (t === 3 || E < 5), pal = kir ? CHURCHB : low ? YARDC : t === 1 ? PLATTE : FAC, col = shade(h[11] && !kir ? osmFac(h[11], pal[(q * pal.length) | 0]) : pal[(q * pal.length) | 0], .92 + q2 * .14);
     const rcs = ROOFC[rc] || ROOFC[4], slope = shade(rcs[(q2 * rcs.length) | 0], .78 + q * .1), top = shade(slope, 1.1);
     const wg = cgb('wall', c[0], c[1], true), rg = cgb('roof', c[0], c[1], true), pg = cgb('plain', c[0], c[1], true);
     // the free walls (not shared with a neighbour): where the roof starts at the eaves
@@ -8750,17 +8757,22 @@ function shopName(o, i) {
   const grp = { d: 'd', c: 'c', k: 'c', b: 'b', r: 'd' }[o[0]] || 's', pool = SHOPS.filter(s => s[1] === grp);
   return pool[(i * 7 + (o[1] & 15)) % pool.length][0];
 }
+/* the big chains in their house colours, so a Rewe looks like a Rewe from the end of the street: a coloured band behind the name.
+   Colours only, in the game's own lettering, no logos. Off with "erfundene Ladennamen" */
+const BRANDS = [[/\brewe\b/i, 0xc8101e, '#ffffff'], [/\bedeka\b/i, 0x1d4f9c, '#ffe14f'], [/\blidl\b/i, 0x0a4ea8, '#fff04a'], [/\baldi\b/i, 0x13285a, '#ffffff'],
+  [/\bnetto\b/i, 0x2a2a2e, '#ffd81a'], [/\bpenny\b/i, 0xc81818, '#ffffff'], [/\brossmann\b/i, 0xb8102a, '#ffffff'], [/bio company/i, 0x2c6a34, '#ffffff'], [/\bdenns?\b/i, 0x2c6a34, '#ffffff'], [/\blpg\b/i, 0x3a6a2a, '#ffffff']];
+const brandOf = o => { if (typeof OPT !== 'undefined' && OPT.fake) return null; const n = o[5] || ''; for (const b of BRANDS) if (b[0].test(n)) return b; return null; };
 function shopReal(o, i) {
   const kind = o[0], x = o[1] / 10, y = o[2] / 10, na = o[3] / 1000, w = o[4] / 10, nx = Math.cos(na), ny = Math.sin(na), rx = -ny, ry = nx, ang = Math.atan2(ry, rx);
   if (!inBox(x, y)) return;
-  const big = kind === 'm', open = RC() < OPENP[kind] || !!(o[6] & 4), colS = cpick(KCOL[kind]), col = parseInt(colS.slice(1), 16), play = inPlay(x, y);
+  const big = kind === 'm', open = RC() < OPENP[kind] || !!(o[6] & 4), colS = cpick(KCOL[kind]), br = brandOf(o), col = parseInt((br ? br[2] : colS).slice(1), 16), play = inPlay(x, y);
   const at = (out, along) => [x + nx * out + rx * along, y + ny * out + ry * along];
   let sw, sh, h0;
   if (big) {
     // a supermarket: glass the whole width, a dark band with the name above it, sliding door, trolleys by the entrance
     I.ebox.add(...at(.05, 0), .35, ang, w - .5, 2.45, .1, open ? 0xd6ecf6 : 0x2a3346);
     for (let k = 1; k < Math.round(w / 2.4); k++) I.deco.add(...at(.1, -w / 2 + k * w / Math.round(w / 2.4)), .35, ang, .08, 2.45, .1, 0x1c1e27);
-    I.deco.add(...at(.1, 0), 0, ang, w - .3, .35, .16, 0x3a3f52); I.deco.add(...at(.22, 0), 2.8, ang, w, 1.15, .3, 0x232838);
+    I.deco.add(...at(.1, 0), 0, ang, w - .3, .35, .16, 0x3a3f52); I.deco.add(...at(.22, 0), 2.8, ang, w, 1.15, .3, br ? br[1] : 0x232838);
     I.deco.add(...at(.12, 0), .35, ang, 2.2, 2.45, .14, open ? 0xf4fbff : 0x1c2230); I.deco.add(...at(.9, 0), 2.72, ang, 3.4, .1, 1.7, 0x3a3f52);
     if (open) { _col.set(0xbfe2f2).multiplyScalar(.5); I.glow.add(...at(4, 0), .36, 0, w * 1.5, 1, 15, _col.getHex()); }
     if (play) { const n = 5 + (RC() * 4 | 0), side = RC() < .5 ? 1 : -1; for (let k = 0; k < n; k++) { const q = at(1.2, side * (2.2 + k * .42)); addProp(I.pwagen, q[0], q[1], ang + (side > 0 ? 0 : Math.PI) + cr(-.05, .05), .07, .45, .45); } }
@@ -8781,6 +8793,7 @@ function shopReal(o, i) {
     if (play && kind === 'b' && RC() < .5) { const q = at(1.5, 0); addProp(I.pbench, q[0], q[1], ang + Math.PI, .25, .45, .6); }
     if (open && RC() < .5) { _col.set(col).multiplyScalar(.34); I.glow.add(...at(3, 0), .36, 0, 13, 1, 13, _col.getHex()); }
     sw = Math.min(w - .2, 5.2); sh = sw / 8; h0 = 2.92;
+    if (br) I.deco.add(...at(.1, 0), h0 - .15, ang, sw + .5, sh + .3, .1, br[1]);
   }
   // the name
   const pg = Math.floor(i / SGN.PER), c = i % SGN.PER, u0 = (c % SGN.COLS) * SGN.W / SGN.S, v0 = Math.floor(c / SGN.COLS) * SGN.H / SGN.S, u1 = u0 + SGN.W / SGN.S, v1 = v0 + SGN.H / SGN.S;
