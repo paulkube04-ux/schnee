@@ -1598,6 +1598,7 @@ class Inst {                                     // instanced props, split into 
   constructor(geo, mat, cast) { this.geo = geo; this.mat = mat; this.cast = cast; this.ch = new Map(); this.n = 0; }
   add(x, y, h, rot, sx, sy, sz, color) {
     if (MUTE) return { c: { m: [], col: [] }, i: 0 };
+    if (TERR.length && !NOLIFT) h += terrH(x, y);
     const k = Math.floor((x - W.box.x0) / CH) + ',' + Math.floor((y - W.box.y0) / CH);
     let c = this.ch.get(k); if (!c) this.ch.set(k, c = { m: [], col: [], cx: (Math.floor((x - W.box.x0) / CH) + .5) * CH + W.box.x0, cy: (Math.floor((y - W.box.y0) / CH) + .5) * CH + W.box.y0 });
     c.m.push(x, y, h, rot, sx, sy, sz); c.col.push(color === undefined ? 0xffffff : color); this.n++;
@@ -2483,7 +2484,17 @@ function mauerpark(stad) {
   flush();
   const bx = x0 - 46, by = (y0 + y1) / 2;
   if (areaAt(bx, by) === 1) {
-    for (let k = 0; k < 4; k++) { const rg = new THREE.RingGeometry(7 + k * 2.4, 9.2 + k * 2.4, 32, 1, Math.PI * .1, Math.PI * 1.1); rg.rotateX(-Math.PI / 2); const m = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ color: k % 2 ? 0x8a8f99 : 0x9aa0a8, side: THREE.DoubleSide })); m.position.set(bx, .25 + k * .55, -by); m.receiveShadow = true; scene.add(m); }
+    if (TERR.length) {                                                         // four stone rows stacked up the slope, the stage at the bottom on the west
+      const R1 = 16.4, arc = [];
+      for (let k = 0; k < 4; k++) {
+        const r0 = 7 + k * 2.4, sh = new THREE.Shape(); sh.absarc(0, 0, R1, -Math.PI / 2, Math.PI / 2, false); sh.absarc(0, 0, r0, Math.PI / 2, -Math.PI / 2, true);
+        const g = new THREE.ExtrudeGeometry(sh, { depth: (k + 1) * .68, bevelEnabled: false, curveSegments: 20 }); g.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: k % 2 ? 0x8a8f99 : 0x9aa0a8 })); m.position.set(bx, 0, -by); m.castShadow = m.receiveShadow = true; scene.add(m);
+      }
+      for (let i = 0; i <= 16; i++) { const a = -Math.PI / 2 + i / 16 * Math.PI; arc.push(bx + Math.cos(a) * R1, by + Math.sin(a) * R1); }
+      for (let i = 16; i >= 0; i--) { const a = -Math.PI / 2 + i / 16 * Math.PI; arc.push(bx + Math.cos(a) * 7, by + Math.sin(a) * 7); }
+      addColRing(arc);
+    } else for (let k = 0; k < 4; k++) { const rg = new THREE.RingGeometry(7 + k * 2.4, 9.2 + k * 2.4, 32, 1, Math.PI * .1, Math.PI * 1.1); rg.rotateX(-Math.PI / 2); const m = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ color: k % 2 ? 0x8a8f99 : 0x9aa0a8, side: THREE.DoubleSide })); m.position.set(bx, .25 + k * .55, -by); m.receiveShadow = true; scene.add(m); }
     I.glow.add(bx, by, .3, 0, 26, 1, 26, 0x5a4a6a);
     W.pois.push({ name: 'Bearpit', x: bx, y: by });
   }
@@ -2699,7 +2710,7 @@ function buildLandmarks() {
     W.pois.push({ name: l.n, x, y });
     if (l.k === 'wasserturm') {
       const B = 0x8e4a3a, M = 3.5;
-      mesh(new THREE.CylinderGeometry(19, 27, M, 28), 0x2d4d3a, x, y, M / 2, false);                 // the Windmühlenberg
+      NOLIFT = true;                                                                                 // the Windmühlenberg is in the ground now (initTerrain), the tower stands on its flat top
       mesh(new THREE.CylinderGeometry(10.6, 11.2, 18, 30), B, x, y, M + 9);
       mesh(new THREE.CylinderGeometry(11.8, 11.8, .9, 30), 0xc9a04c, x, y, M + 18.45, false);
       mesh(new THREE.CylinderGeometry(9.8, 10.2, 5.2, 30), B, x, y, M + 21.5);
@@ -2713,7 +2724,7 @@ function buildLandmarks() {
         I.ebox.add(x + Math.cos(a) * rad, y + Math.sin(a) * rad, h, -a + Math.PI / 2, 1.1, hh, .12, (i + h) % 3 < 1.2 ? 0x2a2730 : 0xffd98a);
       }
       I.glow.add(x, y, M + .2, 0, 70, 1, 70, 0x5a4a30);
-      addColCircle(x, y, 13, 14);
+      addColCircle(x, y, 11.6, 14); NOLIFT = false;
     } else { church(x, y, l.n); }
     if (false) {
       mesh(new THREE.BoxGeometry(27, 10, 11), 0x9a5f4f, x + 3, y, 5);
@@ -2790,7 +2801,7 @@ function uBadge(x, y, h, ang, s) {                   // the blue U square
 function kFrame(x, y, fx, fy) {
   const ux = fy, uy = -fx, phi = Math.atan2(uy, ux);           // ux, uy: the right hand when you look at the front
   const P = (lx, lz) => [x + ux * lx + fx * lz, y + uy * lx + fy * lz];
-  const grp = new THREE.Group(); grp.position.set(x, 0, -y); grp.rotation.y = phi; scene.add(grp);
+  const grp = new THREE.Group(); grp.position.set(x, TERR.length ? terrH(x, y) : 0, -y); grp.rotation.y = phi; scene.add(grp);
   const add = (geo, color, lx, h, lz, basic) => { const m = new THREE.Mesh(geo, basic ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color })); m.position.set(lx, h, -lz); m.castShadow = !basic; m.receiveShadow = true; grp.add(m); return m; };
   return { P, phi, grp, add, box: (sx, sy, sz, color, lx, h, lz, basic) => add(new THREE.BoxGeometry(sx, sy, sz), color, lx, h + sy / 2, lz, basic), ring: (hw, hd) => { const r = []; for (const [a, b] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]]) r.push(...P(a, b)); addColRing(r); } };
 }
@@ -2965,7 +2976,7 @@ function buildViaduct() {
     if (low) { R.push(r0); L.push(l0); }
     else if (k % 3 === 0) for (const sd of [1, -1]) { const p = pt(s, sd, 2.9); I.box.add(p[0], p[1], 0, o.a, .8, h0 - 1.25, .8, 0x34504a); }
   }
-  if (R.length > 1) { const ring = []; for (const p of R) ring.push(p[0], p[1]); for (let i = L.length - 1; i >= 0; i--) ring.push(L[i][0], L[i][1]); addColRing(ring); }
+  if (R.length > 1) { const ring = []; for (const p of R) ring.push(p[0], p[1]); for (let i = L.length - 1; i >= 0; i--) ring.push(L[i][0], L[i][1]); for (let i = 2; i < ring.length; i += 2) addEdge(ring[i - 2], ring[i - 1], ring[i], ring[i + 1]); }      // the ramp walls; open at the foot, where you can drive up
   // stations on the viaduct
   W.viaStops = [];
   const cRoof = C('#56706a'), cLight = C('#ffe2a8');
@@ -3129,6 +3140,110 @@ function xmasAsk() {                                       // once: would you li
   if (OPT.xq || G.mode !== 'title' || !$('opts').hidden) return;
   $('xask').hidden = false;
 }
+/* ---------- hills: the Windmühlenberg under the water tower and the hill in the Mauerpark, where the wall stands on top.
+   Height grids in map metres; the car, people, trees and lamps stand on them. Built before anything else, so every prop
+   added later lands on the ground it stands on. No random numbers are used here. */
+const TERR = [];
+let NOLIFT = false;
+function terrH(x, y) {
+  let h = 0;
+  for (let n = 0; n < TERR.length; n++) {
+    const g = TERR[n]; if (x <= g.x0 || y <= g.y0 || x >= g.x1 || y >= g.y1) continue;
+    const fx = (x - g.x0) / g.st, fy = (y - g.y0) / g.st, i = Math.min(g.nx - 2, fx | 0), j = Math.min(g.ny - 2, fy | 0), u = fx - i, v = fy - j, H = g.h, k = j * g.nx + i;
+    const z = (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + g.nx] * (1 - u) + H[k + g.nx + 1] * u) * v; if (z > h) h = z;
+  }
+  return h;
+}
+/* a grid over [x0, x1] x [y0, y1]: f gives the height, keep says where the ground may rise (park, no street); the edge of that
+   ground is worn down over a few metres so the hill runs out softly instead of ending in a step */
+function terrGrid(x0, y0, x1, y1, f, keep) {
+  const st = 2, nx = Math.ceil((x1 - x0) / st) + 1, ny = Math.ceil((y1 - y0) / st) + 1, N = nx * ny;
+  let m = new Float32Array(N);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) m[j * nx + i] = i && j && i < nx - 1 && j < ny - 1 && keep(x0 + i * st, y0 + j * st) ? 1 : 0;
+  const pass = (src, R, op) => { const o = new Float32Array(N); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let a = op ? 1 : 0, c = 0; for (let b = -R; b <= R; b++) for (let q = -R; q <= R; q++) { const jj = j + b, ii = i + q; const v = jj < 0 || ii < 0 || jj >= ny || ii >= nx ? 0 : src[jj * nx + ii]; if (op) a = Math.min(a, v); else { a += v; c++; } } o[j * nx + i] = op ? a : a / c; } return o; };
+  m = pass(pass(m, 3, true), 3, false);
+  const h = new Float32Array(N);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; h[k] = f(x0 + i * st, y0 + j * st, m[k]); }
+  const g = { x0, y0, x1: x0 + (nx - 1) * st, y1: y0 + (ny - 1) * st, st, nx, ny, h }; TERR.push(g); return g;
+}
+function initTerrain() {
+  TERR.length = 0;
+  const d = W.d, inPark = (x, y, sport) => { const k = areaAt(x, y); if (k !== 1 && !(sport && k === 2)) return false; const ns = nearestSeg(x, y, true, 1); return !(ns && ns.d < ns.seg.st.w + ns.seg.st.s + 2); };
+  const wt = d.lm.find(l => l.k === 'wasserturm');
+  if (wt) {                                               // a round hill with a flat top, the tower stands in the middle
+    const x = wt.p[0] / 10, y = wt.p[1] / 10;
+    W.wt = { x, y };
+    terrGrid(x - 34, y - 34, x + 34, y + 34, (px, py, m) => { const r = hyp(px - x, py - y); return 3.5 * (1 - smooth(18, 31, r)) * (r < 22 ? 1 : m); }, inPark);
+  }
+  const sp = d.spec.find(s => s.k === 'stadion');
+  if (sp) {                                               // the Mauerpark: a long slope that rises from the lawn up to the wall, and drops on the far side
+    const r = dec(sp.r); let x0 = 1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
+    const xw = x0 - 9, bx = x0 - 46, by = (y0 + y1) / 2, HM = 6;
+    W.mp = { x0, y0, y1, xw, bx, by, HM };
+    terrGrid(x0 - 80, y0 - 10, x0 + 4, y1 + 10, (px, py, m) => {
+      const across = px < xw ? smooth(xw - 62, xw - 3, px) : 1 - smooth(xw + 1.5, x0 - 1, px);
+      const along = smooth(y0 + 6, y0 + 50, py) * (1 - smooth(y1 - 50, y1 - 6, py));
+      const r = hyp(px - bx, py - by), w = smooth(-6, -1, px - bx), pit = lerp(smooth(16, 24, r), r < 16.8 ? 0 : 1, w);      // the bear pit is cut into the slope: stone rows on the east side (mauerpark), the stage on the west
+      return HM * across * along * pit * m;
+    }, (x, y) => x < x0 - 1 && inPark(x, y, true));
+  }
+}
+/* paths and pitches drawn flat on the ground follow the hills: cut into small triangles there and lifted */
+function drape(gb) {
+  if (!TERR.length || !gb.p.length) return;
+  const P = gb.p, Cc = gb.c, U = gb.u, np = [], nc = [], nu = U ? [] : null;
+  const near = (x0, y0, x1, y1) => TERR.some(g => x1 > g.x0 && x0 < g.x1 && y1 > g.y0 && y0 < g.y1);
+  const vtx = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2], Cc[i * 3], Cc[i * 3 + 1], Cc[i * 3 + 2], U ? U[i * 2] : 0, U ? U[i * 2 + 1] : 0];
+  const emit = (v, lift) => { np.push(v[0], v[1] + (lift ? terrH(v[0], -v[2]) : 0), v[2]); nc.push(v[3], v[4], v[5]); if (nu) nu.push(v[6], v[7]); };
+  const mid = (a, b) => a.map((q, i) => (q + b[i]) / 2), d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2;
+  const rec = (a, b, c, depth) => {
+    const ab = d2(a, b), bc = d2(b, c), ca = d2(c, a), mx = Math.max(ab, bc, ca);
+    if (mx < 9 || depth > 14) { emit(a, 1); emit(b, 1); emit(c, 1); return; }
+    if (mx === ab) { const m = mid(a, b); rec(a, m, c, depth + 1); rec(m, b, c, depth + 1); }
+    else if (mx === bc) { const m = mid(b, c); rec(a, b, m, depth + 1); rec(a, m, c, depth + 1); }
+    else { const m = mid(c, a); rec(a, b, m, depth + 1); rec(m, b, c, depth + 1); }
+  };
+  for (let i = 0; i < P.length / 3; i += 3) {
+    const a = vtx(i), b = vtx(i + 1), c = vtx(i + 2);
+    if (!near(Math.min(a[0], b[0], c[0]), -Math.max(a[2], b[2], c[2]), Math.max(a[0], b[0], c[0]), -Math.min(a[2], b[2], c[2]))) { emit(a); emit(b); emit(c); continue; }
+    rec(a, b, c, 0);
+  }
+  gb.p = np; gb.c = nc; if (U) gb.u = nu;
+}
+/* the grass on top of the hills, into the same mesh as the lawns */
+function terrMeshes() {
+  drape(GND.opath); drape(GND.osm);
+  const lo = C('#2d4d3a'), hi = C('#46704e'), col = [0, 0, 0];             // a little lighter towards the top, so the hill reads from above
+  for (const g of TERR) for (let j = 0; j + 1 < g.ny; j++) for (let i = 0; i + 1 < g.nx; i++) {
+    const k = j * g.nx + i, H = g.h, a = H[k], b = H[k + 1], c = H[k + g.nx + 1], e = H[k + g.nx];
+    if (Math.max(a, b, c, e) < .03) continue;
+    const x = g.x0 + i * g.st, y = g.y0 + j * g.st, X = x + g.st, Y = y + g.st, f = clamp((a + b + c + e) / 4 / 6, 0, 1);
+    for (let q = 0; q < 3; q++) col[q] = lo[q] + (hi[q] - lo[q]) * f;
+    GND.grass.quad(x, y, a + .04, X, y, b + .04, X, Y, c + .04, x, Y, e + .04, col.slice(), [x / 9, y / 9, X / 9, y / 9, X / 9, Y / 9, x / 9, Y / 9]);
+  }
+  const mp = W.mp;                                                            // the gravel path along the top, beside the wall
+  if (mp) for (let y = mp.y0 + 30; y < mp.y1 - 30; y += 2) {
+    const x0 = mp.xw - 4.6, x1 = mp.xw - 1.4, Y = y + 2, P = C('#8a8473');
+    if (terrH(x0, y) < 1 || terrH(x0, Y) < 1) continue;
+    GND.flat.quad(x0, y, terrH(x0, y) + .09, x1, y, terrH(x1, y) + .09, x1, Y, terrH(x1, Y) + .09, x0, Y, terrH(x0, Y) + .09, P);
+  }
+}
+/* the U2 track as a road: up the ramp in the middle of Schönhauser Allee and on along the viaduct. The car keeps between the
+   parapets; at the foot of the ramp it can drive off again */
+const _dk = {};
+function deckStep(c) {
+  const P = W.via, pr = P.project(c.x, c.y); P.at(pr.s, 1, 0, _dk);
+  const dx = Math.cos(_dk.a), dy = Math.sin(_dk.a), lx = c.x - _dk.x, ly = c.y - _dk.y, along = lx * dx + ly * dy, lat = lx * dy - ly * dx;
+  c.ds = pr.s; c.dlat = lat;
+  if (pr.d > 6) { c.deck = false; return 0; }                                   // put somewhere else (towed, teleported)
+  if (pr.s < .5 && along < -.3) { c.deck = false; c.z = 0; return 0; }          // off the bottom of the ramp, back on the street
+  let hit = 0; const LIM = 2.75;
+  const push = (nx, ny, p) => { c.x += nx * p; c.y += ny * p; const vn = c.vx * nx + c.vy * ny; if (vn < 0) { c.vx -= vn * 1.25 * nx; c.vy -= vn * 1.25 * ny; hit = Math.max(hit, -vn); } };
+  if (Math.abs(lat) > LIM) { const sg = Math.sign(lat); push(-dy * sg, dx * sg, Math.abs(lat) - LIM); }
+  if (pr.s > P.len - 6) push(-dx, -dy, pr.s - (P.len - 6));                // the end of the line, at the edge of the map
+  c.z = W.viaH(pr.s); c.zs = (W.viaH(pr.s + 1) - W.viaH(pr.s - 1)) / 2; c.da = _dk.a;
+  return hit;
+}
 function buildWorld() {
   mkTextures(); mkMaterials();
   for (const k of ['base', 'grass', 'walk', 'asph', 'cob', 'isl', 'osm', 'opath']) GND[k] = new GB(true);
@@ -3143,7 +3258,8 @@ function buildWorld() {
   const drum = new THREE.CylinderGeometry(1, 1, 1, 12); drum.translate(0, .5, 0); I.cyl = new Inst(drum, MAT.ibox, false);
   I.glow = new Inst(plane, MAT.glow, false); if (XMAS) I.fir = new Inst(firGeo(), MAT.crown, true);
   I.parked = new Inst(carGeo(9), MAT.car, true); for (const k of ['K', 'H', 'S', 'V']) I['parked' + k] = new Inst(carGeo('9' + k), MAT.car, true);
-  buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); kiezMarks(); buildCity(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
+  initTerrain(); buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); kiezMarks(); buildCity(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
+  terrMeshes();
   const add = (gb, mat, recv, order) => { if (!gb.p.length) return; const m = new THREE.Mesh(gb.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = order || 0; scene.add(m); return m; };
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
@@ -3247,7 +3363,7 @@ function carModel(kind, hex, bright) {
   const S = SHAPE[AIKIND[kind]], off = S.L / 2 - 2.3; g.children[1].position.set(off, S.ly - .7, 0); tail.position.set(-off, S.ly - .66, 0); cone.position.x = off;
   scene.add(g); return g;
 }
-const place = (g, x, y, a, h) => { g.position.set(x, h || 0, -y); g.rotation.y = a; };
+const place = (g, x, y, a, h) => { g.position.set(x, h === undefined ? terrH(x, y) : h, -y); g.rotation.y = a; };
 
 const CIRC = { x: 0, y: 0 };
 class Car {
@@ -3290,6 +3406,7 @@ class Car {
     this.a += this.steer * rate * dt * (vf >= 0 ? 1 : -1);
     this.vx = fx * vf + rx * vr; this.vy = fy * vf + ry * vr; this.vf = vf; this.vr = vr;
     this.x += this.vx * dt; this.y += this.vy * dt;
+    if (this.deck) return deckStep(this);                                    // up on the U2 track: the parapets hold the car, not the walls below
     let nxs = 0, nys = 0, hit = false; FEN.car = Math.abs(vf) > 1.6 ? this : null; FEN.k = 1;
     for (let sg = 1; sg >= -1; sg -= 2) {
       const ox = fx * this.cl * sg, oy = fy * this.cl * sg; CIRC.x = this.x + ox; CIRC.y = this.y + oy;
@@ -3322,6 +3439,7 @@ class Car {
   }
   /* parked cars are pushed around: momentum is shared by mass, the parked car slides and spins until its tyres stop it */
   hitParked() {
+    if (this.z > 1.2) return 0;
     let imp = 0; const cx = Math.floor(this.x / PC), cy = Math.floor(this.y / PC), fx = Math.cos(this.a), fy = Math.sin(this.a);
     for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iy = cy - 1; iy <= cy + 1; iy++) {
       const arr = W.phash.get(hkey(ix, iy)); if (!arr) continue;
@@ -3413,6 +3531,7 @@ function fenceReset() {
 /* what gets shoved away depends on weight far more than on speed: above 9 m/s of closing speed only 40 % of the rest is passed on */
 const softHit = v => v > 9 ? (9 + (v - 9) * .4) / v : 1;
 function carCar(A, B) {                          // two cars that both move; the heavier one wins
+  if (Math.abs((A.z || 0) - (B.z || 0)) > 1.2) return 0;                      // one of them is up on the U2 track
   const fa = [Math.cos(A.a), Math.sin(A.a)], fb = [Math.cos(B.a), Math.sin(B.a)], ma = A.mass || 1, mb = B.mass || 1, tot = ma + mb; let imp = 0;
   for (let i = 1; i >= -1; i -= 2) for (let j = 1; j >= -1; j -= 2) {
     const dx = (A.x + fa[0] * A.cl * i) - (B.x + fb[0] * B.cl * j), dy = (A.y + fa[1] * A.cl * i) - (B.y + fb[1] * B.cl * j), d2 = dx * dx + dy * dy, R = A.cr + B.cr;
@@ -3608,6 +3727,10 @@ class Train {
           if (bi === 0) this.dir = 1; else if (bi === this.stops.length - 1) this.dir = -1;
         }
       }
+    }
+    if (this.kind === 'u' && typeof PL !== 'undefined' && PL && PL.deck && Math.abs(PL.dlat - this.dir * this.off) < 3.2) {      // someone on the track ahead
+      const front = this.dir > 0 ? this.s : this.s - this.total, d = (PL.ds - front) * this.dir;
+      if (d > -4 && d < 60) { target = Math.min(target, Math.max(0, (d - 7) * .5)); if (d < 40 && G.t > (G.uHorn || 0)) { G.uHorn = G.t + 3; sfx('horn2'); } }
     }
     this.v += clamp(target - this.v, -3.5 * dt, 1.6 * dt);
     this.s = clamp(this.s + this.dir * this.v * dt, this.total + 1, this.path.len - 1);
@@ -5740,6 +5863,29 @@ function hud() {
 function povVis() { if (!PLG) return; const U = PLG.userData; PLG.traverse(o => { if (o.isMesh) o.visible = !CAM.pov || o === U.cone; }); if (CAM.chase && G.mode !== 'garage') U.ring.visible = U.sil.visible = false; }      // the ring that marks your car from above is in the way from behind
 function camShake(dt, k) { let sx = 0, sy = 0; if (CAM.shake > 0) { CAM.shake = Math.max(0, CAM.shake - dt * 2.4); const m = CAM.shake * CAM.shake * k; sx = rnd(-m, m); sy = rnd(-m, m); } return [sx, sy]; }
 function moonAt(bx, by) { moon.position.set(bx - 95, 190, -by + 66); moon.target.position.set(bx, 0, -by); moon.target.updateMatrixWorld(); }
+/* the camera rises with the car on a hill or up on the U2 track */
+function camZ(dt) { const z = PL && PL.z || 0; CAM.pz = (CAM.pz || 0) + (z - (CAM.pz || 0)) * Math.min(1, dt * 5); return CAM.pz; }
+/* nose up on the climb, leaning on a side slope */
+function tiltCar(g, c) {
+  let p = 0, r = 0;
+  if (c.deck) p = Math.atan(c.zs * Math.cos(angDiff(c.a, c.da)));
+  else if (c.z > .02) {
+    const e = 1.2, gx = (terrH(c.x + e, c.y) - terrH(c.x - e, c.y)) / (2 * e), gy = (terrH(c.x, c.y + e) - terrH(c.x, c.y - e)) / (2 * e), fx = Math.cos(c.a), fy = Math.sin(c.a);
+    p = Math.atan(gx * fx + gy * fy); r = -Math.atan(gx * fy - gy * fx);
+  }
+  c.pit = (c.pit || 0) + (p - (c.pit || 0)) * .35; c.rol = (c.rol || 0) + (r - (c.rol || 0)) * .35;
+  g.rotation.order = 'YXZ'; g.rotation.z = c.pit; g.rotation.x = c.rol;
+}
+/* U trains on the track you drive on: they brake for you and sound the horn, and if you will not move, they shove */
+function deckTrains() {
+  let imp = 0;
+  for (const tr of TRAINS) if (tr.kind === 'u') for (const p of tr.pos) {
+    if (Math.abs(p.x - PL.x) > 14 || Math.abs(p.y - PL.y) > 14) continue;
+    const c = Math.cos(p.a), s = Math.sin(p.a); let i = 0; for (const k of [-6.4, -3.2, 0, 3.2, 6.4]) i = Math.max(i, PL.pushOut(p.x + c * k, p.y + s * k, 1.4, c * tr.v, s * tr.v, 30));
+    if (i > 0) { imp = Math.max(imp, i); if (G.t > G.bellCd) { G.bellCd = G.t + 2; sfx('horn2'); } }
+  }
+  return imp;
+}
 function updPov(dt) {
   CAM.yaw += angDiff(PL.a, CAM.yaw) * Math.min(1, dt * 9); CAM.x = PL.x; CAM.y = PL.y;
   if (!CAM.drag) { CAM.oy *= Math.exp(-4 * dt); CAM.op *= Math.exp(-4 * dt); }                 // a look around with the mouse swings back
@@ -5747,8 +5893,9 @@ function updPov(dt) {
   let [sx, sy] = camShake(dt, .35);
   if (PL.surf === 1) { const m = Math.min(.05, PL.speed() * .003); sy += rnd(-m, m); }
   const h = (SHAPE[GAR.cur].rt - .28) * 1.1, ca = Math.cos(PL.a), sa = Math.sin(PL.a), ya = CAM.yaw + CAM.oy, cy = Math.cos(ya), syw = Math.sin(ya);
-  camera.position.set(PL.x - ca * .3 - sa * .35 + sx, h + sy, -(PL.y - sa * .3 + ca * .35));
-  camera.lookAt(PL.x + cy * 30, h - 1.6 - CAM.op * 24, -(PL.y + syw * 30));
+  const pz = camZ(dt);
+  camera.position.set(PL.x - ca * .3 - sa * .35 + sx, h + pz + sy, -(PL.y - sa * .3 + ca * .35));
+  camera.lookAt(PL.x + cy * 30, h + pz - 1.6 - CAM.op * 24, -(PL.y + syw * 30));
   moonAt(PL.x + cy * 60, PL.y + syw * 60);
 }
 /* chase camera: behind and above the car, looking where it is going */
@@ -5757,13 +5904,14 @@ function updChase(dt) {
   const fv = 58 + 9 * smooth(8, 32, PL.speed()) + (G.turbo > 0 ? 10 : 0); if (Math.abs(fv - CAM.fov) > .2) { CAM.fov += (fv - CAM.fov) * Math.min(1, dt * 2); camera.fov = CAM.fov; camera.updateProjectionMatrix(); }
   const [sx, sy] = camShake(dt, .5), ya = CAM.yaw + CAM.oy, el = clamp(.36 + CAM.op, .1, 1.25), R = (12.5 + PL.speed() * .1) * CAM.uz, cx = Math.cos(ya), cy = Math.sin(ya), ce = Math.cos(el);
   // a wall between the car and the camera: the camera moves in front of it instead of ending up inside the house
-  const want = R * ce, hit = camRay(PL.x, PL.y, -cx, -cy, want + .8), d = hit < want + .8 ? Math.max(2.2, hit - .9) : want;
+  const want = R * ce, hit = PL.deck ? 99 : camRay(PL.x, PL.y, -cx, -cy, want + .8), d = hit < want + .8 ? Math.max(2.2, hit - .9) : want;
   CAM.cd = d < (CAM.cd || want) ? d : (CAM.cd || want) + (d - (CAM.cd || want)) * Math.min(1, dt * 3);
   // under the U2 viaduct the camera stays below the deck, else the deck hides your own car
-  let top = 99; if (W.via) { const qx = PL.x - cx * CAM.cd, qy = PL.y - cy * CAM.cd; for (const [x, y] of [[PL.x, PL.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < 6.5 && vh > 3.8) top = Math.min(top, vh - 1.8); } }
+  let top = 99; if (W.via && !PL.deck) { const qx = PL.x - cx * CAM.cd, qy = PL.y - cy * CAM.cd; for (const [x, y] of [[PL.x, PL.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < 6.5 && vh > 3.8) top = Math.min(top, vh - 1.8); } }
   CAM.top = (CAM.top || 99) + (top - (CAM.top || 99)) * Math.min(1, dt * (top < (CAM.top || 99) ? 8 : 2));
-  camera.position.set(PL.x - cx * CAM.cd + sx, Math.min(1.4 + R * Math.sin(el), CAM.top) + sy, -(PL.y - cy * CAM.cd));
-  camera.lookAt(PL.x + cx * 7, 1.3, -(PL.y + cy * 7));
+  const pz = camZ(dt);
+  camera.position.set(PL.x - cx * CAM.cd + sx, Math.min(1.4 + R * Math.sin(el), CAM.top) + pz + sy, -(PL.y - cy * CAM.cd));
+  camera.lookAt(PL.x + cx * 7, 1.3 + pz, -(PL.y + cy * 7));
   moonAt(PL.x + cx * 50, PL.y + cy * 50);
 }
 /* how far a ray from (x, y) gets before it meets a wall; fences and hedges do not count */
@@ -5792,7 +5940,8 @@ function updCamera(dt, tx, ty, title) {
   // the mouse tilts the view (flat to nearly straight down) and turns it around the car
   const el = title ? .678 : clamp(1.047 + CAM.op, .42, 1.5), Rr = (title ? 118 : 120) * CAM.zoom, H = Rr * Math.sin(el), D = Rr * Math.cos(el), la = title ? 20 : 6;
   const ya = (rot ? CAM.yaw : Math.PI / 2) + (title ? 0 : CAM.oy), fx = title ? 0 : Math.cos(ya), fy = title ? 1 : Math.sin(ya);           // view direction on the map
-  camera.position.set(CAM.x - fx * D + sx, H, -(CAM.y - fy * D) + sy); camera.lookAt(CAM.x + fx * la + sx, 0, -(CAM.y + fy * la) + sy);
+  const pz = title ? 0 : camZ(dt);
+  camera.position.set(CAM.x - fx * D + sx, H + pz, -(CAM.y - fy * D) + sy); camera.lookAt(CAM.x + fx * la + sx, pz, -(CAM.y + fy * la) + sy);
   moonAt(CAM.x + fx * 40, CAM.y + fy * 40);                                             // moonlight keeps its direction, only the lit patch moves
 }
 function dawn() {                                   // the sky warms up before the shift ends
@@ -5839,12 +5988,17 @@ function simulate(dt) {
   if (G.wet > 0) G.wet -= dt;
   PL.grip = tb ? (cs.grip + G.grip2) * 3.2 : (cs.grip + G.grip2) * (G.wet > 0 ? .45 : 1); PL.turn = cs.turn * (1 + tb * .25);
   if (tb && !hb) { PL.drift = 0; PL.canDrift = false; } else PL.canDrift = true;
+  if (PL.deck && W.via.project(PL.x, PL.y).d > 6) PL.deck = false;
+  if (W.via && !PL.deck && !G.ut) { const pr = W.via.project(PL.x, PL.y); if (pr.s > .3 && pr.s < 14 && pr.d < 3.2) PL.deck = true; }      // in at the foot of the ramp
   const x0 = PL.x, y0 = PL.y; COL.edge = false;
   let imp = 0;
   if (G.ut) stepUturn(dt); else { imp = PL.step(dt, thr, st, hb); if (G.t > G.utCd) { if (COL.edge) startUturn(); else gateCheck(); } }
+  if (!PL.deck) PL.z = terrH(PL.x, PL.y);
+  const hi = PL.z > 1.2;
   imp = Math.max(imp, PL.hitParked());
+  if (PL.deck) imp = Math.max(imp, deckTrains());
   // traffic gives way: a bump stops a car, a proper hit shoves it off its lane, whether it is driving, turning or waiting at a light
-  for (const t of TRAF) if (t.on && Math.abs(t.x - PL.x) < 7 && Math.abs(t.y - PL.y) < 7) {
+  if (!hi) for (const t of TRAF) if (t.on && Math.abs(t.x - PL.x) < 7 && Math.abs(t.y - PL.y) < 7) {
     if (t.fly) { const i = carCar(PL, t); if (i > 0) { imp = Math.max(imp, i * .6); t.fly.rest = 0; } continue; }
     const c = Math.cos(t.a) * t.cl, s = Math.sin(t.a) * t.cl, i = Math.max(PL.pushOut(t.x + c, t.y + s, t.cr, t.vx, t.vy, t.mass), PL.pushOut(t.x - c, t.y - s, t.cr, t.vx, t.vy, t.mass));
     if (i <= 0) continue;
@@ -5856,13 +6010,13 @@ function simulate(dt) {
       if (Math.random() < .4) say(t.x, t.y, pick(['Bist du irre?!', 'Meine Karre!', 'Ey!!', 'Polizei!!', 'Hast du Tomaten auf den Augen?']));
     } else { imp = Math.max(imp, i); if (i > 1.2 && t.stun <= 0) { t.stun = 2.6; sfx('horn2'); } }
   }
-  if (!G.race) for (const tr of TRAINS) if (tr.kind === 'tram') for (const p of tr.pos) {
+  if (!G.race && !hi) for (const tr of TRAINS) if (tr.kind === 'tram') for (const p of tr.pos) {
     if (Math.abs(p.x - PL.x) > 9 || Math.abs(p.y - PL.y) > 9) continue;
     const c = Math.cos(p.a), s = Math.sin(p.a); let i = 0; for (const k of [-3.2, 0, 3.2]) i = Math.max(i, PL.pushOut(p.x + c * k, p.y + s * k, 1.35, c * tr.v, s * tr.v));
     if (i > 0) { imp = Math.max(imp, i); if (G.t > G.bellCd) { G.bellCd = G.t + 2; sfx('bell'); } }
   }
   imp = Math.max(imp, updBlocks(dt));
-  for (const c of COPS) if (c.on && c.type === 'ww') {                // the water cannon does not budge
+  if (!hi) for (const c of COPS) if (c.on && c.type === 'ww') {                // the water cannon does not budge
     const ca = Math.cos(c.a), sa = Math.sin(c.a); let i = 0; if (tb) i = carCar(PL, c); else for (const k of [-c.cl, 0, c.cl]) i = Math.max(i, PL.pushOut(c.x + ca * k, c.y + sa * k, c.cr, c.vx, c.vy));
     if (i > 0) { imp = Math.max(imp, i); copHit(i, 'ww', c.mass); if (i > 5 && c.mode !== 'chase') addHeat(1, 'Du hast die Polizei gerammt.'); }
     if (c.spray) {                                                 // water cannon jet: shove, less grip, a bit of damage
@@ -5890,8 +6044,8 @@ function simulate(dt) {
   coopErrands(dt); updHeli(dt); updPfand(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); updBiz(dt); updStory(dt); updEdgeWall();
   { const ri = updRival(dt); if (ri > 4.5) crash(ri); }
   if (G.mode !== 'play' && G.mode !== 'dialog') return;
-  place(PLG, PL.x, PL.y, PL.a); PLG.userData.tail.material = thr < 0 && PL.vf > 1 || hb ? PLG.userData.tb : PLG.userData.tn;
-  if (W.via) { const pr = W.via.project(PL.x, PL.y), under = pr.d < 10 && W.viaH(pr.s) > 3; MAT.via.opacity += ((under ? .22 : .96) - MAT.via.opacity) * Math.min(1, dt * 6); for (const k in GPSM) if (GPSM[k].up) GPSM[k].up.material.opacity = .62 * clamp((MAT.via.opacity - .3) / .5, 0, 1); }      // once the bridge turns to glass above you, the line on the ground is enough
+  place(PLG, PL.x, PL.y, PL.a, PL.z); tiltCar(PLG, PL); PLG.userData.tail.material = thr < 0 && PL.vf > 1 || hb ? PLG.userData.tb : PLG.userData.tn;
+  if (W.via) { const pr = W.via.project(PL.x, PL.y), under = !PL.deck && pr.d < 10 && W.viaH(pr.s) > 3; MAT.via.opacity += ((under ? .22 : .96) - MAT.via.opacity) * Math.min(1, dt * 6); for (const k in GPSM) if (GPSM[k].up) GPSM[k].up.material.opacity = .62 * clamp((MAT.via.opacity - .3) / .5, 0, 1); }      // once the bridge turns to glass above you, the line on the ground is enough
   if (CAM.rot) updCamera(dt, PL.x, PL.y, false); else updCamera(dt, PL.x + PL.vx * .5, PL.y + PL.vy * .5 + 9, false);
   dawn(); hud(); auFrame(thr);
 }
