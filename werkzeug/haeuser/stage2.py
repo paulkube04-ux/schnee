@@ -116,6 +116,25 @@ for h in houses:
 print('after street clip', len(houses), '->', len(hh))
 houses = hh
 
+# ---- churches (ALKIS function "Kirche"): brick, a real steep roof, towers get a spire. Where the game already builds its own church (map lm), the house goes
+alk2 = json.load(open('/tmp/geo/alkis.json')); KIR = []
+for ft in alk2['features']:
+    pr = ft['properties']
+    if pr['bezeich'] == 'AX_Gebaeude' and pr['bezgfk'] == 'Kirche':
+        for poly in ft['geometry']['coordinates']:
+            KIR.append(make_valid(Polygon((np.array(poly[0]) - c0) @ Ri.T + off)))
+LMK = [Point(l['p'][0] / 10, l['p'][1] / 10) for l in m['lm'] if l['k'] == 'kirche']
+drop = set()
+for hi, h in enumerate(houses):
+    for k in KIR:
+        if h['poly'].intersection(k).area > 0.3 * h['poly'].area:
+            if any(k.distance(p) < 30 for p in LMK): drop.add(hi); break
+            h['t'] = 5 if (h['e'] > 28 and h['poly'].area < 200) else 4
+            if h['t'] == 4: h['church'] = True
+            break
+houses = [h for hi, h in enumerate(houses) if hi not in drop]
+print('church houses', sum(1 for h in houses if h['t'] in (4, 5)), 'dropped (game church there)', len(drop))
+
 # ---- floors from ALKIS (number of storeys above ground)
 alk = json.load(open('/tmp/geo/alkis.json'))
 apolys, aog = [], []
@@ -184,7 +203,7 @@ for hi, h in enumerate(houses):
     for _, js in h['party']:
         for j in js:
             a, b = min(hi, j), max(hi, j)
-            if houses[a]['flat'] == houses[b]['flat']: pairs.add((a, b))
+            if houses[a]['flat'] == houses[b]['flat'] and houses[a]['t'] < 4 and houses[b]['t'] < 4: pairs.add((a, b))
 pairs = sorted(pairs, key=lambda p: abs(houses[p[0]]['e'] - houses[p[1]]['e']) + abs(houses[p[0]]['r'] - houses[p[1]]['r']))
 par = list(range(len(houses))); rng = {i: [h['e'], h['e'], h['r'], h['r'], h['poly'].area, h['e'] * h['poly'].area, h['r'] * h['poly'].area] for i, h in enumerate(houses)}
 def fnd(i):
@@ -199,6 +218,7 @@ for a, b in pairs:
     par[rb] = ra; rng[ra] = [lo_e, hi_e, lo_r, hi_r, A[4] + B[4], A[5] + B[5], A[6] + B[6]]
 for i, h in enumerate(houses):
     g = rng[fnd(i)]; h['e'] = g[5] / g[4]; h['r'] = max(h['e'], g[6] / g[4])
+
 
 # ---- free lines and the rounded roof: a sloped band along every free wall, a flat top in the middle
 def free_lines(h):
@@ -222,7 +242,7 @@ for h in houses:
     h['E'] = E
     if h['flat'] or R - E < 0.9:
         h['R'] = E; h['top'] = []; h['band'] = []; h['d'] = 0; continue
-    rise = min(R - E, 4.0)
+    rise = min(R - E, 12.0 if h.get('church') else 4.0)
     fl = free_lines(h)
     if not fl:
         h['R'] = E; h['top'] = []; h['band'] = []; h['d'] = 0; continue
@@ -230,6 +250,7 @@ for h in houses:
     P = Polygon(*([h['rings'][0], h['rings'][1:]] if len(h['rings']) > 1 else [h['rings'][0]]))
     P = make_valid(P)
     d = 4.5 if h['rt'] == '5000' else 5.0
+    if h.get('church'): d = max(4.0, P.minimum_rotated_rectangle.exterior.length / 8)
     top = None
     while d >= 1.6:
         top = P.difference(FL.buffer(d, quad_segs=3))
