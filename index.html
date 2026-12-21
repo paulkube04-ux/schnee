@@ -1663,6 +1663,31 @@ function mkTextures() {
       g.fillStyle = l; g.globalAlpha = .9; g.fillRect(c * 32 + 10, r * 64 + 16, 12, 32); g.globalAlpha = 1;
     }
   }, true);
+  // Gründerzeit fronts (Altbau): the same lit pattern, but tall windows with white frames and a cross bar, stucco surrounds,
+  // a pediment over the first floor (Beletage), straight lintels above it, a rusticated ground floor. Row 7 of the canvas is the ground floor
+  const ALTW = (r, c) => [c * 32 + 10, r * 64 + (r === 7 ? 14 : 11), 12, r === 7 ? 34 : 37];
+  TEX.alt = tex(512, 512, (g) => {
+    g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, 512, 512);
+    g.fillStyle = '#cdcdcd'; for (let y = 7 * 64 + 4; y < 512; y += 8) g.fillRect(0, y, 512, 1.5);              // rustication grooves on the ground floor
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 16; c++) {
+      const [x, y, w, h] = ALTW(r, c), fl = 7 - r;
+      g.fillStyle = '#ffffff'; g.fillRect(x - 3, y - 3, w + 6, h + 6);                                           // stucco surround
+      g.fillStyle = '#c4c4c4'; g.fillRect(x - 3, y + h + 3, w + 6, 1.5);
+      if (fl === 1) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 6, y - 5); g.lineTo(x + w / 2, y - 14); g.lineTo(x + w + 6, y - 5); g.closePath(); g.fill(); g.fillStyle = '#bdbdbd'; g.fillRect(x - 6, y - 5, w + 12, 1.5); }
+      else if (fl >= 2 && fl <= 4) { g.fillStyle = '#fff'; g.fillRect(x - 6, y - 9, w + 12, 4); g.fillStyle = '#c0c0c0'; g.fillRect(x - 6, y - 5, w + 12, 1.5); }
+      if (fl >= 1) { g.fillStyle = '#f4f4f4'; g.fillRect(x - 5, y + h + 3, w + 10, 3); g.fillStyle = '#d6d6d6'; g.fillRect(x - 1, y + h + 6, 3, 3); g.fillRect(x + w - 2, y + h + 6, 3, 3); }   // sill on two little consoles
+      g.fillStyle = lit[r * 16 + c] ? '#8a7a62' : '#353a48'; g.fillRect(x, y, w, h);
+      g.fillStyle = '#d8d4cc'; g.fillRect(x + w / 2 - .75, y, 1.5, h); g.fillRect(x, y + h * .3, w, 1.5);          // window cross
+    }
+  }, true);
+  TEX.altwin = tex(512, 512, (g) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 16; c++) {
+      const l = lit[r * 16 + c]; if (!l) continue; const [x, y, w, h] = ALTW(r, c);
+      g.fillStyle = l; g.globalAlpha = .9; g.fillRect(x, y, w, h); g.globalAlpha = 1;
+      g.fillStyle = '#000'; g.fillRect(x + w / 2 - .75, y, 1.5, h); g.fillRect(x, y + h * .3, w, 1.5);
+    }
+  }, true);
   TEX.roof = tex(256, 256, (g, w, h) => {
     g.fillStyle = '#cfcfcf'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(60,60,60,${.05 + RW() * .09})`; g.beginPath(); g.arc(RW() * w, RW() * h, 6 + RW() * 22, 0, TAU); g.fill(); }
@@ -1690,6 +1715,7 @@ function mkTextures() {
 function mkMaterials() {
   const L = o => new THREE.MeshLambertMaterial(Object.assign({ side: THREE.DoubleSide, vertexColors: true }, o));
   MAT.wall = L({ map: TEX.wall, emissiveMap: TEX.win, emissive: 0xffffff });
+  MAT.alt = L({ map: TEX.alt, emissiveMap: TEX.altwin, emissive: 0xffffff });
   MAT.roof = L({});
   MAT.base = L({}); MAT.asph = L({}); MAT.cob = L({}); MAT.walk = L({}); MAT.grass = L({});
   MAT.flat = L({});
@@ -2005,10 +2031,12 @@ function buildOsm() {
 
 
 /* ---------- city blocks ---------- */
-const FAC = ['#b9a88a', '#a89f8f', '#c2a878', '#9d8f86', '#b38f7a', '#8f9a94', '#a3927a', '#c7b79b', '#8c8478', '#b5a39a', '#a8998a', '#bfae8f', '#96a09c', '#b89a86'].map(C);
+// Gründerzeit fronts as they are painted in Prenzlauer Berg: mostly cream, off-white, sand and ochre, some pale grey, salmon and green, a few left grey since GDR times (14 colours, as before: rpick spends the same random numbers)
+const FAC = ['#e3d6b8', '#ebe2cf', '#d6c096', '#dfc285', '#cbcdc6', '#d6b49a', '#c4cbb8', '#e1d0b0', '#b8afa2', '#d0a487', '#a39b90', '#e6dfd2', '#c3b7a0', '#d8c2a0'].map(C);
 const PLATTE = ['#8d9096', '#9a9a92', '#7f8890', '#a3a199'].map(C), BRICKC = ['#8a4a3a', '#7a4034', '#96583f', '#a8783f', '#84483a'].map(C);
 const YARDC = ['#6f6a64', '#77716a', '#645f5c', '#7d766c'].map(C);
-const SLOPE = ['#8f6156', '#7d6a72', '#6f8474', '#66728c', '#9a8a6e', '#5f7d82', '#7a6583', '#8a7460', '#74807a'].map(C), PLTOP = ['#77808f', '#808a8c', '#8a8590'].map(C);
+// roofs as seen from above: mostly red clay tiles on the mansard slopes, some grey slate and zinc, a brown one now and then (9 colours, as before)
+const SLOPE = ['#a8513a', '#b5603f', '#9c4a36', '#b86a4c', '#6f7378', '#5d6168', '#7c8086', '#7a5a48', '#565a62'].map(C), PLTOP = ['#77808f', '#808a8c', '#8a8590'].map(C);
 const NEON = [0xff4fa0, 0x3dffb5, 0x5ab0ff, 0xffd24a, 0xff7a3d, 0xb56bff, 0xff4040];
 /* height of a house's roof at (x, y): the flat top at the ridge, the sloped band between eaves and ridge, null where there is no roof (a yard) */
 function ringDist(r, x, y) {
@@ -2033,7 +2061,7 @@ function roofAt(R, x, y) {
    frieze and a deep cornice under the eaves, and on street fronts now and then a stack of balconies. Own hash, not RW, so the rest of the city stays as it was */
 const hx3 = c => (clamp(c[0] * 255, 0, 255) << 16) | (clamp(c[1] * 255, 0, 255) << 8) | clamp(c[2] * 255, 0, 255);
 function hsh(x, y) { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); }
-function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays) {
+function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays, joint) {
   const L = hyp(x1 - x0, y1 - y0); if (L < 2 || h1 - h0 < 6) return;
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ang = Math.atan2(y1 - y0, x1 - x0), dx = (x1 - x0) / L, dy = (y1 - y0) / L;
   const lt = hx3(shade(col, 1.38)), dk = hx3(shade(col, .7)), fz = hx3(shade(col, .8)), fl = Math.round(floors);
@@ -2044,6 +2072,20 @@ function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays)
   band(h0, .8, .14, dk, .14);                                                          // plinth
   band(h0 + 3.02, .34, .34, lt, .34);                                                  // string course over the shop floor
   for (let k = 2; k < fl; k++) band(h0 + 3.2 * k - .14, .28, .2, lt, .2);              // a band at every floor above
+  // every stretch is its own house: a pilaster strip where two houses meet, so the row reads as single fronts
+  if (joint) I.deco.add(x0 - inx * .12, y0 - iny * .12, h0 + .8, ang, .55, h1 - h0 - 1.4, .24, hx3(shade(col, .86)));
+  const hv = hsh(mx * 1.7, my * .9);
+  if (fl >= 4 && L >= 10 && bays >= 4 && hv > .62) {                                   // a bay window (Erker) over the floors above the shops
+    const t = 1.5 / bays, ex = lerp(x0, x1, t), ey = lerp(y0, y1, t), ew = Math.min(3.8, L / bays * 1.25), top = h0 + 3.2 * (fl - 1) - .1, bc = hx3(shade(col, 1.06));
+    I.deco.add(ex - inx * .45, ey - iny * .45, h0 + 3.36, ang, ew, top - h0 - 3.36, .9, bc);
+    I.deco.add(ex - inx * .5, ey - iny * .5, top, ang, ew + .3, .3, 1.05, lt);
+    for (let k = 1; k < fl - 1; k++) {
+      const wl = hsh(ex + k, ey - k) < .3, h = h0 + 3.2 * k + .85;
+      (wl ? I.ebox : I.deco).add(ex - inx * .92, ey - iny * .92, h, ang, ew * .62, 1.55, .06, wl ? 0xffd98a : 0x353a48);
+      I.deco.add(ex - inx * .93, ey - iny * .93, h - .3, ang, ew * .72, .14, .1, lt);
+    }
+    return;
+  }
   if (fl < 4 || L < 6 || hsh(mx, my) > .38) return;
   const IRON = 0x2a2d35, SLAB = hx3(shade(col, .9)), bw = L / bays, W2 = Math.min(2.5, bw * .82), hw = W2 / 2;
   const t = (Math.floor(bays / 2) + .5) / bays, cx = lerp(x0, x1, t), cy = lerp(y0, y1, t);      // in front of the middle window: the texture puts one window in the middle of every bay
@@ -2065,9 +2107,9 @@ function wallRing(gb, r, h0, h1, pal, ex) {
     for (let p = 0; p < parts; p++) {
       const f0 = p / parts, f1 = (p + 1) / parts, x0 = lerp(ax, bx, f0), y0 = lerp(ay, by, f0), x1 = lerp(ax, bx, f1), y1 = lerp(ay, by, f1);
       const col = shade(rpick(pal), rr(.9, 1.08)), bays = Math.max(1, Math.round(len / parts / 3.2));
-      const u0 = (RW() * 16 | 0) / 16, v0 = (RW() * 8 | 0) / 8, u1 = u0 + bays / 16, v1 = v0 + floors / 8;
-      gb.quad(x0, y0, h0, x1, y1, h0, x1, y1, h1, x0, y0, h1, col, [u0, v0, u1, v0, u1, v1, u0, v1]);
-      if (pal === FAC) altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, !!ex && !ex.flat && street, floors, bays);
+      const u0 = (RW() * 16 | 0) / 16, vr = (RW() * 8 | 0) / 8, alt = pal === FAC && h0 === 0, v0 = alt ? 0 : vr, u1 = u0 + bays / 16, v1 = v0 + floors / 8;      // Altbau: row 0 of its texture is the ground floor, so each storey gets its own stucco
+      (alt ? cgb('alt', ax, ay, true) : gb).quad(x0, y0, h0, x1, y1, h0, x1, y1, h1, x0, y0, h1, col, [u0, v0, u1, v0, u1, v1, u0, v1]);
+      if (pal === FAC) altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, !!ex && !ex.flat && street, floors, bays, p > 0);
       if (!ex) continue;
       const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ang = Math.atan2(dy, dx);
       if (!ex.flat && RW() < .2) {                                         // one small chimney, nothing else
@@ -2097,7 +2139,7 @@ function buildBlocks() {
     const H = fl * 3.2, flat = !!b.flat, Ht = flat ? H : H + 1.5;
     const wg = cgb('wall', c[0], c[1], true), rg = cgb('roof', c[0], c[1], true);
     const pal = b.t === 0 ? FAC : b.t === 1 ? PLATTE : BRICKC;
-    const slope = shade(b.t === 2 ? C('#8a5246') : rpick(SLOPE), rr(.76, .87)), top = b.t === 1 ? shade(rpick(PLTOP), rr(.78, .88)) : shade(slope, 1.13);
+    const slope = shade(b.t === 2 ? C('#8a5246') : rpick(SLOPE), rr(.76, .87)), top = b.t === 1 ? shade(rpick(PLTOP), rr(.78, .88)) : b.t === 0 ? shade(C('#6a6c70'), .8 + hsh(c[0], c[1]) * .25) : shade(slope, 1.13);
     if (b.f) {                 // a real house from OpenStreetMap: its outline, its yards as holes, its number of floors
       // the Kulturbrauerei: yellow brick with red-brown bands, steep red tiled roofs
       const kb = b.t === 2 && b.n === 'Kulturbrauerei', lowB = b.t === 3, Hr = b.f * 3.2, Hrt = flat ? Hr : Hr + (kb ? 3.3 : 1.5), p2 = lowB ? YARDC : kb ? KBRICK : pal;
@@ -2825,7 +2867,7 @@ function buildWorld() {
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
   add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
-  for (const [kind, mat] of [['wall', MAT.wall], ['roof', MAT.roof], ['plain', MAT.roof]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
+  for (const [kind, mat] of [['wall', MAT.wall], ['alt', MAT.alt], ['roof', MAT.roof], ['plain', MAT.roof]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
     const m = new THREE.Mesh(gb.build(), mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
   }
   for (const k in I) I[k].build();
