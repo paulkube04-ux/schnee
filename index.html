@@ -1008,7 +1008,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin" hidden>Admin-Modus</button></div>
     </div>
   </div>
-  <p class="t-foot">In die leuchtenden Säulen fahren, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Häuser, Parks, Läden: © OpenStreetMap-Mitwirkende, ODbL.</p>
+  <p class="t-foot">In die leuchtenden Säulen fahren, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Parks, Läden: © OpenStreetMap-Mitwirkende, ODbL. Häuser: 3D-Gebäudemodell LoD2, ALKIS und Luftbild 2025 vom Geoportal Berlin (dl-de/zero-2.0).</p>
 </div>
 
 <div id="rmenu" class="screen" hidden>
@@ -2131,7 +2131,7 @@ function buildBlocks() {
   const yGreen = C('#2a4535'), yGrey = C('#30323f');
   const hs = W.d.spec.find(sp => sp.k === 'halle'), hc = hs ? centroid(dec(hs.r)) : null;
   for (const b of W.d.blocks) {
-    MUTE = false;
+    MUTE = !!W.d.hs && b.t !== 2;                    // with real houses the old block is only walked through (same random numbers spent, nothing built); brick works stay
     if (hc) { const w = b.w[0]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < w.length; i += 2) { x0 = Math.min(x0, w[i] / 10); x1 = Math.max(x1, w[i] / 10); y0 = Math.min(y0, w[i + 1] / 10); y1 = Math.max(y1, w[i + 1] / 10); }
       if (hc[0] > x0 && hc[0] < x1 && hc[1] > y0 && hc[1] < y1) { MUTE = true; W.hallHill = dec(w); } }   // the hill round the hall: same random numbers spent, nothing built; buildHall uses its outline
     const outer = b.w.map(dec), yards = b.y.map(dec), c = centroid(outer[0]);
@@ -2164,6 +2164,100 @@ function buildBlocks() {
   }
   MUTE = false;
   if (W.kb) kbCorner();
+  if (W.d.hs) buildHouses();
+}
+
+/* ---------- real houses (haeuser.json): one per house from Berlin's 3D city model (LoD2, © Geoportal Berlin, dl-de/zero-2.0), outline from the
+   cadastre, heights at 80 % of the real ones, party walls known, roof colour read off the summer 2025 orthophoto. Each record:
+   [building, type 0 Altbau / 1 Platte / 3 low, floors, eave dm, top dm, slope depth dm, roof colour, rings (delta-coded dm), party edges (edge, their eave, their top),
+    flat tops of the roof, sloped bands of the roof]. All their chance comes from hsh, never from RW: the rest of the world stays as it was ---------- */
+const ROOFC = [['#a8513a', '#b5603f', '#b86a4c', '#9c4a36'], ['#8a4636', '#7f4334'], ['#7a5a48', '#6e5446'], ['#4f535a', '#4a4e56'], ['#5a5e64', '#62666c'],
+  ['#6a6e74', '#6e706e'], ['#4e5c44', '#55624a'], ['#3e4147', '#43454b']].map(a => a.map(C));
+const hsRing = a => { const o = new Array(a.length); for (let i = 0; i < a.length; i++) o[i] = i < 2 ? a[i] : o[i - 2] + a[i]; for (let i = 0; i < o.length; i++) o[i] /= 10; return o; };
+function houseList() {                     // outlines of everything standing: the houses and the old blocks that stay (for yards, minimap)
+  if (W.hsList) return W.hsList;
+  const L = W.hsList = [];
+  if (W.d.hs) for (const h of W.d.hs) { const rs = h[7].map(hsRing); L.push({ r: rs[0], holes: rs.slice(1) }); }
+  for (const b of W.d.blocks) if (!W.d.hs || b.t === 2) L.push({ r: dec(b.w[0]), holes: b.w.slice(1).map(dec) });
+  return L;
+}
+function buildHouses() {
+  const segs = [], fe = [];
+  for (const h of W.d.hs) {
+    const [id, t, fl0, e10, r10, d10, rc] = h, E = e10 / 10, R = r10 / 10, D = d10 / 10, rings = h[7].map(hsRing), party = new Map();
+    for (let i = 0; i < h[8].length; i += 3) party.set(h[8][i], [h[8][i + 1] / 10, h[8][i + 2] / 10]);
+    const c = centroid(rings[0]), q = hsh(id * .713, id * .291), q2 = hsh(id * 1.37, id * .53);
+    const low = t === 3 || E < 5, pal = low ? YARDC : t === 1 ? PLATTE : FAC, col = shade(pal[(q * pal.length) | 0], .92 + q2 * .14);
+    const rcs = ROOFC[rc] || ROOFC[4], slope = shade(rcs[(q2 * rcs.length) | 0], .78 + q * .1), top = shade(slope, 1.1);
+    const wg = cgb('wall', c[0], c[1], true), rg = cgb('roof', c[0], c[1], true), pg = cgb('plain', c[0], c[1], true);
+    // the free walls (not shared with a neighbour): where the roof starts at the eaves
+    segs.length = 0; let ei = 0;
+    rings.forEach(r => { const n = r.length / 2; for (let k = 0; k < n; k++, ei++) if (!party.has(ei)) segs.push(r[2 * k], r[2 * k + 1], r[2 * ((k + 1) % n)], r[2 * ((k + 1) % n) + 1]); });
+    const hAt = (x, y) => {
+      if (!D) return E; let best = 1e9;
+      for (let i = 0; i < segs.length; i += 4) { const ax = segs[i], ay = segs[i + 1], dx = segs[i + 2] - ax, dy = segs[i + 3] - ay, l2 = dx * dx + dy * dy, s = l2 ? clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1) : 0; best = Math.min(best, hyp(x - ax - dx * s, y - ay - dy * s)); }
+      return E + (R - E) * Math.min(1, best / D);
+    };
+    const floors = Math.max(1, Math.round(E / 3.2)), street0 = !low && t === 0;           // storeys on the game's 3.2 m grid, so windows, bands and balconies line up (the real count is in fl0)
+    ei = 0;
+    rings.forEach((r, ri) => {
+      const n = r.length / 2, inl = (ringArea(r) > 0) === (ri === 0);         // the house lies to the left of the edge
+      for (let k = 0; k < n; k++, ei++) {
+        const ax = r[2 * k], ay = r[2 * k + 1], bx = r[2 * ((k + 1) % n)], by = r[2 * ((k + 1) % n) + 1], len = hyp(bx - ax, by - ay);
+        if (len < .25) continue;
+        const dx = (bx - ax) / len, dy = (by - ay) / len, inx = inl ? -dy : dy, iny = inl ? dx : -dx, pw = party.get(ei);
+        if (pw) {                                     // a party wall: only what stands above the neighbour shows, as a plain fire wall
+          const cuts = D && len > 2 * D ? [0, D / len, 1 - D / len, 1] : [0, 1];
+          for (let j = 0; j + 1 < cuts.length; j++) {
+            const x0 = lerp(ax, bx, cuts[j]), y0 = lerp(ay, by, cuts[j]), x1 = lerp(ax, bx, cuts[j + 1]), y1 = lerp(ay, by, cuts[j + 1]);
+            const h0 = hAt(x0, y0), h1 = hAt(x1, y1); if (Math.max(h0, h1) <= pw[1] + .05) continue;
+            const b = Math.min(pw[0], h0, h1);
+            pg.quad(x0, y0, b, x1, y1, b, x1, y1, h1, x0, y0, h0, shade(col, .74));
+          }
+          continue;
+        }
+        addEdge(ax, ay, bx, by); fe.push(ax, ay, bx, by, inx, iny);
+        const face = !street0 || len < 6 ? null : nearestSeg(lerp(ax, bx, .5) - inx * 4, lerp(ay, by, .5) - iny * 4, false, 1), street = !!face && face.d < face.seg.st.w + 9;
+        const bays = Math.max(1, Math.round(len / 3.2)), hk = hsh(ax * .37 + bx, ay * .41 + by);
+        const u0 = ((hk * 16) | 0) / 16, alt = pal === FAC, v0 = alt ? 0 : ((hsh(bx, ay) * 8) | 0) / 8, u1 = u0 + bays / 16, v1 = v0 + floors / 8;
+        (alt ? cgb('alt', ax, ay, true) : wg).quad(ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, shade(col, .97 + hk * .06), [u0, v0, u1, v0, u1, v1, u0, v1]);
+        if (alt) altbauTrim(ax, ay, bx, by, 0, E, inx, iny, col, street, floors, bays, false);
+        const mx = (ax + bx) / 2, my = (ay + by) / 2, ang = Math.atan2(dy, dx);
+        if (D && len > 5 && hsh(mx * .7, my * 1.3) < .22) {                 // a chimney now and then, standing on the slope
+          const cx = mx + inx * D * .55, cy = my + iny * D * .55; if (pip(rings[0], cx, cy)) I.box.add(cx, cy, hAt(cx, cy) - .5, ang, 1, 1.65, 1, 0xd2cbbd);
+        }
+        if (street && E > 6 && hsh(mx * 1.9, my * .3) < .11 && inBox(mx - inx * 4, my - iny * 4)) {          // a neon sign hung out over the shop
+          const nc = NEON[(hsh(my, mx) * NEON.length) | 0]; I.ebox.add(mx - inx * .7, my - iny * .7, 3.6, ang + Math.PI / 2, 1.3, .6, .22, nc);
+          _col.set(nc).multiplyScalar(.42); I.glow.add(mx - inx * 3.2, my - iny * 3.2, .36, 0, 17, 1, 17, _col.getHex());
+        }
+      }
+    });
+    // the roof, one colour: flat, or a rounded slope up from every free wall to a flat top
+    if (!D || !h[9].length) { polyFlat(rg, rings, E, low ? shade(rpickH(PLTOP, q), .62) : slope, 13); continue; }
+    for (const t of h[9]) polyFlat(rg, t.map(hsRing), R, top, 13);
+    for (const b of h[10]) {
+      const T = triangulate(b.map(hsRing));
+      for (const f of T.faces) for (let k = 0; k < 3; k++) { const i = f[k], x = T.vx[i], y = T.vy[i]; rg.v(x, y, hAt(x, y), slope, x / 13, y / 13); }
+    }
+  }
+  snapShops(fe);
+}
+const rpickH = (a, q) => a[(q * a.length) | 0];
+/* the shops come with the outline of the old map: set each one onto the nearest street wall of the real house, facing the same way, so its window is not lost inside the wall */
+function snapShops(fe) {
+  const S = W.d.shops; if (!S) return; const G = new Map(), K = 8;
+  for (let i = 0; i < fe.length; i += 6) { const x0 = Math.floor(Math.min(fe[i], fe[i + 2]) / K), x1 = Math.floor(Math.max(fe[i], fe[i + 2]) / K), y0 = Math.floor(Math.min(fe[i + 1], fe[i + 3]) / K), y1 = Math.floor(Math.max(fe[i + 1], fe[i + 3]) / K);
+    for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) { const k = hkey(a, b); let l = G.get(k); if (!l) G.set(k, l = []); l.push(i); } }
+  for (const o of S) {
+    const x = o[1] / 10, y = o[2] / 10, na = o[3] / 1000, nx = Math.cos(na), ny = Math.sin(na); let best = null, bd = 5;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of G.get(hkey(Math.floor(x / K) + a, Math.floor(y / K) + b)) || []) {
+      const ax = fe[i], ay = fe[i + 1], dx = fe[i + 2] - ax, dy = fe[i + 3] - ay, l2 = dx * dx + dy * dy; if (l2 < 4) continue;
+      if (-(fe[i + 4] * nx + fe[i + 5] * ny) < .7) continue;                  // the wall must face where the shop faces
+      const t = clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1), px = ax + dx * t, py = ay + dy * t, d = hyp(px - x, py - y);
+      if (d < bd) { bd = d; best = [px, py, Math.atan2(-fe[i + 5], -fe[i + 4])]; }
+    }
+    if (best) { o[1] = Math.round(best[0] * 10); o[2] = Math.round(best[1] * 10); o[3] = Math.round(best[2] * 1000); }
+  }
 }
 
 const ARC_H = 17.6;
@@ -5395,7 +5489,7 @@ function drawBigStatic() {
   g.setTransform(d * k, 0, 0, -d * k, d * (BIG.w / 2 - BIG.cx * k), d * (BIG.h / 2 + BIG.cy * k));           // world metres from here on
   const v0 = bigInv(0, BIG.h), v1 = bigInv(BIG.w, 0), vis = (x0, y0, x1, y1) => x1 > v0[0] && x0 < v1[0] && y1 > v0[1] && y0 < v1[1];
   const ring = r => { g.beginPath(); g.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) g.lineTo(r[i], r[i + 1]); g.closePath(); g.fill(); };
-  g.fillStyle = '#1b2033'; for (const bl of W.d.blocks) { g.beginPath(); for (const w of bl.w) { const r = dec(w); g.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) g.lineTo(r[i], r[i + 1]); g.closePath(); } g.fill('evenodd'); }
+  g.fillStyle = '#1b2033'; for (const h of houseList()) { g.beginPath(); for (const r of [h.r, ...h.holes]) { g.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) g.lineTo(r[i], r[i + 1]); g.closePath(); } g.fill('evenodd'); }
   for (const a of W.areas) { if (!vis(a.bb[0], a.bb[1], a.bb[2], a.bb[3])) continue; g.fillStyle = AREACOL[a.k]; ring(a.r); }
   if (W.d.osm) {                                       // park detail: lawns, water, playgrounds, pitches, and the paths as thin lines
     const o = osmMap(), fill = (list, col) => { g.fillStyle = col; for (const p of list) { if (!vis(p.bb[0], p.bb[1], p.bb[2], p.bb[3])) continue; g.beginPath(); for (const r of p.r) { g.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) g.lineTo(r[i], r[i + 1]); g.closePath(); } g.fill('evenodd'); } };
@@ -6815,8 +6909,10 @@ function bootFail(txt, e) {
   const fr = String(e && e.stack || '').split('\n').map(l => l.match(/^\s*(?:at\s+)?(?:([\w$.<> ]+?)\s*[@(])?\s*(\S+?):(\d+):\d+\)?\s*$/)).filter(m => m && !/cdnjs|three/.test(m[2]))[0] || [], fn = fr[1], ln = fr[3];          // the first place in the game's own code
   const w = $('start-why'); w.textContent = 'Grund: ' + String(e && e.message || e).slice(0, 140) + (fn || ln ? ' (' + [fn, ln && 'Zeile ' + ln].filter(Boolean).join(', ') + ')' : ''); w.hidden = false;
 }
+/* the real houses come in their own file; if it does not arrive, the city is built from the old blocks as before */
+function loadHouses() { return fetch('haeuser.json').then(r => r.ok ? r.json() : null).catch(() => null); }
 function boot() {
-  loadMap(0).then(d => {
+  Promise.all([loadMap(0), loadHouses()]).then(([d, hs]) => { if (Array.isArray(hs) && hs.length) d.hs = hs; return d; }).then(d => {
     try { prepData(d); initScene($('gl')); buildWorld(); initGame(); } catch (e) { bootFail('Das Spiel konnte nicht starten. Hier tippen zum Neuladen.', e); return; }
     requestAnimationFrame(frame); window.READY = 1;
   }, e => bootFail('Die Karte kam nicht an (Internet?). Hier tippen zum Neuladen.', e));
@@ -8709,7 +8805,7 @@ function cityParks() {
 function cityCourts() {
   const BIN = [0x2f5d9a, 0xd6b22c, 0x6a4a2c, 0x26282e, 0x3a7a4a, 0x26282e], BIKE = [0xc8302a, 0x2f5d9a, 0xe8e4da, 0xd6b22c, 0x3a7a4a, 0x8a8f9a, 0x1c1e27];
   const HS = 40, HG = new Map(), bbOf = r => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < r.length; i += 2) { a = Math.min(a, r[i]); b = Math.min(b, r[i + 1]); c = Math.max(c, r[i]); d = Math.max(d, r[i + 1]); } return [a, b, c, d]; };
-  const houses = W.d.blocks.map(b => { const r = dec(b.w[0]); return { r, bb: bbOf(r), holes: b.w.slice(1).map(dec) }; });
+  const houses = houseList().map(h => ({ r: h.r, bb: bbOf(h.r), holes: h.holes }));
   for (const h of houses) for (let ix = Math.floor(h.bb[0] / HS); ix <= Math.floor(h.bb[2] / HS); ix++) for (let iy = Math.floor(h.bb[1] / HS); iy <= Math.floor(h.bb[3] / HS); iy++) { const k = hkey(ix, iy); let a = HG.get(k); if (!a) HG.set(k, a = []); a.push(h); }
   const inHouse = (x, y) => {
     const a = HG.get(hkey(Math.floor(x / HS), Math.floor(y / HS))); if (!a) return false;
