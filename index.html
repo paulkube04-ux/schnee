@@ -2187,7 +2187,7 @@ function buildHouses() {
     const [id, t, fl0, e10, r10, d10, rc] = h, E = e10 / 10, R = r10 / 10, D = d10 / 10, rings = h[7].map(hsRing), party = new Map();
     for (let i = 0; i < h[8].length; i += 3) party.set(h[8][i], [h[8][i + 1] / 10, h[8][i + 2] / 10]);
     const c = centroid(rings[0]), q = hsh(id * .713, id * .291), q2 = hsh(id * 1.37, id * .53);
-    const low = t === 3 || E < 5, pal = low ? YARDC : t === 1 ? PLATTE : FAC, col = shade(pal[(q * pal.length) | 0], .92 + q2 * .14);
+    const kir = t >= 4, low = !kir && (t === 3 || E < 5), pal = kir ? CHURCHB : low ? YARDC : t === 1 ? PLATTE : FAC, col = shade(pal[(q * pal.length) | 0], .92 + q2 * .14);
     const rcs = ROOFC[rc] || ROOFC[4], slope = shade(rcs[(q2 * rcs.length) | 0], .78 + q * .1), top = shade(slope, 1.1);
     const wg = cgb('wall', c[0], c[1], true), rg = cgb('roof', c[0], c[1], true), pg = cgb('plain', c[0], c[1], true);
     // the free walls (not shared with a neighbour): where the roof starts at the eaves
@@ -2217,6 +2217,12 @@ function buildHouses() {
           continue;
         }
         addEdge(ax, ay, bx, by); fe.push(ax, ay, bx, by, inx, iny);
+        if (kir) {                                    // a church: plain brick, tall lit windows on the nave
+          pg.quad(ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, col);
+          const nw = t === 4 && E > 6 ? Math.floor((len - 2) / 4.6) : 0, ang = Math.atan2(dy, dx);
+          for (let j = 0; j < nw; j++) { const f = (j + .5) / nw, wx = lerp(ax, bx, f) - inx * .06, wy = lerp(ay, by, f) - iny * .06; I.ebox.add(wx, wy, E * .28, ang, 1.2, E * .5, .1, CHWIN[(hsh(wx, wy) * CHWIN.length) | 0]); }
+          continue;
+        }
         const face = !street0 || len < 6 ? null : nearestSeg(lerp(ax, bx, .5) - inx * 4, lerp(ay, by, .5) - iny * 4, false, 1), street = !!face && face.d < face.seg.st.w + 9;
         const bays = Math.max(1, Math.round(len / 3.2)), hk = hsh(ax * .37 + bx, ay * .41 + by);
         const u0 = ((hk * 16) | 0) / 16, alt = pal === FAC, v0 = alt ? 0 : ((hsh(bx, ay) * 8) | 0) / 8, u1 = u0 + bays / 16, v1 = v0 + floors / 8;
@@ -2233,6 +2239,9 @@ function buildHouses() {
       }
     });
     // the roof, one colour: flat, or a rounded slope up from every free wall to a flat top
+    if (t === 5) {                                  // a church tower: the copper spire on top
+      const r = Math.sqrt(Math.abs(ringArea(rings[0]))) / 2, sp = new THREE.ConeGeometry(r * 1.3, r * 5.5, 4); sp.rotateY(Math.PI / 4); mesh(sp, 0x4f8a72, c[0], c[1], E + r * 2.75);
+    }
     if (!D || !h[9].length) { polyFlat(rg, rings, E, low ? shade(rpickH(PLTOP, q), .62) : slope, 13); continue; }
     for (const t of h[9]) polyFlat(rg, t.map(hsRing), R, top, 13);
     for (const b of h[10]) {
@@ -2241,8 +2250,28 @@ function buildHouses() {
     }
   }
   snapShops(fe);
+  kImmanuel();
+}
+/* the Immanuelkirche on Prenzlauer Allee (1893, yellow-red brick): the nave comes from the city model, which has no tower; the tower stands at the front on the Allee */
+function kImmanuel() {
+  const ax = .886, ay = -.462, K = kFrame(214.8 + ax * 3.6, -806.5 + ay * 3.6, -ax, -ay), BR = 0x94503f, BR2 = 0x7f4334, GOLD = 0xc9a04c, H = 33;
+  K.box(8.6, H, 8.6, BR, 0, 0, 0); K.box(9.2, 1.1, 9.2, BR2, 0, 0, 0);
+  for (const h of [11, 22]) K.box(8.9, .45, 8.9, 0xb08060, 0, h, 0);
+  K.box(9, .6, 9, GOLD, 0, H - 5.5, 0, true);
+  K.box(3.2, 5.6, .3, 0x2a1d1a, 0, 0, 4.35); K.box(2.6, 1.3, .25, 0xffd98a, 0, 5.8, 4.4, true);        // the portal and its lit fanlight
+  for (let k = 0; k < 4; k++) {                    // clock faces and belfry openings on all four sides
+    const a = k * Math.PI / 2, s = Math.sin(a), c = Math.cos(a), o = 4.36;
+    const cl = K.box(2.5, 2.5, .12, 0xfff1c4, s * o, H - 4.6, c * o, true); cl.rotation.y = a;
+    const be = K.box(1.3, 3.8, .12, 0x1b1d26, s * o, H - 11, c * o); be.rotation.y = a;
+  }
+  const sp = new THREE.ConeGeometry(6.4, 15, 4); sp.rotateY(Math.PI / 4); K.add(sp, 0x4f8a72, 0, H + 7.5, 0);
+  K.box(.25, 2.6, .25, GOLD, 0, H + 15, 0); K.box(1.3, .25, .25, GOLD, 0, H + 16.6, 0);                 // the cross
+  K.ring(4.4, 4.4);
+  { const q = K.P(0, 7); I.glow.add(q[0], q[1], .4, 0, 30, 1, 30, 0x6a5a40); }
+  W.kirPoi = { name: 'Immanuelkirche', x: 214.8, y: -806.5 };
 }
 const rpickH = (a, q) => a[(q * a.length) | 0];
+const CHURCHB = ['#94503f', '#8a4838', '#9a5a44'].map(C), CHWIN = [0xffb85a, 0xff6a4a, 0x7f9cff, 0xffd98a];
 /* the shops come with the outline of the old map: set each one onto the nearest street wall of the real house, facing the same way, so its window is not lost inside the wall */
 function snapShops(fe) {
   const S = W.d.shops; if (!S) return; const G = new Map(), K = 8;
@@ -2664,7 +2693,7 @@ function buildStadion(r) {
 }
 function buildLandmarks() {
   const d = W.d;
-  W.pois = [];
+  W.pois = []; if (W.kirPoi) W.pois.push(W.kirPoi);
   for (const l of d.lm) {
     const x = l.p[0] / 10, y = l.p[1] / 10;
     W.pois.push({ name: l.n, x, y });
