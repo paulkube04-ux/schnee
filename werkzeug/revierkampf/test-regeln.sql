@@ -1,5 +1,5 @@
 -- Prüft die Regeln aus supabase-revierkampf.sql. NUR gegen eine lokale Wegwerf-Datenbank laufen lassen, niemals in Supabase: das Skript leert die Tabellen.
--- Lokal: Rollen anon und authenticated anlegen, supabase-setup.sql und supabase-revierkampf.sql laden, dann: psql -f werkzeug/revierkampf-test.sql
+-- Lokal: Rollen anon und authenticated anlegen, supabase-setup.sql und supabase-revierkampf.sql laden, dann: psql -f werkzeug/revierkampf/test-regeln.sql
 \set ON_ERROR_STOP 1
 \pset tuples_only on
 \pset format unaligned
