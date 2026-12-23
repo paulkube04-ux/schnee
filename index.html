@@ -2311,6 +2311,8 @@ function buildHouses() {
   if (kd) for (let i = 0; i < kd.tuer.length; i += 4) { const k = kd.tuer[i] * 512 + kd.tuer[i + 1]; let l = doors.get(k); if (!l) doors.set(k, l = []); l.push([kd.tuer[i + 2] / 10, kd.tuer[i + 3]]); }
   if (kd) for (const o of W.d.shops || []) { const k = hkey(Math.floor(o[1] / 80), Math.floor(o[2] / 80)); let l = SG.get(k); if (!l) SG.set(k, l = []); l.push(o); }
   const byShop = (x, y) => { const a = Math.floor(x / 8), b = Math.floor(y / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const o of SG.get(hkey(i, j)) || []) if (hyp(o[1] / 10 - x, o[2] / 10 - y) < o[4] / 20 + 1.6) return true; return false; };
+  // the Segenskirche: its tower record is only a slice of the front, the real tower stands south of it and is built by hand in kSegen
+  for (const h of W.d.hs) if (h[0] === 1847 && h[1] === 5) { h[1] = 4; h[3] = h[4] = 140; h[5] = 0; }
   for (const h of W.d.hs) {                             // kd.farbe: the real colour of the front, measured in street photos (werkzeug/farben)
     hi++; const al = kd ? +kd.alter[hi] : 0, neu = kd && h[1] === 0 && al >= 1 && al <= 3, den = al === 5;
     const [id, t, fl0, e10, r10, d10, rc] = h, E = e10 / 10, R = r10 / 10, D = d10 / 10, rings = h[7].map(hsRing), party = new Map();
@@ -2354,7 +2356,7 @@ function buildHouses() {
         else { addEdge(ax, ay, bx, by); fe.push(ax, ay, bx, by, inx, iny); }
         if (kir) {                                    // a church: plain brick, tall lit windows on the nave
           pg.quad(ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, col);
-          const nw = t === 4 && E > 6 ? Math.floor((len - 2) / 4.6) : 0, ang = Math.atan2(dy, dx);
+          const nw = t === 4 && E > 6 && !(id === 1847 && inx < -.9 && ax > -416) ? Math.floor((len - 2) / 4.6) : 0, ang = Math.atan2(dy, dx);
           for (let j = 0; j < nw; j++) { const f = (j + .5) / nw, wx = lerp(ax, bx, f) - inx * .06, wy = lerp(ay, by, f) - iny * .06; I.ebox.add(wx, wy, E * .28, ang, 1.2, E * .5, .1, CHWIN[(hsh(wx, wy) * CHWIN.length) | 0]); }
           continue;
         }
@@ -2407,7 +2409,7 @@ function buildHouses() {
     }
   }
   snapShops(fe);
-  kImmanuel();
+  kImmanuel(); kSegen();
 }
 /* the Immanuelkirche on Prenzlauer Allee (1893, yellow-red brick): the nave comes from the city model, which has no tower; the tower stands at the front on the Allee */
 function kImmanuel() {
@@ -2426,6 +2428,50 @@ function kImmanuel() {
   K.ring(4.4, 4.4);
   { const q = K.P(0, 7); I.glow.add(q[0], q[1], .4, 0, 30, 1, 30, 0x6a5a40); }
   W.kirPoi = { name: 'Immanuelkirche', x: 214.8, y: -806.5 };
+}
+/* the Segenskirche on Schönhauser Allee (1908), from photos: a red brick front flush with the row, the great pointed portal, two oriels with a loggia
+   between them, a row of gables, and at its left end the tall tower with clocks, louvred belfry and a slim copper spire */
+function kSegen() {
+  const fx = .997, fy = .08, K = kFrame(-412.35, -495.2, fx, fy), g = cgb('plain', -412, -495, true), an = Math.atan2(fy, fx) + Math.PI / 2;      // lx grows to the left when you look at the front
+  const BR = C('#96493a'), BR2 = C('#7c3a2e'), ST = C('#c4a888'), DK = C('#1a1518'), CU = C('#5a9a84');
+  const quadF = (x0, x1, h0, h1, z, c) => { const a = K.P(x1, z), b = K.P(x0, z); g.quad(a[0], a[1], h0, b[0], b[1], h0, b[0], b[1], h1, a[0], a[1], h1, c); };
+  const triF = (P, z, c) => { for (const o of [[0, 1, 2], [2, 1, 0]]) for (const k of o) { const q = K.P(P[k][0], z); g.v(q[0], q[1], P[k][1], c); } };
+  const box = (sx, h, sz, c, lx, h0, lz) => { const q = K.P(lx, lz); g.box(q[0], q[1], h0, sx, sz, h, an, c); };
+  // a pointed arch, w wide, straight up to hs, tip at ht
+  const arch = (lx, w, h0, hs, ht, z, c) => { const R = [[-w / 2, h0], [w / 2, h0]], n = 5; for (let i = 0; i <= n; i++) { const t = i / n; R.push([w / 2 * Math.cos(t * Math.PI / 2) ** .8, hs + (ht - hs) * Math.sin(t * Math.PI / 2)]); } for (let i = n - 1; i >= 0; i--) { const t = i / n; R.push([-w / 2 * Math.cos(t * Math.PI / 2) ** .8, hs + (ht - hs) * Math.sin(t * Math.PI / 2)]); } for (let i = 1; i < R.length - 1; i++) triF([R[0], R[i], R[i + 1]].map(p => [p[0] + lx, p[1]]), z, c); };
+  const lit = (lx, h, w, hh, z, seed) => { const q = K.P(lx, z), on = hsh(seed * 7.3, lx) < .55; (on ? I.ebox : I.deco).add(q[0], q[1], h, an, w, hh, .1, on ? CHWIN[seed % 2 ? 3 : 0] : 0x232734); };
+  const win = (lx, h, w, hh, seed) => { arch(lx, w + .5, h - .25, h + hh * .75, h + hh + .75, .34, ST); lit(lx, h, w, hh, .37, seed); };
+  // the front: 19 m wide, five floors, corbel under a row of gables
+  box(19.2, 15.4, .6, BR, 0, 0, 0); box(19.4, .7, .9, BR2, 0, 0, .05); box(19.4, .35, .95, ST, 0, 5.6, .05); box(19.4, .4, .95, BR2, 0, 14.4, .05);
+  for (const [lx, w, ht] of [[0, 7.4, 20.6], [-7, 4.6, 18.6], [7, 4.6, 18.6]]) { triF([[lx - w / 2, 15.3], [lx + w / 2, 15.3], [lx, ht]], .3, BR); triF([[lx - w / 2 - .3, 15.3], [lx, ht + .5], [lx, ht]], .33, ST); triF([[lx + w / 2 + .3, 15.3], [lx, ht + .5], [lx, ht]], .33, ST); win(lx, 15.4, .9, 1.3, lx + 40); box(w * .5, 1.6, 3.2, BR2, lx, 15.3, -1.7); }
+  for (const lx of [-3.8, 3.8]) { box(.7, 3.2, .7, BR2, lx, 14.4, .1); const q = K.P(lx, .1); I.deco.add(q[0], q[1], 17.6, an, .9, .25, .9, 0xd9dde8); }
+  // the portal, up to the second floor, with the lit passage to the church behind it
+  arch(0, 7.6, 0, 4.4, 8.9, .5, ST); arch(0, 6.3, 0, 4, 7.8, .56, BR2); arch(0, 5.2, 0, 3.7, 6.9, .62, DK);
+  for (const lx of [-.62, .62]) { const q = K.P(lx, .66); I.ebox.add(q[0], q[1], .3, an, 1.1, 2.9, .06, 0xb9803f); }
+  { const q = K.P(0, .8); I.ebox.add(q[0], q[1], 4.7, an, .4, .6, .4, 0xffe2a8); }
+  box(3.6, .16, 1.4, ST, 0, 0, 1.1);
+  // oriels left and right, the loggia between them
+  for (const lx of [-4.6, 4.6]) { box(2.9, 3.5, 1.5, BR, lx, 8.4, .9); box(3.2, .3, 1.8, ST, lx, 11.9, .9); box(2.1, .8, 1.1, ST, lx, 7.6, .7); box(1.2, .7, .7, BR2, lx, 6.9, .5); for (const o of [-.8, 0, .8]) lit(lx + o, 9.3, .55, 1.8, 1.68, lx + o * 10 + 60); }
+  box(6.4, .35, 1.5, ST, 0, 9.4, .9); box(6.4, .8, .16, BR2, 0, 9.75, 1.6); for (const lx of [-2, 0, 2]) win(lx, 10.2, 1.1, 1.5, lx + 21);
+  for (const lx of [-2.2, 0, 2.2]) win(lx, 12.6, .8, .9, lx + 33);
+  // the windows beside the portal, floor by floor
+  for (const lx of [-8.2, -6.3, 6.3, 8.2]) for (const [k, h] of [[1, 1.6], [2, 6.4], [4, 12.2]]) win(lx, h, .9, 1.7, k * 11 + lx);
+  // the tower at the left end
+  const T = 12.4, H = 43, tw = 6;
+  box(tw, H, tw, BR, T, 0, -2.3); box(tw + .5, 1, tw + .5, BR2, T, 0, -2.3); for (const h of [15.2, 25.6, 38.6]) box(tw + .5, .5, tw + .5, ST, T, h, -2.3);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { box(.9, H + 2.2, .9, BR2, T + sx * (tw / 2 - .2), 0, -2.3 + sz * (tw / 2 - .2)); const q = K.P(T + sx * (tw / 2 - .2), -2.3 + sz * (tw / 2 - .2)); I.deco.add(q[0], q[1], H + 2.2, an, 1.1, .5, 1.1, 0x5a9a84); }
+  box(tw + .9, .9, tw + .9, BR2, T, H, -2.3);
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2, s = Math.sin(a), c = Math.cos(a), at = (o, d) => K.P(T + s * d + c * o, -2.3 + c * d - s * o), ya = an - a;
+    for (const o of [-1.5, 0, 1.5]) { const q = at(o, tw / 2 + .06); I.deco.add(q[0], q[1], 27.4, ya, .95, 10.2, .16, 0x15161d); for (let h = 28.4; h < 37; h += 1.7) { const w = at(o, tw / 2 + .14); I.deco.add(w[0], w[1], h, ya, .95, .22, .2, 0x8a4a3a); } }
+    for (const [h, o] of [[7.5, -1.1], [7.5, 1.1], [11.6, -1.1], [11.6, 1.1]]) { const q = at(o, tw / 2 + .08), on = hsh(h + o, k) < .4; (on ? I.ebox : I.deco).add(q[0], q[1], h, ya, .75, 1.9, .12, on ? 0xffd98a : 0x232734); }
+    { const m = K.add(new THREE.CircleGeometry(1.75, 28), 0xfff1c4, T + s * (tw / 2 + .2), 20.4, -2.3 + c * (tw / 2 + .2), true); m.rotation.y = Math.PI + a * -1; m.material.side = THREE.DoubleSide; for (const [w, h, r] of [[.16, 1.4, .5], [.2, 1, 2.2]]) { const q = new THREE.PlaneGeometry(w, h); q.translate(0, h / 2, .05); q.rotateZ(r); const n = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ color: 0x1b1d26, side: THREE.DoubleSide })); m.add(n); } }
+  }
+  // spire: eight-sided, slim, copper green
+  { const c = K.P(T, -2.3), ring = (r, i) => [c[0] + r * Math.cos(i * Math.PI / 4 + an + Math.PI / 8), c[1] + r * Math.sin(i * Math.PI / 4 + an + Math.PI / 8)], L = [[3.3, H + .9], [2.1, H + 4.2], [1.25, H + 9.5], [.12, H + 18]];
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) { const a = ring(L[j][0], i), b = ring(L[j][0], i + 1), d = ring(L[j + 1][0], i + 1), e = ring(L[j + 1][0], i); g.quad(a[0], a[1], L[j][1], b[0], b[1], L[j][1], d[0], d[1], L[j + 1][1], e[0], e[1], L[j + 1][1], shade(CU, i & 1 ? .92 : 1.05)); }
+    I.deco.add(c[0], c[1], H + 17.8, an, .16, 1.9, .16, 0xc9a04c); I.deco.add(c[0], c[1], H + 18.7, an, .9, .16, .16, 0xc9a04c); }
+  { const q = K.P(0, 6); I.glow.add(q[0], q[1], .4, 0, 26, 1, 26, 0x6a5a40); }
 }
 const rpickH = (a, q) => a[(q * a.length) | 0];
 const CHURCHB = ['#94503f', '#8a4838', '#9a5a44'].map(C), CHWIN = [0xffb85a, 0xff6a4a, 0x7f9cff, 0xffd98a];
@@ -3125,29 +3171,34 @@ function buildViaduct() {
   const cDeck = C('#3a4f4a'), cSide = C('#2b413c'), cRamp = C('#5f616b'), cTrack = C('#1f2328');
   const R = [], L = [];
   const pt = (s, side, off) => { P.at(s, side, off, o); return [o.x, o.y]; };
+  // stations on the viaduct, and the ramps down from both ends of both platforms. fl: level gallery before the slope where a crossing lies below
+  W.viaStops = []; W.viaRamps = [];
+  for (const st of W.d.ust) { const pr = P.project(st[1][0] / 10, st[1][1] / 10); if (pr.d < 45 && W.viaH(pr.s) > 5.5) W.viaStops.push(pr.s); }
+  { const cr = []; for (let n = 0; n < W.nn; n++) { const c = W.adj[n].filter(e => !e.seg.out); if (!c.length) continue; const pr = P.project(W.nx[n], W.ny[n]); if (pr.d > 6) continue; let w = 0; for (const e of c) if (e.seg.st.name !== 'Schönhauser Allee') w = Math.max(w, e.seg.st.w + e.seg.st.s); if (w) cr.push([pr.s - w - 4, pr.s + w + 4]); }
+    for (const c of W.viaStops) for (const d of [1, -1]) { let fl = 0; const hits = f => cr.some(([a, b]) => { const u = c + d * (55 + f), v = c + d * (55 + f + 44), lo = Math.min(u, v), hi = Math.max(u, v); return hi > a && lo < b; }); while (fl < 80 && hits(fl)) fl += 1; if (fl >= 80 || c + d * (99 + fl) > P.len - 12 || c + d * (99 + fl) < 130) continue; for (const sd of [1, -1]) W.viaRamps.push({ sd, d, s0: c + d * 55, s1: c + d * (55 + fl), s2: c + d * (99 + fl) }); } }
+  const inSt = s => W.viaStops.some(c => Math.abs(s - c) < 54);
   for (let s = 0, k = 0; s + STEP <= P.len; s += STEP, k++) {
     const h0 = W.viaH(s), h1 = W.viaH(s + STEP), r0 = pt(s, 1, 3.9), l0 = pt(s, -1, 3.9), r1 = pt(s + STEP, 1, 3.9), l1 = pt(s + STEP, -1, 3.9);
     const low = h0 < 3.8, g2 = low ? GND.flat : gb, cs = low ? cRamp : cSide, b0 = low ? 0 : h0 - 1.3, b1 = low ? 0 : h1 - 1.3;
     gb.quad(l0[0], l0[1], h0, r0[0], r0[1], h0, r1[0], r1[1], h1, l1[0], l1[1], h1, cDeck);
-    g2.quad(r0[0], r0[1], b0, r1[0], r1[1], b1, r1[0], r1[1], h1 + .9, r0[0], r0[1], h0 + .9, cs);
-    g2.quad(l0[0], l0[1], b0, l1[0], l1[1], b1, l1[0], l1[1], h1 + .9, l0[0], l0[1], h0 + .9, cs);
+    const pu = inSt(s + 2.5) ? 0 : .9;                       // no parapet along the platforms
+    g2.quad(r0[0], r0[1], b0, r1[0], r1[1], b1, r1[0], r1[1], h1 + pu, r0[0], r0[1], h0 + pu, cs);
+    g2.quad(l0[0], l0[1], b0, l1[0], l1[1], b1, l1[0], l1[1], h1 + pu, l0[0], l0[1], h0 + pu, cs);
     for (const sd of [1, -1]) { const a = pt(s, sd, .9), b = pt(s + STEP, sd, .9), c = pt(s + STEP, sd, 2.5), e = pt(s, sd, 2.5); gb.quad(a[0], a[1], h0 + .04, b[0], b[1], h1 + .04, c[0], c[1], h1 + .04, e[0], e[1], h0 + .04, cTrack); }
     if (low) { R.push(r0); L.push(l0); }
     else if (k % 3 === 0) for (const sd of [1, -1]) { const p = pt(s, sd, 2.9); I.box.add(p[0], p[1], 0, o.a, .8, h0 - 1.25, .8, 0x34504a); }
   }
   if (R.length > 1) { const ring = []; for (const p of R) ring.push(p[0], p[1]); for (let i = L.length - 1; i >= 0; i--) ring.push(L[i][0], L[i][1]); for (let i = 2; i < ring.length; i += 2) addEdge(ring[i - 2], ring[i - 1], ring[i], ring[i + 1]); }      // the ramp walls; open at the foot, where you can drive up
-  // stations on the viaduct
-  W.viaStops = [];
+  // the platforms
   const cRoof = C('#56706a'), cLight = C('#ffe2a8');
   for (const st of W.d.ust) {
     const x = st[1][0] / 10, y = st[1][1] / 10, pr = P.project(x, y);
     if (pr.d < 45 && W.viaH(pr.s) > 5.5) {
-      W.viaStops.push(pr.s);
       for (let s = Math.max(0, pr.s - 55); s + STEP <= Math.min(P.len, pr.s + 55); s += STEP) {
         const h = W.viaH(s);
         for (const sd of [1, -1]) {
-          const a = pt(s, sd, 3.9), b = pt(s + STEP, sd, 3.9), c = pt(s + STEP, sd, 7), e = pt(s, sd, 7);
-          gb.quad(a[0], a[1], h, b[0], b[1], h, c[0], c[1], h, e[0], e[1], h, cDeck);
+          const a = pt(s, sd, 3.9), b = pt(s + STEP, sd, 3.9), c = pt(s + STEP, sd, 7.9), e = pt(s, sd, 7.9);
+          gb.quad(a[0], a[1], h, b[0], b[1], h, c[0], c[1], h, e[0], e[1], h, cDeck); gb.quad(e[0], e[1], h - .7, c[0], c[1], h - .7, c[0], c[1], h + .9, e[0], e[1], h + .9, cSide); gb.quad(a[0], a[1], h - .7, b[0], b[1], h - .7, c[0], c[1], h - .7, e[0], e[1], h - .7, cSide);
           const a2 = pt(s, sd, 1.2), b2 = pt(s + STEP, sd, 1.2), c2 = pt(s + STEP, sd, 7.4), e2 = pt(s, sd, 7.4);
           gb.quad(a2[0], a2[1], h + 5.6, b2[0], b2[1], h + 5.6, c2[0], c2[1], h + 4.6, e2[0], e2[1], h + 4.6, cRoof);
           const a3 = pt(s, sd, 7.4), b3 = pt(s + STEP, sd, 7.4), c3 = pt(s + STEP, sd, 7.9), e3 = pt(s, sd, 7.9);
@@ -3156,6 +3207,23 @@ function buildViaduct() {
       }
       for (const ds of [-62, 62]) { const p = pt(clamp(pr.s + ds, 0, P.len), 1, 9); I.ebox.add(p[0], p[1], 3.2, 0, 1.3, 1.3, .3, 0x2a62ff); I.glow.add(p[0], p[1], .4, 0, 16, 1, 16, 0x16308a); }
     } else { I.box.add(x + 6, y, 0, 0, .2, 3.4, .2, 0x3a3d47); I.ebox.add(x + 6, y, 3.4, 0, 1.3, 1.3, .3, 0x2a62ff); I.glow.add(x + 6, y, .4, 0, 18, 1, 18, 0x16308a); }
+  }
+  // ramps: gallery, then the slope on a solid base; walls for the street cars, a string of lamps along the outer side, a sign at the foot
+  const cBase = C('#3f4650'), ARR = [0xffd27a, 0xff9a4a];
+  for (const r of W.viaRamps) {
+    const L = Math.abs(r.s2 - r.s0), n = Math.ceil(L / 4), at = i => r.s0 + r.d * L * i / n, q = (s, off) => pt(s, r.sd, off);
+    for (let i = 0; i < n; i++) {
+      const s = at(i), u = at(i + 1), h0 = rampH(r, s), h1 = rampH(r, u), a = q(s, 3.9), b = q(u, 3.9), c = q(u, 7.9), e = q(s, 7.9), sl = Math.abs(s - r.s0) >= Math.abs(r.s1 - r.s0) - .1, g2 = sl ? GND.flat : gb, b0 = sl ? 0 : h0 - .7, b1 = sl ? 0 : h1 - .7, cs = sl ? cBase : cSide;
+      g2.quad(a[0], a[1], h0, b[0], b[1], h1, c[0], c[1], h1, e[0], e[1], h0, sl ? cRamp : cDeck);
+      const wh = .9 * smooth(0, 3, Math.abs(r.s2 - s)), wu = .9 * smooth(0, 3, Math.abs(r.s2 - u));
+      g2.quad(e[0], e[1], b0, c[0], c[1], b1, c[0], c[1], h1 + wu, e[0], e[1], h0 + wh, cs); g2.quad(a[0], a[1], b0, b[0], b[1], b1, b[0], b[1], h1, a[0], a[1], h0, cs);
+      const m = q((s + u) / 2, 7.9); I.ebox.add(m[0], m[1], (h0 + h1) / 2 + (wh + wu) / 2 + .02, o.a, 1.1, .12, .16, ARR[i & 1]);
+      if (sl) { const k = q((s + u) / 2, 5.9); I.glow.add(k[0], k[1], (h0 + h1) / 2 + .1, 0, 3.4, 1, 3.4, 0x6a4418); }
+    }
+    const A = q(r.s1, 3.9), B = q(r.s2, 3.9), Ca = q(r.s2, 7.9), D = q(r.s1, 7.9), hh = rampH(r, r.s1); GND.flat.quad(A[0], A[1], 0, D[0], D[1], 0, D[0], D[1], hh, A[0], A[1], hh, cBase);
+    addEdge(A[0], A[1], D[0], D[1]); for (const off of [3.9, 7.9]) for (let i = 0; i < 6; i++) { const a = q(lerp(r.s1, r.s2, i / 6), off), b = q(lerp(r.s1, r.s2, (i + 1) / 6), off); addEdge(a[0], a[1], b[0], b[1]); }
+    for (const off of [4.1, 7.7]) { const f = q(r.s2, off); I.box.add(f[0], f[1], 0, o.a, .3, 1.5, .3, 0x3a3d47); I.ebox.add(f[0], f[1], 1.5, o.a, .42, .42, .42, 0x2a62ff); }
+    const f = q(r.s2 + r.d * 4, 5.9); I.glow.add(f[0], f[1], .4, 0, 14, 1, 14, 0x16308a);
   }
   for (const st of W.d.sst) { const x = st[1][0] / 10, y = st[1][1] / 10; I.ebox.add(x, y, 4, 0, 1.4, 1.4, .3, 0x18a84a); I.glow.add(x, y, .4, 0, 18, 1, 18, 0x0e5a2a); }
   W.viaMesh = new THREE.Mesh(gb.build(), MAT.via); W.viaMesh.castShadow = true; W.viaMesh.receiveShadow = true; scene.add(W.viaMesh);
@@ -3389,19 +3457,57 @@ function terrMeshes() {
 }
 /* the U2 track as a road: up the ramp in the middle of Schönhauser Allee and on along the viaduct. The car keeps between the
    parapets; at the foot of the ramp it can drive off again */
-const _dk = {};
+const _dk2 = {}, _dk = {};
+/* height of a station ramp at s: level gallery first, then down to the street */
+const rampH = (r, s) => { const t = Math.abs(s - r.s1), on = (s - r.s1) * r.d > 0; return on ? Math.max(.02, W.viaH(r.s0) * (1 - smooth(0, Math.abs(r.s2 - r.s1), t))) : W.viaH(r.s0); };
+/* from the street onto the track: in at the foot of the long ramp, or up one of the station ramps */
+function deckEnter(c) {
+  if (!W.via || c.deck) return; const pr = W.via.project(c.x, c.y); if (pr.d > 8) return;
+  if (pr.s > .3 && pr.s < 14 && pr.d < 3.2) { c.deck = true; c.ramp = null; return; }
+  if (pr.d < 4 || (c.z || 0) > 1) return; W.via.at(pr.s, 1, 0, _dk); const lat = (c.x - _dk.x) * Math.sin(_dk.a) - (c.y - _dk.y) * Math.cos(_dk.a);
+  for (const r of W.viaRamps) { const u = (r.s2 - pr.s) * r.d; if (u > .4 && u < 7 && lat * r.sd > 4.4 && lat * r.sd < 7.4) { c.deck = true; c.ramp = r; return; } }
+}
 function deckStep(c) {
   const P = W.via, pr = P.project(c.x, c.y); P.at(pr.s, 1, 0, _dk);
   const dx = Math.cos(_dk.a), dy = Math.sin(_dk.a), lx = c.x - _dk.x, ly = c.y - _dk.y, along = lx * dx + ly * dy, lat = lx * dy - ly * dx;
   c.ds = pr.s; c.dlat = lat;
-  if (pr.d > 6) { c.deck = false; return 0; }                                   // put somewhere else (towed, teleported)
+  if (pr.d > 9.6) { c.deck = false; c.ramp = null; return 0; }                  // put somewhere else (towed, teleported)
   if (pr.s < .5 && along < -.3) { c.deck = false; c.z = 0; return 0; }          // off the bottom of the ramp, back on the street
-  let hit = 0; const LIM = 2.75;
+  let hit = 0;
   const push = (nx, ny, p) => { c.x += nx * p; c.y += ny * p; const vn = c.vx * nx + c.vy * ny; if (vn < 0) { c.vx -= vn * 1.25 * nx; c.vy -= vn * 1.25 * ny; hit = Math.max(hit, -vn); } };
+  const plat = W.viaStops.some(q => Math.abs(pr.s - q) <= 55);
+  if (plat) c.ramp = null;
+  else if (!c.ramp && Math.abs(lat) > 3.3) c.ramp = W.viaRamps.find(r => r.sd === Math.sign(lat) && Math.abs(pr.s - r.s0) < 6) || null;      // off the end of the platform onto the ramp
+  const r = c.ramp;
+  if (r) {
+    if ((pr.s - r.s2) * r.d > -.2) { c.deck = false; c.ramp = null; c.z = 0; return hit; }                                                   // down on the street
+    const l = lat * r.sd; if (l < 5.05) push(dy * r.sd, -dx * r.sd, 5.05 - l); else if (l > 6.75) push(-dy * r.sd, dx * r.sd, l - 6.75);
+    c.z = rampH(r, pr.s); c.zs = (rampH(r, pr.s + 1) - rampH(r, pr.s - 1)) / 2; c.da = _dk.a; return hit;
+  }
+  const LIM = plat ? 6.75 : 2.75;
   if (Math.abs(lat) > LIM) { const sg = Math.sign(lat); push(-dy * sg, dx * sg, Math.abs(lat) - LIM); }
   if (pr.s > P.len - 6) push(-dx, -dy, pr.s - (P.len - 6));                // the end of the line, at the edge of the map
   c.z = W.viaH(pr.s); c.zs = (W.viaH(pr.s + 1) - W.viaH(pr.s - 1)) / 2; c.da = _dk.a;
   return hit;
+}
+/* where a police car has to steer on the track to get to the player: along the line while you are up there, else down the next ramp */
+function deckChase(c, out) {
+  const P = W.via, s = c.ds || 0; let go, lat;
+  if (c.ramp) { const down = !PL.deck || PL.ramp === c.ramp && (PL.ds - s) * c.ramp.d > 0; go = down ? c.ramp.d : -c.ramp.d; lat = c.ramp.sd * 5.9; }
+  else if (PL.deck) { go = Math.sign(PL.ds - s) || 1; const d = Math.abs(PL.ds - s), pl = PL.dlat; lat = d < 26 ? pl : clamp(pl, -2, 2); if (PL.ramp && (PL.ramp.s0 - s) * go < 34) lat = PL.ramp.sd * 5.9; }
+  else {                                                                      // the player is down on the street: which way down is nearest to them?
+    const ps = P.project(PL.x, PL.y).s, side = Math.sign(PL.dlat || 1); let b = null, bd = Math.abs(s) + Math.abs(ps); for (const r of W.viaRamps) { const d = Math.abs(r.s0 - s) + Math.abs(r.s2 - ps) + (r.sd === side ? 0 : 5); if (d < bd) { bd = d; b = r; } }
+    if (b) { go = Math.sign(b.s0 + b.d * 8 - s) || b.d; lat = Math.abs(b.s0 - s) < 60 && W.viaStops.some(q => Math.abs(s - q) < 54) ? b.sd * 5.9 : clamp(b.sd * 2, -2, 2); } else { go = -1; lat = 0; }
+  }
+  P.at(s + go * 13, 1, lat, _dk2); out.tx = _dk2.x; out.ty = _dk2.y;
+}
+/* a police car on the street while the player is up on the track: to the foot of a ramp. Half of them pick the one ahead of you, so they come from both sides */
+function deckAccess(c) {
+  if (c.type === 'ww') return null; const P = W.via, o = {}, ps = PL.ds || 0, dir = Math.sign(PL.vx * Math.cos(PL.da || 0) + PL.vy * Math.sin(PL.da || 0)) || 1; let b = null, bd = 1e9;
+  const tst = (x, y, s, ix, iy) => { const d = hyp(x - c.x, y - c.y) + Math.abs(s - ps) * .8 + (c.intercept && (s - ps) * dir < 0 ? 260 : 0); if (d < bd) { bd = d; b = [x, y, ix, iy]; } };
+  P.at(0, 1, 0, o); { const a = o.a; tst(o.x - Math.cos(a) * 7, o.y - Math.sin(a) * 7, 0, o.x + Math.cos(a) * 12, o.y + Math.sin(a) * 12); }
+  for (const r of W.viaRamps) { P.at(r.s2 + r.d * 9, r.sd, 5.9, o); const x = o.x, y = o.y; P.at(r.s2 - r.d * 10, r.sd, 5.9, o); tst(x, y, r.s2, o.x, o.y); }
+  return b;
 }
 function buildWorld() {
   mkTextures(); mkMaterials();
@@ -4031,6 +4137,7 @@ function truckModel() {
   const L = new THREE.Mesh(new THREE.BoxGeometry(.4, .22, .8), M_BLUE), R = new THREE.Mesh(new THREE.BoxGeometry(.4, .22, .8), M_BLUE); L.position.set(2.6, 3.12, -.8); R.position.set(2.6, 3.12, .8); g.add(L, R);
   g.userData.bars = [L, R]; g.userData.nozzle = [4.8, 3.9]; return g;
 }
+const _dc = { tx: 0, ty: 0 };
 class Cop extends Car {
   constructor() {
     super({ acc: 9.6, vmax: 23, grip: 6.3, turn: 2.5 });
@@ -4061,16 +4168,16 @@ class Cop extends Car {
     const t = seg.len / 2; this.x = seg.ax + seg.dx * t; this.y = seg.ay + seg.dy * t; this.a = Math.atan2(seg.dy * dir, seg.dx * dir);
     this.civ = this.type === 'sw' && Math.random() < .3; this.revealed = false; this.intercept = Math.random() < .5;
     this.body.material = bodyMat(this.civ ? pick(CARCOL) : 0xc4ccd6); this.stripe.visible = this.barL.visible = this.barR.visible = !this.civ; this.dash.visible = false;
-    this.vx = this.vy = 0; this.pn = dir > 0 ? seg.a : seg.b; this.nn = dir > 0 ? seg.b : seg.a; this.on = true; this.root.visible = true; this.mode = 'patrol'; this.stuck = 0; this.rev = 0; this.re = 0; this.near = 0; this.stun = 0; this.lost = 0; this.jukeCd = 0;
+    this.vx = this.vy = 0; this.pn = dir > 0 ? seg.a : seg.b; this.nn = dir > 0 ? seg.b : seg.a; this.on = true; this.root.visible = true; this.mode = 'patrol'; this.stuck = 0; this.rev = 0; this.re = 0; this.near = 0; this.stun = 0; this.lost = 0; this.jukeCd = 0; this.deck = false; this.ramp = null; this.z = 0;
   }
-  kill() { this.on = false; this.root.visible = false; }
+  kill() { this.on = false; this.root.visible = false; this.deck = false; this.ramp = null; this.z = 0; }
   update(dt) {
     if (!this.on) return;
     const dP = hyp(PL.x - this.x, PL.y - this.y), sp = this.speed();
-    let thr = 0, st = 0, tx, ty;
+    let thr = 0, st = 0, tx, ty, acc;
     // they only chase what they can see: beyond 150 m they lose you and go back to patrolling
-    if (G.heat > 0 && dP < 130) { if (this.mode !== 'chase') { this.mode = 'chase'; this.re = 0; if (this.civ && !this.revealed) { this.revealed = true; civReveal(this); } } }
-    else if (this.mode === 'chase' && (G.heat === 0 || dP > 210)) { this.mode = 'patrol'; this.nn = -1; const ns = nearestSeg(this.x, this.y, true, 3); if (ns) this.pn = ns.seg.a; }
+    if (G.heat > 0 && dP < (PL.deck ? 210 : 130)) { if (this.mode !== 'chase') { this.mode = 'chase'; this.re = 0; if (this.civ && !this.revealed) { this.revealed = true; civReveal(this); } } }
+    else if (this.mode === 'chase' && (G.heat === 0 || dP > (PL.deck ? 330 : 210))) { this.mode = 'patrol'; this.nn = -1; const ns = nearestSeg(this.x, this.y, true, 3); if (ns) this.pn = ns.seg.a; }
     if (this.mode === 'chase') {
       this.re -= dt; this.jukeCd -= dt; this.dumbT -= dt; this.vmaxB = this.civ ? 2 : 0;
       if (this.lost > 0) { this.lost -= dt; this.re = 0; }                       // heading the wrong way for a moment
@@ -4080,6 +4187,10 @@ class Cop extends Car {
       } else if (this.dumbT <= 0) {                                              // now and then they simply take a wrong turn
         this.dumbT = rnd(8, 14);
         if (dP > 40 && Math.random() < .15) { const ns = nearestSeg(this.x, this.y, true, 2), e = ns && pick(W.adj[Math.random() < .5 ? ns.seg.a : ns.seg.b]); if (e) { this.lost = rnd(1.6, 2.6); this.tx = W.nx[e.to]; this.ty = W.ny[e.to]; } }
+      } else if (this.deck) { this.re = 0; if (PL.deck && dP < 14 && !this.ramp === !PL.ramp) { this.tx = PL.x + PL.vx * .3; this.ty = PL.y + PL.vy * .3; } else { deckChase(this, _dc); this.tx = _dc.tx; this.ty = _dc.ty; } }
+      else if (PL.deck && (acc = deckAccess(this))) {                              // up after you: over the nearest ramp, or the one ahead of you
+        const d = hyp(acc[0] - this.x, acc[1] - this.y), ix = acc[2] - acc[0], iy = acc[3] - acc[1], il = hyp(ix, iy), lined = Math.abs((this.x - acc[0]) * iy - (this.y - acc[1]) * ix) / il < 2.2 && (this.x - acc[0]) * ix + (this.y - acc[1]) * iy > -30;
+        if (lined && d < 34) { this.tx = acc[2]; this.ty = acc[3]; } else if (d < 26) { this.tx = acc[0] - ix * .5; this.ty = acc[1] - iy * .5; if (d < 9) { this.tx = acc[2]; this.ty = acc[3]; } } else if (this.re <= 0) { this.re = .5; const r = routeBetween(this.x, this.y, acc[0], acc[1]); let i = 1; if (r && r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; if (r && r.pts.length > 1) { this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = acc[0]; this.ty = acc[1]; } }
       } else if (this.re <= 0) {
         this.re = .55 + Math.random() * .3;
         const lead = this.intercept ? clamp(dP / 22, .6, 2.2) : .5, gx = PL.x + PL.vx * lead, gy = PL.y + PL.vy * lead;
@@ -4087,6 +4198,7 @@ class Cop extends Car {
         else { const r = routeBetween(this.x, this.y, gx, gy); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }
       }
       tx = this.tx; ty = this.ty; thr = 1; this.vmax = (23.5 + G.heat * 1.0 + this.vmaxB) * (this.type === 'ww' ? .72 : this.type === 'van' ? .93 : 1);       // the taxi does 27: on a straight you pull away
+    } else if (this.deck) { deckChase(this, _dc); tx = _dc.tx; ty = _dc.ty; thr = sp < 10.5 ? .6 : 0; this.vmax = 25; this.nn = -1; const ns = nearestSeg(this.x, this.y, true, 3); if (ns) this.pn = ns.seg.a;      // chase over: down again
     } else {
       if (this.nn < 0 || hyp(W.nx[this.nn] - this.x, W.ny[this.nn] - this.y) < 9) {
         const cur = this.nn < 0 ? this.pn : this.nn, opts = W.adj[cur].filter(e => e.to !== this.pn);
@@ -4099,17 +4211,18 @@ class Cop extends Car {
     st = clamp(diff * 2.4, -1, 1);
     if (Math.abs(diff) > 1.3) thr = Math.min(thr, .35);
     if (this.mode === 'chase' && Math.abs(diff) > 1.1 && sp > 17) thr = -.45;     // they brake late and run wide
-    if (this.mode === 'chase' && dP < 9 + this.cl && PL.speed() < 3) thr = sp > 2 ? -1 : 0; // box the taxi in
+    if (this.mode === 'chase' && dP < 9 + this.cl && PL.speed() < 3 && Math.abs((PL.z || 0) - (this.z || 0)) < 2.5) thr = sp > 2 ? -1 : 0; // box the taxi in
     if (this.stun > 0) { this.stun -= dt; thr = 0; st = 0; }
     else if (this.rev > 0) { this.rev -= dt; thr = -1; st = -st; }
     else if (thr > .2 && sp < 1.1) { this.stuck += dt; if (this.stuck > 1.3) { this.rev = 1; this.stuck = 0; } } else this.stuck = 0;
-    let imp = this.step(dt, thr, st, this.stun > 0); imp = Math.max(imp, this.hitParked());
-    for (const t of TRAF) if (t.on && Math.abs(t.x - this.x) < 6 && Math.abs(t.y - this.y) < 6) { if (t.fly) { carCar(this, t); continue; } const i = this.pushOut(t.x, t.y, 1.5, t.vx, t.vy); if (i > 0) { imp = Math.max(imp, i); if (i > 4) { const d = hyp(t.x - this.x, t.y - this.y) || 1, dv = i * .9 * this.mass / (this.mass + t.mass); t.knock(t.vx + (t.x - this.x) / d * dv, t.vy + (t.y - this.y) / d * dv); } else if (i > 2 && t.stun <= 0) t.stun = 2.5; } }
+    if (this.mode === 'chase' && PL.deck && this.type !== 'ww') deckEnter(this); if (this.deck && Math.abs(diff) > .35 && sp > 13) thr = Math.min(thr, -.2);
+    let imp = this.step(dt, thr, st, this.stun > 0); if (this.deck) { for (const tr of TRAINS) if (tr.kind === 'u') for (const p of tr.pos) if (Math.abs(p.x - this.x) < 12 && Math.abs(p.y - this.y) < 12) { const c = Math.cos(p.a), s = Math.sin(p.a); for (const k of [-6.4, -3.2, 0, 3.2, 6.4]) this.pushOut(p.x + c * k, p.y + s * k, 1.4, c * tr.v, s * tr.v, 30); } } else { this.z = 0; imp = Math.max(imp, this.hitParked()); }
+    if (!this.deck) for (const t of TRAF) if (t.on && Math.abs(t.x - this.x) < 6 && Math.abs(t.y - this.y) < 6) { if (t.fly) { carCar(this, t); continue; } const i = this.pushOut(t.x, t.y, 1.5, t.vx, t.vy); if (i > 0) { imp = Math.max(imp, i); if (i > 4) { const d = hyp(t.x - this.x, t.y - this.y) || 1, dv = i * .9 * this.mass / (this.mass + t.mass); t.knock(t.vx + (t.x - this.x) / d * dv, t.vy + (t.y - this.y) / d * dv); } else if (i > 2 && t.stun <= 0) t.stun = 2.5; } }
     if (imp > (this.heavy ? 11 : 6.5) && this.stun <= 0 && this.mode === 'chase') {                   // a proper crash takes them out for a few seconds
       this.stun = rnd(1.4, 2.4); this.lost = 0; sparks(this.x + Math.cos(this.a) * 2, this.y + Math.sin(this.a) * 2, 12);
       if (dP < 120) { sfx('crash', .4); copSay(this, 1); }
     }
-    place(this.root, this.x, this.y, this.a);
+    place(this.root, this.x, this.y, this.a, this.deck ? this.z : undefined); this.root.rotation.order = 'YXZ'; this.root.rotation.z = this.deck ? Math.atan(this.zs * Math.cos(angDiff(this.a, this.da))) : 0;
     const fl = this.mode === 'chase', ph = (G.t * 4 | 0) & 1;
     this.barL.material = fl && ph ? M_BLUE : M_BLUEOFF; this.barR.material = fl && !ph ? M_BLUE : M_BLUEOFF;
     if (this.heavy) { const bars = (this.type === 'van' ? this.van : this.truck).userData.bars; bars[0].material = fl && ph ? M_BLUE : M_BLUEOFF; bars[1].material = fl && !ph ? M_BLUE : M_BLUEOFF; }
@@ -4118,7 +4231,7 @@ class Cop extends Car {
     if (this.type === 'ww' && fl && dP < 42 && this.stun <= 0 && Math.abs(angDiff(Math.atan2(PL.y - this.y, PL.x - this.x), this.a)) < .55) this.spray = 1;
     if (this.civ) { this.dash.visible = fl; this.dash.material = ph ? M_BLUE : M_BLUEOFF; }
     this.glow.visible = fl; if (fl) { const s = 20 + ph * 9; this.glow.scale.set(s, 1, s); }
-    this.cone.visible = !fl && (!this.civ || G.up.funk >= 2); this.near = dP;     // police radio, stage 2: the fan of unmarked cars shows too
+    this.cone.visible = !fl && (!this.civ || G.up.funk >= 2); this.near = dP + (Math.abs((PL.z || 0) - (this.z || 0)) > 2.5 && (PL.deck || this.deck) ? 12 : 0);     // police radio, stage 2: the fan of unmarked cars shows too
   }
 }
 function spawnCop(minD, maxD) {
@@ -5158,7 +5271,7 @@ function addHeat(n, why) {
 }
 /* can this patrol see the taxi? 40 m fan ahead of the car, nothing solid in between */
 function copSees(c) {
-  const dx = PL.x - c.x, dy = PL.y - c.y, d = hyp(dx, dy); if (d > 40) return false;
+  const dx = PL.x - c.x, dy = PL.y - c.y, d = hyp(dx, dy); if (d > 40 || Math.abs((PL.z || 0) - (c.z || 0)) > 2.5) return false;      // from the street nobody sees you on the U2 track
   if (d > 11 && Math.abs(angDiff(Math.atan2(dy, dx), c.a)) > 1.3) return false;
   for (let i = 1; i < 4; i++) { const x = c.x + dx * i / 4, y = c.y + dy * i / 4, ns = nearestSeg(x, y, false, 0); if (!(ns && ns.d < ns.seg.st.w + ns.seg.st.s + 1) && !areaAt(x, y)) return false; }
   return true;
@@ -6067,7 +6180,7 @@ function updChase(dt) {
   const want = R * ce, hit = PL.deck ? 99 : camRay(PL.x, PL.y, -cx, -cy, want + .8), d = hit < want + .8 ? Math.max(2.2, hit - .9) : want;
   CAM.cd = d < (CAM.cd || want) ? d : (CAM.cd || want) + (d - (CAM.cd || want)) * Math.min(1, dt * 3);
   // under the U2 viaduct the camera stays below the deck, else the deck hides your own car
-  let top = 99; if (W.via && !PL.deck) { const qx = PL.x - cx * CAM.cd, qy = PL.y - cy * CAM.cd; for (const [x, y] of [[PL.x, PL.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < 6.5 && vh > 3.8) top = Math.min(top, vh - 1.8); } }
+  let top = 99; if (W.via && !PL.deck) { const qx = PL.x - cx * CAM.cd, qy = PL.y - cy * CAM.cd; for (const [x, y] of [[PL.x, PL.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < (W.viaStops.some(c => Math.abs(pr.s - c) < 57) || W.viaRamps.some(r => (pr.s - r.s0) * r.d > 0 && (pr.s - r.s1) * r.d < 0) ? 9.5 : 6.5) && vh > 3.8) top = Math.min(top, vh - 1.8); } }
   // in a passage the camera ducks under the ceiling
   if (!PL.deck) { const qx = PL.x - cx * CAM.cd, qy = PL.y - cy * CAM.cd, q = inDurch(PL.x, PL.y, 3, 1.5) || inDurch(qx, qy, 3, 1); if (q) top = Math.min(top, q.h - 1.1); }
   CAM.top = (CAM.top || 99) + (top - (CAM.top || 99)) * Math.min(1, dt * (top < (CAM.top || 99) ? 8 : 2));
@@ -6150,8 +6263,8 @@ function simulate(dt) {
   if (G.wet > 0) G.wet -= dt;
   PL.grip = tb ? (cs.grip + G.grip2) * 3.2 : (cs.grip + G.grip2) * (G.wet > 0 ? .45 : 1); PL.turn = cs.turn * (1 + tb * .25);
   if (tb && !hb) { PL.drift = 0; PL.canDrift = false; } else PL.canDrift = true;
-  if (PL.deck && W.via.project(PL.x, PL.y).d > 6) PL.deck = false;
-  if (W.via && !PL.deck && !G.ut) { const pr = W.via.project(PL.x, PL.y); if (pr.s > .3 && pr.s < 14 && pr.d < 3.2) PL.deck = true; }      // in at the foot of the ramp
+  if (PL.deck && W.via.project(PL.x, PL.y).d > 9.6) { PL.deck = false; PL.ramp = null; }
+  if (!G.ut) deckEnter(PL);
   const x0 = PL.x, y0 = PL.y; COL.edge = false;
   let imp = 0;
   if (G.ut) stepUturn(dt); else { imp = PL.step(dt, thr, st, hb); if (G.t > G.utCd) { if (COL.edge) startUturn(); else gateCheck(); } }
@@ -6762,7 +6875,7 @@ function coopCam(dt) {
   const el = .36, R = 12.5 + PL2.speed() * .1, cx = Math.cos(C.yaw), cy = Math.sin(C.yaw), ce = Math.cos(el);
   const want = R * ce, hit = camRay(PL2.x, PL2.y, -cx, -cy, want + .8), d = hit < want + .8 ? Math.max(2.2, hit - .9) : want;
   C.cd = d < (C.cd || want) ? d : (C.cd || want) + (d - (C.cd || want)) * Math.min(1, dt * 3);
-  let top = 99; if (W.via) { const qx = PL2.x - cx * C.cd, qy = PL2.y - cy * C.cd; for (const [x, y] of [[PL2.x, PL2.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < 6.5 && vh > 3.8) top = Math.min(top, vh - 1.8); } }
+  let top = 99; if (W.via) { const qx = PL2.x - cx * C.cd, qy = PL2.y - cy * C.cd; for (const [x, y] of [[PL2.x, PL2.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < (W.viaStops.some(c => Math.abs(pr.s - c) < 57) || W.viaRamps.some(r => (pr.s - r.s0) * r.d > 0 && (pr.s - r.s1) * r.d < 0) ? 9.5 : 6.5) && vh > 3.8) top = Math.min(top, vh - 1.8); } }
   C.top = C.top + (top - C.top) * Math.min(1, dt * (top < C.top ? 8 : 2));
   cam.position.set(PL2.x - cx * C.cd, Math.min(1.4 + R * Math.sin(el), C.top), -(PL2.y - cy * C.cd)); cam.lookAt(PL2.x + cx * 7, 1.3, -(PL2.y + cy * 7));
 }
