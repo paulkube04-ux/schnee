@@ -10307,7 +10307,7 @@ function rvkPanel() {
     sub.textContent = R.titel + (RVK.mock ? ' · allein gegen die Banden, nichts davon geht online' : ' · Code ' + R.code + ' · Wertung bis Sonntag 20 Uhr');
     for (const s of st.spieler.slice().sort((a, b) => b.punkte - a.punkte)) {
       const row = add('div', 'rvk-row'), dot = add('i', '', null, row), t = add('div', '', null, row); dot.style.background = hex6(s.name === me ? HOME_COL : RVK_COL[s.farbe] || RVK_COL[0]);
-      add('b', '', s.name + (s.name === me ? ' (du)' : '') + (R.pate === s.name ? ' · Pate der Woche' : ''), t);
+      add('b', '', s.name + (s.name === me && !RVK.mock ? ' (du)' : '') + (R.pate === s.name ? ' · Pate der Woche' : ''), t);
       add('span', '', (cnt[s.name] || 0) + ((cnt[s.name] || 0) === 1 ? ' Ecke' : ' Ecken') + ' · ' + Math.round(s.punkte) + ' Punkte diese Woche' + (s.naechte < w ? ' · neu dabei, noch ' + (w - s.naechte) + (w - s.naechte === 1 ? ' Nacht' : ' Nächte') + ' geschützt' : ''), t);
     }
     for (const k of st.ecken) if (k.o === me && k.w) { const e = ECKEN.find(x => x.id === k.e); add('p', 'o-note bad', (e ? e.n : k.e) + ' wackelt: ' + k.a + ' greift an. Verteidige sie in deiner nächsten Nacht, spätestens ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + '.'); }
