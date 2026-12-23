@@ -3171,19 +3171,18 @@ function buildViaduct() {
   const cDeck = C('#3a4f4a'), cSide = C('#2b413c'), cRamp = C('#5f616b'), cTrack = C('#1f2328');
   const R = [], L = [];
   const pt = (s, side, off) => { P.at(s, side, off, o); return [o.x, o.y]; };
-  // stations on the viaduct, and the ramps down from both ends of both platforms. fl: level gallery before the slope where a crossing lies below
-  W.viaStops = []; W.viaRamps = [];
+  // stations on the viaduct. The only way up is where the track comes out of the ground; every parapet can be broken through (railDown)
+  W.viaStops = []; W.rails = new Map();
   for (const st of W.d.ust) { const pr = P.project(st[1][0] / 10, st[1][1] / 10); if (pr.d < 45 && W.viaH(pr.s) > 5.5) W.viaStops.push(pr.s); }
-  { const cr = []; for (let n = 0; n < W.nn; n++) { const c = W.adj[n].filter(e => !e.seg.out); if (!c.length) continue; const pr = P.project(W.nx[n], W.ny[n]); if (pr.d > 6) continue; let w = 0; for (const e of c) if (e.seg.st.name !== 'Schönhauser Allee') w = Math.max(w, e.seg.st.w + e.seg.st.s); if (w) cr.push([pr.s - w - 4, pr.s + w + 4]); }
-    for (const c of W.viaStops) for (const d of [1, -1]) { let fl = 0; const hits = f => cr.some(([a, b]) => { const u = c + d * (55 + f), v = c + d * (55 + f + 44), lo = Math.min(u, v), hi = Math.max(u, v); return hi > a && lo < b; }); while (fl < 80 && hits(fl)) fl += 1; if (fl >= 80 || c + d * (99 + fl) > P.len - 12 || c + d * (99 + fl) < 130) continue; for (const sd of [1, -1]) W.viaRamps.push({ sd, d, s0: c + d * 55, s1: c + d * (55 + fl), s2: c + d * (99 + fl) }); } }
+  const rail = (key, a, b, ha, hb, c) => { const k = gb.p.length / 3; gb.quad(a[0], a[1], ha, b[0], b[1], hb, b[0], b[1], hb + .9, a[0], a[1], ha + .9, c); W.rails.set(key, { k, n: 6, a, b, ha, hb, down: false }); };
   const inSt = s => W.viaStops.some(c => Math.abs(s - c) < 54);
   for (let s = 0, k = 0; s + STEP <= P.len; s += STEP, k++) {
     const h0 = W.viaH(s), h1 = W.viaH(s + STEP), r0 = pt(s, 1, 3.9), l0 = pt(s, -1, 3.9), r1 = pt(s + STEP, 1, 3.9), l1 = pt(s + STEP, -1, 3.9);
     const low = h0 < 3.8, g2 = low ? GND.flat : gb, cs = low ? cRamp : cSide, b0 = low ? 0 : h0 - 1.3, b1 = low ? 0 : h1 - 1.3;
     gb.quad(l0[0], l0[1], h0, r0[0], r0[1], h0, r1[0], r1[1], h1, l1[0], l1[1], h1, cDeck);
-    const pu = inSt(s + 2.5) ? 0 : .9;                       // no parapet along the platforms
-    g2.quad(r0[0], r0[1], b0, r1[0], r1[1], b1, r1[0], r1[1], h1 + pu, r0[0], r0[1], h0 + pu, cs);
-    g2.quad(l0[0], l0[1], b0, l1[0], l1[1], b1, l1[0], l1[1], h1 + pu, l0[0], l0[1], h0 + pu, cs);
+    g2.quad(r0[0], r0[1], b0, r1[0], r1[1], b1, r1[0], r1[1], h1, r0[0], r0[1], h0, cs);
+    g2.quad(l0[0], l0[1], b0, l1[0], l1[1], b1, l1[0], l1[1], h1, l0[0], l0[1], h0, cs);
+    if (!inSt(s + 2.5)) { rail('1|' + k, r0, r1, h0, h1, cs); rail('-1|' + k, l0, l1, h0, h1, cs); }      // no parapet along the platforms
     for (const sd of [1, -1]) { const a = pt(s, sd, .9), b = pt(s + STEP, sd, .9), c = pt(s + STEP, sd, 2.5), e = pt(s, sd, 2.5); gb.quad(a[0], a[1], h0 + .04, b[0], b[1], h1 + .04, c[0], c[1], h1 + .04, e[0], e[1], h0 + .04, cTrack); }
     if (low) { R.push(r0); L.push(l0); }
     else if (k % 3 === 0) for (const sd of [1, -1]) { const p = pt(s, sd, 2.9); I.box.add(p[0], p[1], 0, o.a, .8, h0 - 1.25, .8, 0x34504a); }
@@ -3194,36 +3193,21 @@ function buildViaduct() {
   for (const st of W.d.ust) {
     const x = st[1][0] / 10, y = st[1][1] / 10, pr = P.project(x, y);
     if (pr.d < 45 && W.viaH(pr.s) > 5.5) {
-      for (let s = Math.max(0, pr.s - 55); s + STEP <= Math.min(P.len, pr.s + 55); s += STEP) {
+      const S0 = Math.max(0, pr.s - 55), si = W.viaStops.indexOf(pr.s);
+      for (let s = S0; s + STEP <= Math.min(P.len, pr.s + 55); s += STEP) {
         const h = W.viaH(s);
         for (const sd of [1, -1]) {
           const a = pt(s, sd, 3.9), b = pt(s + STEP, sd, 3.9), c = pt(s + STEP, sd, 7.9), e = pt(s, sd, 7.9);
-          gb.quad(a[0], a[1], h, b[0], b[1], h, c[0], c[1], h, e[0], e[1], h, cDeck); gb.quad(e[0], e[1], h - .7, c[0], c[1], h - .7, c[0], c[1], h + .9, e[0], e[1], h + .9, cSide); gb.quad(a[0], a[1], h - .7, b[0], b[1], h - .7, c[0], c[1], h - .7, e[0], e[1], h - .7, cSide);
+          gb.quad(a[0], a[1], h, b[0], b[1], h, c[0], c[1], h, e[0], e[1], h, cDeck); gb.quad(e[0], e[1], h - .7, c[0], c[1], h - .7, c[0], c[1], h, e[0], e[1], h, cSide); rail(sd + '|p' + si + '|' + Math.round((s - S0) / STEP), e, c, h, h, cSide); gb.quad(a[0], a[1], h - .7, b[0], b[1], h - .7, c[0], c[1], h - .7, e[0], e[1], h - .7, cSide);
           const a2 = pt(s, sd, 1.2), b2 = pt(s + STEP, sd, 1.2), c2 = pt(s + STEP, sd, 7.4), e2 = pt(s, sd, 7.4);
           gb.quad(a2[0], a2[1], h + 5.6, b2[0], b2[1], h + 5.6, c2[0], c2[1], h + 4.6, e2[0], e2[1], h + 4.6, cRoof);
           const a3 = pt(s, sd, 7.4), b3 = pt(s + STEP, sd, 7.4), c3 = pt(s + STEP, sd, 7.9), e3 = pt(s, sd, 7.9);
           GND.emis.quad(a3[0], a3[1], h + 4.5, b3[0], b3[1], h + 4.5, c3[0], c3[1], h + 4.5, e3[0], e3[1], h + 4.5, cLight);
         }
       }
+      for (const sd of [1, -1]) for (const d of [-1, 1]) { const s = clamp(pr.s + d * 55, 0, P.len), h = W.viaH(s); rail(sd + '|e' + si + '|' + d, pt(s, sd, 3.9), pt(s, sd, 7.9), h, h, cSide); }      // the short ends of the platforms
       for (const ds of [-62, 62]) { const p = pt(clamp(pr.s + ds, 0, P.len), 1, 9); I.ebox.add(p[0], p[1], 3.2, 0, 1.3, 1.3, .3, 0x2a62ff); I.glow.add(p[0], p[1], .4, 0, 16, 1, 16, 0x16308a); }
     } else { I.box.add(x + 6, y, 0, 0, .2, 3.4, .2, 0x3a3d47); I.ebox.add(x + 6, y, 3.4, 0, 1.3, 1.3, .3, 0x2a62ff); I.glow.add(x + 6, y, .4, 0, 18, 1, 18, 0x16308a); }
-  }
-  // ramps: gallery, then the slope on a solid base; walls for the street cars, a string of lamps along the outer side, a sign at the foot
-  const cBase = C('#3f4650'), ARR = [0xffd27a, 0xff9a4a];
-  for (const r of W.viaRamps) {
-    const L = Math.abs(r.s2 - r.s0), n = Math.ceil(L / 4), at = i => r.s0 + r.d * L * i / n, q = (s, off) => pt(s, r.sd, off);
-    for (let i = 0; i < n; i++) {
-      const s = at(i), u = at(i + 1), h0 = rampH(r, s), h1 = rampH(r, u), a = q(s, 3.9), b = q(u, 3.9), c = q(u, 7.9), e = q(s, 7.9), sl = Math.abs(s - r.s0) >= Math.abs(r.s1 - r.s0) - .1, g2 = sl ? GND.flat : gb, b0 = sl ? 0 : h0 - .7, b1 = sl ? 0 : h1 - .7, cs = sl ? cBase : cSide;
-      g2.quad(a[0], a[1], h0, b[0], b[1], h1, c[0], c[1], h1, e[0], e[1], h0, sl ? cRamp : cDeck);
-      const wh = .9 * smooth(0, 3, Math.abs(r.s2 - s)), wu = .9 * smooth(0, 3, Math.abs(r.s2 - u));
-      g2.quad(e[0], e[1], b0, c[0], c[1], b1, c[0], c[1], h1 + wu, e[0], e[1], h0 + wh, cs); g2.quad(a[0], a[1], b0, b[0], b[1], b1, b[0], b[1], h1, a[0], a[1], h0, cs);
-      const m = q((s + u) / 2, 7.9); I.ebox.add(m[0], m[1], (h0 + h1) / 2 + (wh + wu) / 2 + .02, o.a, 1.1, .12, .16, ARR[i & 1]);
-      if (sl) { const k = q((s + u) / 2, 5.9); I.glow.add(k[0], k[1], (h0 + h1) / 2 + .1, 0, 3.4, 1, 3.4, 0x6a4418); }
-    }
-    const A = q(r.s1, 3.9), B = q(r.s2, 3.9), Ca = q(r.s2, 7.9), D = q(r.s1, 7.9), hh = rampH(r, r.s1); GND.flat.quad(A[0], A[1], 0, D[0], D[1], 0, D[0], D[1], hh, A[0], A[1], hh, cBase);
-    addEdge(A[0], A[1], D[0], D[1]); for (const off of [3.9, 7.9]) for (let i = 0; i < 6; i++) { const a = q(lerp(r.s1, r.s2, i / 6), off), b = q(lerp(r.s1, r.s2, (i + 1) / 6), off); addEdge(a[0], a[1], b[0], b[1]); }
-    for (const off of [4.1, 7.7]) { const f = q(r.s2, off); I.box.add(f[0], f[1], 0, o.a, .3, 1.5, .3, 0x3a3d47); I.ebox.add(f[0], f[1], 1.5, o.a, .42, .42, .42, 0x2a62ff); }
-    const f = q(r.s2 + r.d * 4, 5.9); I.glow.add(f[0], f[1], .4, 0, 14, 1, 14, 0x16308a);
   }
   for (const st of W.d.sst) { const x = st[1][0] / 10, y = st[1][1] / 10; I.ebox.add(x, y, 4, 0, 1.4, 1.4, .3, 0x18a84a); I.glow.add(x, y, .4, 0, 18, 1, 18, 0x0e5a2a); }
   W.viaMesh = new THREE.Mesh(gb.build(), MAT.via); W.viaMesh.castShadow = true; W.viaMesh.receiveShadow = true; scene.add(W.viaMesh);
@@ -3462,59 +3446,94 @@ function terrMeshes() {
     GND.flat.quad(x0, y, terrH(x0, y) + .09, x1, y, terrH(x1, y) + .09, x1, Y, terrH(x1, Y) + .09, x0, Y, terrH(x0, Y) + .09, P);
   }
 }
-/* the U2 track as a road: up the ramp in the middle of Schönhauser Allee and on along the viaduct. The car keeps between the
-   parapets; at the foot of the ramp it can drive off again */
-const _dk2 = {}, _dk = {};
-/* height of a station ramp at s: level gallery first, then down to the street */
-const rampH = (r, s) => { const t = Math.abs(s - r.s1), on = (s - r.s1) * r.d > 0; return on ? Math.max(.02, W.viaH(r.s0) * (1 - smooth(0, Math.abs(r.s2 - r.s1), t))) : W.viaH(r.s0); };
-/* from the street onto the track: in at the foot of the long ramp, or up one of the station ramps */
+/* the U2 track as a road: up where it comes out of the ground in the middle of Schönhauser Allee, and on along the viaduct. The parapets hold a
+   car that only brushes them; one that is driven at them breaks through and drops down to the street, along the track as well as at the stations */
+const _dk2 = {}, _dk = {}, RAILS = { bits: [], down: [] }, RAIL_V = 3.6, FALL_G = 17;
+/* from the street onto the track, at the foot of the slope */
 function deckEnter(c) {
-  if (!W.via || c.deck) return; const pr = W.via.project(c.x, c.y); if (pr.d > 8) return;
-  if (pr.s > .3 && pr.s < 14 && pr.d < 3.2) { c.deck = true; c.ramp = null; return; }
-  if (pr.d < 4 || (c.z || 0) > 1) return; W.via.at(pr.s, 1, 0, _dk); const lat = (c.x - _dk.x) * Math.sin(_dk.a) - (c.y - _dk.y) * Math.cos(_dk.a);
-  for (const r of W.viaRamps) { const u = (r.s2 - pr.s) * r.d; if (u > .4 && u < 7 && lat * r.sd > 4.4 && lat * r.sd < 7.4) { c.deck = true; c.ramp = r; return; } }
+  if (!W.via || c.deck || c.fall) return; const pr = W.via.project(c.x, c.y);
+  if (pr.s > .3 && pr.s < 14 && pr.d < 3.2) c.deck = true;
+}
+/* a piece of parapet breaks away: it is folded flat in the bridge mesh and a loose panel tumbles down in its place */
+function railDown(q, c, nx, ny) {
+  if (!q || q.down) return; const at = W.viaMesh.geometry.attributes.position; q.down = true; q.y = [];
+  for (let i = 0; i < q.n; i++) { q.y.push(at.getY(q.k + i)); at.setY(q.k + i, i === 0 || i === 3 || i === 5 ? q.ha : q.hb); } at.needsUpdate = true; RAILS.down.push(q);
+  const L = hyp(q.b[0] - q.a[0], q.b[1] - q.a[1]); let b = RAILS.bits.find(b => b.t <= 0); if (!b) { if (RAILS.bits.length > 11) b = RAILS.bits[0]; else { b = { m: new THREE.Mesh(new THREE.BoxGeometry(1, .8, .12), new THREE.MeshLambertMaterial({ color: 0x3f5f57 })) }; scene.add(b.m); RAILS.bits.push(b); } }
+  const v = Math.min(9, Math.abs(c.vx * nx + c.vy * ny) * .8 + 1.5); b.t = 3; b.x = (q.a[0] + q.b[0]) / 2; b.y = (q.a[1] + q.b[1]) / 2; b.z = (q.ha + q.hb) / 2 + .4; b.vx = nx * v + c.vx * .25; b.vy = ny * v + c.vy * .25; b.vz = 2.5; b.w = rnd(2, 5);
+  b.m.scale.x = L * .94; b.m.rotation.set(0, Math.atan2(q.b[1] - q.a[1], q.b[0] - q.a[0]), 0); b.m.visible = true;
+  const near = c === PL ? 1 : Math.max(0, 1 - hyp(b.x - PL.x, b.y - PL.y) / 60); if (near > 0) { sfx('zaun', near); sfx('crash', near * .4); sparks(b.x, b.y, 8, b.z); }
+  if (c === PL) { CAM.shake = Math.max(CAM.shake, .35); rumble(.4, .6, 180); }
+}
+function railTick(dt) {
+  for (const b of RAILS.bits) if (b.t > 0) {
+    b.t -= dt; if (b.z > .12) { b.vz -= FALL_G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z = Math.max(.12, b.z + b.vz * dt); b.m.rotation.x += b.w * dt; } else b.m.rotation.x = Math.PI / 2;
+    b.m.position.set(b.x, b.z, -b.y); if (b.t <= 0) b.m.visible = false;
+  }
+}
+/* the next night the bridge is whole again */
+function railReset() {
+  for (const b of RAILS.bits) { b.t = 0; b.m.visible = false; } if (!RAILS.down.length) return;
+  const at = W.viaMesh.geometry.attributes.position; for (const q of RAILS.down) { q.down = false; q.y.forEach((y, i) => at.setY(q.k + i, y)); } RAILS.down.length = 0; at.needsUpdate = true;
 }
 function deckStep(c) {
   const P = W.via, pr = P.project(c.x, c.y); P.at(pr.s, 1, 0, _dk);
-  const dx = Math.cos(_dk.a), dy = Math.sin(_dk.a), lx = c.x - _dk.x, ly = c.y - _dk.y, along = lx * dx + ly * dy, lat = lx * dy - ly * dx;
+  const dx = Math.cos(_dk.a), dy = Math.sin(_dk.a), lx = c.x - _dk.x, ly = c.y - _dk.y, along = lx * dx + ly * dy, lat = lx * dy - ly * dx, sg = Math.sign(lat) || 1, al = Math.abs(lat);
+  if (pr.d > 12) { c.deck = false; return 0; }                                  // put somewhere else (towed, teleported)
   c.ds = pr.s; c.dlat = lat;
-  if (pr.d > 9.6) { c.deck = false; c.ramp = null; return 0; }                  // put somewhere else (towed, teleported)
   if (pr.s < .5 && along < -.3) { c.deck = false; c.z = 0; return 0; }          // off the bottom of the ramp, back on the street
   let hit = 0;
   const push = (nx, ny, p) => { c.x += nx * p; c.y += ny * p; const vn = c.vx * nx + c.vy * ny; if (vn < 0) { c.vx -= vn * 1.25 * nx; c.vy -= vn * 1.25 * ny; hit = Math.max(hit, -vn); } };
-  const plat = W.viaStops.some(q => Math.abs(pr.s - q) <= 55);
-  if (plat) c.ramp = null;
-  else if (!c.ramp && Math.abs(lat) > 3.3) c.ramp = W.viaRamps.find(r => r.sd === Math.sign(lat) && Math.abs(pr.s - r.s0) < 6) || null;      // off the end of the platform onto the ramp
-  const r = c.ramp;
-  if (r) {
-    if ((pr.s - r.s2) * r.d > -.2) { c.deck = false; c.ramp = null; c.z = 0; return hit; }                                                   // down on the street
-    const l = lat * r.sd; if (l < 5.05) push(dy * r.sd, -dx * r.sd, 5.05 - l); else if (l > 6.75) push(-dy * r.sd, dx * r.sd, l - 6.75);
-    c.z = rampH(r, pr.s); c.zs = (rampH(r, pr.s + 1) - rampH(r, pr.s - 1)) / 2; c.da = _dk.a; return hit;
-  }
-  const LIM = plat ? 6.75 : 2.75;
-  if (Math.abs(lat) > LIM) { const sg = Math.sign(lat); push(-dy * sg, dx * sg, Math.abs(lat) - LIM); }
-  if (pr.s > P.len - 6) push(-dx, -dy, pr.s - (P.len - 6));                // the end of the line, at the edge of the map
+  // against a parapet: hard enough and it gives way, else it holds. True when the way is open
+  const force = (keys, nx, ny) => { const q = W.rails.get(keys[0]), v = c.vx * nx + c.vy * ny; if (!q || q.down) return true; if (v < (c.jump ? 1.2 : RAIL_V)) return false; for (const k of keys) railDown(W.rails.get(k), c, nx, ny); c.vx *= .9; c.vy *= .9; return true; };
+  const si = W.viaStops.findIndex(q => Math.abs(pr.s - q) <= 55), plat = si >= 0, LIM = plat ? 6.75 : 2.75, ox = dy * sg, oy = -dx * sg;
   c.z = W.viaH(pr.s); c.zs = (W.viaH(pr.s + 1) - W.viaH(pr.s - 1)) / 2; c.da = _dk.a;
+  if (plat && al > 3.3) {                                                       // the short end of a platform
+    const e = pr.s - W.viaStops[si], d = Math.sign(e) || 1, over = Math.abs(e) - 53.4; if (over > 0 && !force([sg + '|e' + si + '|' + d], dx * d, dy * d)) push(-dx * d, -dy * d, over);
+  }
+  if (al > LIM) {
+    const k = plat ? Math.floor((pr.s - W.viaStops[si] + 55) / 5) : Math.floor(pr.s / 5), pre = sg + (plat ? '|p' + si + '|' : '|');
+    if (!plat && al > 4) return deckFall(c, ox, oy, hit);                       // over the edge, or off the end of a platform
+    const f = pr.s / 5 % 1 < .5 ? -1 : 1; if (!force([pre + k, pre + (k + f)], ox, oy)) push(-ox, -oy, al - LIM); else if (al > (plat ? 8 : 4)) return deckFall(c, ox, oy, hit);
+  }
+  if (pr.s > P.len - 6) push(-dx, -dy, pr.s - (P.len - 6));                // the end of the line, at the edge of the map
   return hit;
 }
-/* where a police car has to steer on the track to get to the player: along the line while you are up there, else down the next ramp */
-function deckChase(c, out) {
-  const P = W.via, s = c.ds || 0; let go, lat;
-  if (c.ramp) { const down = !PL.deck || PL.ramp === c.ramp && (PL.ds - s) * c.ramp.d > 0; go = down ? c.ramp.d : -c.ramp.d; lat = c.ramp.sd * 5.9; }
-  else if (PL.deck) { go = Math.sign(PL.ds - s) || 1; const d = Math.abs(PL.ds - s), pl = PL.dlat; lat = d < 26 ? pl : clamp(pl, -2, 2); if (PL.ramp && (PL.ramp.s0 - s) * go < 34) lat = PL.ramp.sd * 5.9; }
-  else {                                                                      // the player is down on the street: which way down is nearest to them?
-    const ps = P.project(PL.x, PL.y).s, side = Math.sign(PL.dlat || 1); let b = null, bd = Math.abs(s) + Math.abs(ps); for (const r of W.viaRamps) { const d = Math.abs(r.s0 - s) + Math.abs(r.s2 - ps) + (r.sd === side ? 0 : 5); if (d < bd) { bd = d; b = r; } }
-    if (b) { go = Math.sign(b.s0 + b.d * 8 - s) || b.d; lat = Math.abs(b.s0 - s) < 60 && W.viaStops.some(q => Math.abs(s - q) < 54) ? b.sd * 5.9 : clamp(b.sd * 2, -2, 2); } else { go = -1; lat = 0; }
-  }
-  P.at(s + go * 13, 1, lat, _dk2); out.tx = _dk2.x; out.ty = _dk2.y;
+/* nothing under the wheels any more */
+function deckFall(c, nx, ny, hit) {
+  c.deck = false; c.fall = true; c.vz = 0; c.jump = false; const v = c.vx * nx + c.vy * ny; if (v < 2.5) { c.vx += nx * (2.5 - v); c.vy += ny * (2.5 - v); } return hit;
 }
-/* a police car on the street while the player is up on the track: to the foot of a ramp. Half of them pick the one ahead of you, so they come from both sides */
+function fallStep(c, dt) {
+  c.vz -= FALL_G * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+  if (c.z < 2.2) for (let sg = 1; sg >= -1; sg -= 2) { const ox = Math.cos(c.a) * c.cl * sg, oy = Math.sin(c.a) * c.cl * sg; CIRC.x = c.x + ox; CIRC.y = c.y + oy; if (collide(CIRC, c.cr)) { c.x = CIRC.x - ox; c.y = CIRC.y - oy; } }
+  const g = terrH(c.x, c.y); if (c.z > g) return 0;
+  const v = -c.vz; c.z = g; c.fall = false; c.vz = 0; c.vx *= .82; c.vy *= .82; if (c === PL) { CAM.shake = Math.max(CAM.shake, .6); rumble(.7, .8, 260); } return v * .55;      // back on the street, with a proper thump
+}
+/* where a police car up on the track has to steer: along the line to you; if you have dropped to the street, over the edge after you */
+function deckChase(c, out) {
+  const P = W.via, s = c.ds || 0; let go, lat; c.jump = false;
+  if (PL.deck) { go = Math.sign(PL.ds - s) || 1; const d = Math.abs(PL.ds - s); lat = d < 26 ? PL.dlat : clamp(PL.dlat, -2, 2); }
+  else if (c.mode === 'chase' && s > 20) {
+    const ps = P.project(PL.x, PL.y), d = ps.s - s; P.at(ps.s, 1, 0, _dk2); go = Math.sign(d) || 1; lat = 0;
+    if (Math.abs(d) < 40) { const sd = Math.sign((PL.x - _dk2.x) * Math.sin(_dk2.a) - (PL.y - _dk2.y) * Math.cos(_dk2.a)) || 1; c.jump = true; lat = sd * 15; }
+  } else { go = -1; lat = 0; }
+  P.at(clamp(s + go * 13, -1, P.len), 1, lat, _dk2); out.tx = _dk2.x; out.ty = _dk2.y; if (go < 0 && s < 14 && !lat) { P.at(0, 1, 0, _dk2); out.tx = _dk2.x - Math.cos(_dk2.a) * 14; out.ty = _dk2.y - Math.sin(_dk2.a) * 14; }
+}
+/* a police car on the street while you are up on the track: near the slope it follows you up, further on it keeps level with you down below */
 function deckAccess(c) {
-  if (c.type === 'ww') return null; const P = W.via, o = {}, ps = PL.ds || 0, dir = Math.sign(PL.vx * Math.cos(PL.da || 0) + PL.vy * Math.sin(PL.da || 0)) || 1; let b = null, bd = 1e9;
-  const tst = (x, y, s, ix, iy) => { const d = hyp(x - c.x, y - c.y) + Math.abs(s - ps) * .8 + (c.intercept && (s - ps) * dir < 0 ? 260 : 0); if (d < bd) { bd = d; b = [x, y, ix, iy]; } };
-  P.at(0, 1, 0, o); { const a = o.a; tst(o.x - Math.cos(a) * 7, o.y - Math.sin(a) * 7, 0, o.x + Math.cos(a) * 12, o.y + Math.sin(a) * 12); }
-  for (const r of W.viaRamps) { P.at(r.s2 + r.d * 9, r.sd, 5.9, o); const x = o.x, y = o.y; P.at(r.s2 - r.d * 10, r.sd, 5.9, o); tst(x, y, r.s2, o.x, o.y); }
-  return b;
+  if (c.type === 'ww' || (PL.ds || 0) > 320) return null; W.via.at(0, 1, 0, _dk2); const a = _dk2.a, ca = Math.cos(a), sa = Math.sin(a);
+  return [_dk2.x - ca * 7, _dk2.y - sa * 7, _dk2.x + ca * 12, _dk2.y + sa * 12];
+}
+/* they also send cars along the track: the first from behind, with three stars one from the front as well */
+function deckCops(dt) {
+  if (!PL.deck || PL.ds < 60) { G.dkT = 5; return; } G.dkT = (G.dkT === undefined ? 5 : G.dkT) - dt; if (G.dkT > 0) return; G.dkT = 3;
+  const up = COPS.filter(c => c.on && c.deck); if (up.length >= (G.heat >= 3 ? 2 : 1)) return;
+  let c = COPS.find(c => !c.on); if (!c) { c = COPS.filter(c => !c.deck && !c.fall && c.type !== 'ww').sort((a, b) => b.near - a.near)[0]; if (!c || c.near < 70) return; }
+  const mv = Math.sign(PL.vx * Math.cos(PL.da || 0) + PL.vy * Math.sin(PL.da || 0)) || 1, P = W.via, back = !up.some(c => (c.ds - PL.ds) * mv < 0);
+  for (const d of back ? [-mv, mv] : [mv, -mv]) {
+    const s = PL.ds + d * rnd(130, 160); if (s < 30 || s > P.len - 12) continue; P.at(s, 1, 0, _dk2);
+    if (TRAINS.some(t => t.kind === 'u' && t.pos.some(p => hyp(p.x - _dk2.x, p.y - _dk2.y) < 16))) continue;
+    const ns = nearestSeg(_dk2.x, _dk2.y, true, 3); if (!ns) continue; c.kill(); c.spawn(ns.seg, 1, 'sw'); c.x = _dk2.x; c.y = _dk2.y; c.a = _dk2.a + (d > 0 ? Math.PI : 0); c.deck = true; c.ds = s; c.dlat = 0; c.da = _dk2.a; c.z = W.viaH(s); c.zs = 0; c.mode = 'chase'; c.civ = false; c.near = hyp(c.x - PL.x, c.y - PL.y); return;
+  }
 }
 function buildWorld() {
   mkTextures(); mkMaterials();
@@ -3651,6 +3670,7 @@ class Car {
     return imp;
   }
   sub(dt, thr, st, hb) {
+    if (this.fall) return fallStep(this, dt);
     const fx = Math.cos(this.a), fy = Math.sin(this.a), rx = fy, ry = -fx;
     let vf = this.vx * fx + this.vy * fy, vr = this.vx * rx + this.vy * ry;
     const s0 = Math.sqrt(vf * vf + vr * vr);
@@ -3805,7 +3825,7 @@ function fenceReset() {
 /* what gets shoved away depends on weight far more than on speed: above 9 m/s of closing speed only 40 % of the rest is passed on */
 const softHit = v => v > 9 ? (9 + (v - 9) * .4) / v : 1;
 function carCar(A, B) {                          // two cars that both move; the heavier one wins
-  if (!!A.deck !== !!B.deck && Math.abs((A.deck ? A.z : terrH(A.x, A.y)) - (B.deck ? B.z : terrH(B.x, B.y))) > 1.2) return 0;                      // one of them is up on the U2 track
+  const ua = A.deck || A.fall, ub = B.deck || B.fall; if ((ua || ub) && Math.abs((ua ? A.z : terrH(A.x, A.y)) - (ub ? B.z : terrH(B.x, B.y))) > 1.2) return 0;                      // one of them is up on the U2 track
   const fa = [Math.cos(A.a), Math.sin(A.a)], fb = [Math.cos(B.a), Math.sin(B.a)], ma = A.mass || 1, mb = B.mass || 1, tot = ma + mb; let imp = 0;
   for (let i = 1; i >= -1; i -= 2) for (let j = 1; j >= -1; j -= 2) {
     const dx = (A.x + fa[0] * A.cl * i) - (B.x + fb[0] * B.cl * j), dy = (A.y + fa[1] * A.cl * i) - (B.y + fb[1] * B.cl * j), d2 = dx * dx + dy * dy, R = A.cr + B.cr;
@@ -3827,9 +3847,9 @@ function initSparks() {
   SP.pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffb04a, size: .55, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
   SP.pts.frustumCulled = false; scene.add(SP.pts);
 }
-function sparks(x, y, n) {
+function sparks(x, y, n, h) {
   for (let k = 0; k < n; k++) {
-    const i = SP.i = (SP.i + 1) % SP.n; SP.pos[i * 3] = x; SP.pos[i * 3 + 1] = .8; SP.pos[i * 3 + 2] = -y;
+    const i = SP.i = (SP.i + 1) % SP.n; SP.pos[i * 3] = x; SP.pos[i * 3 + 1] = h || .8; SP.pos[i * 3 + 2] = -y;
     SP.vel[i * 3] = rnd(-7, 7); SP.vel[i * 3 + 1] = rnd(2, 8); SP.vel[i * 3 + 2] = rnd(-7, 7); SP.life[i] = rnd(.25, .6);
   }
 }
@@ -4176,9 +4196,9 @@ class Cop extends Car {
     const t = seg.len / 2; this.x = seg.ax + seg.dx * t; this.y = seg.ay + seg.dy * t; this.a = Math.atan2(seg.dy * dir, seg.dx * dir);
     this.civ = this.type === 'sw' && Math.random() < .3; this.revealed = false; this.intercept = Math.random() < .5;
     this.body.material = bodyMat(this.civ ? pick(CARCOL) : 0xc4ccd6); this.stripe.visible = this.barL.visible = this.barR.visible = !this.civ; this.dash.visible = false;
-    this.vx = this.vy = 0; this.pn = dir > 0 ? seg.a : seg.b; this.nn = dir > 0 ? seg.b : seg.a; this.on = true; this.root.visible = true; this.mode = 'patrol'; this.stuck = 0; this.rev = 0; this.re = 0; this.near = 0; this.stun = 0; this.lost = 0; this.jukeCd = 0; this.deck = false; this.ramp = null; this.z = 0;
+    this.vx = this.vy = 0; this.pn = dir > 0 ? seg.a : seg.b; this.nn = dir > 0 ? seg.b : seg.a; this.on = true; this.root.visible = true; this.mode = 'patrol'; this.stuck = 0; this.rev = 0; this.re = 0; this.near = 0; this.stun = 0; this.lost = 0; this.jukeCd = 0; this.deck = this.fall = this.jump = false; this.z = 0;
   }
-  kill() { this.on = false; this.root.visible = false; this.deck = false; this.ramp = null; this.z = 0; }
+  kill() { this.on = false; this.root.visible = false; this.deck = this.fall = this.jump = false; this.z = 0; }
   update(dt) {
     if (!this.on) return;
     const dP = hyp(PL.x - this.x, PL.y - this.y), sp = this.speed();
@@ -4195,7 +4215,7 @@ class Cop extends Car {
       } else if (this.dumbT <= 0) {                                              // now and then they simply take a wrong turn
         this.dumbT = rnd(8, 14);
         if (dP > 40 && Math.random() < .15) { const ns = nearestSeg(this.x, this.y, true, 2), e = ns && pick(W.adj[Math.random() < .5 ? ns.seg.a : ns.seg.b]); if (e) { this.lost = rnd(1.6, 2.6); this.tx = W.nx[e.to]; this.ty = W.ny[e.to]; } }
-      } else if (this.deck) { this.re = 0; if (PL.deck && dP < 14 && !this.ramp === !PL.ramp) { this.tx = PL.x + PL.vx * .3; this.ty = PL.y + PL.vy * .3; } else { deckChase(this, _dc); this.tx = _dc.tx; this.ty = _dc.ty; } }
+      } else if (this.deck) { this.re = 0; if (PL.deck && dP < 14) { this.tx = PL.x + PL.vx * .3; this.ty = PL.y + PL.vy * .3; } else { deckChase(this, _dc); this.tx = _dc.tx; this.ty = _dc.ty; } }
       else if (PL.deck && (acc = deckAccess(this))) {                              // up after you: over the nearest ramp, or the one ahead of you
         const d = hyp(acc[0] - this.x, acc[1] - this.y), ix = acc[2] - acc[0], iy = acc[3] - acc[1], il = hyp(ix, iy), lined = Math.abs((this.x - acc[0]) * iy - (this.y - acc[1]) * ix) / il < 2.2 && (this.x - acc[0]) * ix + (this.y - acc[1]) * iy > -30;
         if (lined && d < 34) { this.tx = acc[2]; this.ty = acc[3]; } else if (d < 26) { this.tx = acc[0] - ix * .5; this.ty = acc[1] - iy * .5; if (d < 9) { this.tx = acc[2]; this.ty = acc[3]; } } else if (this.re <= 0) { this.re = .5; const r = routeBetween(this.x, this.y, acc[0], acc[1]); let i = 1; if (r && r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; if (r && r.pts.length > 1) { this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = acc[0]; this.ty = acc[1]; } }
@@ -4223,14 +4243,14 @@ class Cop extends Car {
     if (this.stun > 0) { this.stun -= dt; thr = 0; st = 0; }
     else if (this.rev > 0) { this.rev -= dt; thr = -1; st = -st; }
     else if (thr > .2 && sp < 1.1) { this.stuck += dt; if (this.stuck > 1.3) { this.rev = 1; this.stuck = 0; } } else this.stuck = 0;
-    if (this.mode === 'chase' && PL.deck && this.type !== 'ww') deckEnter(this); if (this.deck && Math.abs(diff) > .35 && sp > 13) thr = Math.min(thr, -.2);
-    let imp = this.step(dt, thr, st, this.stun > 0); if (this.deck) { for (const tr of TRAINS) if (tr.kind === 'u') for (const p of tr.pos) if (Math.abs(p.x - this.x) < 12 && Math.abs(p.y - this.y) < 12) { const c = Math.cos(p.a), s = Math.sin(p.a); for (const k of [-6.4, -3.2, 0, 3.2, 6.4]) this.pushOut(p.x + c * k, p.y + s * k, 1.4, c * tr.v, s * tr.v, 30); } } else { this.z = terrH(this.x, this.y); imp = Math.max(imp, this.hitParked()); }
-    if (!this.deck) for (const t of TRAF) if (t.on && Math.abs(t.x - this.x) < 6 && Math.abs(t.y - this.y) < 6) { if (t.fly) { carCar(this, t); continue; } const i = this.pushOut(t.x, t.y, 1.5, t.vx, t.vy); if (i > 0) { imp = Math.max(imp, i); if (i > 4) { const d = hyp(t.x - this.x, t.y - this.y) || 1, dv = i * .9 * this.mass / (this.mass + t.mass); t.knock(t.vx + (t.x - this.x) / d * dv, t.vy + (t.y - this.y) / d * dv); } else if (i > 2 && t.stun <= 0) t.stun = 2.5; } }
+    if (this.mode === 'chase' && PL.deck && this.type !== 'ww') deckEnter(this); if (this.deck && !this.jump && Math.abs(diff) > .35 && sp > 13) thr = Math.min(thr, -.2);
+    let imp = this.step(dt, thr, st, this.stun > 0); if (this.deck) { for (const tr of TRAINS) if (tr.kind === 'u') for (const p of tr.pos) if (Math.abs(p.x - this.x) < 12 && Math.abs(p.y - this.y) < 12) { const c = Math.cos(p.a), s = Math.sin(p.a); for (const k of [-6.4, -3.2, 0, 3.2, 6.4]) this.pushOut(p.x + c * k, p.y + s * k, 1.4, c * tr.v, s * tr.v, 30); } } else if (!this.fall) { this.z = terrH(this.x, this.y); imp = Math.max(imp, this.hitParked()); }
+    if (!this.deck && !this.fall) for (const t of TRAF) if (t.on && Math.abs(t.x - this.x) < 6 && Math.abs(t.y - this.y) < 6) { if (t.fly) { carCar(this, t); continue; } const i = this.pushOut(t.x, t.y, 1.5, t.vx, t.vy); if (i > 0) { imp = Math.max(imp, i); if (i > 4) { const d = hyp(t.x - this.x, t.y - this.y) || 1, dv = i * .9 * this.mass / (this.mass + t.mass); t.knock(t.vx + (t.x - this.x) / d * dv, t.vy + (t.y - this.y) / d * dv); } else if (i > 2 && t.stun <= 0) t.stun = 2.5; } }
     if (imp > (this.heavy ? 11 : 6.5) && this.stun <= 0 && this.mode === 'chase') {                   // a proper crash takes them out for a few seconds
       this.stun = rnd(1.4, 2.4); this.lost = 0; sparks(this.x + Math.cos(this.a) * 2, this.y + Math.sin(this.a) * 2, 12);
       if (dP < 120) { sfx('crash', .4); copSay(this, 1); }
     }
-    place(this.root, this.x, this.y, this.a, this.deck ? this.z : undefined); tiltCar(this.root, this);
+    place(this.root, this.x, this.y, this.a, this.deck || this.fall ? this.z : undefined); tiltCar(this.root, this);
     const fl = this.mode === 'chase', ph = (G.t * 4 | 0) & 1;
     this.barL.material = fl && ph ? M_BLUE : M_BLUEOFF; this.barR.material = fl && !ph ? M_BLUE : M_BLUEOFF;
     if (this.heavy) { const bars = (this.type === 'van' ? this.van : this.truck).userData.bars; bars[0].material = fl && ph ? M_BLUE : M_BLUEOFF; bars[1].material = fl && !ph ? M_BLUE : M_BLUEOFF; }
@@ -4239,7 +4259,7 @@ class Cop extends Car {
     if (this.type === 'ww' && fl && dP < 42 && this.stun <= 0 && Math.abs(angDiff(Math.atan2(PL.y - this.y, PL.x - this.x), this.a)) < .55) this.spray = 1;
     if (this.civ) { this.dash.visible = fl; this.dash.material = ph ? M_BLUE : M_BLUEOFF; }
     this.glow.visible = fl; if (fl) { const s = 20 + ph * 9; this.glow.scale.set(s, 1, s); }
-    this.cone.visible = !fl && (!this.civ || G.up.funk >= 2); this.near = dP + (Math.abs((PL.z || 0) - (this.z || 0)) > 2.5 && (PL.deck || this.deck) ? 12 : 0);     // police radio, stage 2: the fan of unmarked cars shows too
+    this.cone.visible = !fl && (!this.civ || G.up.funk >= 2); this.near = dP + (Math.abs((PL.z || 0) - (this.z || 0)) > 2.5 && (PL.deck || this.deck || PL.fall || this.fall) ? 12 : 0);     // police radio, stage 2: the fan of unmarked cars shows too
   }
 }
 function spawnCop(minD, maxD) {
@@ -5313,6 +5333,7 @@ function updPolice(dt) {
   G.copT -= dt;
   if (active < want && G.copT <= 0) { G.copT = 1.0; G.heat > 0 ? spawnCop(120, 240) : spawnCop(170, 380); }
   if (G.heat > 0) {
+    deckCops(dt);
     if (nearChase > 110) G.escape += dt; else G.escape = Math.max(0, G.escape - dt * 1.5);
     if (G.escape > 7 + G.heat) { G.heat--; G.escape = 0; toast(G.heat ? 'Fahndung sinkt.' : 'Abgehängt. Die Luft ist rein.', 'good'); if (!G.heat) { sfx('good'); if (G.chaseMax >= 3) { G.stats.esc3++; addXp(20); } G.chaseMax = 0; lootSafe(); } }
     // caught: boxed in and standing still
@@ -6150,6 +6171,7 @@ function camZ(dt) { const z = PL && PL.z || 0; CAM.pz = (CAM.pz || 0) + (z - (CA
 function tiltCar(g, c) {
   let p = 0, r = 0;
   if (c.deck) p = Math.atan(c.zs * Math.cos(angDiff(c.a, c.da)));
+  else if (c.fall) p = clamp(c.vz * .035, -.4, 0);
   else if (c.z > .02) {
     const e = 1.2, gx = (terrH(c.x + e, c.y) - terrH(c.x - e, c.y)) / (2 * e), gy = (terrH(c.x, c.y + e) - terrH(c.x, c.y - e)) / (2 * e), fx = Math.cos(c.a), fy = Math.sin(c.a);
     p = Math.atan(gx * fx + gy * fy); r = -Math.atan(gx * fy - gy * fx);
@@ -6185,10 +6207,10 @@ function updChase(dt) {
   const fv = 58 + 9 * smooth(8, 32, PL.speed()) + (G.turbo > 0 ? 10 : 0); if (Math.abs(fv - CAM.fov) > .2) { CAM.fov += (fv - CAM.fov) * Math.min(1, dt * 2); camera.fov = CAM.fov; camera.updateProjectionMatrix(); }
   const [sx, sy] = camShake(dt, .5), ya = CAM.yaw + CAM.oy, el = clamp(.36 + CAM.op, .1, 1.25), R = (12.5 + PL.speed() * .1) * CAM.uz, cx = Math.cos(ya), cy = Math.sin(ya), ce = Math.cos(el);
   // a wall between the car and the camera: the camera moves in front of it instead of ending up inside the house
-  const want = R * ce, hit = PL.deck ? 99 : camRay(PL.x, PL.y, -cx, -cy, want + .8), d = hit < want + .8 ? Math.max(2.2, hit - .9) : want;
+  const want = R * ce, hit = PL.deck || PL.fall ? 99 : camRay(PL.x, PL.y, -cx, -cy, want + .8), d = hit < want + .8 ? Math.max(2.2, hit - .9) : want;
   CAM.cd = d < (CAM.cd || want) ? d : (CAM.cd || want) + (d - (CAM.cd || want)) * Math.min(1, dt * 3);
   // under the U2 viaduct the camera stays below the deck, else the deck hides your own car
-  let top = 99; if (W.via && !PL.deck) { const qx = PL.x - cx * CAM.cd, qy = PL.y - cy * CAM.cd; for (const [x, y] of [[PL.x, PL.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < (W.viaStops.some(c => Math.abs(pr.s - c) < 57) || W.viaRamps.some(r => (pr.s - r.s0) * r.d > 0 && (pr.s - r.s1) * r.d < 0) ? 9.5 : 6.5) && vh > 3.8) top = Math.min(top, vh - 1.8); } }
+  let top = 99; if (W.via && !PL.deck && !PL.fall) { const qx = PL.x - cx * CAM.cd, qy = PL.y - cy * CAM.cd; for (const [x, y] of [[PL.x, PL.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < (W.viaStops.some(c => Math.abs(pr.s - c) < 57) ? 9.5 : 6.5) && vh > 3.8) top = Math.min(top, vh - 1.8); } }
   // in a passage the camera ducks under the ceiling
   if (!PL.deck) { const qx = PL.x - cx * CAM.cd, qy = PL.y - cy * CAM.cd, q = inDurch(PL.x, PL.y, 3, 1.5) || inDurch(qx, qy, 3, 1); if (q) top = Math.min(top, q.h - 1.1); }
   CAM.top = (CAM.top || 99) + (top - (CAM.top || 99)) * Math.min(1, dt * (top < (CAM.top || 99) ? 8 : 2));
@@ -6271,13 +6293,13 @@ function simulate(dt) {
   if (G.wet > 0) G.wet -= dt;
   PL.grip = tb ? (cs.grip + G.grip2) * 3.2 : (cs.grip + G.grip2) * (G.wet > 0 ? .45 : 1); PL.turn = cs.turn * (1 + tb * .25);
   if (tb && !hb) { PL.drift = 0; PL.canDrift = false; } else PL.canDrift = true;
-  if (PL.deck && W.via.project(PL.x, PL.y).d > 9.6) { PL.deck = false; PL.ramp = null; }
+  if (PL.deck && W.via.project(PL.x, PL.y).d > 12) PL.deck = false;
   if (!G.ut) deckEnter(PL);
   const x0 = PL.x, y0 = PL.y; COL.edge = false;
   let imp = 0;
-  if (G.ut) stepUturn(dt); else { imp = PL.step(dt, thr, st, hb); if (G.t > G.utCd) { if (COL.edge) startUturn(); else gateCheck(); } }
-  if (!PL.deck) PL.z = terrH(PL.x, PL.y);
-  const hi = PL.deck && PL.z > 1.2;
+  if (G.ut) { PL.fall = false; stepUturn(dt); } else { imp = PL.step(dt, thr, st, hb); if (G.t > G.utCd) { if (COL.edge) startUturn(); else gateCheck(); } }
+  if (!PL.deck && !PL.fall) PL.z = terrH(PL.x, PL.y);
+  const hi = (PL.deck || PL.fall) && PL.z > 1.2;
   imp = Math.max(imp, PL.hitParked());
   if (PL.deck) imp = Math.max(imp, deckTrains());
   // traffic gives way: a bump stops a car, a proper hit shoves it off its lane, whether it is driving, turning or waiting at a light
@@ -6324,11 +6346,11 @@ function simulate(dt) {
   coopStep(dt);
   if (G.rm && G.rm.edit && KEY.use) { KEY.use = false; rmEditAdd(); }      // laying out your own track
   updJobs(dt); checkMarkers(dt); KEY.use = false; touchCtx();
-  coopErrands(dt); updHeli(dt); updPfand(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); updBiz(dt); updStory(dt); updEdgeWall();
+  coopErrands(dt); updHeli(dt); updPfand(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); railTick(dt); updBiz(dt); updStory(dt); updEdgeWall();
   { const ri = updRival(dt); if (ri > 4.5) crash(ri); }
   if (G.mode !== 'play' && G.mode !== 'dialog') return;
   place(PLG, PL.x, PL.y, PL.a, PL.z); tiltCar(PLG, PL); PLG.userData.tail.material = thr < 0 && PL.vf > 1 || hb ? PLG.userData.tb : PLG.userData.tn;
-  if (W.via) { const pr = W.via.project(PL.x, PL.y), under = !PL.deck && pr.d < 10 && W.viaH(pr.s) > 3; MAT.via.opacity += ((under ? .22 : .96) - MAT.via.opacity) * Math.min(1, dt * 6); for (const k in GPSM) if (GPSM[k].up) GPSM[k].up.material.opacity = .62 * clamp((MAT.via.opacity - .3) / .5, 0, 1); }      // once the bridge turns to glass above you, the line on the ground is enough
+  if (W.via) { const pr = W.via.project(PL.x, PL.y), under = !PL.deck && !PL.fall && pr.d < 10 && W.viaH(pr.s) > 3; MAT.via.opacity += ((under ? .22 : .96) - MAT.via.opacity) * Math.min(1, dt * 6); for (const k in GPSM) if (GPSM[k].up) GPSM[k].up.material.opacity = .62 * clamp((MAT.via.opacity - .3) / .5, 0, 1); }      // once the bridge turns to glass above you, the line on the ground is enough
   if (CAM.rot) updCamera(dt, PL.x, PL.y, false); else updCamera(dt, PL.x + PL.vx * .5, PL.y + PL.vy * .5 + 9, false);
   dawn(); hud(); auFrame(thr);
 }
@@ -6368,7 +6390,7 @@ function startShift(admin) {
   coopEnd(); CO.mkm = 0; CO.rent = false; CO.wasOn = false; for (const m of MK.slice()) if (['hail', 'dest', 'order', 'event', 'pin', 'race', 'fin', 'runner', 'fight', 'favor', 'mjob'].includes(m.type)) rmMarker(m);
   for (const p of HPED) p.kill(); for (const c of COPS) c.kill(); for (const t of TRAF) t.kill();
   const s = spotNear(30, 235); /* every night begins at home, in the Helmholtzkiez */ PL.x = s.x; PL.y = s.y; PL.a = Math.atan2(s.seg.dy, s.seg.dx) + (s.side < 0 ? Math.PI : 0); PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
-  fenceReset(); parkedReset(); revStart(); guideStart();              // after last night's markers are gone and the car stands where the night begins
+  fenceReset(); railReset(); PL.deck = PL.fall = false; parkedReset(); revStart(); guideStart();              // after last night's markers are gone and the car stands where the night begins
   setCam(OPT.cam, true);
   CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = PL.a; PLG.visible = true; place(PLG, PL.x, PL.y, PL.a); PLG.userData.ring.visible = PLG.userData.sil.visible = PLG.userData.cone.visible = true; povVis(); resetPfand(); HELI.on = false; HELI.g.visible = HELI.spot.visible = false;
   for (const g2 of GOONS) g2.kill(); for (const g2 of ABZL) g2.kill(); if (TAILC) TAILC.kill(); $('wet').style.opacity = 0;
@@ -6883,7 +6905,7 @@ function coopCam(dt) {
   const el = .36, R = 12.5 + PL2.speed() * .1, cx = Math.cos(C.yaw), cy = Math.sin(C.yaw), ce = Math.cos(el);
   const want = R * ce, hit = camRay(PL2.x, PL2.y, -cx, -cy, want + .8), d = hit < want + .8 ? Math.max(2.2, hit - .9) : want;
   C.cd = d < (C.cd || want) ? d : (C.cd || want) + (d - (C.cd || want)) * Math.min(1, dt * 3);
-  let top = 99; if (W.via) { const qx = PL2.x - cx * C.cd, qy = PL2.y - cy * C.cd; for (const [x, y] of [[PL2.x, PL2.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < (W.viaStops.some(c => Math.abs(pr.s - c) < 57) || W.viaRamps.some(r => (pr.s - r.s0) * r.d > 0 && (pr.s - r.s1) * r.d < 0) ? 9.5 : 6.5) && vh > 3.8) top = Math.min(top, vh - 1.8); } }
+  let top = 99; if (W.via) { const qx = PL2.x - cx * C.cd, qy = PL2.y - cy * C.cd; for (const [x, y] of [[PL2.x, PL2.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < (W.viaStops.some(c => Math.abs(pr.s - c) < 57) ? 9.5 : 6.5) && vh > 3.8) top = Math.min(top, vh - 1.8); } }
   C.top = C.top + (top - C.top) * Math.min(1, dt * (top < C.top ? 8 : 2));
   cam.position.set(PL2.x - cx * C.cd, Math.min(1.4 + R * Math.sin(el), C.top), -(PL2.y - cy * C.cd)); cam.lookAt(PL2.x + cx * 7, 1.3, -(PL2.y + cy * 7));
 }
