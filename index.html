@@ -1859,7 +1859,7 @@ function drawTree(x, y, kc, rot, a, b, q) {
 function addTree(x, y, s, isl, kc) {
   if (!isl && W.shash && W.shash.size) { const f = surfaceAt(x, y); if (f.seg && f.seg.st.c !== 4 && f.d < f.seg.st.w - 1) { (W.tSkip = W.tSkip || []).push([x, y, f.seg.st.name]); return; } }      // no trees out on the carriageway or the tram tracks
   if (W.kdWeg === undefined) { W.kdWeg = null; const wg = W.d && W.d.kd && W.d.kd.weg; if (wg) { W.kdWeg = new Set(); for (let i = 0; i < wg.length; i += 2) W.kdWeg.add(wg[i] * 65536 + wg[i + 1]); } }
-  if (W.kdWeg && W.kdWeg.has(Math.round(x * 10) * 65536 + Math.round(y * 10))) { RW(); RW(); RW(); RW(); return; }      // would stand inside a house: left out, the random numbers are used all the same
+  if (((W.kdWeg && W.kdWeg.has(Math.round(x * 10) * 65536 + Math.round(y * 10))) || inDurch(x, y, 3, 6))) { RW(); RW(); RW(); RW(); return; }      // would stand inside a house: left out, the random numbers are used all the same
   const th = 3.4 * s;
   if (XMAS && hsh(x * 1.7, y * 2.3) < (SPAR ? .32 : .4)) {               // a fir with lights; the same random numbers as a round tree, so the city stays the same
     const rot = RW() * 6, a = rr(.85, 1.15), b = rr(.85, 1.15); rpick(CROWN); const H = 8.6 * s * a, Wd = 4.6 * s * b;
@@ -1872,8 +1872,9 @@ function addTree(x, y, s, isl, kc) {
 const CARCOL = [0x8d9299, 0x3a3e4a, 0xc2c6cf, 0x46566e, 0x8a3a34, 0x2f5040, 0xb3a37e, 0x55596a, 0x6a7a8a, 0xa4503e, 0xd2d4da, 0x34445a];
 const PC = 16;
 function addParked(x, y, a) {
-  const q = RW(), kind = q < .12 ? 'V' : q < .34 ? 'K' : q < .52 ? 'H' : q < .64 ? 'S' : '', sx = rr(.95, 1.03), sy = 1, L = { V: 5, K: 4.6, H: 4, S: 4.7, '': 4.6 }[kind];
-  const h = I['parked' + kind].add(x, y, 0, a, sx, sy, 1, rpick(CARCOL));
+  const q = RW(), kind = q < .12 ? 'V' : q < .34 ? 'K' : q < .52 ? 'H' : q < .64 ? 'S' : '', sx = rr(.95, 1.03), sy = 1, L = { V: 5, K: 4.6, H: 4, S: 4.7, '': 4.6 }[kind], pc = rpick(CARCOL);
+  if (inDurch(x, y, DURCH_B + 3.2, 13)) return;                                  // nobody parks across a gateway
+  const h = I['parked' + kind].add(x, y, 0, a, sx, sy, 1, pc);
   const p = { x, y, a, alarm: 0, h, sx, sy, m: kind === 'V' ? 1.6 : kind === 'S' ? 1.5 : kind === 'H' ? .9 : 1.1, vx: 0, vy: 0, va: 0, on: false, moved: false, car: true, hl: (L / 2 - 1.12) * sx, r: 1 }; W.parked.push(p);
   const k = hkey(Math.floor(x / PC), Math.floor(y / PC)); let arr = W.phash.get(k); if (!arr) W.phash.set(k, arr = []); arr.push(p);
 }
@@ -1993,6 +1994,7 @@ function fenceRun(r, kind) {
     const a = Math.atan2(by - ay, bx - ax), k = Math.max(1, Math.round(Ln / (kind === 3 ? 9 : 3))), L = Ln / k;
     for (let j = 0; j < k; j++) {
       const x0 = lerp(ax, bx, j / k), y0 = lerp(ay, by, j / k), x1 = lerp(ax, bx, (j + 1) / k), y1 = lerp(ay, by, (j + 1) / k), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      if ([[mx, my], [x0, y0], [x1, y1]].some(p => inDurch(p[0], p[1], DURCH_B, 7))) continue;
       if (kind === 3) {                                  // yard wall: plaster or brick, a darker coping on top
         addEdge(x0, y0, x1, y1); if (!inBox(mx, my)) continue;
         const q = hsh(Math.floor(mx / 90), Math.floor(my / 90)), col = q < .45 ? 0x8f8a80 : q < .7 ? 0x7d5b4c : 0x9a8f7c;   // one kind of wall per corner of the Kiez
@@ -2097,6 +2099,7 @@ function roofAt(R, x, y) {
    frieze and a deep cornice under the eaves, and on street fronts now and then a stack of balconies. Own hash, not RW, so the rest of the city stays as it was */
 const hx3 = c => (clamp(c[0] * 255, 0, 255) << 16) | (clamp(c[1] * 255, 0, 255) << 8) | clamp(c[2] * 255, 0, 255);
 function hsh(x, y) { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); }
+let PLINTH = null;                                // the solid stretches of a wall with a passage in it
 function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays, joint, gf, fh, den) {
   gf = gf || 3.2; fh = fh || 3.2; const FB = k => k ? h0 + gf + fh * (k - 1) : h0;                  // ground floor and upper storeys; FB: where storey k starts
   const L = hyp(x1 - x0, y1 - y0); if (L < 2 || h1 - h0 < 6) return;
@@ -2106,7 +2109,7 @@ function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays,
   band(h1 - .55, .55, .6, lt, .6);                                                     // cornice under the eaves
   band(h1 - 1.15, .55, .2, fz, .2);                                                    // frieze
   if (!street) return;                                                                 // yards: just the cornice
-  band(h0, .8, .14, dk, .14);                                                          // plinth
+  for (const [s, t] of PLINTH || [[0, 1]]) I.deco.add(lerp(x0, x1, (s + t) / 2) - inx * .07, lerp(y0, y1, (s + t) / 2) - iny * .07, h0, ang, L * (t - s) + (PLINTH ? 0 : .14), .8, .14, dk);      // plinth, not across a passage
   band(h0 + gf - .18, .34, .34, lt, .34);                                                  // string course over the shop floor
   for (let k = 2; k < fl; k++) band(FB(k) - .14, .28, .2, lt, .2);              // a band at every floor above
   // every stretch is its own house: a pilaster strip where two houses meet, so the row reads as single fronts
@@ -2133,7 +2136,7 @@ function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays,
     for (const sd of [-hw + .03, hw - .03]) I.deco.add(cx + dx * sd - inx * .6, cy + dy * sd - iny * .6, h, ang, .07, .95, 1.2, IRON);
   }
 }
-function wallRing(gb, r, h0, h1, pal, ex) {
+function wallRing(gb, r, h0, h1, pal, ex, dl) {
   const n = r.length / 2, ccw = ringArea(r) > 0, floors = (h1 - h0) / 3.2;
   for (let i = 0; i < n; i++) {
     const ax = r[2 * i], ay = r[2 * i + 1], bx = r[2 * ((i + 1) % n)], by = r[2 * ((i + 1) % n) + 1], len = hyp(bx - ax, by - ay);
@@ -2145,7 +2148,11 @@ function wallRing(gb, r, h0, h1, pal, ex) {
       const f0 = p / parts, f1 = (p + 1) / parts, x0 = lerp(ax, bx, f0), y0 = lerp(ay, by, f0), x1 = lerp(ax, bx, f1), y1 = lerp(ay, by, f1);
       const col = shade(rpick(pal), rr(.9, 1.08)), bays = Math.max(1, Math.round(len / parts / 3.2));
       const u0 = (RW() * 16 | 0) / 16, vr = (RW() * 8 | 0) / 8, alt = pal === FAC && h0 === 0, v0 = alt ? 0 : vr, u1 = u0 + bays / 16, v1 = v0 + floors / 8;      // Altbau: row 0 of its texture is the ground floor, so each storey gets its own stucco
-      (alt ? cgb('alt', ax, ay, true) : gb).quad(x0, y0, h0, x1, y1, h0, x1, y1, h1, x0, y0, h1, col, [u0, v0, u1, v0, u1, v1, u0, v1]);
+      const op = dl ? durchOf(dl, i).map(([a, b]) => [clamp((a - f0) * parts, 0, 1), clamp((b - f0) * parts, 0, 1)]).filter(([a, b]) => b - a > .002) : [];
+      if (op.length) {                                // the gateway into the Kulturbrauerei
+        const hg = dl[0][1] / 10, part = (s, t, hb) => { const a = lerp(u0, u1, s), b = lerp(u0, u1, t), v = lerp(v0, v1, (hb - h0) / (h1 - h0)); gb.quad(lerp(x0, x1, s), lerp(y0, y1, s), hb, lerp(x0, x1, t), lerp(y0, y1, t), hb, lerp(x0, x1, t), lerp(y0, y1, t), h1, lerp(x0, x1, s), lerp(y0, y1, s), h1, col, [a, v, b, v, b, v1, a, v1]); };
+        for (const [s, t] of solidOf(op)) part(s, t, h0); for (const [s, t] of op) { part(s, t, hg); durchFrame(lerp(x0, x1, s), lerp(y0, y1, s), lerp(x0, x1, t), lerp(y0, y1, t), inx, iny, hg, C('#8a4a36'), cgb('plain', ax, ay, true)); }
+      } else (alt ? cgb('alt', ax, ay, true) : gb).quad(x0, y0, h0, x1, y1, h0, x1, y1, h1, x0, y0, h1, col, [u0, v0, u1, v0, u1, v1, u0, v1]);
       if (pal === FAC) altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, !!ex && !ex.flat && street, floors, bays, p > 0);
       if (!ex) continue;
       const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ang = Math.atan2(dy, dx);
@@ -2181,12 +2188,14 @@ function buildBlocks() {
       // the Kulturbrauerei: yellow brick with red-brown bands, steep red tiled roofs
       const kb = b.t === 2 && b.n === 'Kulturbrauerei', lowB = b.t === 3, Hr = b.f * 3.2, Hrt = flat ? Hr : Hr + (kb ? 3.3 : 1.5), p2 = lowB ? YARDC : kb ? KBRICK : pal;
       const roof = { Hr, Hrt, tops: b.top.map(t => t.map(dec)), bands: b.band.map(bd => ({ rings: bd[0].map(dec), fl: bd[1] })) };
-      outer.forEach((r, ri) => { addColRing(r); wallRing(wg, r, 0, Hr, p2, lowB ? null : { H: Hr, Ht: Hrt, flat: flat || ri > 0 || kb, shop: ri === 0 && b.t === 0 && Hr > 6, osm: 1, roof }); });
+      const dl = kb && b.w[0].length > 90 && W.durchH.get(-1);
+      outer.forEach((r, ri) => { if (dl && ri === 0) colRingDurch(r, dl); else addColRing(r); wallRing(wg, r, 0, Hr, p2, lowB ? null : { H: Hr, Ht: Hrt, flat: flat || ri > 0 || kb, shop: ri === 0 && b.t === 0 && Hr > 6, osm: 1, roof }, ri === 0 && dl); });
+      if (dl) for (const d of dl) durchInside(d, d[1] / 10, C('#8a4a36'), cgb('plain', d[5][0] / 10, d[5][1] / 10, true));
       const tile = kb ? shade(C('#b0462e'), rr(.9, 1.04)) : slope, tc = lowB ? shade(rpick(PLTOP), rr(.55, .75)) : kb ? shade(tile, .9) : top;
       if (flat) polyFlat(rg, outer, Hr, tc, 13);
       for (const bd of b.band) polyH(rg, bd[0].map(dec), bd[1].map(f => f ? Hrt : Hr), tile);
       for (const t of b.top) polyFlat(rg, t.map(dec), Hrt, tc, 13);
-      if (kb) { kbTrim(outer, Hr, rg); W.kb = true; }
+      if (kb) { kbTrim(outer, Hr, rg, dl); W.kb = true; }
       else if (b.t === 2 && Math.abs(ringArea(outer[0])) > 900) brickWorks(outer[0], outer.slice(1), Hr, b.n, rg);
       continue;
     }
@@ -2235,7 +2244,7 @@ function neuTrim(mx, my, inx, iny, ang, L, col, E, street, fl, gf, fh, bays) {  
   const lt = hx3(shade(col, 1.2)), dk = hx3(shade(col, .72)); if (L < 3) return;
   I.deco.add(mx - inx * .12, my - iny * .12, E - .28, ang, L + .24, .28, .3, lt);
   if (!street) return;
-  I.deco.add(mx - inx * .06, my - iny * .06, 0, ang, L + .1, .6, .12, dk);
+  if (!PLINTH) I.deco.add(mx - inx * .06, my - iny * .06, 0, ang, L + .1, .6, .12, dk);
   const n = Math.min(4, Math.floor(L / 11)); if (fl < 3 || hsh(mx * 1.1, my * .7) > .6) return;
   for (let j = 0; j < n; j++) { const al = ((Math.floor((j + .5) / n * bays) + .5) / bays - .5) * L, x = mx + Math.cos(ang) * al, y = my + Math.sin(ang) * al;
     for (let k = 1; k < fl; k++) { const h = gf + fh * (k - 1) + .1; I.deco.add(x - inx * .65, y - iny * .65, h, ang, 3, .16, 1.3, 0xb4b7be); I.deco.add(x - inx * 1.27, y - iny * 1.27, h, ang, 3, 1, .08, lt); } }
@@ -2257,6 +2266,45 @@ function cornerOriel(ax, ay, bx, by, inx, iny, ang, len, col, fl, gf, fh, den, r
   for (let k = 1; k < fl; k++) { const h = gf + fh * (k - 1) + fh * .27; if (h + fh * .5 > top) break; const wl = hsh(mx + k, my - k) < .4; for (const s of [-1, 1]) (wl ? I.ebox : I.deco).add(mx - inx * 1.2 + iny * s * w * .23, my - iny * 1.2 - inx * s * w * .23, h, ang, w * .32, fh * .5, .06, wl ? 0xffd98a : 0x353a48); put(1.21, h - .3, w * .9, .13, .1, lt); }
   if (den) I.kap.add(mx - inx * .3, my - iny * .3, top + .32, ang + Math.PI / 4, w * .62, w * .95, w * .62, rc);
   (W.ecken = W.ecken || []).push([mx, my, -inx, -iny]);
+}
+/* passages through a house (kiez.json durch, from OpenStreetMap): the wall is left open below, side walls and a ceiling are drawn in.
+   W.durch: the middle line of every passage, so that trees, fences, doors and shop fronts keep out of the way and the camera ducks under */
+const DURCH_B = 2.6;
+function initDurch() {
+  const kd = W.d.kd; W.durch = []; W.durchH = new Map(); W.durchK = new Map(); if (!kd || !kd.durch) return;
+  for (const d of kd.durch) {
+    let l = W.durchH.get(d[0]); if (!l) W.durchH.set(d[0], l = []); l.push(d);
+    const [ax, ay, bx, by] = d[5].map(v => v / 10), key = d[5].join(); if (W.durchK.has(key)) { W.durchK.get(key).h = Math.min(W.durchK.get(key).h, d[1] / 10); continue; }
+    const q = { ax, ay, bx, by, h: d[1] / 10 }; W.durchK.set(key, q); W.durch.push(q);
+  }
+  W.durchK = new Map(); for (const q of W.durch) for (let x = Math.floor((Math.min(q.ax, q.bx) - 9) / 40); x <= Math.floor((Math.max(q.ax, q.bx) + 9) / 40); x++) for (let y = Math.floor((Math.min(q.ay, q.by) - 9) / 40); y <= Math.floor((Math.max(q.ay, q.by) + 9) / 40); y++) { const k = hkey(x, y); let l = W.durchK.get(k); if (!l) W.durchK.set(k, l = []); l.push(q); }
+}
+/* is this spot in a passage, or up to `r` beside its middle line and `e` before its ends? */
+function inDurch(x, y, r, e) {
+  const l = W.durchK && W.durchK.get(hkey(Math.floor(x / 40), Math.floor(y / 40))); if (!l) return null;
+  for (const q of l) { const dx = q.bx - q.ax, dy = q.by - q.ay, L = hyp(dx, dy), t = ((x - q.ax) * dx + (y - q.ay) * dy) / L; if (t > -e && t < L + e && Math.abs((x - q.ax) * dy - (y - q.ay) * dx) / L < r) return q; }
+  return null;
+}
+/* the open stretches of one wall: [from, to] as shares of its length, sorted, and the solid ones between them */
+const durchOf = (list, ei) => { const o = []; for (const d of list || []) for (let i = 0; i < d[2].length; i += 3) if (d[2][i] === ei) o.push([d[2][i + 1] / 1000, d[2][i + 2] / 1000]); return o.sort((a, b) => a[0] - b[0]); };
+const solidOf = o => { const r = []; let t = 0; for (const [a, b] of o) { if (a > t + .002) r.push([t, a]); t = Math.max(t, b); } if (t < .998) r.push([t, 1]); return r; };
+function durchInside(d, hg, col, pg) {
+  const two = (a, b, h0, h1, c) => { pg.quad(a[0], a[1], h0, b[0], b[1], h0, b[0], b[1], h1, a[0], a[1], h1, c); pg.quad(b[0], b[1], h0, a[0], a[1], h0, a[0], a[1], h1, b[0], b[1], h1, c); };
+  const wc = shade(col, .8), pl = shade(col, .55), cc = shade(col, .6);
+  for (let i = 0; i < d[3].length; i += 4) { const a = [d[3][i] / 10, d[3][i + 1] / 10], b = [d[3][i + 2] / 10, d[3][i + 3] / 10]; two(a, b, 0, .9, pl); two(a, b, .9, hg, wc); addEdge(a[0], a[1], b[0], b[1]); }
+  for (const r of d[4]) {
+    const T = triangulate([r.map(v => v / 10)]); for (const f of T.faces) for (const k of [2, 1, 0]) pg.v(T.vx[f[k]], T.vy[f[k]], hg, cc);
+    let x = 0, y = 0; for (let i = 0; i < r.length; i += 2) { x += r[i] / 10; y += r[i + 1] / 10; } x /= r.length / 2; y /= r.length / 2;
+    if (Math.abs(ringArea(r)) < 1500) continue;
+    const a = Math.atan2(d[5][3] - d[5][1], d[5][2] - d[5][0]); I.ebox.add(x, y, hg - .16, a, 1.1, .12, .3, 0xffe2a8); I.glow.add(x, y, .37, 0, 11, 1, 11, 0x7a5a2c);
+  }
+}
+/* the mouth of a passage: a light frame, the upper corners cut off like the old arches */
+function durchFrame(x0, y0, x1, y1, inx, iny, hg, col, pg) {
+  const w = hyp(x1 - x0, y1 - y0); if (w < 3.6 || w > 9) return; const a = Math.atan2(y1 - y0, x1 - x0), dx = (x1 - x0) / w, dy = (y1 - y0) / w, lt = hx3(shade(col, 1.25)), c = Math.min(1.1, hg * .3);
+  for (const [x, y] of [[x0, y0], [x1, y1]]) I.deco.add(x - inx * .1, y - iny * .1, 0, a, .4, hg + .2, .4, lt);
+  I.deco.add((x0 + x1) / 2 - inx * .1, (y0 + y1) / 2 - iny * .1, hg, a, w + .4, .32, .4, lt);
+  for (const [x, y, s] of [[x0, y0, 1], [x1, y1, -1]]) for (const f of [[0, 1, 2], [2, 1, 0]]) { const P = [[x, y, hg - c], [x + dx * c * 1.3 * s, y + dy * c * 1.3 * s, hg], [x, y, hg]]; for (const k of f) pg.v(P[k][0], P[k][1], P[k][2], shade(col, 1.05)); }
 }
 function buildHouses() {
   const segs = [], fe = [], kd = W.d.kd, doors = new Map(), SG = new Map(); let hi = -1;
@@ -2283,6 +2331,7 @@ function buildHouses() {
     // with the data: the real number of storeys, a high ground floor and even ones above it
     let fl = floors, gf = 3.2, fh = 3.2;
     if (kd && !kir && !low && fl0 > 2 && E > 7) { gf = alt0 ? 3.7 : 2.9; fl = fl0; fh = (E - gf) / (fl - 1); if (fh < 2.15 || fh > 3.9) { fl = Math.max(2, Math.round((E - gf) / 2.8) + 1); fh = (E - gf) / (fl - 1); } }
+    const dl0 = kir ? null : W.durchH.get(hi), hgOf = d => Math.min(d[1] / 10, kd && !low && gf > 2.6 ? gf - .2 : 9, E - .4); let hg = 0; if (dl0) for (const d of dl0) { hg = hgOf(d); durchInside(d, hg, col, pg); }
     const sts = []; ei = 0;
     rings.forEach((r, ri) => {
       const n = r.length / 2, inl = (ringArea(r) > 0) === (ri === 0);         // the house lies to the left of the edge
@@ -2300,7 +2349,9 @@ function buildHouses() {
           }
           continue;
         }
-        addEdge(ax, ay, bx, by); fe.push(ax, ay, bx, by, inx, iny);
+        const op = dl0 ? durchOf(dl0, ei) : [], sol = op.length ? solidOf(op) : null;
+        if (sol) for (const [s, t] of sol) { const x0 = lerp(ax, bx, s), y0 = lerp(ay, by, s), x1 = lerp(ax, bx, t), y1 = lerp(ay, by, t); addEdge(x0, y0, x1, y1); fe.push(x0, y0, x1, y1, inx, iny); }
+        else { addEdge(ax, ay, bx, by); fe.push(ax, ay, bx, by, inx, iny); }
         if (kir) {                                    // a church: plain brick, tall lit windows on the nave
           pg.quad(ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, col);
           const nw = t === 4 && E > 6 ? Math.floor((len - 2) / 4.6) : 0, ang = Math.atan2(dy, dx);
@@ -2311,15 +2362,19 @@ function buildHouses() {
         const bays = Math.max(1, Math.round(len / 3.2)), hk = hsh(ax * .37 + bx, ay * .41 + by);
         const u0 = ((hk * 16) | 0) / 16, alt = alt0, v0 = alt ? 0 : ((hsh(bx, ay) * 8) | 0) / 8, u1 = u0 + bays / 16, v1 = v0 + floors / 8;
         const cw = shade(col, .97 + hk * .06), gb = alt ? cgb('alt', ax, ay, true) : neu || (kd && t === 1) ? cgb('neu', ax, ay, true) : wg, mx = (ax + bx) / 2, my = (ay + by) / 2, ang = Math.atan2(dy, dx);
-        if (kd && !low) { const vg = v0 + 1 / 8, vt = v0 + fl / 8; gb.quad(ax, ay, 0, bx, by, 0, bx, by, gf, ax, ay, gf, cw, [u0, v0, u1, v0, u1, vg, u0, vg]); gb.quad(ax, ay, gf, bx, by, gf, bx, by, E, ax, ay, E, cw, [u0, vg, u1, vg, u1, vt, u0, vt]); }
+        if (sol) {                                    // a passage in this wall: solid beside it, open below, wall again above
+          const two = kd && !low, vg = v0 + 1 / 8, vt = v0 + fl / 8, V = h => two ? h < gf ? lerp(v0, vg, h / gf) : lerp(vg, vt, (h - gf) / (E - gf)) : lerp(v0, v1, h / E);
+          const part = (s, t, hb) => { const x0 = lerp(ax, bx, s), y0 = lerp(ay, by, s), x1 = lerp(ax, bx, t), y1 = lerp(ay, by, t), a = lerp(u0, u1, s), b = lerp(u0, u1, t); for (const [h0, h1] of two && hb < gf ? [[hb, gf], [gf, E]] : [[hb, E]]) gb.quad(x0, y0, h0, x1, y1, h0, x1, y1, h1, x0, y0, h1, cw, [a, V(h0), b, V(h0), b, V(h1), a, V(h1)]); };
+          for (const [s, t] of sol) part(s, t, 0); for (const [s, t] of op) { part(s, t, hg); durchFrame(lerp(ax, bx, s), lerp(ay, by, s), lerp(ax, bx, t), lerp(ay, by, t), inx, iny, hg, col, pg); }
+        } else if (kd && !low) { const vg = v0 + 1 / 8, vt = v0 + fl / 8; gb.quad(ax, ay, 0, bx, by, 0, bx, by, gf, ax, ay, gf, cw, [u0, v0, u1, v0, u1, vg, u0, vg]); gb.quad(ax, ay, gf, bx, by, gf, bx, by, E, ax, ay, E, cw, [u0, vg, u1, vg, u1, vt, u0, vt]); }
         else gb.quad(ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, cw, [u0, v0, u1, v0, u1, v1, u0, v1]);
-        if (alt) altbauTrim(ax, ay, bx, by, 0, E, inx, iny, col, street, fl, bays, false, gf, fh, den);
+        PLINTH = sol; if (alt) altbauTrim(ax, ay, bx, by, 0, E, inx, iny, col, street, fl, bays, false, gf, fh, den);
         else if (neu || (kd && t === 1)) neuTrim(mx, my, inx, iny, ang, len, col, E, street || t === 1, fl, gf, fh, bays);
-        if (ri === 0) sts[k] = (street ? 1 : 0) | (street0 && len >= 2.2 && len < 8.5 ? 2 : 0);
+        PLINTH = null; if (ri === 0) sts[k] = (street ? 1 : 0) | (street0 && len >= 2.2 && len < 8.5 ? 2 : 0);
         if (kd && !low) {
           let dl = doors.get(hi * 512 + ei), guess = false;
           if (!dl && street && len >= 9 && E > 7 && inBox(mx, my)) { dl = [[(((bays >> 1) + .5) / bays) * len, 0]]; guess = true; }              // Mitte was never surveyed: one door in the middle, unless a shop is there
-          if (dl) for (const d of dl) { const x = ax + dx * d[0], y = ay + dy * d[0]; if (guess && byShop(x, y)) continue; houseDoor(x, y, inx, iny, ang, d[1], alt, col, gf); W.tueren = (W.tueren || 0) + 1; }
+          if (dl) for (const d of dl) { const x = ax + dx * d[0], y = ay + dy * d[0]; if ((guess && byShop(x, y)) || (dl0 && inDurch(x, y, 4, 2))) continue; houseDoor(x, y, inx, iny, ang, d[1], alt, col, gf); W.tueren = (W.tueren || 0) + 1; }
         }
         if (D && len > 5 && hsh(mx * .7, my * 1.3) < .22) {                 // a chimney now and then, standing on the slope
           const cx = mx + inx * D * .55, cy = my + iny * D * .55; if (pip(rings[0], cx, cy)) I.box.add(cx, cy, hAt(cx, cy) - .5, ang, 1, 1.65, 1, 0xd2cbbd);
@@ -2395,14 +2450,17 @@ const ARC_H = 17.6;
 /* ---------- Kulturbrauerei, as it is built: yellow brick, red-brown bands, red roofs; and the corner on Schönhauser Allee and
    Sredzkistraße with the tower, modelled on a photo of the place ---------- */
 const KBRICK = ['#cfa450', '#c89c4a', '#d4ab5a', '#c4984c'].map(C);
-function kbTrim(rings, H, rg) {
+function colRingDurch(r, dl) {
+  const n = r.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; for (const [s, t] of solidOf(durchOf(dl, i))) addEdge(lerp(r[2 * i], r[2 * j], s), lerp(r[2 * i + 1], r[2 * j + 1], s), lerp(r[2 * i], r[2 * j], t), lerp(r[2 * i + 1], r[2 * j + 1], t)); }
+}
+function kbTrim(rings, H, rg, dl) {
   const red = C('#8a4a36'), dark = C('#6a3d30');
   rings.forEach((ring, ri) => {
     const n = ring.length / 2, sg = ((ringArea(ring) > 0) === (ri === 0) ? 1 : -1) * .07;          // always away from the wall: outwards on the outline, into the yard on a hole
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n, ax = ring[2 * i], ay = ring[2 * i + 1], bx = ring[2 * j], by = ring[2 * j + 1], l = hyp(bx - ax, by - ay); if (l < .3) continue;
       const ox = (by - ay) / l * sg, oy = -(bx - ax) / l * sg;
-      for (const [h, th, col] of [[0, .7, dark], [H * .5 - .2, .4, red], [H - .55, .55, red]]) rg.quad(ax + ox, ay + oy, h, bx + ox, by + oy, h, bx + ox, by + oy, h + th, ax + ox, ay + oy, h + th, col);
+      for (const [h, th, col] of [[0, .7, dark], [H * .5 - .2, .4, red], [H - .55, .55, red]]) for (const [s, t] of h === 0 && dl && ri === 0 ? solidOf(durchOf(dl, i)) : [[0, 1]]) { const x0 = lerp(ax, bx, s), y0 = lerp(ay, by, s), x1 = lerp(ax, bx, t), y1 = lerp(ay, by, t); rg.quad(x0 + ox, y0 + oy, h, x1 + ox, y1 + oy, h, x1 + ox, y1 + oy, h + th, x0 + ox, y0 + oy, h + th, col); }
     }
   });
 }
@@ -3360,7 +3418,7 @@ function buildWorld() {
   { const k = new THREE.ConeGeometry(1, 1, 4); k.translate(0, .5, 0); I.kap = new Inst(k, MAT.ibox, true); }
   I.glow = new Inst(plane, MAT.glow, false); if (XMAS) I.fir = new Inst(firGeo(), MAT.crown, true);
   I.parked = new Inst(carGeo(9), MAT.car, true); for (const k of ['K', 'H', 'S', 'V']) I['parked' + k] = new Inst(carGeo('9' + k), MAT.car, true);
-  initTerrain(); buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); kiezMarks(); buildCity(); if (W.d.kd) kdStreet(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
+  initTerrain(); initDurch(); buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); kiezMarks(); buildCity(); if (W.d.kd) kdStreet(); buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
   terrMeshes();
   const add = (gb, mat, recv, order) => { if (!gb.p.length) return; const m = new THREE.Mesh(gb.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = order || 0; scene.add(m); return m; };
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
@@ -6010,6 +6068,8 @@ function updChase(dt) {
   CAM.cd = d < (CAM.cd || want) ? d : (CAM.cd || want) + (d - (CAM.cd || want)) * Math.min(1, dt * 3);
   // under the U2 viaduct the camera stays below the deck, else the deck hides your own car
   let top = 99; if (W.via && !PL.deck) { const qx = PL.x - cx * CAM.cd, qy = PL.y - cy * CAM.cd; for (const [x, y] of [[PL.x, PL.y], [qx, qy]]) { const pr = W.via.project(x, y), vh = W.viaH(pr.s); if (pr.d < 6.5 && vh > 3.8) top = Math.min(top, vh - 1.8); } }
+  // in a passage the camera ducks under the ceiling
+  if (!PL.deck) { const qx = PL.x - cx * CAM.cd, qy = PL.y - cy * CAM.cd, q = inDurch(PL.x, PL.y, 3, 1.5) || inDurch(qx, qy, 3, 1); if (q) top = Math.min(top, q.h - 1.1); }
   CAM.top = (CAM.top || 99) + (top - (CAM.top || 99)) * Math.min(1, dt * (top < (CAM.top || 99) ? 8 : 2));
   const pz = camZ(dt);
   camera.position.set(PL.x - cx * CAM.cd + sx, Math.min(1.4 + R * Math.sin(el), CAM.top) + pz + sy, -(PL.y - cy * CAM.cd));
@@ -7908,6 +7968,24 @@ function startUturn(nx, ny) {
   if (G.t > G.edgeCd) { G.edgeCd = G.t + 6; toast('Ende vom Kiez. Dahinter fängt Brandenburg an.'); }
   if (G.dTime > 0) endDrift(true);
 }
+/* the closed border (kiez.json rand, made by werkzeug/robo/rand.py): between the houses and across open ground a brick wall with a string of lights
+   on top joins one barrier to the next, so there is no way round them. It cannot be knocked over. */
+function buildRand() {
+  const o = W.d.kd && W.d.kd.rand; W.innen = null; if (!o) return;
+  W.innen = o.innen.map(v => v / 10); const BR = 0x7d4a3c, CO = 0xd9dde8, H = 2.5, pil = [];
+  for (const m of o.mauer) for (let i = 0; i + 3 < m.length; i += 2) {
+    const ax = m[i] / 10, ay = m[i + 1] / 10, bx = m[i + 2] / 10, by = m[i + 3] / 10, Ln = hyp(bx - ax, by - ay); if (Ln < .05) continue;
+    addEdge(ax, ay, bx, by); const a = Math.atan2(by - ay, bx - ax), k = Math.max(1, Math.round(Ln / 7)), L = Ln / k, dx = (bx - ax) / Ln, dy = (by - ay) / Ln;
+    for (let j = 0; j < k; j++) {
+      const x = ax + dx * (j + .5) * L, y = ay + dy * (j + .5) * L, h = Math.max(0, terrH(x, y)), px = ax + dx * j * L, py = ay + dy * j * L;
+      I.deco.add(x, y, h - .4, a, L + .1, H + .4, .32, BR); I.deco.add(x, y, h + H, a, L + .1, .14, .5, CO);
+      if (!pil.some(p => hyp(p[0] - px, p[1] - py) < 3)) { pil.push([px, py]); I.deco.add(px, py, h - .4, a, .6, H + .85, .6, 0x5f382e); I.deco.add(px, py, h + H + .45, a, .74, .16, .74, CO); }
+      for (let t = 0; t < 4; t++) { const u = (t + .5) / 4 - .5, sag = .5 - 1.4 * (.25 - u * u); I.ebox.add(x + dx * u * L, y + dy * u * L, h + H + .2 + sag, a, .16, .2, .16, [0xffd98a, 0xff9a5a, 0xffe9b8, 0xffb46a][t]); }
+    }
+  }
+}
+/* inside the border? */
+const inKiez = (x, y) => !W.innen || pip(W.innen, x, y);
 function gateCheck() {
   for (const q of W.gates) {
     const rx = PL.x - q.x, ry = PL.y - q.y; if (Math.abs(rx) > 40 || Math.abs(ry) > 40) continue;
@@ -8860,7 +8938,7 @@ const BRANDS = [[/\brewe\b/i, 0xc8101e, '#ffffff'], [/\bedeka\b/i, 0x1d4f9c, '#f
 const brandOf = o => { if (typeof OPT !== 'undefined' && OPT.fake) return null; const n = o[5] || ''; for (const b of BRANDS) if (b[0].test(n)) return b; return null; };
 function shopReal(o, i) {
   const kind = o[0], x = o[1] / 10, y = o[2] / 10, na = o[3] / 1000, w = o[4] / 10, nx = Math.cos(na), ny = Math.sin(na), rx = -ny, ry = nx, ang = Math.atan2(ry, rx);
-  if (!inBox(x, y)) return;
+  if (!inBox(x, y) || (!(o[6] & 4) && inDurch(x, y, DURCH_B + Math.min(w / 2, 3), 2))) return;      // no shop front across a passage
   const big = kind === 'm', open = RC() < OPENP[kind] || !!(o[6] & 4), colS = cpick(KCOL[kind]), br = brandOf(o), col = parseInt((br ? br[2] : colS).slice(1), 16), play = inPlay(x, y);
   const at = (out, along) => [x + nx * out + rx * along, y + ny * out + ry * along];
   let sw, sh, h0;
@@ -9301,13 +9379,13 @@ function kdStreet() {
   W.lampen = nl;
   // the trees the map did not know (weak graphics: every second one)
   let nt = 0;
-  each(kd.tn, 3, (x, y, a, i) => { if (SPAR && (i / 3 & 1)) return; const q = kerb(x, y, 1.9); if (!q || wall(q[0], q[1], 1.1)) return; nt++; x = q[0]; y = q[1]; drawTree(x, y, a[i + 2], hsh(x, y) * 6, .9 + hsh(y, x) * .2, .9 + hsh(x + 1, y) * .2, hsh(x * 3.1, y * 1.7)); });
+  each(kd.tn, 3, (x, y, a, i) => { if (SPAR && (i / 3 & 1)) return; const q = kerb(x, y, 1.9); if (!q || wall(q[0], q[1], 1.1) || inDurch(q[0], q[1], 3, 8)) return; nt++; x = q[0]; y = q[1]; drawTree(x, y, a[i + 2], hsh(x, y) * 6, .9 + hsh(y, x) * .2, .9 + hsh(x + 1, y) * .2, hsh(x * 3.1, y * 1.7)); });
   W.neueBaeume = nt;
   // things you can knock over
   const dk = [.13, .13, .16], pg = [.13, .3, .23], gd = [.62, .55, .3], ye = [.96, .76, .1], mk = m => new Inst(m.build(), MAT.car, true);
   I.ppump = mk(new MB().box(0, .1, 0, .7, .2, .7, [.45, .45, .48]).box(0, .75, 0, .4, 1.1, .4, pg).box(0, 1.35, 0, .5, .12, .5, gd).box(0, 1.75, 0, .32, .75, .32, pg).box(0, 2.18, 0, .46, .14, .46, pg).box(0, 2.36, 0, .2, .24, .2, gd).box(.36, 1.12, 0, .4, .12, .12, pg).box(-.36, 1.7, 0, .5, .08, .08, dk).box(-.6, 1.3, 0, .07, .8, .07, dk).box(.7, .16, 0, .7, .32, .55, [.5, .5, .53]));
   I.pbrief = mk(new MB().box(0, .4, 0, .1, .8, .1, dk).box(0, 1.15, 0, .62, .78, .46, ye).box(0, 1.56, 0, .66, .08, .5, ye).box(0, 1.38, .24, .42, .06, .03, dk).box(0, 1.1, .24, .3, .2, .02, dk));
-  const put = (list, inst, m, r, max) => each(list, 2, (x, y) => { const q = kerb(x, y, 1.1); if (!q || !inPlay(q[0], q[1]) || wall(q[0], q[1], .5)) return; const ns = q[2], a = ns ? Math.atan2(ns.seg.dy, ns.seg.dx) : 0; addProp(inst, q[0], q[1], a, m, r, 0); });
+  const put = (list, inst, m, r, max) => each(list, 2, (x, y) => { const q = kerb(x, y, 1.1); if (!q || inDurch(q[0], q[1], 3, 8) || !inPlay(q[0], q[1]) || wall(q[0], q[1], .5)) return; const ns = q[2], a = ns ? Math.atan2(ns.seg.dy, ns.seg.dx) : 0; addProp(inst, q[0], q[1], a, m, r, 0); });
   put(kd.litf, I.plitfass, 2.4, .68); put(kd.pump, I.ppump, 1.6, .5); put(kd.post, I.pbrief, .5, .4);
   each(kd.uhr, 2, (x, y) => { const q = kerb(x, y, 1); if (!q) return; I.post.add(q[0], q[1], 0, 0, 1.4, 4, 1.4, 0x2c3a34); I.ebox.add(q[0], q[1], 4, .4, 1, 1, 1, 0xfff6dc); I.deco.add(q[0], q[1], 5, .4, 1.15, .14, 1.15, 0x2c3a34); });
   // shelters: glass back, roof, bench, the lit poster at the end
