@@ -1689,6 +1689,18 @@ function mkTextures() {
       g.fillStyle = '#000'; g.fillRect(x + w / 2 - .75, y, 1.5, h); g.fillRect(x, y + h * .3, w, 1.5);
     }
   }, true);
+  // plain rendered fronts (1920s to today): wide windows with a white frame, no stucco
+  TEX.neu = tex(512, 512, (g) => {
+    g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, 512, 512);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 16; c++) {
+      const x = c * 32 + 6, y = r * 64 + 17; g.fillStyle = '#fff'; g.fillRect(x - 1.5, y - 1.5, 23, 33); g.fillStyle = '#c2c2c2'; g.fillRect(x - 2, y + 31.5, 24, 2);
+      g.fillStyle = lit[r * 16 + c] ? '#8a7a62' : '#353a48'; g.fillRect(x, y, 20, 30); g.fillStyle = '#dcdad4'; g.fillRect(x + 12.5, y, 1.5, 30);
+    }
+  }, true);
+  TEX.neuwin = tex(512, 512, (g) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 16; c++) { const l = lit[r * 16 + c]; if (!l) continue; const x = c * 32 + 6, y = r * 64 + 17; g.fillStyle = l; g.globalAlpha = .9; g.fillRect(x, y, 20, 30); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(x + 12.5, y, 1.5, 30); }
+  }, true);
   TEX.roof = tex(256, 256, (g, w, h) => {
     g.fillStyle = '#cfcfcf'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(60,60,60,${.05 + RW() * .09})`; g.beginPath(); g.arc(RW() * w, RW() * h, 6 + RW() * 22, 0, TAU); g.fill(); }
@@ -1717,6 +1729,7 @@ function mkMaterials() {
   const L = o => new THREE.MeshLambertMaterial(Object.assign({ side: THREE.DoubleSide, vertexColors: true }, o));
   MAT.wall = L({ map: TEX.wall, emissiveMap: TEX.win, emissive: 0xffffff });
   MAT.alt = L({ map: TEX.alt, emissiveMap: TEX.altwin, emissive: 0xffffff });
+  MAT.neu = L({ map: TEX.neu, emissiveMap: TEX.neuwin, emissive: 0xffffff });
   MAT.roof = L({});
   MAT.base = L({}); MAT.asph = L({}); MAT.cob = L({}); MAT.walk = L({}); MAT.grass = L({});
   MAT.flat = L({});
@@ -1825,19 +1838,32 @@ function buildStreets() {
   }
 }
 function addLamp(x, y, main) {
+  if (W.d.kd) { RW(); if (!main) RW(); return; }                                // the real lamps are known: see kdLamps (same random numbers spent)
   const h = main ? 9 : 6.6;
   I.post.add(x, y, 0, 0, 1, h, 1, 0x3a3d49);
   I.ebox.add(x, y, h, RW() * 3, .7, .28, .7, main ? 0xffc27a : 0xffe9bd);
   I.glow.add(x, y, .35, 0, main ? 36 : 27, 1, main ? 36 : 27, main ? 0x9a5c22 : (RW() < .25 ? 0x7f8a52 : 0x8e6a36));
 }
 const CROWN = [0x2f4a33, 0x3b5a34, 0x4f6b33, 0x7d6a2a, 0x8a5527, 0x6a4a2a, 0x2a3f2e, 0x93702b, 0x36523a];
-function addTree(x, y, s, isl) {
+/* street trees as the city's tree register has them: [trunk, crown colours, crown width, share of the height that is trunk]. One species, one
+   family of colours: that is what makes an avenue of limes look different from one of planes */
+const GENUS = [null, [0x3b3029, [0x5a7034, 0x66792f, 0x4f6833], 1, .3], [0x3b3029, [0xa8802c, 0xb48a30, 0x9a6a28], 1, .3], [0x8d8a74, [0x68743c, 0x747c42, 0x5e6c3a], 1.12, .36],
+  [0x3b3029, [0x7a4a26, 0x84542a, 0x6d4a28], 1.06, .28], [0x4a3d30, [0x7f8c46, 0x8a9348], .95, .38], [0x4a4438, [0x5d6e40, 0x687648], .6, .2], [0xd6d4cc, [0xa8923a, 0x98873a], .72, .3],
+  [0x3b3029, [0x6a4a2a, 0x5f4a2c], 1.08, .3], [0x4a4438, [0x48663a, 0x527040], .95, .33], [0x3b3029, [0x7a7030, 0x6c6a30], .8, .22], [0x4a3d30, [0x47602f, 0x506a36], .72, .25],
+  [0x4a2f2a, [0x7d4038, 0x8a5a34, 0x5f6a3a], .85, .32], [0x4a4438, [0xc2a02e, 0xb59628], .7, .28], [0x4a3328, [0x23402c, 0x2a4a34], .7, .22]];
+function drawTree(x, y, kc, rot, a, b, q) {
+  const g = GENUS[Math.min(GENUS.length - 1, kc / 10000 | 0)] || GENUS[1], H = clamp(((kc % 10000) / 100 | 0 || 9) * .7, 3.6, 13.5), r = clamp((kc % 100 || 6) * .4, 1.1, 3.5) * g[2], th = Math.max(2.5, H * g[3]), v = (H - th) / 2 + .3, ts = clamp(H / 8, .5, 1.5);
+  I.trunk.add(x, y, 0, 0, ts, th + .6, ts, g[0]);
+  I.crown.add(x, y, th + v - .3, rot, r * a, v, r * b, g[1][(q * g[1].length) | 0]);
+}
+function addTree(x, y, s, isl, kc) {
   if (!isl && W.shash && W.shash.size) { const f = surfaceAt(x, y); if (f.seg && f.seg.st.c !== 4 && f.d < f.seg.st.w - 1) { (W.tSkip = W.tSkip || []).push([x, y, f.seg.st.name]); return; } }      // no trees out on the carriageway or the tram tracks
   const th = 3.4 * s;
   if (XMAS && hsh(x * 1.7, y * 2.3) < (SPAR ? .32 : .4)) {               // a fir with lights; the same random numbers as a round tree, so the city stays the same
     const rot = RW() * 6, a = rr(.85, 1.15), b = rr(.85, 1.15); rpick(CROWN); const H = 8.6 * s * a, Wd = 4.6 * s * b;
     I.trunk.add(x, y, 0, 0, s * .8, 1.2 * s, s * .8, 0x3b3029); I.fir.add(x, y, .8 * s, rot, Wd, H, Wd, FIR[(hsh(x, y) * 4) | 0]); firLights(x, y, .8 * s, H, Wd, SPAR ? 3 : 4, (hsh(y, x) * 4) | 0); return;
   }
+  if (kc) { const rot = RW() * 6, a = rr(.9, 1.1), b = rr(.9, 1.1); RW(); drawTree(x, y, kc, rot, a, b, hsh(x * 3.1, y * 1.7)); return; }
   I.trunk.add(x, y, 0, 0, s, th, s, 0x3b3029);
   I.crown.add(x, y, th + 1.3 * s, RW() * 6, 2.5 * s * rr(.85, 1.15), 2.3 * s, 2.5 * s * rr(.85, 1.15), rpick(CROWN));
 }
@@ -1999,7 +2025,7 @@ function buildOsm() {
       }
       if (street && onRoadOther(x, y, st.si, 1.2)) continue;
     } else if (ns && ns.d < ns.seg.st.w + .7) continue;
-    addTree(x, y, s || (street ? rr(.85, 1.25) : rr(.95, 1.55))); nt++;
+    addTree(x, y, s || (street ? rr(.85, 1.25) : rr(.95, 1.55)), false, W.d.kd ? W.d.kd.ta[i / 3] : 0); nt++;
   }
   W.osmTrees = nt;
   const BU = [0x2c5237, 0x33603f, 0x284a34, 0x47683a, 0x2f5a44];
@@ -2062,7 +2088,8 @@ function roofAt(R, x, y) {
    frieze and a deep cornice under the eaves, and on street fronts now and then a stack of balconies. Own hash, not RW, so the rest of the city stays as it was */
 const hx3 = c => (clamp(c[0] * 255, 0, 255) << 16) | (clamp(c[1] * 255, 0, 255) << 8) | clamp(c[2] * 255, 0, 255);
 function hsh(x, y) { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); }
-function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays, joint) {
+function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays, joint, gf, fh, den) {
+  gf = gf || 3.2; fh = fh || 3.2; const FB = k => k ? h0 + gf + fh * (k - 1) : h0;                  // ground floor and upper storeys; FB: where storey k starts
   const L = hyp(x1 - x0, y1 - y0); if (L < 2 || h1 - h0 < 6) return;
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ang = Math.atan2(y1 - y0, x1 - x0), dx = (x1 - x0) / L, dy = (y1 - y0) / L;
   const lt = hx3(shade(col, 1.38)), dk = hx3(shade(col, .7)), fz = hx3(shade(col, .8)), fl = Math.round(floors);
@@ -2071,18 +2098,18 @@ function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays,
   band(h1 - 1.15, .55, .2, fz, .2);                                                    // frieze
   if (!street) return;                                                                 // yards: just the cornice
   band(h0, .8, .14, dk, .14);                                                          // plinth
-  band(h0 + 3.02, .34, .34, lt, .34);                                                  // string course over the shop floor
-  for (let k = 2; k < fl; k++) band(h0 + 3.2 * k - .14, .28, .2, lt, .2);              // a band at every floor above
+  band(h0 + gf - .18, .34, .34, lt, .34);                                                  // string course over the shop floor
+  for (let k = 2; k < fl; k++) band(FB(k) - .14, .28, .2, lt, .2);              // a band at every floor above
   // every stretch is its own house: a pilaster strip where two houses meet, so the row reads as single fronts
   if (joint) I.deco.add(x0 - inx * .12, y0 - iny * .12, h0 + .8, ang, .55, h1 - h0 - 1.4, .24, hx3(shade(col, .86)));
   const hv = hsh(mx * 1.7, my * .9);
-  if (fl >= 4 && L >= 10 && bays >= 4 && hv > .62) {                                   // a bay window (Erker) over the floors above the shops
-    const t = 1.5 / bays, ex = lerp(x0, x1, t), ey = lerp(y0, y1, t), ew = Math.min(3.8, L / bays * 1.25), top = h0 + 3.2 * (fl - 1) - .1, bc = hx3(shade(col, 1.06));
-    I.deco.add(ex - inx * .45, ey - iny * .45, h0 + 3.36, ang, ew, top - h0 - 3.36, .9, bc);
+  if (fl >= 4 && L >= 10 && bays >= 4 && hv > (den ? .4 : .62)) {                                   // a bay window (Erker) over the floors above the shops
+    const t = 1.5 / bays, ex = lerp(x0, x1, t), ey = lerp(y0, y1, t), ew = Math.min(3.8, L / bays * 1.25), top = FB(fl - 1) - .1, bc = hx3(shade(col, 1.06));
+    I.deco.add(ex - inx * .45, ey - iny * .45, h0 + gf + .16, ang, ew, top - h0 - gf - .16, .9, bc);
     I.deco.add(ex - inx * .5, ey - iny * .5, top, ang, ew + .3, .3, 1.05, lt);
     for (let k = 1; k < fl - 1; k++) {
-      const wl = hsh(ex + k, ey - k) < .3, h = h0 + 3.2 * k + .85;
-      (wl ? I.ebox : I.deco).add(ex - inx * .92, ey - iny * .92, h, ang, ew * .62, 1.55, .06, wl ? 0xffd98a : 0x353a48);
+      const wl = hsh(ex + k, ey - k) < .3, h = FB(k) + fh * .27;
+      (wl ? I.ebox : I.deco).add(ex - inx * .92, ey - iny * .92, h, ang, ew * .62, fh * .485, .06, wl ? 0xffd98a : 0x353a48);
       I.deco.add(ex - inx * .93, ey - iny * .93, h - .3, ang, ew * .72, .14, .1, lt);
     }
     return;
@@ -2091,7 +2118,7 @@ function altbauTrim(x0, y0, x1, y1, h0, h1, inx, iny, col, street, floors, bays,
   const IRON = 0x2a2d35, SLAB = hx3(shade(col, .9)), bw = L / bays, W2 = Math.min(2.5, bw * .82), hw = W2 / 2;
   const t = (Math.floor(bays / 2) + .5) / bays, cx = lerp(x0, x1, t), cy = lerp(y0, y1, t);      // in front of the middle window: the texture puts one window in the middle of every bay
   for (let k = 2; k < fl; k++) {                                                        // balconies above the shop floor, one over the other; the window becomes the balcony door
-    const h = h0 + 3.2 * k + .72;
+    const h = FB(k) + .3;
     I.deco.add(cx - inx * .6, cy - iny * .6, h - .2, ang, W2, .2, 1.2, SLAB);
     I.deco.add(cx - inx * 1.17, cy - iny * 1.17, h, ang, W2, .95, .07, IRON);
     for (const sd of [-hw + .03, hw - .03]) I.deco.add(cx + dx * sd - inx * .6, cy + dy * sd - iny * .6, h, ang, .07, .95, 1.2, IRON);
@@ -2189,13 +2216,50 @@ function osmFac(hex, base) {
   for (let k = 0; k < 3; k++) o.push(lerp(base[k], g + (c[k] - g) * .6, .65) * .92);
   return o;
 }
+/* colours for the real houses: further apart than FAC, and warmed up against the blue night light, so that neighbours differ and yellow stays yellow */
+const warm = c => [c[0] * 1.12, c[1] * 1.0, c[2] * .84];
+const FACH = ['#ecdcae', '#e6c06e', '#d9a94e', '#f0e8d4', '#dfa684', '#cf8a68', '#e2b8a0', '#b9c79e', '#a3b89a', '#c9d2d4', '#a9b9c6', '#b5a890', '#968a7a', '#e9d08c', '#c98f52', '#f2eee2', '#d6c6a0', '#c27a5e'].map(C).map(warm);
+const NEUC = [null, ['#c9a27a', '#b98a66', '#d8c39a', '#b0a08a'], ['#d9d3c2', '#c8c4b4', '#d6c79a', '#c5b7a4', '#b7bdb8'], ['#ece9e0', '#dcdad2', '#c9b9a2', '#a7b2b8', '#d8a878', '#8f9498']].map(a => a && a.map(C).map(warm));
+/* a house door: stucco frame, painted leaf, lit pane above it, a step or two in front. In the bigger old houses now and then the gate to the yard */
+const DOORC = [0x3a4a3a, 0x4a3226, 0x5a2f2a, 0x2f3a4a, 0x6a4a30, 0x35302c, 0x47604f, 0x7a5a3a];
+function neuTrim(mx, my, inx, iny, ang, L, col, E, street, fl, gf, fh, bays) {          // after 1920: a thin edge under the roof, a plinth, broad balconies one above the other
+  const lt = hx3(shade(col, 1.2)), dk = hx3(shade(col, .72)); if (L < 3) return;
+  I.deco.add(mx - inx * .12, my - iny * .12, E - .28, ang, L + .24, .28, .3, lt);
+  if (!street) return;
+  I.deco.add(mx - inx * .06, my - iny * .06, 0, ang, L + .1, .6, .12, dk);
+  const n = Math.min(4, Math.floor(L / 11)); if (fl < 3 || hsh(mx * 1.1, my * .7) > .6) return;
+  for (let j = 0; j < n; j++) { const al = ((Math.floor((j + .5) / n * bays) + .5) / bays - .5) * L, x = mx + Math.cos(ang) * al, y = my + Math.sin(ang) * al;
+    for (let k = 1; k < fl; k++) { const h = gf + fh * (k - 1) + .1; I.deco.add(x - inx * .65, y - iny * .65, h, ang, 3, .16, 1.3, 0xb4b7be); I.deco.add(x - inx * 1.27, y - iny * 1.27, h, ang, 3, 1, .08, lt); } }
+}
+function houseDoor(x, y, inx, iny, ang, step, alt, col, gf) {
+  const q = hsh(x * 2.3, y * 1.9), gate = alt && q < .22, w = gate ? 2.5 : alt ? 1.45 : 1.3, hD = alt ? Math.min(2.75, gf - .95) : 2.15, z = step ? .3 : 0;
+  const put = (o, h, sx, sy, sz, c, lit) => (lit ? I.ebox : I.deco).add(x - inx * o, y - iny * o, h, ang, sx, sy, sz, c);
+  if (alt) put(.1, 0, w + .6, z + hD + .62, .24, hx3(shade(col, 1.22))); else put(.09, 0, w + .3, z + hD + .3, .2, 0xb9bcc2);
+  put(.18, z, w, hD - (alt ? .55 : 0), .14, DOORC[(hsh(y, x) * DOORC.length) | 0]);
+  if (alt) { put(.18, z + hD - .5, w, .5, .14, q > .3 ? 0xffd99a : 0x4a4a52, q > .3); put(.24, z, .07, hD - .55, .12, 0x1c1e27); if (gate) put(.42, z + hD + .62, w + .9, .16, .7, hx3(shade(col, 1.3))); }
+  else { put(.6, z + hD + .22, w + .8, .12, 1.2, 0x5a5f6a); put(.2, z + .5, w * .45, hD - .8, .16, 0xdfeaf0, true); }
+  if (step) { put(.55, 0, w + .3, .15, .9, 0x8a8c94); put(.35, .15, w + .1, .15, .5, 0x9698a0); }
+}
+/* the cut-off corner of a Gründerzeit block: an oriel over the crossing, on listed houses with a pointed cap */
+function cornerOriel(ax, ay, bx, by, inx, iny, ang, len, col, fl, gf, fh, den, rc) {
+  const mx = (ax + bx) / 2, my = (ay + by) / 2, w = Math.min(len * .86, 4.6), h0 = gf + .16, top = gf + fh * (fl - 1) + (den ? .5 : -.1), lt = hx3(shade(col, 1.36));
+  const put = (o, h, sx, sy, sz, c, lit) => (lit ? I.ebox : I.deco).add(mx - inx * o, my - iny * o, h, ang, sx, sy, sz, c);
+  put(.5, h0 - .3, w * .7, .3, .8, lt); put(.6, h0, w, top - h0, 1.2, hx3(shade(col, 1.07))); put(.66, top, w + .35, .32, 1.4, lt);
+  for (let k = 1; k < fl; k++) { const h = gf + fh * (k - 1) + fh * .27; if (h + fh * .5 > top) break; const wl = hsh(mx + k, my - k) < .4; for (const s of [-1, 1]) (wl ? I.ebox : I.deco).add(mx - inx * 1.2 + iny * s * w * .23, my - iny * 1.2 - inx * s * w * .23, h, ang, w * .32, fh * .5, .06, wl ? 0xffd98a : 0x353a48); put(1.21, h - .3, w * .9, .13, .1, lt); }
+  if (den) I.kap.add(mx - inx * .3, my - iny * .3, top + .32, ang + Math.PI / 4, w * .62, w * .95, w * .62, rc);
+  (W.ecken = W.ecken || []).push([mx, my, -inx, -iny]);
+}
 function buildHouses() {
-  const segs = [], fe = [];
+  const segs = [], fe = [], kd = W.d.kd, doors = new Map(), SG = new Map(); let hi = -1;
+  if (kd) for (let i = 0; i < kd.tuer.length; i += 4) { const k = kd.tuer[i] * 512 + kd.tuer[i + 1]; let l = doors.get(k); if (!l) doors.set(k, l = []); l.push([kd.tuer[i + 2] / 10, kd.tuer[i + 3]]); }
+  if (kd) for (const o of W.d.shops || []) { const k = hkey(Math.floor(o[1] / 80), Math.floor(o[2] / 80)); let l = SG.get(k); if (!l) SG.set(k, l = []); l.push(o); }
+  const byShop = (x, y) => { const a = Math.floor(x / 8), b = Math.floor(y / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const o of SG.get(hkey(i, j)) || []) if (hyp(o[1] / 10 - x, o[2] / 10 - y) < o[4] / 20 + 1.6) return true; return false; };
   for (const h of W.d.hs) {
+    hi++; const al = kd ? +kd.alter[hi] : 0, neu = kd && h[1] === 0 && al >= 1 && al <= 3, den = al === 5;
     const [id, t, fl0, e10, r10, d10, rc] = h, E = e10 / 10, R = r10 / 10, D = d10 / 10, rings = h[7].map(hsRing), party = new Map();
     for (let i = 0; i < h[8].length; i += 3) party.set(h[8][i], [h[8][i + 1] / 10, h[8][i + 2] / 10]);
     const c = centroid(rings[0]), q = hsh(id * .713, id * .291), q2 = hsh(id * 1.37, id * .53);
-    const kir = t >= 4, low = !kir && (t === 3 || E < 5), pal = kir ? CHURCHB : low ? YARDC : t === 1 ? PLATTE : FAC, col = shade(h[11] && !kir ? osmFac(h[11], pal[(q * pal.length) | 0]) : pal[(q * pal.length) | 0], .92 + q2 * .14);
+    const kir = t >= 4, low = !kir && (t === 3 || E < 5), pal = kir ? CHURCHB : low ? YARDC : t === 1 ? PLATTE : neu ? NEUC[al] : kd ? FACH : FAC, col = shade(h[11] && !kir ? osmFac(h[11], pal[(q * pal.length) | 0]) : pal[(q * pal.length) | 0], .92 + q2 * .14);
     const rcs = ROOFC[rc] || ROOFC[4], slope = shade(rcs[(q2 * rcs.length) | 0], .78 + q * .1), top = shade(slope, 1.1);
     const wg = cgb('wall', c[0], c[1], true), rg = cgb('roof', c[0], c[1], true), pg = cgb('plain', c[0], c[1], true);
     // the free walls (not shared with a neighbour): where the roof starts at the eaves
@@ -2206,8 +2270,11 @@ function buildHouses() {
       for (let i = 0; i < segs.length; i += 4) { const ax = segs[i], ay = segs[i + 1], dx = segs[i + 2] - ax, dy = segs[i + 3] - ay, l2 = dx * dx + dy * dy, s = l2 ? clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1) : 0; best = Math.min(best, hyp(x - ax - dx * s, y - ay - dy * s)); }
       return E + (R - E) * Math.min(1, best / D);
     };
-    const floors = Math.max(1, Math.round(E / 3.2)), street0 = !low && t === 0;           // storeys on the game's 3.2 m grid, so windows, bands and balconies line up (the real count is in fl0)
-    ei = 0;
+    const floors = Math.max(1, Math.round(E / 3.2)), street0 = !low && t === 0, alt0 = pal === FAC || pal === FACH;           // storeys on the game's 3.2 m grid, so windows, bands and balconies line up (the real count is in fl0)
+    // with the data: the real number of storeys, a high ground floor and even ones above it
+    let fl = floors, gf = 3.2, fh = 3.2;
+    if (kd && !kir && !low && fl0 > 2 && E > 7) { gf = alt0 ? 3.7 : 2.9; fl = fl0; fh = (E - gf) / (fl - 1); if (fh < 2.15 || fh > 3.9) { fl = Math.max(2, Math.round((E - gf) / 2.8) + 1); fh = (E - gf) / (fl - 1); } }
+    const sts = []; ei = 0;
     rings.forEach((r, ri) => {
       const n = r.length / 2, inl = (ringArea(r) > 0) === (ri === 0);         // the house lies to the left of the edge
       for (let k = 0; k < n; k++, ei++) {
@@ -2233,10 +2300,18 @@ function buildHouses() {
         }
         const face = !street0 || len < 6 ? null : nearestSeg(lerp(ax, bx, .5) - inx * 4, lerp(ay, by, .5) - iny * 4, false, 1), street = !!face && face.d < face.seg.st.w + 9;
         const bays = Math.max(1, Math.round(len / 3.2)), hk = hsh(ax * .37 + bx, ay * .41 + by);
-        const u0 = ((hk * 16) | 0) / 16, alt = pal === FAC, v0 = alt ? 0 : ((hsh(bx, ay) * 8) | 0) / 8, u1 = u0 + bays / 16, v1 = v0 + floors / 8;
-        (alt ? cgb('alt', ax, ay, true) : wg).quad(ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, shade(col, .97 + hk * .06), [u0, v0, u1, v0, u1, v1, u0, v1]);
-        if (alt) altbauTrim(ax, ay, bx, by, 0, E, inx, iny, col, street, floors, bays, false);
-        const mx = (ax + bx) / 2, my = (ay + by) / 2, ang = Math.atan2(dy, dx);
+        const u0 = ((hk * 16) | 0) / 16, alt = alt0, v0 = alt ? 0 : ((hsh(bx, ay) * 8) | 0) / 8, u1 = u0 + bays / 16, v1 = v0 + floors / 8;
+        const cw = shade(col, .97 + hk * .06), gb = alt ? cgb('alt', ax, ay, true) : neu || (kd && t === 1) ? cgb('neu', ax, ay, true) : wg, mx = (ax + bx) / 2, my = (ay + by) / 2, ang = Math.atan2(dy, dx);
+        if (kd && !low) { const vg = v0 + 1 / 8, vt = v0 + fl / 8; gb.quad(ax, ay, 0, bx, by, 0, bx, by, gf, ax, ay, gf, cw, [u0, v0, u1, v0, u1, vg, u0, vg]); gb.quad(ax, ay, gf, bx, by, gf, bx, by, E, ax, ay, E, cw, [u0, vg, u1, vg, u1, vt, u0, vt]); }
+        else gb.quad(ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, cw, [u0, v0, u1, v0, u1, v1, u0, v1]);
+        if (alt) altbauTrim(ax, ay, bx, by, 0, E, inx, iny, col, street, fl, bays, false, gf, fh, den);
+        else if (neu || (kd && t === 1)) neuTrim(mx, my, inx, iny, ang, len, col, E, street || t === 1, fl, gf, fh, bays);
+        if (ri === 0) sts[k] = (street ? 1 : 0) | (street0 && len >= 2.2 && len < 8.5 ? 2 : 0);
+        if (kd && !low) {
+          let dl = doors.get(hi * 512 + ei), guess = false;
+          if (!dl && street && len >= 9 && E > 7 && inBox(mx, my)) { dl = [[(((bays >> 1) + .5) / bays) * len, 0]]; guess = true; }              // Mitte was never surveyed: one door in the middle, unless a shop is there
+          if (dl) for (const d of dl) { const x = ax + dx * d[0], y = ay + dy * d[0]; if (guess && byShop(x, y)) continue; houseDoor(x, y, inx, iny, ang, d[1], alt, col, gf); W.tueren = (W.tueren || 0) + 1; }
+        }
         if (D && len > 5 && hsh(mx * .7, my * 1.3) < .22) {                 // a chimney now and then, standing on the slope
           const cx = mx + inx * D * .55, cy = my + iny * D * .55; if (pip(rings[0], cx, cy)) I.box.add(cx, cy, hAt(cx, cy) - .5, ang, 1, 1.65, 1, 0xd2cbbd);
         }
@@ -2246,6 +2321,16 @@ function buildHouses() {
         }
       }
     });
+    if (kd && alt0 && fl >= 4 && E > 10) {              // cut-off corners between two street fronts
+      const r = rings[0], n = r.length / 2, inl = ringArea(r) > 0, P = k => [r[2 * ((k + n) % n)], r[2 * ((k + n) % n) + 1]];
+      for (let k = 0; k < n; k++) {
+        if (!(sts[k] & 2) || !(sts[(k + n - 1) % n] & 1) || !(sts[(k + 1) % n] & 1)) continue;
+        const [ax, ay] = P(k), [bx, by] = P(k + 1), a0 = P(k - 1), b1 = P(k + 2), len = hyp(bx - ax, by - ay), dx = (bx - ax) / len, dy = (by - ay) / len, l0 = hyp(ax - a0[0], ay - a0[1]), l1 = hyp(b1[0] - bx, b1[1] - by);
+        const c0 = ((ax - a0[0]) * dx + (ay - a0[1]) * dy) / l0, c1 = ((b1[0] - bx) * dx + (b1[1] - by) * dy) / l1, turn = ((ax - a0[0]) * dy - (ay - a0[1]) * dx) / l0 * (inl ? 1 : -1);
+        if (c0 < .4 || c0 > .93 || c1 < .4 || c1 > .93 || turn < 0 || (!den && hsh(ax, by) > .7)) continue;
+        cornerOriel(ax, ay, bx, by, inl ? -dy : dy, inl ? dx : -dx, Math.atan2(dy, dx), len, col, fl, gf, fh, den, hx3(shade(slope, .9)));
+      }
+    }
     // the roof, one colour: flat, or a rounded slope up from every free wall to a flat top
     if (t === 5) {                                  // a church tower: the copper spire on top
       const r = Math.sqrt(Math.abs(ringArea(rings[0]))) / 2, sp = new THREE.ConeGeometry(r * 1.3, r * 5.5, 4); sp.rotateY(Math.PI / 4); mesh(sp, 0x4f8a72, c[0], c[1], E + r * 2.75);
@@ -3263,15 +3348,16 @@ function buildWorld() {
   I.post = new Inst(post, MAT.ibox, false); I.trunk = new Inst(trunk, MAT.ibox, false);
   I.crown = new Inst(new THREE.IcosahedronGeometry(1, 0), MAT.crown, true); I.bush = new Inst(new THREE.IcosahedronGeometry(1, 0), MAT.crown, false);
   const drum = new THREE.CylinderGeometry(1, 1, 1, 12); drum.translate(0, .5, 0); I.cyl = new Inst(drum, MAT.ibox, false);
+  { const k = new THREE.ConeGeometry(1, 1, 4); k.translate(0, .5, 0); I.kap = new Inst(k, MAT.ibox, true); }
   I.glow = new Inst(plane, MAT.glow, false); if (XMAS) I.fir = new Inst(firGeo(), MAT.crown, true);
   I.parked = new Inst(carGeo(9), MAT.car, true); for (const k of ['K', 'H', 'S', 'V']) I['parked' + k] = new Inst(carGeo('9' + k), MAT.car, true);
-  initTerrain(); buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); kiezMarks(); buildCity(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
+  initTerrain(); buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); kiezMarks(); buildCity(); if (W.d.kd) kdStreet(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
   terrMeshes();
   const add = (gb, mat, recv, order) => { if (!gb.p.length) return; const m = new THREE.Mesh(gb.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = order || 0; scene.add(m); return m; };
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
   add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
-  for (const [kind, mat] of [['wall', MAT.wall], ['alt', MAT.alt], ['roof', MAT.roof], ['plain', MAT.roof]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
+  for (const [kind, mat] of [['wall', MAT.wall], ['alt', MAT.alt], ['neu', MAT.neu], ['roof', MAT.roof], ['plain', MAT.roof]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
     const m = new THREE.Mesh(gb.build(), mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
   }
   for (const k in I) I[k].build();
@@ -7101,8 +7187,9 @@ function bootFail(txt, e) {
 }
 /* the real houses come in their own file; if it does not arrive, the city is built from the old blocks as before */
 function loadHouses() { return fetch('haeuser.json').then(r => r.ok ? r.json() : null).catch(() => null); }
+function loadKiez() { return fetch('kiez.json').then(r => r.ok ? r.json() : null).catch(() => null); }          // trees by species, doors, lamps, street furniture; without it the city looks as before
 function boot() {
-  Promise.all([loadMap(0), loadHouses()]).then(([d, hs]) => { if (Array.isArray(hs) && hs.length) d.hs = hs; return d; }).then(d => {
+  Promise.all([loadMap(0), loadHouses(), loadKiez()]).then(([d, hs, kd]) => { if (Array.isArray(hs) && hs.length) d.hs = hs; if (kd && kd.ta) d.kd = kd; return d; }).then(d => {
     try { prepData(d); initScene($('gl')); buildWorld(); initGame(); } catch (e) { bootFail('Das Spiel konnte nicht starten. Hier tippen zum Neuladen.', e); return; }
     requestAnimationFrame(frame); window.READY = 1;
   }, e => bootFail('Die Karte kam nicht an (Internet?). Hier tippen zum Neuladen.', e));
@@ -9076,7 +9163,7 @@ function cityStreets() {
       if (s.out || s.len < 70 || RC() > .3) continue;
       const t = cr(18, s.len - 18), side = RC() < .5 ? 1 : -1, o = (st.w + 1.9) * side, x = s.ax + s.dx * t + s.dy * o, y = s.ay + s.dy * t - s.dx * o;
       if (!inPlay(x, y)) continue; CIRC.x = x; CIRC.y = y; if (collide(CIRC, .8)) continue;
-      addProp(I.plitfass, x, y, cr(0, 6), 2.4, .68, 0);
+      const la = cr(0, 6); if (!W.d.kd) addProp(I.plitfass, x, y, la, 2.4, .68, 0);
     }
   }
 }
@@ -9169,6 +9256,95 @@ function cityMall() {
   }
   // market stalls on the pavement in front of the curved part
   if (I.pschirm) for (const [x, y] of [[-298.4, 1011.6], [-298.6, 994.2], [-299.2, 988.3], [-300.1, 981.9]]) if (inPlay(x, y)) { addProp(I.pschirm, x, y, cr(0, TAU), .3, .9, 0, cpick([0xd8423a, 0xf2efe6, 0xd8423a, 0x3f8f78])); if (RC() < .7) I.deco.add(x + 1.9, y + cr(-.6, .6), 0, cr(-.2, .2), 1.6, .85, .8, cpick([0x7a5a3c, 0x5c5f66, 0x8a8370])); }
+}
+/* ---------- the street as it really is (kiez.json, © Geoportal Berlin, dl-de/zero-2.0): lamps by type, the trees the map did not have,
+   advertising columns, the green water pumps, letter boxes, clocks, bus and tram shelters ---------- */
+function kerb(x, y, pad) {                          // a real spot, moved off the game's carriageway if it would stand on it; null: in the middle of a road or a junction
+  const ns = nearestSeg(x, y, false, 1); if (!ns || ns.seg.st.c > 3) return [x, y, ns];
+  const st = ns.seg.st; if (ns.d < st.w + pad) {
+    if (ns.d < st.w * .5) return null;
+    const px = ns.seg.ax + ns.seg.dx * ns.t, py = ns.seg.ay + ns.seg.dy * ns.t, l = ns.d || 1; x = px + (x - px) / l * (st.w + pad); y = py + (y - py) / l * (st.w + pad);
+  }
+  return onRoadOther(x, y, st.si, .5) ? null : [x, y, ns];
+}
+function kdStreet() {
+  const kd = W.d.kd, each = (a, n, f) => { for (let i = 0; i < a.length; i += n) { const x = a[i] / 10, y = a[i + 1] / 10; if (inBox(x, y)) f(x, y, a, i); } };
+  const wall = (x, y, r) => { CIRC.x = x; CIRC.y = y; return !!collide(CIRC, r); };
+  // lamps
+  let nl = 0; const far = new Map();
+  each(kd.licht, 3, (x, y, a, i) => {
+    const t = a[i + 2], q = kerb(x, y, .8); if (!q) return; x = q[0]; y = q[1]; const ns = q[2], st = ns && ns.seg.st, near = !!st && st.c < 4 && ns.d < st.w + 9, main = near && st.c <= 1;
+    const k = hkey(Math.floor(x / 9), Math.floor(y / 9)); if (far.has(k)) return; far.set(k, 1);          // double entries, and masts standing side by side
+    let ox = 1, oy = 0; if (near) { const px = ns.seg.ax + ns.seg.dx * ns.t - x, py = ns.seg.ay + ns.seg.dy * ns.t - y, l = hyp(px, py) || 1; ox = px / l; oy = py / l; }
+    const an = Math.atan2(oy, ox), c = main ? 0xffc27a : 0xffe9bd, big = main ? 34 : 24; nl++;
+    if (t === 1 || t === 4) {                       // mast with an arm over the road
+      const h = main ? 9 : 7, r = main ? 2.4 : 1.6; I.post.add(x, y, 0, 0, 1, h, 1, 0x4a4e5a);
+      for (const s of t === 4 ? [1, -1] : [1]) { I.deco.add(x + ox * r / 2 * s, y + oy * r / 2 * s, h - .1, an, r, .1, .1, 0x4a4e5a); I.ebox.add(x + ox * r * s, y + oy * r * s, h - .22, an, 1, .16, .4, c); }
+      I.glow.add(x + ox * r, y + oy * r, .35, 0, big, 1, big, main ? 0x9a5c22 : 0x8e6a36);
+    } else if (t === 5) {                           // hanging gas lamp: the greenish light
+      I.post.add(x, y, 0, 0, 1, 5.6, 1, 0x2f3b34); I.deco.add(x + ox * .5, y + oy * .5, 5.5, an, 1, .08, .08, 0x2f3b34); I.ebox.add(x + ox, y + oy, 4.9, an, .4, .5, .4, 0xe6ffb8); I.glow.add(x, y, .35, 0, 20, 1, 20, 0x7f8a52);
+    } else {                                        // lantern on top of the post, a dark hat over it
+      const h = main ? 6.4 : 4.6; I.post.add(x, y, 0, 0, 1.1, h, 1.1, 0x2f3b38); I.ebox.add(x, y, h, an, .46, .6, .46, c); I.deco.add(x, y, h + .6, an, .8, .12, .8, 0x2a3230);
+      I.glow.add(x, y, .35, 0, big, 1, big, main ? 0x9a5c22 : hsh(x, y) < .25 ? 0x7f8a52 : 0x8e6a36);
+    }
+  });
+  W.lampen = nl;
+  // the trees the map did not know (weak graphics: every second one)
+  let nt = 0;
+  each(kd.tn, 3, (x, y, a, i) => { if (SPAR && (i / 3 & 1)) return; const q = kerb(x, y, 1.9); if (!q || wall(q[0], q[1], 1.1)) return; nt++; x = q[0]; y = q[1]; drawTree(x, y, a[i + 2], hsh(x, y) * 6, .9 + hsh(y, x) * .2, .9 + hsh(x + 1, y) * .2, hsh(x * 3.1, y * 1.7)); });
+  W.neueBaeume = nt;
+  // things you can knock over
+  const dk = [.13, .13, .16], pg = [.13, .3, .23], gd = [.62, .55, .3], ye = [.96, .76, .1], mk = m => new Inst(m.build(), MAT.car, true);
+  I.ppump = mk(new MB().box(0, .1, 0, .7, .2, .7, [.45, .45, .48]).box(0, .75, 0, .4, 1.1, .4, pg).box(0, 1.35, 0, .5, .12, .5, gd).box(0, 1.75, 0, .32, .75, .32, pg).box(0, 2.18, 0, .46, .14, .46, pg).box(0, 2.36, 0, .2, .24, .2, gd).box(.36, 1.12, 0, .4, .12, .12, pg).box(-.36, 1.7, 0, .5, .08, .08, dk).box(-.6, 1.3, 0, .07, .8, .07, dk).box(.7, .16, 0, .7, .32, .55, [.5, .5, .53]));
+  I.pbrief = mk(new MB().box(0, .4, 0, .1, .8, .1, dk).box(0, 1.15, 0, .62, .78, .46, ye).box(0, 1.56, 0, .66, .08, .5, ye).box(0, 1.38, .24, .42, .06, .03, dk).box(0, 1.1, .24, .3, .2, .02, dk));
+  const put = (list, inst, m, r, max) => each(list, 2, (x, y) => { const q = kerb(x, y, 1.1); if (!q || !inPlay(q[0], q[1]) || wall(q[0], q[1], .5)) return; const ns = q[2], a = ns ? Math.atan2(ns.seg.dy, ns.seg.dx) : 0; addProp(inst, q[0], q[1], a, m, r, 0); });
+  put(kd.litf, I.plitfass, 2.4, .68); put(kd.pump, I.ppump, 1.6, .5); put(kd.post, I.pbrief, .5, .4);
+  each(kd.uhr, 2, (x, y) => { const q = kerb(x, y, 1); if (!q) return; I.post.add(q[0], q[1], 0, 0, 1.4, 4, 1.4, 0x2c3a34); I.ebox.add(q[0], q[1], 4, .4, 1, 1, 1, 0xfff6dc); I.deco.add(q[0], q[1], 5, .4, 1.15, .14, 1.15, 0x2c3a34); });
+  // shelters: glass back, roof, bench, the lit poster at the end
+  each(kd.halt, 4, (x, y, a, i) => {
+    const q = kerb(x, y, 2); if (!q || wall(q[0], q[1], 1)) return; x = q[0]; y = q[1]; const ns = q[2]; if (!ns || ns.d > ns.seg.st.w + 12) return;
+    let an = Math.atan2(ns.seg.dy, ns.seg.dx); const L = clamp(a[i + 3] / 10, 3, 6), px = ns.seg.ax + ns.seg.dx * ns.t - x, py = ns.seg.ay + ns.seg.dy * ns.t - y, l = hyp(px, py) || 1, ox = px / l, oy = py / l, dx = -oy, dy = ox; an = Math.atan2(dy, dx);
+    const b = (o, al, h, sx, sy, sz, c, lit) => (lit ? I.ebox : I.deco).add(x + ox * o + dx * al, y + oy * o + dy * al, h, an, sx, sy, sz, c);
+    b(-.6, 0, .3, L, 1.9, .06, 0x7fa3b4); b(0, 0, 2.35, L + .3, .14, 1.6, 0x3a3f4c); for (const s of [-1, 1]) b(-.6, s * L / 2, 0, .1, 2.4, .1, 0x2a2d36); b(-.25, 0, .45, L * .6, .08, .4, 0x8a6a44); b(0, L / 2, .4, .12, 1.8, 1.15, 0xe8f2ff, true); b(.45, -L / 2, 0, .1, 2.4, .1, 0x2a2d36);
+    I.glow.add(x + ox, y + oy, .36, 0, 9, 1, 9, 0x4a5a6a); addEdge(x - ox * .6 - dx * L / 2, y - oy * .6 - dy * L / 2, x - ox * .6 + dx * L / 2, y - oy * .6 + dy * L / 2);
+  });
+}
+/* ---------- street name signs at the corners: white plate, black letters, one blade along each street. Bigger than in life, so you can read them from the car ---------- */
+function streetSigns() {
+  const SW = 512, SH = 64, COLS = 4, names = [], idx = new Map(), quads = [], poles = [], key = n => { let i = idx.get(n); if (i === undefined) { idx.set(n, i = names.length); names.push(n); } return i; };
+  for (let n = 0; n < W.nx.length; n++) {
+    if (W.deg[n] < 3) continue;
+    const E = (W.adj[n] || []).filter(e => e.seg.st.c < 4 && e.seg.st.name).map(e => ({ st: e.seg.st, x: e.seg.dx * e.dir, y: e.seg.dy * e.dir })).map(e => (e.a = Math.atan2(e.y, e.x), e)).sort((a, b) => a.a - b.a);
+    let done = 0;
+    for (let i = 0; i < E.length && done < 2; i++) {
+      const p = E[i], q = E[(i + 1) % E.length]; if (p.st.name === q.st.name) continue;
+      let d = q.a - p.a; if (d < 0) d += TAU; if (d < .6 || d > 2.6) continue;
+      const s = Math.sin(d), x = W.nx[n] + p.x * (q.st.w + 1.3) / s + q.x * (p.st.w + 1.3) / s, y = W.ny[n] + p.y * (q.st.w + 1.3) / s + q.y * (p.st.w + 1.3) / s, pair = [p.st.name, q.st.name].sort().join('|');
+      if (!inPlay(x, y) || hyp(x - W.nx[n], y - W.ny[n]) > 32 || poles.some(o => { const t = hyp(o.x - x, o.y - y); return t < 7 || (o.pair === pair && t < (done ? 14 : 24)); })) continue;
+      const f = surfaceAt(x, y); if (f.seg && f.d < f.seg.st.w + .6) continue; CIRC.x = x; CIRC.y = y; if (collide(CIRC, .5)) continue;
+      poles.push({ x, y, pair, n }); done += p.st.w > 7 || q.st.w > 7 ? 1 : 2;
+      I.post.add(x, y, 0, 0, .9, 4.35, .9, 0x7a7f8a);
+      [[p, 3], [q, 3.68]].forEach(([e, h]) => { let a = e.a; if (Math.cos(a) < 0) a += Math.PI; quads.push([x, y, h, a, key(e.st.name)]); });
+    }
+  }
+  W.schilder = poles; if (!quads.length) return;
+  const rows = Math.ceil(names.length / COLS), cv = document.createElement('canvas'); cv.width = SW * COLS; cv.height = SH * rows; const g = cv.getContext('2d');
+  const draw = () => {
+    g.fillStyle = '#d9dce2'; g.fillRect(0, 0, cv.width, cv.height); g.textAlign = 'center'; g.textBaseline = 'middle';
+    names.forEach((n, i) => { const x = (i % COLS) * SW, y = Math.floor(i / COLS) * SH; g.strokeStyle = '#14161c'; g.lineWidth = 3; g.strokeRect(x + 5, y + 5, SW - 10, SH - 10); g.fillStyle = '#0c0e14'; g.font = '600 46px "Barlow Condensed", "Arial Narrow", sans-serif'; g.fillText(n, x + SW / 2, y + SH / 2 + 2, SW - 34); });
+  };
+  draw(); const t = new THREE.CanvasTexture(cv); t.generateMipmaps = renderer.capabilities.isWebGL2; if (!t.generateMipmaps) t.minFilter = THREE.LinearFilter; if (MAXANISO) t.anisotropy = Math.min(8, MAXANISO);
+  if (document.fonts && document.fonts.load) document.fonts.load('600 46px "Barlow Condensed"').then(() => { draw(); t.needsUpdate = true; }).catch(() => 0);
+  const pos = [], uv = [], w = 2.15, H = .54;
+  for (const [x, y, h, a, i] of quads) {
+    const dx = Math.cos(a), dy = Math.sin(a), z = terrH(x, y) + h, u0 = (i % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(i / COLS) / rows, v0 = v1 - 1 / rows;
+    for (const s of [1, -1]) {                        // a face to each side, both readable
+      const ox = dy * .17 * s, oy = -dx * .17 * s, A = [x - dx * w * s + ox, y - dy * w * s + oy], B = [x + dx * w * s + ox, y + dy * w * s + oy], V = [[A, z, u0, v0], [B, z, u1, v0], [B, z + H, u1, v1], [A, z + H, u0, v1]];
+      for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(V[k][0][0], V[k][1], -V[k][0][1]); uv.push(V[k][2], V[k][3]); }
+    }
+  }
+  const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gm.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const m = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ map: t })); m.frustumCulled = false; m.matrixAutoUpdate = false; scene.add(m);
 }
 function buildCity() {
   cityInit(); cityParks(); cityYards(); cityStreets(); cityMall(); cityShops();
