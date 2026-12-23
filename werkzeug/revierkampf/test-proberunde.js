@@ -11,7 +11,7 @@ const ok = (what, c, extra) => console.log((c ? 'ok: ' : 'FEHLER: ') + what + (e
   await pg.route('**/*', r => { const u = r.request().url(); if (u.includes('three.min.js')) return r.fulfill({ body: three, contentType: 'application/javascript' }); if (u.startsWith('http://localhost:8768')) return r.continue(); return r.abort(); });
   pg.on('pageerror', e => console.log('PAGEERR', e.message, (e.stack || '').split('\n')[1] || ''));
   await pg.addInitScript(() => { try { localStorage.setItem('schneetreiben-xmas', 'nein'); } catch (e) { } });
-  await pg.goto('http://localhost:8768/index.html'); await pg.waitForFunction('window.READY === 1 || window.READY === -1', null, { timeout: 240000 });
+  await pg.goto('http://localhost:8768/' + (process.argv[4] || 'index.html') + ''); await pg.waitForFunction('window.READY === 1 || window.READY === -1', null, { timeout: 240000 });
   await pg.evaluate(() => { $('xask').hidden = true; P.tut = 2; P.night = 4; P.money = 900; P.g.owned.taxi = true; P.g.cur = 'taxi'; P.depotSeen = true; saveGame(false); clearTimeout(CL.t); renderTitle(); setInterval(() => { if (RVK.sendT > 0) RVK.sendT = 0; }, 500); });
   const slot0 = await pg.evaluate(() => localStorage.getItem(SLOTKEY + SLOT));
   await pg.evaluate(() => $('t-rvk').click()); await pg.waitForTimeout(300);

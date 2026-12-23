@@ -8,7 +8,7 @@ Erster Schritt zum Online-Spiel: Wer das Spiel mit demselben Raumcode öffnet (`
 
 ## Lokal ausprobieren
 
-    npx wrangler dev --config online/wrangler.toml        # Server auf ws://localhost:8787
+    npx wrangler dev --config raum-server/wrangler.toml        # Server auf ws://localhost:8787
     npx serve .                                           # das Spiel, z. B. auf http://localhost:3000
 
 Dann in zwei Browserfenstern `http://localhost:3000/?raum=TEST1&srv=ws://localhost:8787` öffnen und jeweils eine Nacht starten.

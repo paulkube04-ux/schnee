@@ -17,7 +17,7 @@ const ok = (what, c, extra) => console.log((c ? 'ok: ' : 'FEHLER: ') + what + (e
     await pg.route('**/*', r => { const u = r.request().url(); if (u.includes('three.min.js')) return r.fulfill({ body: three, contentType: 'application/javascript' }); if (u.startsWith('http://localhost:8767') || u.startsWith('http://localhost:8790')) return r.continue(); return r.abort(); });
     pg.on('pageerror', e => console.log(name, 'PAGEERR', e.message, (e.stack || '').split('\n')[1] || ''));
     pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|net::/.test(m.text())) console.log(name, 'CONSOLE', m.text().slice(0, 200)); });
-    await pg.goto('http://localhost:8767/index.html');
+    await pg.goto('http://localhost:8767/' + (process.argv[4] || 'index.html') + '');
     await pg.waitForFunction('window.READY === 1 || window.READY === -1', null, { timeout: 240000 });
     await pg.evaluate(([n, p, m]) => { CLOUD.url = 'http://localhost:8790'; CL.name = n; CL.pin = p; P.tut = 2; P.night = 5; P.money = m; P.g.owned.taxi = true; P.g.owned.benz = true; P.g.cur = n === 'Paul' ? 'benz' : 'taxi'; P.depotSeen = true; saveGame(false); clearTimeout(CL.t); renderTitle(); }, [name, pin, money]);
     return pg;

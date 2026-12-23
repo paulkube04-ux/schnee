@@ -130,7 +130,6 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 #adm-badge { background: var(--neon); color: #15171f; padding: 0 5px; border-radius: 2px; margin-left: 6px; letter-spacing: .1em; }
 #prompt { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: rgba(11, 14, 26, .86); border: 1px solid var(--line); border-radius: 4px; padding: 6px 13px 7px; font-size: 18px; font-weight: 600; white-space: nowrap; }
 #prompt kbd { font-size: 16px; color: var(--sodium); border-color: var(--sodium); }
-#net-chip { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); padding: 3px 11px 4px; font-size: 14px; font-weight: 600; letter-spacing: .04em; color: var(--mint); background: rgba(11, 14, 26, .78); border: 1px solid var(--line); border-radius: 12px; white-space: nowrap; }
 #toasts { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(560px, 60vw); }
 .toast { background: rgba(11, 14, 26, .86); border: 1px solid var(--line); border-left: 3px solid var(--ivory); padding: 5px 13px 6px; font-size: 17px; font-weight: 500; border-radius: 3px; transition: opacity .5s, transform .5s; text-align: center; text-wrap: balance; }
 .toast.good { border-left-color: var(--mint); } .toast.bad { border-left-color: var(--red); } .toast.cop { border-left-color: var(--blau); color: #dfe8ff; }
@@ -271,14 +270,9 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 .rm-note { font-size: 14px; color: var(--dim); margin: 6px 0 0; font-family: var(--f-b); }
 #pause .p-edit { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; } #pause .p-edit input { font: 600 17px var(--f-u); padding: 7px 10px; border-radius: 4px; border: 1px solid var(--line); background: rgba(235, 226, 189, .06); color: var(--ivory); }
 /* Rekordnacht: start panel and the leaderboard on the receipt */
-#rek, #rvk { align-items: center; justify-content: center; background: rgba(9, 11, 20, .84); z-index: 50; padding: 16px; }
-#rek .pbox, #rvk .pbox { width: min(560px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; }
-#rek h2, #rvk h2 { margin: 0 0 4px; font-size: 34px; } #rek .rk-sub, #rvk .rk-sub { color: var(--dim); font-size: 16px; margin: 0 0 14px; line-height: 1.35; font-family: var(--f-b); }
-.rvk-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(235, 226, 189, .08); } .rvk-row > div { flex: 1; min-width: 0; } .rvk-row b { display: block; font-size: 18px; font-weight: 600; } .rvk-row span { font-size: 14px; color: var(--dim); } .rvk-row i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.rvk-eck { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 12px; } #rvk .lab { margin-top: 12px; } #rvk #rvk-msg:empty { display: none; } #rvk .rk-name { margin: 6px 0 0; } #rvk .rk-btns { margin-top: 12px; flex-wrap: wrap; }
-.rvk-eck button, .rvk-row button, .rvk-wide, .rvk-go, #rvk .rk-name button { background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; font: 600 17px var(--f-u); text-align: left; }
-.rvk-eck button small { display: block; font-size: 12px; font-weight: 500; color: var(--dim); } .rvk-eck button.on, .rk-btns .rvk-ok:not(:disabled) { border-color: var(--sodium); background: rgba(255, 159, 67, .14); } .rvk-eck button:disabled, .rk-btns button:disabled { opacity: .45; }
-.rvk-wide, .rvk-go { display: block; width: 100%; margin-top: 12px; text-align: center; } .rvk-go { background: var(--sodium); color: #15120a; border-color: var(--sodium); font-size: 19px; font-weight: 700; padding: 10px; }
+#rek { align-items: center; justify-content: center; background: rgba(9, 11, 20, .84); z-index: 50; padding: 16px; }
+#rek .pbox { width: min(560px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; }
+#rek h2 { margin: 0 0 4px; font-size: 34px; } #rek .rk-sub { color: var(--dim); font-size: 16px; margin: 0 0 14px; line-height: 1.35; font-family: var(--f-b); }
 .rk-len { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
 .rk-len button { background: rgba(235, 226, 189, .06); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 9px 10px; font-family: var(--f-u); font-size: 18px; font-weight: 600; text-align: left; }
 .rk-len button small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); }
@@ -836,7 +830,6 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
 <div id="turbofx"></div>
 
 <div id="hud" hidden>
-  <div id="net-chip" hidden></div>
   <div id="meter" class="panel">
     <div class="lab"><span>Kasse <span id="adm-badge" hidden>Admin</span></span><span id="rkw" hidden><span id="rk"></span><i class="rkb"><b id="rk-b"></b></i></span></div>
     <div id="money">20,00 €</div>
@@ -1012,7 +1005,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <div id="t-day" hidden></div>
       <button type="button" id="start" disabled><span id="start-l">Die Stadt wird gebaut …</span><kbd data-fix="ok">Enter</kbd></button>
       <p id="start-why" hidden></p>
-      <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-rvk">Mit Freunden</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin" hidden>Admin-Modus</button></div>
+      <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin" hidden>Admin-Modus</button></div>
     </div>
   </div>
   <p class="t-foot">In die leuchtenden Säulen fahren, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Häuser, Parks, Läden: © OpenStreetMap-Mitwirkende, ODbL.</p>
@@ -1040,15 +1033,6 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   </div>
 </div>
 
-<div id="rvk" class="screen" hidden>
-  <div class="pbox">
-    <h2>Revierkampf</h2>
-    <p class="rk-sub" id="rvk-sub"></p>
-    <div id="rvk-body"></div>
-    <p class="o-note" id="rvk-msg" role="status"></p>
-    <div class="rk-btns"><button type="button" id="rvk-back">Zurück</button></div>
-  </div>
-</div>
 <div id="rek" class="screen" hidden>
   <div class="pbox">
     <h2>Rekordnacht</h2>
@@ -1065,7 +1049,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   <div class="pbox">
     <h2>Pause</h2>
     <div class="t-keys" id="p-keys"></div>
-    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-net" hidden>Freunde einladen (online)</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><div class="p-edit" id="p-edit" hidden><input id="pe-name" maxlength="28" placeholder="Name der Strecke" autocomplete="off" spellcheck="false"><button type="button" id="pe-undo">Letztes Tor löschen</button><button type="button" id="pe-save">Strecke speichern</button><button type="button" id="pe-quit">Verwerfen und zurück</button></div><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
+    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><div class="p-edit" id="p-edit" hidden><input id="pe-name" maxlength="28" placeholder="Name der Strecke" autocomplete="off" spellcheck="false"><button type="button" id="pe-undo">Letztes Tor löschen</button><button type="button" id="pe-save">Strecke speichern</button><button type="button" id="pe-quit">Verwerfen und zurück</button></div><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
   </div>
 </div>
 
@@ -4712,7 +4696,7 @@ function pedHit(p) {
 }
 function pedDodge(p) { if (G.t > G.sayCd) { say(p.x, p.y, pick(DODGEQ)); G.sayCd = G.t + 1.1; } }
 function honk() {
-  sfx(GAR && GAR.horn ? 'horn_' + GAR.horn : 'horn'); let n = 0; if (NET.ws && !CTX2) netSend({ t: 'e', k: 'horn' });
+  sfx(GAR && GAR.horn ? 'horn_' + GAR.horn : 'horn'); let n = 0;
   for (const p of PEDS) if (p.on && p.st === 'walk' && hyp(p.x - PL.x, p.y - PL.y) < 16 && n < 2) { say(p.x, p.y, pick(HONKQ)); n++; }
 }
 
@@ -5331,7 +5315,6 @@ function drawMini() {
     if (on) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], sz + 7 + Math.sin(G.t * 6) * 3, 0, TAU); g.stroke(); }
     if (m.type === 'runner') { g.strokeStyle = '#ff2a2a'; g.lineWidth = 3.5; g.beginPath(); g.arc(q[0], q[1], sz + 7 + Math.sin(performance.now() / 260) * 2, 0, TAU); g.stroke(); }
   }
-  if (NET.peers.size) netMini(g, tx);
   if (CO.on && PL2) { const q = tx(PL2.x, PL2.y, true); g.fillStyle = CTX2 ? '#ffd23d' : '#3a8dff'; g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); }      // the other player (blue: player two, yellow: player one), pinned to the rim when far away
   for (const cp of COPS) {
     if (!cp.on) continue; const ch = cp.mode === 'chase'; if (cp.civ && !ch && !G.up.funk && G.funkT <= 0) continue;
@@ -5604,7 +5587,7 @@ function toTitle() {
   titleTop();
   chaseOff(); lootOff(); $('atk-warn').hidden = true;
   coopEnd();
-  rmQuit(); if (G.admin || G.rek || G.rm0 || G.rvk || !P) { G.admin = false; G.rek = false; G.rm0 = false; if (G.rvk) rvkOff(); useSlot(SLOT); }
+  rmQuit(); if (G.admin || G.rek || G.rm0 || !P) { G.admin = false; G.rek = false; G.rm0 = false; useSlot(SLOT); }
   G.mode = 'title'; G.live = false; G.titleS = 200; $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle();
   if (CAM.mode !== 2) setCam(2, true);
 }
@@ -5624,7 +5607,7 @@ function startShift(admin) {
   G.live = true; applyCar(); G.startMoney = G.money; careerStart();
   coopEnd(); CO.mkm = 0; CO.rent = false; CO.wasOn = false; for (const m of MK.slice()) if (['hail', 'dest', 'order', 'event', 'pin', 'race', 'fin', 'runner', 'fight', 'favor', 'mjob'].includes(m.type)) rmMarker(m);
   for (const p of HPED) p.kill(); for (const c of COPS) c.kill(); for (const t of TRAF) t.kill();
-  const hm = G.rvk && ECKEN.find(e => e.crew === 'du'), s = spotNear(hm ? hm.x : 30, hm ? hm.y : 235); /* every night begins at home: in the Helmholtzkiez, or in your corner of a round */ PL.x = s.x; PL.y = s.y; PL.a = Math.atan2(s.seg.dy, s.seg.dx) + (s.side < 0 ? Math.PI : 0); PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
+  const s = spotNear(30, 235); /* every night begins at home, in the Helmholtzkiez */ PL.x = s.x; PL.y = s.y; PL.a = Math.atan2(s.seg.dy, s.seg.dx) + (s.side < 0 ? Math.PI : 0); PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
   fenceReset(); parkedReset(); revStart(); guideStart();              // after last night's markers are gone and the car stands where the night begins
   setCam(OPT.cam, true);
   CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = PL.a; PLG.visible = true; place(PLG, PL.x, PL.y, PL.a); PLG.userData.ring.visible = PLG.userData.sil.visible = PLG.userData.cone.visible = true; povVis(); resetPfand(); HELI.on = false; HELI.g.visible = HELI.spot.visible = false;
@@ -5651,7 +5634,6 @@ function endShift(why) {
   }
   const car = careerNight(tut, lappen);                 // Respekt for the night, counters and records into the save; a rank-up pays into tonight's till
   const profit = G.money - G.startMoney, best = P.best || 0;
-  if (G.rvk) { RVK.nacht = true; rvkFlush(); }
   if (!G.admin) { P.night++; syncP(); P.best = Math.max(best, Math.round(profit)); G.live = false; saveGame(false); nightBackup(); }
   const rank = lappen ? 'Fußgänger' : profit < 0 ? 'Pleitegeier' : s.deliv === 0 ? 'Ehrliche Haut' : profit < 400 ? 'Kiezkurier' : profit < 1100 ? 'Schneekönig vom Helmi' : profit < 5000 ? 'Pate vom Prenzlberg' : 'Legende der Nacht';
   $('e-head').textContent = tut ? 'Erste Nacht geschafft' : lappen ? 'Lappen weg' : 'Feierabend';
@@ -5672,9 +5654,9 @@ function endShift(why) {
   careerReceipt(car, profit); if (G.rek) $('e-car').hidden = true;
   $('hud').hidden = true; $('end').hidden = false; setTask(''); talkClear(); auQuiet();
 }
-function nextNight() { if (G.rvk) rvkPlay(); else if (G.rek) rekStart(); else if (G.admin) startShift(true); else startSlot(); }
+function nextNight() { if (G.rek) rekStart(); else if (G.admin) startShift(true); else startSlot(); }
 function setPause(p) {
-  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; $('p-net').hidden = !NET.url || G.tutor || !!G.rm; $('p-net').textContent = NET.room ? 'Einladungslink kopieren · Raum ' + NET.room : 'Freunde einladen (online)'; coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
+  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
   else if (!p && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; }
 }
 function toggleMap() { if (G.mode === 'play') { G.mode = 'map'; $('bigmap').hidden = false; for (const s of document.querySelectorAll('.legend [data-u]')) s.hidden = !unl(s.dataset.u) || (s.dataset.u === 'rev' && !revOn()); $('maptip').hidden = true; bigFit(); drawBig(); mapSel(); } else if (G.mode === 'map') { G.mode = 'play'; $('bigmap').hidden = true; BIG.ptr.clear(); } }
@@ -5873,11 +5855,11 @@ function initInput() {
     if (b.dataset.slot) { useSlot(+b.dataset.slot); sfx('click'); renderTitle(); }
     else if (b.dataset.del) { if (b.dataset.sure) { try { localStorage.removeItem(SLOTKEY + b.dataset.del); } catch (er) { } CL.del[b.dataset.del] = 1; cloudSoon(); if (+b.dataset.del === SLOT) useSlot(SLOT); renderTitle(); } else { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Löschen'; } }, 4000); } }
   });
-  $('start').onclick = startSlot; $('t-rek').onclick = rekOpen; $('t-rvk').onclick = () => rvkMenu(); $('rvk-back').onclick = () => { $('rvk').hidden = true; RVK.mock = false; }; $('t-race').onclick = () => rmOpen(); $('rm-back').onclick = () => { $('rmenu').hidden = true; }; $('rm-go').onclick = rmGo; $('rr-menu').onclick = () => { $('rmres').hidden = true; toTitle(); rmOpen(); }; $('rr-title').onclick = () => { $('rmres').hidden = true; toTitle(); }; $('rr-again').onclick = () => { $('rmres').hidden = true; rmLaunch(RMS.last); }; $('pe-undo').onclick = rmEditUndo; $('pe-save').onclick = rmEditSave; $('pe-quit').onclick = () => { setPause(false); toTitle(); rmOpen(); }; $('rk-back').onclick = () => { $('rek').hidden = true; }; $('rk-go').onclick = () => { $('rek').hidden = true; rekStart(); }; $('p-pvp').onclick = () => { setPause(false); coopRace(); }; $('start-admin').onclick = () => startShift(true); $('t-garage').onclick = () => { auInit(); loadP(); openGarage(null, 'home'); };
+  $('start').onclick = startSlot; $('t-rek').onclick = rekOpen; $('t-race').onclick = () => rmOpen(); $('rm-back').onclick = () => { $('rmenu').hidden = true; }; $('rm-go').onclick = rmGo; $('rr-menu').onclick = () => { $('rmres').hidden = true; toTitle(); rmOpen(); }; $('rr-title').onclick = () => { $('rmres').hidden = true; toTitle(); }; $('rr-again').onclick = () => { $('rmres').hidden = true; rmLaunch(RMS.last); }; $('pe-undo').onclick = rmEditUndo; $('pe-save').onclick = rmEditSave; $('pe-quit').onclick = () => { setPause(false); toTitle(); rmOpen(); }; $('rk-back').onclick = () => { $('rek').hidden = true; }; $('rk-go').onclick = () => { $('rek').hidden = true; rekStart(); }; $('p-pvp').onclick = () => { setPause(false); coopRace(); }; $('start-admin').onclick = () => startShift(true); $('t-garage').onclick = () => { auInit(); loadP(); openGarage(null, 'home'); };
   $('admin').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) adminAct(b.dataset.a); });
   $('again').onclick = nextNight; $('e-garage').onclick = () => { loadP(); openGarage(null, 'home'); }; $('e-menu').onclick = toTitle; $('resume').onclick = () => setPause(false);
   $('p-menu').onclick = () => { if (G.mode !== 'pause') return; G.mode = 'play'; $('pause').hidden = true; if (!G.admin) saveGame(); toTitle(); };
-  $('p-coop').onclick = () => coopMenu(); $('p-net').onclick = () => netInvite();
+  $('p-coop').onclick = () => coopMenu();
   $('p-coopcar').onclick = () => coopCarNext();
   let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); } };
   $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); };
@@ -6611,7 +6593,6 @@ function frame(now) {
     stepWorld(dt, false); updCamera(dt, PL.x, PL.y, true);
   } else if (G.mode === 'garage') { G.t += dt; garageFrame(dt); radioTick(); } else if (G.mode === 'map') { drawBig(); radioTick(); } else if (G.mode === 'dialog' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift') radioTick();
   if (G.mode !== 'play' && G.mode !== 'title' && G.cs && !$('hud').hidden) hud();          // money, goods, Mate: what you buy in a shop window shows at once, not only after closing it
-  netFrame(dt);
   talkFrame(dt);
   placeSkyline(G.t);
   // saver mode: behind a card, a dialog or the pause screen nothing moves, so the picture is drawn once and then left alone
@@ -6637,7 +6618,7 @@ function bootFail(txt, e) {
 function boot() {
   loadMap(0).then(d => {
     try { prepData(d); initScene($('gl')); buildWorld(); initGame(); } catch (e) { bootFail('Das Spiel konnte nicht starten. Hier tippen zum Neuladen.', e); return; }
-    requestAnimationFrame(frame); window.READY = 1; netBoot(); { const rc = new URLSearchParams(location.search).get('runde'); if (rc) rvkMenu(rc); }
+    requestAnimationFrame(frame); window.READY = 1;
   }, e => bootFail('Die Karte kam nicht an (Internet?). Hier tippen zum Neuladen.', e));
 }
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot); else boot();
@@ -6838,7 +6819,7 @@ function useSlot(i) { SLOT = i; P = readSlot(i) || newProfile(); GAR = P.g; care
 function syncP() { if (!P || G.admin || G.rek || G.rm) return; for (const k of ['money', 'stock', 'mate', 'kit', 'grip2', 'debt', 'rep', 'depotSeen']) if (G[k] !== undefined) P[k] = G[k]; P.money = Math.max(0, Math.round(P.money * 100) / 100); }
 const ADMKEY = 'schneetreiben-admin-garage';          /* the admin keeps his own garage, apart from the three careers */
 function admGarLoad() { let g = null; try { g = JSON.parse(localStorage.getItem(ADMKEY) || 'null'); } catch (e) { } return g; }
-function saveGame(sync) { if (G.rek || G.rm) return; if (G.rvk) { if (sync !== false && G.live) syncP(); rvkSave(); return; } if (G.admin && P) { try { localStorage.setItem(ADMKEY, JSON.stringify(P.g)); } catch (e) { } return; } if (G.admin || !P) return; if (sync !== false && G.live) syncP(); P.at = Date.now(); try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(P)); } catch (e) { } cloudSoon(); }
+function saveGame(sync) { if (G.rek || G.rm) return; if (G.admin && P) { try { localStorage.setItem(ADMKEY, JSON.stringify(P.g)); } catch (e) { } return; } if (G.admin || !P) return; if (sync !== false && G.live) syncP(); P.at = Date.now(); try { localStorage.setItem(SLOTKEY + SLOT, JSON.stringify(P)); } catch (e) { } cloudSoon(); }
 function saveCareer() { saveGame(); }
 
 /* ---------- backups: at the end of every night the slot is copied aside, and the copy from the night before is kept too ---------- */
@@ -6846,7 +6827,7 @@ const BAKKEY = 'schneetreiben-backup-';
 function readBak(i) { let a = null; try { a = JSON.parse(localStorage.getItem(BAKKEY + i) || 'null'); } catch (e) { } return Array.isArray(a) ? a.filter(b => b && b.p && b.p.g && b.at) : []; }
 function writeBak(i, a) { try { localStorage.setItem(BAKKEY + i, JSON.stringify(a.slice(0, 2))); return true; } catch (e) { return false; } }
 function nightBackup() {
-  if (G.rek || G.rm || G.rvk || G.admin || !P || !readSlot(SLOT)) return;
+  if (G.rek || G.rm || G.admin || !P || !readSlot(SLOT)) return;
   const a = readBak(SLOT); a.unshift({ at: Date.now(), p: JSON.parse(JSON.stringify(P)) }); writeBak(SLOT, a);
   if (cloudOn() && CL.name) { clearTimeout(CL.t); cloudPush(); }          // the night's backup goes online right away
 }
@@ -6865,103 +6846,6 @@ function renderBak() {
     };
     L.append(btn);
   });
-}
-
-/* ================= online: friends drive through the same city (first step, off until NET_URL is set) =================
-   Everybody who opens the game with the same room code (…/?raum=KIEZ42) sees the others drive.
-   Each browser stays in charge of its own car and its own night: money, orders, police and traffic are not shared yet.
-   The room server (online/worker.js) only passes positions on, twelve times a second; the others' cars are drawn a
-   tenth of a second behind, gliding between the last two positions that arrived, so a shaky connection does not make them jump. */
-const NET_URL = '';                                    // wss://… of the room server; empty: online is off and nothing below runs
-const NET_HZ = 12, NET_LAG = 110, NET_COL = [0x3a8dff, 0xff8a3d, 0x3dffb5, 0xff5fa8, 0xffd23d, 0xb38bff, 0x6fe3ff, 0xff6a5c];
-const NET = { url: '', room: '', ws: null, id: 0, peers: new Map(), acc: 0, meT: 0, me: '', tries: 0, lost: false, bump: 0 };
-const netOn = () => !!(NET.url && NET.room);
-const netCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[(Math.random() * A.length) | 0]; return s; };      // no 0/O, 1/I: it gets read out loud
-const netLink = () => location.origin + location.pathname + '?raum=' + NET.room;
-function netBoot() {
-  let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
-  const srv = q.get('srv') || '';
-  NET.url = /^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(srv) ? srv : NET_URL;          // another server only for testing on this machine
-  const r = (q.get('raum') || '').toUpperCase(); if (/^[A-Z0-9]{4,8}$/.test(r)) NET.room = r;
-  if (netOn()) netConnect();
-}
-function netConnect() {
-  if (!netOn() || NET.ws) return;
-  let ws; try { ws = new WebSocket(NET.url.replace(/\/$/, '') + '/raum/' + NET.room); } catch (e) { return; }
-  NET.ws = ws;
-  ws.onopen = () => { NET.tries = 0; NET.me = ''; if (NET.lost) { NET.lost = false; toast('Wieder im Raum ' + NET.room + '.', 'good'); } };
-  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m && typeof m === 'object') netMsg(m); };
-  ws.onclose = () => {
-    if (NET.ws !== ws) return; NET.ws = null; for (const id of [...NET.peers.keys()]) netDrop(id); netChip();
-    if (!netOn() || NET.full) return;
-    if (!NET.lost && NET.id) { NET.lost = true; toast('Verbindung zum Raum verloren. Ich versuch’s weiter.', 'bad'); }
-    if (NET.tries < 6) setTimeout(netConnect, 1500 * ++NET.tries);
-  };
-}
-function netLeave() { const ws = NET.ws; NET.room = ''; NET.ws = null; NET.id = 0; if (ws) try { ws.close(); } catch (e) { } for (const id of [...NET.peers.keys()]) netDrop(id); netChip(); }
-function netSend(o) { const ws = NET.ws; if (ws && ws.readyState === 1) try { ws.send(JSON.stringify(o)); } catch (e) { } }
-function netMsg(m) {
-  if (m.t === 'hi') { NET.id = m.id | 0; for (const p of Array.isArray(m.peers) ? m.peers : []) netPeer(p, true); toast('Online im Raum ' + NET.room + (NET.peers.size ? ' · ' + (NET.peers.size + 1) + ' Fahrer' : ' · du bist der Erste'), 'good'); netChip(); }
-  else if (m.t === 'in') netPeer(m, false);
-  else if (m.t === 'out') { const p = NET.peers.get(m.id); if (p) { toast(p.n + ' ist raus.'); netDrop(m.id); netChip(); } }
-  else if (m.t === 's') { const p = NET.peers.get(m.id), d = m.d; if (p && Array.isArray(d) && d.length >= 6) { p.q.push({ t: performance.now(), x: d[0] / 10, y: d[1] / 10, a: d[2] / 100, vx: d[3] / 10, vy: d[4] / 10, z: d[5] / 10 }); if (p.q.length > 8) p.q.shift(); } }
-  else if (m.t === 'e') { const p = NET.peers.get(m.id); if (p && m.k === 'horn' && p.g.visible && hyp(p.x - PL.x, p.y - PL.y) < 90) sfx('horn', clamp(1 - hyp(p.x - PL.x, p.y - PL.y) / 90, .15, 1)); }
-  else if (m.t === 'full') { NET.full = true; toast('Der Raum ' + NET.room + ' ist voll.', 'bad'); }
-}
-/* somebody is new, or has changed car or paint: (re)build his car with a ring in his colour and his name above it */
-function netPeer(o, quiet) {
-  const id = o.id | 0; if (!id || id === NET.id) return;
-  const car = SHAPE[o.c] && CARS[o.c] ? o.c : 'taxi', paint = o.p >= 0 ? o.p : CARS[car].col, n = String(o.n || 'Fahrer ' + id).slice(0, 20);
-  let p = NET.peers.get(id); const fresh = !p;
-  if (!p) { p = { id, q: [], x: 0, y: 0, a: 0, vx: 0, vy: 0, z: 0, g: null }; NET.peers.set(id, p); }
-  if (p.g && p.c === car && p.p === paint && p.n === n) return;
-  Object.assign(p, { n, c: car, p: paint }); const cs = carStats(car, { motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 });
-  Object.assign(p, { mass: cs.mass, cl: car === 'roller' ? .5 : clamp(cs.L / 2 - 1.05, .85, 1.6), cr: car === 'roller' ? .5 : cs.L > 5 ? 1.08 : 1.0 });
-  const was = p.g ? p.g.visible : false; if (p.g) scene.remove(p.g);
-  const g = carMesh(car, paint), col = NET_COL[(id - 1) % NET_COL.length], S = SHAPE[car];
-  const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .55, depthWrite: false })); ring.scale.setScalar(3.3); ring.position.y = .3; ring.renderOrder = 9; g.add(ring);
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c2 = cv.getContext('2d');
-  c2.font = '600 34px "Barlow Condensed", "Arial Narrow", sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.lineJoin = 'round'; c2.lineWidth = 7; c2.strokeStyle = 'rgba(11,14,26,.9)'; c2.strokeText(n, 128, 32); c2.fillStyle = '#' + col.toString(16).padStart(6, '0'); c2.fillText(n, 128, 32);
-  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, fog: false, sizeAttenuation: false })); tag.scale.set(.2, .05, 1);          // the same size on screen near and far, so a name is readable down the street and never fills the picture
-  tag.position.y = (S.rt || 1.5) + 1.7; tag.renderOrder = 10; g.add(tag);
-  g.visible = was; p.g = g; scene.add(g);
-  if (fresh && !quiet) toast(n + ' fährt jetzt mit.', 'good'); netChip();
-}
-function netDrop(id) { const p = NET.peers.get(id); if (!p) return; if (p.g) { scene.remove(p.g); p.g.traverse(o => { if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); } NET.peers.delete(id); }
-function netChip() {
-  const el = document.getElementById('net-chip'); if (!el) return; const on = netOn() && NET.ws && NET.id; el.hidden = !on;
-  if (on) el.textContent = 'Online · Raum ' + NET.room + ' · ' + (NET.peers.size + 1) + ' Fahrer';
-}
-/* every frame: say where I am, glide the others to where they were a moment ago, and bump into them like into any car */
-function netFrame(dt) {
-  if (!NET.ws) return;
-  const play = G.mode === 'play' && G.live, show = G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end', now = performance.now();
-  if (play) {
-    NET.acc += dt; if (NET.acc >= 1 / NET_HZ) { NET.acc = 0; netSend({ t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10)] }); }
-    NET.meT -= dt; if (NET.meT <= 0 && GAR) { NET.meT = 1; const t = GAR.cur, paint = GAR.paint && GAR.paint[t] != null ? GAR.paint[t] : CARS[t].col, n = (CL.name || rekName()), key = n + '|' + t + '|' + paint; if (key !== NET.me) { NET.me = key; netSend({ t: 'me', n, c: t, p: paint }); } }
-  }
-  for (const p of NET.peers.values()) {
-    const q = p.q, last = q[q.length - 1]; if (!last || now - last.t > 3000 || !show) { p.g.visible = false; continue; }      // nothing heard for three seconds: he is in a menu or gone
-    const rt = now - NET_LAG; let a = q[0], b = q[0]; for (let i = 0; i < q.length - 1; i++) if (q[i + 1].t >= rt) { a = q[i]; b = q[i + 1]; break; } else a = b = q[i + 1];
-    if (a === b) { const ex = clamp((rt - a.t) / 1000, 0, .25); p.x = a.x + a.vx * ex; p.y = a.y + a.vy * ex; p.a = a.a; p.z = a.z; p.vx = a.vx; p.vy = a.vy; }      // late: carry on for a moment with the speed he had
-    else { const k = clamp((rt - a.t) / (b.t - a.t || 1), 0, 1); p.x = a.x + (b.x - a.x) * k; p.y = a.y + (b.y - a.y) * k; p.a = a.a + angDiff(b.a, a.a) * k; p.z = a.z + (b.z - a.z) * k; p.vx = b.vx; p.vy = b.vy; }
-    if (play && !G.ut && Math.abs(p.x - PL.x) < 9 && Math.abs(p.y - PL.y) < 9) {
-      const x = p.x, y = p.y, vx = p.vx, vy = p.vy, imp = carCar(PL, p); p.x = x; p.y = y; p.vx = vx; p.vy = vy;          // I give way on my screen, he does on his: where he really is, only he decides
-      if (imp > 4.5 && G.t > NET.bump) { NET.bump = G.t + .4; sparks((PL.x + x) / 2, (PL.y + y) / 2, 6); sfx('crash', clamp(imp / 14, .2, .7)); rumble(.5, .5, 160); }
-    }
-    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true;
-  }
-}
-/* the others on the minimap, pinned to the rim when they are further away */
-function netMini(g, tx) {
-  for (const p of NET.peers.values()) { if (!p.g || !p.g.visible) continue; const q = tx(p.x, p.y, true); if (!q) continue; g.fillStyle = '#' + NET_COL[(p.id - 1) % NET_COL.length].toString(16).padStart(6, '0'); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); }
-}
-/* pause menu: open a room if there is none yet, and put the link for the others on the clipboard */
-function netInvite() {
-  if (!NET.url) return;
-  if (!NET.room) { NET.room = netCode(); NET.full = false; NET.tries = 0; try { history.replaceState(null, '', '?raum=' + NET.room); } catch (e) { } netConnect(); }
-  const link = netLink(), b = $('p-net'), done = ok => { b.textContent = ok ? 'Link kopiert: Raum ' + NET.room : 'Raum ' + NET.room + ' · ' + link; };
-  try { navigator.clipboard.writeText(link).then(() => done(true), () => done(false)); } catch (e) { done(false); }
 }
 
 /* ---------- online saves: name + PIN, the three slots kept on a small server (Supabase) ----------
@@ -6983,11 +6867,11 @@ const clScore = p => !p ? -1 : (p.tut || 0) * 1e12 + (p.night || 0) * 1e8 + Math
 /* the copy saved last wins (so a restored backup stays restored); copies from before save times existed are compared by progress */
 const clNewer = (a, b) => !a ? false : !b ? true : a.at && b.at ? a.at > b.at : clScore(a) > clScore(b);
 /* a slot this device does not have keeps what the server had (unless it was deleted here): an empty device never wipes the online copy */
-function clSlots() { const o = {}; for (let i = 1; i <= 3; i++) { const p = i === SLOT && P && !G.admin && !G.rvk && readSlot(i) ? P : readSlot(i); o[i] = p ? JSON.parse(JSON.stringify(p)) : CL.del[i] ? null : CL.rs[i] || null;
-    if (p && i === SLOT && G.live && !G.rek && !G.rm && !G.rvk && o[i].life) { o[i].life.eur = Math.max(0, Math.round((o[i].life.eur || 0) + G.money - G.startMoney)); o[i].life.ums = Math.round((o[i].life.ums || 0) + (G.stats.ums || 0)); } }      // the leaderboard counts tonight's profit so far
+function clSlots() { const o = {}; for (let i = 1; i <= 3; i++) { const p = i === SLOT && P && !G.admin && readSlot(i) ? P : readSlot(i); o[i] = p ? JSON.parse(JSON.stringify(p)) : CL.del[i] ? null : CL.rs[i] || null;
+    if (p && i === SLOT && G.live && !G.rek && !G.rm && o[i].life) { o[i].life.eur = Math.max(0, Math.round((o[i].life.eur || 0) + G.money - G.startMoney)); o[i].life.ums = Math.round((o[i].life.ums || 0) + (G.stats.ums || 0)); } }      // the leaderboard counts tonight's profit so far
   return o; }
 async function cloudPush() {
-  if (!cloudOn() || !CL.name || CL.busy) return; if (G.live && !G.rek && !G.rm && !G.rvk && !G.admin) syncP();
+  if (!cloudOn() || !CL.name || CL.busy) return; if (G.live && !G.rek && !G.rm && !G.admin) syncP();
   CL.busy = true; const r = await cloudCall('schnee_save', { p_name: CL.name, p_pin: CL.pin, p_data: { v: 1, slots: clSlots(), bak: { 1: readBak(1), 2: readBak(2), 3: readBak(3) } } }); CL.busy = false;
   CL.err = r.err || ''; if (!r.err) { CL.at = Date.now(); TOPT = 0; } else if (r.err !== 'netz') { CL.name = ''; CL.pin = ''; try { localStorage.removeItem(CLKEY); } catch (e) { } }
   cloudShow();
@@ -7093,7 +6977,7 @@ function cleanProfile(p) {
   const nums = o => { const r = {}; let n = 0; if (o && typeof o === 'object') for (const k in o) if (/^[a-z0-9]{1,16}$/i.test(k) && n++ < 60) r[k] = num(o[k], 0, 1e9, 0); return r; }, ids = v => typeof v === 'string' && /^([a-z0-9]{4}){0,600}$/.test(v) ? v : '';
   q.xp = int(p.xp, 0, 1e7, 0); q.life = nums(p.life); if (q.life.ums == null && q.life.eur) q.life.ums = q.life.eur; q.rec = nums(p.rec); q.ach = flags(p.ach, 200); q.kz = ids(p.kz); q.po = ids(p.po); q.kzm = int(p.kzm, 0, 9, 0); q.day = /^\d{8}$/.test(p.day) ? p.day : ''; q.dayN = int(p.dayN, 0, 1e6, 0);
   // the territories you hold, how firmly each one is held, and the people waiting for work
-  q.rvo = {}; q.rvh = {}; for (const r of REV4) { if (r.crew !== 'du' && p.rvo && p.rvo[r.id]) q.rvo[r.id] = 1; if (p.rvh && p.rvh[r.id] !== undefined) q.rvh[r.id] = int(p.rvh[r.id], 0, 100, 100); } q.crew = names(p.crew); q.rcr = flags(p.rcr); q.rvw = {}; for (const r of REV4) if (q.rvo[r.id] && p.rvw && p.rvw[r.id]) q.rvw[r.id] = 1; q.chd = flags(p.chd); q.fav = flags(p.fav); q.mjN = int(p.mjN, 0, 1e5, 0); q.rvd = {}; for (const c in CREWS) if (p.rvd && p.rvd[c]) q.rvd[c] = int(p.rvd[c], 0, 9, 0);
+  q.rvo = {}; q.rvh = {}; for (const r of REVIERE) { if (r.crew !== 'du' && p.rvo && p.rvo[r.id]) q.rvo[r.id] = 1; if (p.rvh && p.rvh[r.id] !== undefined) q.rvh[r.id] = int(p.rvh[r.id], 0, 100, 100); } q.crew = names(p.crew); q.rcr = flags(p.rcr); q.rvw = {}; for (const r of REVIERE) if (q.rvo[r.id] && p.rvw && p.rvw[r.id]) q.rvw[r.id] = 1; q.chd = flags(p.chd); q.fav = flags(p.fav); q.mjN = int(p.mjN, 0, 1e5, 0); q.rvd = {}; for (const c in CREWS) if (p.rvd && p.rvd[c]) q.rvd[c] = int(p.rvd[c], 0, 9, 0);
   if (p.lager && typeof p.lager === 'object') for (const l of LAGER) { const L = p.lager[l.id]; if (L && typeof L === 'object') { const lv = int(L.lv, 1, 3, 1); const run = int(L.run, 0, 2, 0); q.lager[l.id] = { lv, stock: int(L.stock, 0, LCAP[lv - 1], 0), cash: int(L.cash, 0, 1e7, 0), run, who: names(L.who).slice(0, run), dry: L.dry ? 1 : 0 }; } }
   for (const k of CAR_ORDER) {
     if (G0.owned && G0.owned[k]) g.owned[k] = true;
@@ -8836,7 +8720,7 @@ function updCity(dt) {
    ============================================================ */
 const RANKS = [['Praktikant', 0], ['Aushilfe', 100], ['Nachtfahrer', 260], ['Kiezkutscher', 500], ['Stammfahrer', 850], ['Eckenkenner', 1300], ['Schichtleiter', 1900], ['Kiezgröße', 2700], ['Nachtbürgermeister', 3700], ['Kiezkönig', 5000], ['Graue Eminenz', 6800], ['Legende vom Prenzlberg', 9000]];
 const RANK_EUR = [0, 30, 50, 70, 110, 150, 200, 260, 330, 410, 500, 750];
-const careerOn = () => !!P && !G.admin && !G.rek && !G.rm && !G.rvk;          // Rekordnacht: no ranks, chapters or medals, everybody starts equal
+const careerOn = () => !!P && !G.admin && !G.rek && !G.rm;          // Rekordnacht: no ranks, chapters or medals, everybody starts equal
 const careerVis = () => careerOn() && unl('ziele');           // the first night counts quietly; ranks and medals show from the second
 const rankOf = xp => { let i = 0; while (i + 1 < RANKS.length && xp >= RANKS[i + 1][1]) i++; return i; };
 const rankPay = () => careerOn() ? 1 + rankOf(P.xp) * .02 : 1;          // every rank: 2 % more on fares and deliveries
@@ -9207,27 +9091,25 @@ const CREWS = {
 };
 const HOME_COL = 0xff9f43;
 /* cx, cy: where the name sits on the map. The borders are the real streets: Bernauer, Eberswalder and Danziger Straße, Schönhauser Allee, Prenzlauer Allee */
-const REV4 = [
+const REVIERE = [
   { id: 'helm', n: 'Helmholtzkiez', crew: 'du', cx: 110, cy: 640, wo: 'zwischen Schönhauser und Prenzlauer Allee, nördlich der Danziger' },
   { id: 'gleim', in: 'im Gleimviertel', n: 'Gleimviertel', crew: 'tuer', cx: -880, cy: 760, runs: ['Flyer-Finn', 'Garderoben-Gabi'], wo: 'westlich der Schönhauser Allee' },
   { id: 'kolle', in: 'im Kollwitzkiez', n: 'Kollwitzkiez', crew: 'last', cx: -480, cy: -720, runs: ['Dinkel-Dörte', 'Helm-Hannes'], wo: 'südlich der Danziger' },
   { id: 'boetz', in: 'im Bötzowviertel', n: 'Bötzowviertel', crew: 'haus', cx: 900, cy: -430, runs: ['Nebenkosten-Norbert', 'Kautions-Karin'], wo: 'östlich der Prenzlauer Allee' },
 ];
-let REVIERE = REV4;          // the career's four territories; a Revierkampf swaps in the corners of its round (see ECKEN)
 const REV = { on: false, figs: [], own: [], fD: () => 0, fS: () => 0, fP: () => 0 }, ABZL = [];
-const revOn = () => !!P && (G.admin || !!G.rvk || !!P.seen.rev);
+const revOn = () => !!P && (G.admin || !!P.seen.rev);
 const revMine = r => r.crew === 'du' || !!P.rvo[r.id];
 const revHold = r => { const h = P.rvh[r.id]; return h === undefined ? 100 : h; };          // how strong the crew is in a territory you do not hold
 const revWob = r => !!P.rvw[r.id];                                                      // one of yours that you let slip once: the next missed attack loses it
-const revMineTxt = r => r.crew === 'du' ? 'Zuhause' : (G.rvk ? 'Deine Ecke' : 'Dein Revier') + (revWob(r) ? ' · wackelt' : '');
+const revMineTxt = r => r.crew === 'du' ? 'Zuhause' : revWob(r) ? 'Dein Revier · wackelt' : 'Dein Revier';
 const revCount = () => REVIERE.filter(revMine).length;
-const revCan = cr => G.admin || !!G.rvk || rankOf(P.xp) >= cr.rank;
+const revCan = cr => G.admin || rankOf(P.xp) >= cr.rank;
 const revById = id => REVIERE.find(r => r.id === id);
 /* which territory a point lies in: east of Prenzlauer Allee, else north of the Danziger line (west or east of Schönhauser Allee), else the south */
-function rev4At(x, y) { const R = REV4; return x > REV.fP(y) ? R[3] : y > REV.fD(x) ? (x < REV.fS(y) ? R[1] : R[0]) : R[2]; }
-function revAt(x, y) { const v = rev4At(x, y); return REVIERE === REV4 ? v : eckIn(v.id, x, y); }
+function revAt(x, y) { const R = REVIERE; return x > REV.fP(y) ? R[3] : y > REV.fD(x) ? (x < REV.fS(y) ? R[1] : R[0]) : R[2]; }
 const revCol = r => revMine(r) ? HOME_COL : CREWS[r.crew].col;
-const revShop = () => G.rvk ? 'Zuhause' : P.seen.chef ? 'Dein Laden' : 'Mischas Laden';
+const revShop = () => P.seen.chef ? 'Dein Laden' : 'Mischas Laden';
 /* where you stand in the organisation: it follows from what you hold */
 const orgTitle = () => !P ? '' : P.seen.pate ? 'Pate vom Prenzlauer Berg' : P.seen.chef ? 'Chef' : revCount() >= 2 ? 'Mischas rechte Hand' : P.seen.rev ? 'Mischas Mann fürs Grobe' : P.tut >= 2 ? 'Fahrer für Mischa' : 'Taxifahrer';
 
@@ -9242,13 +9124,13 @@ function revInit() {
   // where Schönhauser and Prenzlauer Allee cross the Danziger line
   let yS = B.y0, yP = B.y0; for (let y = B.y0; y <= B.y1; y += 5) { if (y <= fD(fS(y))) yS = y; if (y <= fD(fP(y))) yP = y; }
   const xS = fS(yS), xP = fP(yP), up = (f, a, b) => { const o = []; for (let y = a; y < b; y += st) o.push([f(y), y]); o.push([f(b), b]); return o; }, east = (a, b) => { const o = []; for (let x = a; x < b; x += st) o.push([x, fD(x)]); o.push([b, fD(b)]); return o; };
-  const R = REV4;
+  const R = REVIERE;
   R[3].poly = up(fP, B.y0, B.y1).concat([[B.x1, B.y1], [B.x1, B.y0]]);
   R[2].poly = [[B.x0, B.y0]].concat(up(fP, B.y0, yP), east(B.x0, xP).reverse());
   R[0].poly = east(xS, xP).concat(up(fP, yP, B.y1), up(fS, yS, B.y1).reverse());
   R[1].poly = east(B.x0, xS).concat(up(fS, yS, B.y1), [[B.x0, B.y1]]);
   for (const r of R) { const bb = [1e9, 1e9, -1e9, -1e9]; for (const p of r.poly) { bb[0] = Math.min(bb[0], p[0]); bb[1] = Math.min(bb[1], p[1]); bb[2] = Math.max(bb[2], p[0]); bb[3] = Math.max(bb[3], p[1]); } r.bb = bb; }
-  eckInit(); REV.on = true;
+  REV.on = true;
 }
 
 /* ---------- figures at the kerb: their runners and yours ---------- */
@@ -9267,7 +9149,7 @@ function revRunner(r, ref, i) {                     // two runners of theirs per
   const cr = CREWS[r.crew], B = r.bb;
   for (let k = 0; k < 40; k++) {
     const s = spotNear(rnd(B[0] + 60, B[2] - 60), rnd(B[1] + 60, B[3] - 60));
-    if (revAt(s.x, s.y) !== r || hyp(s.x - PL.x, s.y - PL.y) < 140 || MK.some(m => hyp(m.x - s.x, m.y - s.y) < (m.type === 'runner' ? (G.rvk ? 170 : 420) : 45))) continue;
+    if (revAt(s.x, s.y) !== r || hyp(s.x - PL.x, s.y - PL.y) < 140 || MK.some(m => hyp(m.x - s.x, m.y - s.y) < (m.type === 'runner' ? 420 : 45))) continue;
     ref = ref || { r, crew: r.crew, name: r.runs[i || 0] };      /* runners are always red: which crew they belong to follows from the territory */ ref.gone = false; ref.n = (ref.n || 0) + 1; ref.loot = 1 + (Math.random() * 2 | 0); ref.cash = Math.round(rnd(30, 95) / 5) * 5;
     ref.fig = revFig(cr.col); ref.fig.g.position.set(s.px, 0, -s.py); ref.mk = mkMarker('runner', s, ref, 4.2); if (!G.rev.runners.includes(ref)) G.rev.runners.push(ref); return ref;
   }
@@ -9277,8 +9159,7 @@ function revPlace() {
   for (const m of MK.slice()) if (m.type === 'runner') rmMarker(m);
   for (const f of REV.figs) revFigOff(f); G.rev.runners = []; REV.own = [];
   if (!revOn()) return;
-  if (G.rvk) { for (const e of ECKEN) e.shown = null; rvkRunners(); }
-  else for (const r of REVIERE) if (!revMine(r)) { revRunner(r, null, 0); revRunner(r, null, 1); }
+  for (const r of REVIERE) if (!revMine(r)) { revRunner(r, null, 0); revRunner(r, null, 1); }
   revOwnFigs();
 }
 function revOwnFigs() {                             // your people stand near their warehouse, where you can see them
@@ -9310,13 +9191,13 @@ function revStart() {
   if (G.tutor || !P) return;
   if (P.seen.chef) G.depotPrice = 50;                                 // the tickers work for you now
   if (!revOn()) return;
-  if (!G.rvk) P.rvw = {};                                            // over the day things settle: nothing wobbles any more (in a round the server says what wobbles)
+  P.rvw = {};                                                        // over the day things settle: nothing wobbles any more
   revPlace(); revStory();
   if (false) { P.seen.rvtip = 1; setTimeout(() => { if (G.live) sms('Onkel Mischa', 'Fang mit den Türstehern an: dit Gleimviertel, westlich der Schönhauser. Laut sind se, aber langsam. Liefer dort, zieh ihre Läufer ab, und lass dich nich kriegen.'); }, 14000); }
-  G.rev.atkT = !G.admin && !G.rvk && revTargets().length && Math.random() < .6 ? rnd(150, 330) : 0;
+  G.rev.atkT = !G.admin && revTargets().length && Math.random() < .6 ? rnd(150, 330) : 0;
 }
 function revTick(dt) {
-  const R = G.rev; if (!R) return; if (G.rvk) rvkTick(dt);
+  const R = G.rev; if (!R) return;
   const chased = !!R.chase && G.live && !G.over; if ($('chase-warn').hidden === chased) { $('chase-warn').hidden = !chased; $('chase-edge').hidden = !chased; }
   const L = R.loot;
   if (L && G.mode === 'play') {
@@ -9343,7 +9224,7 @@ function revTick(dt) {
   if (R.atkT > 0) { R.atkT -= dt; if (R.atkT <= 0) revAttack(); }
   const A = R.atk;
   if (A) {
-    A.t -= dt; const aw = $('atk-warn'), busy = !$('chase-warn').hidden || !$('loot-warn').hidden; aw.hidden = busy || DLG || G.mode !== 'play'; if (!aw.hidden) { const wob = revWob(A.r); aw.classList.toggle('last', wob); $('aw-b').textContent = 'Angriff auf ' + A.r.n + '!'; $('aw-s').textContent = 'Rote Säule · noch ' + Math.floor(A.t / 60) + ':' + String(Math.floor(A.t % 60)).padStart(2, '0') + ' · ' + Math.round(hyp(A.mk.x - PL.x, A.mk.y - PL.y) / 10) * 10 + ' m · ' + (A.rvk ? 'dann steht die Ecke wieder' : wob ? 'sonst ist das Revier weg' : 'sonst wackelt dein Revier'); }
+    A.t -= dt; const aw = $('atk-warn'), busy = !$('chase-warn').hidden || !$('loot-warn').hidden; aw.hidden = busy || DLG || G.mode !== 'play'; if (!aw.hidden) { const wob = revWob(A.r); aw.classList.toggle('last', wob); $('aw-b').textContent = 'Angriff auf ' + A.r.n + '!'; $('aw-s').textContent = 'Rote Säule · noch ' + Math.floor(A.t / 60) + ':' + String(Math.floor(A.t % 60)).padStart(2, '0') + ' · ' + Math.round(hyp(A.mk.x - PL.x, A.mk.y - PL.y) / 10) * 10 + ' m · ' + (wob ? 'sonst ist das Revier weg' : 'sonst wackelt dein Revier'); }
     if (!G.heist && !G.race) setTask('Revier verteidigen: ' + A.r.n, 'noch ' + Math.ceil(A.t) + ' s · rote Säule auf der Karte', A.t / A.T);
     if (A.t <= 0) revAtkLost();
   }
@@ -9353,7 +9234,7 @@ function revTick(dt) {
 
 /* ---------- weakening a crew, taking a territory ---------- */
 function revHit(r, d) {
-  if (!r || revMine(r)) return; if (G.rvk) return rvkHit(r, d); const cr = CREWS[r.crew], can = revCan(cr), floor = can ? 0 : 25, h0 = revHold(r), h = Math.max(floor, h0 - d); P.rvh[r.id] = h;
+  if (!r || revMine(r)) return; const cr = CREWS[r.crew], can = revCan(cr), floor = can ? 0 : 25, h0 = revHold(r), h = Math.max(floor, h0 - d); P.rvh[r.id] = h;
   if (h <= 0) return revTake(r);
   if (h0 > 50 && h <= 50 && !P.seen['w' + r.id] && !G.admin) { P.seen['w' + r.id] = 1; setTimeout(() => { if (G.live) sms(cr.boss, cr.warn.replace('{in}', r.in), 'bad'); }, 3000); }      // halfway: the boss notices
   if (!can && h === floor) { if (h0 > floor || G.t > (G.rev.capT || 0)) { G.rev.capT = G.t + 90; toast(r.n + ': ' + cr.kurz + ' bei 25 %. Übernehmen darfst du erst als ' + RANKS[cr.rank][0] + '.'); } }
@@ -9378,7 +9259,7 @@ function crewDown(id) {
 }
 /* the two turns of the story: Mischa hands over the shop, and at the end the whole district is yours */
 function revStory() {
-  if (G.admin || G.rvk || !P.seen.rev) return; const n = revCount(), q = G.rev.q;
+  if (G.admin || !P.seen.rev) return; const n = revCount(), q = G.rev.q;
   if (n >= 3 && !P.seen.chef) { P.seen.chef = 1; q.push(() => talk('mischa', ['Drei von vier Revieren. Ick hab dreißig Jahre für ein Revier jebraucht, und du machst dit in ’n paar Nächten.', 'Ick werd alt, Junge. Meine Datsche in Brandenburg wartet, und die Tomaten ooch.', 'Der Laden jehört ab heute dir. Die Ticker wissen Bescheid: Du kriegst die Ware zum Einkaufspreis. Mach wat draus. Und ruf mal an.'],
     () => { G.depotPrice = 50; banner('Du bist der Chef', 'Dein Laden', 'Ware ab jetzt günstiger: Grundpreis ' + eur0(50) + ' statt ' + eur0(65), 'rank'); addXp(150); saveGame(); })); }
   if (n >= REVIERE.length && !P.seen.pate) { P.seen.pate = 1; q.push(() => talk('kalle', ['Zentrale an Wagen sieben … ach, wat red ick. Der janze Prenzlauer Berg jehört dir.', 'Ick sag ab jetzt Chef zu dir. Fährste trotzdem noch Taxi? Die Leute fragen.', 'Rudi hat übrigens wat für dein Dach jebaut. Steht in der Garage. Is ’n bisschen drüber. Passt zu dir.'],
@@ -9393,7 +9274,6 @@ function revOffer(spot, price) {                       // -> [price, territory i
 const revRate = () => revOn() ? 1 + .25 * (revCount() - 1) : 1;          // every territory you hold brings requests faster
 function revDeliver(o) {
   if (!revOn() || !o.rv) return; const r = revById(o.rv); if (!r || revMine(r)) return; const R = G.rev, c = r.crew;
-  if (G.rvk && !rvkCan(r)) { rvkHit(r, 0); return; }          // a protected corner: nothing to win, and nobody comes after you
   revHit(r, o.big ? 6 : 4); if (revMine(r)) return;
   R.aggro[c] = (R.aggro[c] || 0) + 1; if (!R.chase && Math.random() < Math.min(.6, .12 + .12 * R.aggro[c])) abzStart(c, r.id, R.aggro[c] > 2 ? 2 : 1);
 }
@@ -9442,9 +9322,7 @@ function abzEnd(escaped) {
 }
 /* caught by the gang: they win back 25 points in their territory */
 function abzLose(C) {
-  const r = revById(C.rid); if (!r || revMine(r)) return;
-  if (G.rvk) { if (rvkCan(r)) { P.rvh[r.id] = Math.min(100, revHold(r) + rvkRule('erwischt')); rvkCall('rk_erwischt', { p_ecke: r.id }); toast(r.n + ': ' + CREWS[r.crew].kurz + ' erholt sich auf ' + P.rvh[r.id] + ' %.', 'bad'); } return; }
-  const h0 = revHold(r), h = Math.min(100, h0 + 25); if (h <= h0) return;
+  const r = revById(C.rid); if (!r || revMine(r)) return; const h0 = revHold(r), h = Math.min(100, h0 + 25); if (h <= h0) return;
   P.rvh[r.id] = h; toast(r.n + ': Die Bande holt sich ein Viertel zurück. Sie hält wieder ' + h + ' %.', 'bad');
 }
 function dlgAbzug() {
@@ -9502,7 +9380,6 @@ function revAttack() {
 function revAtkOff() { $('atk-warn').hidden = true; const A = G.rev.atk; if (!A) return; rmMarker(A.mk); if (G.gpsPick === A.mk) { G.gpsPick = null; G.routeT = 0; } G.rev.atk = null; if (!G.heist && !G.race) setTask(''); }
 function revAtkLost() {
   const A = G.rev.atk; if (!A) return; const r = A.r, cr = CREWS[A.crew]; revAtkOff();
-  if (A.rvk) { RVK.snooze[r.id] = G.t + 240; toast('Zu spät an der Säule. ' + r.n + ' wackelt weiter und fällt ' + rvkWhen(r.sv.w + rvkRule('fall_h') * 3600) + ', wenn du sie bis dahin nicht verteidigst.', 'bad'); sfx('bad'); return; }
   const tell = (title, big, small) => { if (G.mode === 'play' && !DLG) dialog({ kind: 'gang', tag: 'Angriff verpasst', title, text: '„' + cr.lost.replace('{r}', r.n) + '“', warn: [big, small], opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] }); else toast(big, 'bad'); };
   if (!revWob(r)) { P.rvw[r.id] = 1; BIG.dirty = true; sfx('bad'); saveGame(); tell(r.n + ' wackelt', 'Dein Revier wackelt jetzt!', 'Du warst nicht rechtzeitig da. Verpasst du noch einen Angriff, ist ' + r.n + ' weg. Wehrst du den nächsten ab, steht es wieder fest.'); return; }
   delete P.rvo[r.id]; delete P.rvw[r.id]; P.rvh[r.id] = 60; BIG.dirty = true; sfx('bad'); G.stats.lostRv++;
@@ -9512,7 +9389,7 @@ function revAtkLost() {
   saveGame();
 }
 function dlgFight() {
-  const A = G.rev.atk; if (!A) return; if (A.rvk) return rvkFight(A); const cr = CREWS[A.crew], fee = 150;
+  const A = G.rev.atk; if (!A) return; const cr = CREWS[A.crew], fee = 150;
   const won = paid => { const r = A.r, n = P.rvd[A.crew] = (P.rvd[A.crew] || 0) + 1; revAtkOff(); delete P.rvw[r.id]; G.stats.def++; addXp(40); toast(r.n + ' gehalten. ' + (n >= 3 ? cr.n + (cr.pl ? ' geben' : ' gibt') + ' auf.' : 'Abgewehrt: ' + n + ' von 3, dann ' + (cr.pl ? 'geben sie' : 'gibt die Bande') + ' auf.'), 'good'); if (n >= 3) G.rev.q.push(() => crewDown(A.crew)); if (!paid) { earn(120, 'Deine Leute legen zusammen:'); abzStart(A.crew, r.id, 1, 32); } saveGame(); };
   dialog({
     kind: 'gang', tag: 'Angriff auf dein Revier', title: A.r.n, text: cr.siege, warn: ['Rechtzeitig da!', 'Vertreib sie oder zahl sie aus, beides zählt als abgewehrt. Dreimal abgewehrt, dann gibt ' + (cr.pl ? 'die Bande' : cr.n) + ' für immer auf. Wegsehen heißt: Die Uhr läuft weiter.'], gold: true, meta: (revWob(A.r) ? 'Das Revier wackelt schon. ' : '') + 'Abgewehrt: ' + (P.rvd[A.crew] || 0) + ' von 3. Beim dritten Mal gibt die Bande auf',
@@ -9552,7 +9429,7 @@ const runDayEur = l => { const r = revOn() ? revAt(l.x, l.y) : null; return !r ?
 function revHud() {
   const el = $('sign-rv'), on = revOn() && !(KZ.signT > G.t); el.hidden = !on; if (!on) return;
   const r = revAt(PL.x, PL.y), mine = revMine(r), cr = CREWS[r.crew];
-  setT(el, mine ? revMineTxt(r) : G.rvk ? r.n + ' · ' + rvkTag(r) : cr.kurz + ' ' + revHold(r) + ' %'); el.style.background = hex6(revCol(r)); el.classList.toggle('wob', !!(mine && revWob(r)));        // the badge on the street sign says where you are; no extra message at the border
+  setT(el, mine ? revMineTxt(r) : cr.kurz + ' ' + revHold(r) + ' %'); el.style.background = hex6(revCol(r)); el.classList.toggle('wob', !!(mine && revWob(r)));        // the badge on the street sign says where you are; no extra message at the border
 }
 function revPath(g, r) { const p = r.poly; g.beginPath(); g.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) g.lineTo(p[i][0], p[i][1]); g.closePath(); }
 function revMapStatic(g, k) {                          // big map, in world metres: a tint per territory and the borders
@@ -9576,303 +9453,11 @@ function revOverlay(g, tx, big, z) {                   // moving things and labe
   if (!big) return;
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   for (const r of REVIERE) {
-    const q = tx(r.cx, r.cy), mine = revMine(r), cr = CREWS[r.crew], a = r.n.toUpperCase(), b = mine ? (r.crew === 'du' ? revShop() : revMineTxt(r)) : G.rvk ? rvkTag(r) : cr.kurz + ' · ' + revHold(r) + ' %';
-    const f1 = G.rvk ? 14 : 17, f2 = G.rvk ? 12 : 14, dy = G.rvk ? 7 : 9;          // nineteen corners need smaller names than four territories
-    g.font = '700 ' + f1 + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; g.lineWidth = 4; g.strokeStyle = 'rgba(11,14,26,.9)'; g.strokeText(a, q[0], q[1] - dy); g.fillStyle = hex6(revCol(r)); g.fillText(a, q[0], q[1] - dy);
-    g.font = '600 ' + f2 + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; g.strokeText(b, q[0], q[1] + dy); g.fillStyle = '#ebe2bd'; g.fillText(b, q[0], q[1] + dy);
+    const q = tx(r.cx, r.cy), mine = revMine(r), cr = CREWS[r.crew], a = r.n.toUpperCase(), b = mine ? (r.crew === 'du' ? revShop() : revMineTxt(r)) : cr.kurz + ' · ' + revHold(r) + ' %';
+    g.font = '700 17px "Barlow Condensed", "Arial Narrow", sans-serif'; g.lineWidth = 4; g.strokeStyle = 'rgba(11,14,26,.9)'; g.strokeText(a, q[0], q[1] - 9); g.fillStyle = hex6(revCol(r)); g.fillText(a, q[0], q[1] - 9);
+    g.font = '600 14px "Barlow Condensed", "Arial Narrow", sans-serif'; g.strokeText(b, q[0], q[1] + 9); g.fillStyle = '#ebe2bd'; g.fillText(b, q[0], q[1] + 9);
   }
 }
-/* ============================================================
-   ECKEN: for the Revierkampf (a round among friends) the four territories are split into corners around real places.
-   A corner is the part of its territory that lies nearer to its place than to any other place there, so the big streets stay the borders.
-   id, name, "at the …", territory, and where the place is (metres)
-   ============================================================ */
-const ECKEN = [
-  ['mauer', 'Mauerpark', 'am Mauerpark', 'gleim', -1190, 200], ['falk', 'Falkplatz', 'am Falkplatz', 'gleim', -1034, 590],
-  ['jahn', 'Jahn-Sportpark', 'am Jahn-Sportpark', 'gleim', -667, 343], ['arnim', 'Arnimplatz', 'am Arnimplatz', 'gleim', -628, 1232],
-  ['helmi', 'Helmholtzplatz', 'am Helmholtzplatz', 'helm', 54, 274], ['gethse', 'Gethsemanekirche', 'an der Gethsemanekirche', 'helm', -160, 793],
-  ['humann', 'Humannplatz', 'am Humannplatz', 'helm', 257, 959], ['sbahn', 'S Prenzlauer Allee', 'am S-Bahnhof Prenzlauer Allee', 'helm', 518, 492],
-  ['kultur', 'Kulturbrauerei', 'an der Kulturbrauerei', 'kolle', -215, -160], ['oder', 'Oderberger Straße', 'in der Oderberger Straße', 'kolle', -924, -21],
-  ['zion', 'Zionskirche', 'an der Zionskirche', 'kolle', -970, -671], ['kollwitz', 'Kollwitzplatz', 'am Kollwitzplatz', 'kolle', -63, -470],
-  ['wasser', 'Wasserturm', 'am Wasserturm', 'kolle', 5, -764], ['teuto', 'Teutoburger Platz', 'am Teutoburger Platz', 'kolle', -620, -962],
-  ['thael', 'Thälmann-Park', 'im Thälmann-Park', 'boetz', 773, 276], ['froebel', 'Fröbelplatz', 'am Fröbelplatz', 'boetz', 552, -30],
-  ['wins', 'Winsstraße', 'in der Winsstraße', 'boetz', 424, -566], ['arns', 'Arnswalder Platz', 'am Arnswalder Platz', 'boetz', 1304, -811],
-  ['fhain', 'Volkspark Friedrichshain', 'am Volkspark Friedrichshain', 'boetz', 994, -1385],
-].map(a => ({ id: a[0], n: a[1], in: a[2], v: a[3], x: a[4], y: a[5], cx: a[4], cy: a[5], wo: a[2], crew: 'du', runs: [], poly: [], bb: [0, 0, 0, 0] }));
-const ECK_CREW = { helm: 'tuer', gleim: 'tuer', kolle: 'last', boetz: 'haus' };          // who holds a corner nobody has taken yet
-/* the corner of a territory that a point belongs to: the nearest place */
-function eckIn(v, x, y) { let b = null, bd = 1e18; for (const e of ECKEN) if (e.v === v) { const d = (e.x - x) * (e.x - x) + (e.y - y) * (e.y - y); if (d < bd) { bd = d; b = e; } } return b; }
-/* what is left of a polygon on a's side of the line halfway between a and b */
-function eckClip(p, a, b) {
-  const nx = b.x - a.x, ny = b.y - a.y, c = (b.x * b.x + b.y * b.y - a.x * a.x - a.y * a.y) / 2, f = q => nx * q[0] + ny * q[1] - c, o = [];
-  for (let i = 0; i < p.length; i++) { const s = p[i], t = p[(i + 1) % p.length], fs = f(s), ft = f(t); if (fs <= 0) o.push(s); if ((fs < 0) !== (ft < 0) && fs !== ft && fs !== 0) { const k = fs / (fs - ft); o.push([s[0] + (t[0] - s[0]) * k, s[1] + (t[1] - s[1]) * k]); } }
-  return o;
-}
-function eckInit() {
-  for (const e of ECKEN) {
-    let p = REV4.find(r => r.id === e.v).poly; for (const o of ECKEN) if (o !== e && o.v === e.v) p = eckClip(p, e, o);
-    const bb = [1e9, 1e9, -1e9, -1e9]; for (const q of p) { bb[0] = Math.min(bb[0], q[0]); bb[1] = Math.min(bb[1], q[1]); bb[2] = Math.max(bb[2], q[0]); bb[3] = Math.max(bb[3], q[1]); }
-    let A = 0, cx = 0, cy = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], w = a[0] * b[1] - b[0] * a[1]; A += w; cx += (a[0] + b[0]) * w; cy += (a[1] + b[1]) * w; }
-    e.poly = p; e.bb = bb; if (Math.abs(A) > 1) { e.cx = cx / (3 * A); e.cy = cy / (3 * A); }          // the name sits in the middle of the corner
-  }
-}
-
-/* ============================================================
-   REVIERKAMPF: a round of two to eight friends shares the district. Nobody has to be online at the same time:
-   the server (Supabase, see supabase-revierkampf.sql) keeps who holds which corner and enforces the rules,
-   the game asks for the state every 25 seconds. In your own game the others appear as crews of their own
-   (CREWS.f0 … f7), so runners, Abzieher, hold in per cent and the red pillar work exactly as in the career.
-   A round has its own save game (P.rvk); the career is not touched. G.rvk is set while such a night runs.
-   ============================================================ */
-const RVK_COL = [0x4aa8ff, 0xff6fb5, 0x2ed3c6, 0xffe14a, 0xf0f0f0, 0xb08a5a, 0x7f8cff, 0x9fb3c8], RVK_KEY = 'schneetreiben-runde-';
-const RVK = { code: '', st: null, p: null, t: 0, busy: false, log: 0, q: [], sendT: 0, snooze: {}, told: {}, mock: false, pick: null, view: false, list: null, nacht: false, dt: 0, saveT: 0, pushing: false, again: false, starting: false, sure: 0 };
-const RVK_ERR = { fremd: 'Du bist nicht in dieser Runde.', unbekannt: 'Diese Runde gibt es nicht. Stimmt der Code?', voll: 'Die Runde ist voll.', besetzt: 'Die Ecke ist schon vergeben. Such dir eine andere aus.', zu_viele: 'Du bist schon in fünf Runden.', titel: 'Name der Runde: 1 bis 30 Zeichen, nur Buchstaben, Ziffern und Leerzeichen.', karte: 'Die Karte passt nicht zu dieser Runde.', spaeter: 'Gerade klappt es nicht. Versuch es gleich nochmal.', zu_gross: 'Der Spielstand ist zu groß.', gesperrt: 'Zu viele Versuche. In einer Stunde nochmal.', netz: 'Keine Verbindung zum Server.', falsche_pin: 'Falsche PIN. Bitte in den Einstellungen neu einloggen.' };
-const rvkAcc = () => cloudOn() && !!CL.name;
-const rvkNow = () => Date.now() / 1000 + RVK.dt;
-const rvkWho = n => (RVK.st && RVK.st.spieler.find(s => s.name === n)) || null;
-const rvkMe = () => RVK.st ? rvkWho(RVK.st.ich) : null;
-const rvkRule = k => { const r = RVK.st && RVK.st.runde && RVK.st.runde.regeln; return r && typeof r[k] === 'number' ? r[k] : { fall_h: 24, schutz_h: 24, welpen: 3, halten: 50, erwischt: 25 }[k]; };
-const rvkGen = n => /[sxzß]$/i.test(n) ? n + '’' : n + 's';
-const rvkKey = () => RVK_KEY + RVK.code + '.' + (RVK.mock ? 'probe' : CL.name.toLowerCase());
-function rvkWhen(sec) {
-  const d = new Date((sec - RVK.dt) * 1000), n = new Date(), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
-  return (days === 0 ? 'heute ' : days === 1 ? 'morgen ' : d.toLocaleDateString('de-DE', { weekday: 'long' }) + ' ') + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
-}
-function rvkCall(fn, a) {
-  const args = Object.assign({ p_name: CL.name, p_pin: CL.pin }, fn === 'rk_meine' || fn === 'rk_neu' ? {} : { p_code: RVK.code }, a);
-  return RVK.mock ? Promise.resolve(rvkMock(fn, args)) : cloudCall(fn, args);
-}
-/* a friend as a crew: name, colour and car are theirs, the lines are the same for everybody */
-function rvkCrew(s) {
-  const k = 'f' + s.farbe, nm = s.name, gen = rvkGen(nm), old = CREWS[k];
-  CREWS[k] = Object.assign(old && old.who === nm ? old : {}, { who: nm, n: gen + ' Leute', kurz: nm, gen: 'von ' + nm, boss: nm, ch: '', col: RVK_COL[s.farbe] || RVK_COL[0], car: CARS[s.car] && !CARS[s.car].rent ? s.car : 'taxi', rank: 0, pl: true,
-    cry: ['Schöne Grüße von ' + nm + '!', 'Das ist ' + gen + ' Ecke!', 'Finger weg!', nm + ' lässt grüßen!'],
-    warn: 'Ich seh genau, was du {in} treibst. Lass es.', run: 'Das ist ' + gen + ' Ecke. Und du bist nicht ' + nm + '.', abz: 'Schöne Grüße von ' + nm + '. Kofferraum auf.',
-    siege: gen + ' Leute stehen an deiner Ecke und winken deine Kunden weiter.', lost: '{r} war meine Ecke. Die hole ich mir wieder.', atk: '{r} gehört bald mir. Komm doch vorbei.', out: [] });
-}
-/* the server's state becomes what the territory code works with: who holds which corner and how firmly */
-function rvkApply(st) {
-  if (!st || !st.ecken || !P || !P.rvk) return;
-  if (!st.log) st.log = []; RVK.st = st; RVK.dt = st.now - Date.now() / 1000;
-  const me = st.ich, m = {}; for (const k of st.ecken) m[k.e] = k; for (const s of st.spieler) if (s.name !== me) rvkCrew(s);
-  P.rvo = {}; P.rvh = {}; P.rvw = {};
-  for (const e of ECKEN) {
-    const k = e.sv = m[e.id] || { e: e.id, o: null, h: 100 }, o = k.o && k.o !== me ? rvkWho(k.o) : null; e.crew0 = ECK_CREW[e.v];
-    if (k.o === me) { e.crew = k.z ? 'du' : e.crew0; if (!k.z) { P.rvo[e.id] = 1; if (k.w) P.rvw[e.id] = 1; } }
-    else { e.crew = o ? 'f' + o.farbe : e.crew0; P.rvh[e.id] = k.h; }
-  }
-  if (typeof BIG !== 'undefined') BIG.dirty = true;
-}
-/* may you weaken this corner right now? Not a home, not while it is protected or already wobbling, and nobody in their first nights */
-function rvkCan(e) {
-  const k = e.sv; if (!k) return true; if (k.z || k.w || (k.s && k.s > rvkNow())) return false;
-  if (k.o) { const me = rvkMe(), o = rvkWho(k.o), w = rvkRule('welpen'); if (!me || !o || me.naechte < w || o.naechte < w) return false; }
-  return true;
-}
-function rvkWhy(e) {
-  const k = e.sv || {}, o = k.o && rvkWho(k.o), me = rvkMe(), w = rvkRule('welpen');
-  return k.z ? 'Zuhause' : k.w ? 'wackelt' + (k.a === (RVK.st && RVK.st.ich) ? ', fällt ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) : '') : k.s && k.s > rvkNow() ? 'geschützt bis ' + rvkWhen(k.s) : o && o.naechte < w ? 'neu dabei, noch geschützt' : o && me && me.naechte < w ? 'für dich ab deiner ' + (w + 1) + '. Nacht' : '';
-}
-const rvkTag = e => CREWS[e.crew].kurz + ' · ' + (rvkWhy(e) || revHold(e) + ' %');
-/* one runner of the owner stands in every corner you could take */
-function rvkRunners() {
-  if (!G.rev || !G.live || !G.rvk) return;
-  ECKEN.forEach((e, i) => {
-    const want = !revMine(e) && rvkCan(e) ? e.crew : ''; if (e.shown === want) return;
-    for (const f of G.rev.runners.filter(x => x.r === e)) { if (!f.gone) { rmMarker(f.mk); revFigOff(f.fig); } G.rev.runners.splice(G.rev.runners.indexOf(f), 1); }
-    e.shown = want; if (!want) return;
-    const pool = e.sv && e.sv.o ? GENERIC : (REV4.find(r => r.crew === e.crew0) || {}).runs || GENERIC; e.runs = [pool[i % pool.length]]; revRunner(e, null, 0);
-  });
-}
-/* a delivery or a robbed runner: shown at once, the server has the last word */
-function rvkHit(r, d) {
-  if (!rvkCan(r)) { if (!RVK.told[r.id]) { RVK.told[r.id] = 1; toast(r.n + ' (' + CREWS[r.crew].kurz + '): ' + rvkWhy(r) + '. Hier ist gerade nichts zu holen.'); } return; }
-  P.rvh[r.id] = Math.max(1, revHold(r) - d);
-  const last = RVK.q[RVK.q.length - 1]; if (last && last.r === r && last.d + d <= 8) last.d += d; else RVK.q.push({ r, d });
-  toast(r.n + ': ' + CREWS[r.crew].kurz + ' nur noch bei ' + P.rvh[r.id] + ' %.', 'good');
-}
-async function rvkSend() {
-  const it = RVK.q.shift(), r = it.r; RVK.busy = true; RVK.sendT = 2.4;
-  const res = await rvkCall('rk_treffer', { p_ecke: r.id, p_d: it.d }); RVK.busy = false;
-  if (!G.rvk) return;
-  if (res.err === 'netz' || res.err === 'zu_schnell') { RVK.q.unshift(it); RVK.sendT = res.err === 'netz' ? 8 : 3; return; }
-  if (res.err) { RVK.t = 0; return; }                              // refused (protected meanwhile, already wobbling): the next state says why
-  rvkApply(res); rvkRunners(); if (!G.live) return;
-  if (res.art === 'nimmt') { const v = 100; G.money += v; G.stats.karEur += v; G.stats.took++; banner('Ecke übernommen', r.n, '+' + eur0(v) + ' · ' + rvkRule('schutz_h') + ' Stunden lang kann sie dir niemand nehmen', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); saveGame(); }
-  else if (res.art === 'wackelt') { const k = r.sv; banner('Ecke wackelt', r.n, (k.o || 'Der Besitzer') + ' hat bis ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + ' Zeit, sie zu verteidigen. Sonst gehört sie dir.', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); }
-  else if (res.art === 'eine_reicht') toast(r.n + ' ist sturmreif. Aber bei ' + (r.sv.o || 'diesem Gegner') + ' wackelt schon eine Ecke, und mehr als eine auf einmal geht nicht.');
-}
-/* whatever is still waiting when the night ends goes out one by one */
-async function rvkFlush() { const q = RVK.q.splice(0); for (const it of q) { await rvkCall('rk_treffer', { p_ecke: it.r.id, p_d: it.d }); await new Promise(f => setTimeout(f, 2300)); } }
-async function rvkPoll() {
-  RVK.busy = true; RVK.t = 25; const r = await rvkCall('rk_stand', { p_seit: RVK.log }); RVK.busy = false;
-  if (r.err || !G.rvk) return; rvkApply(r); rvkRunners(); rvkFeed(r.log);
-}
-function rvkTick(dt) {
-  if (!P || !P.rvk || !G.live) return; RVK.sendT -= dt; RVK.t -= dt;
-  if (!RVK.busy) { if (RVK.q.length) { if (RVK.sendT <= 0) rvkSend(); } else if (RVK.t <= 0) rvkPoll(); }
-  if (G.t > 10 && !G.rev.atk && !G.rev.chase && !G.race && !G.heist && !DLG) for (const e of ECKEN) if (P.rvw[e.id] && (RVK.snooze[e.id] || 0) < G.t) { rvkAlarm(e); break; }
-}
-/* one of your corners wobbles: the red pillar. Be there in time and it stands again */
-function rvkAlarm(r) {
-  const R = G.rev, at = rvkWho(r.sv.a), id = at ? 'f' + at.farbe : r.crew0, cr = CREWS[id]; let s = null;
-  for (let i = 0; i < 30 && !s; i++) { const q = spotNear(rnd(r.bb[0] + 40, r.bb[2] - 40), rnd(r.bb[1] + 40, r.bb[3] - 40)); if (revAt(q.x, q.y) === r && hyp(q.x - PL.x, q.y - PL.y) > 120 && !MK.some(m => hyp(m.x - q.x, m.y - q.y) < 40)) s = q; }
-  if (!s) { RVK.snooze[r.id] = G.t + 30; return; }
-  const T = clamp(55 + hyp(s.x - PL.x, s.y - PL.y) / 8.5, 90, 210);
-  R.atk = { r, crew: id, t: T, T, name: 'Angriff: ' + r.n, rvk: true }; R.atk.mk = mkMarker('fight', s, R.atk, 6.2);
-  sms(cr.boss, cr.atk.replace('{r}', r.n), 'bad'); sfx('heat'); if (!G.gpsPick && !G.gpsMode) { G.gpsPick = R.atk.mk; G.routeT = 0; }
-  toast(r.n + ' wackelt! Fahr zur roten Säule, dann steht die Ecke wieder. Sonst fällt sie ' + rvkWhen(r.sv.w + rvkRule('fall_h') * 3600) + ' an ' + cr.boss + '.', 'bad');
-}
-function rvkFight(A) {
-  const cr = CREWS[A.crew], r = A.r;
-  dialog({ kind: 'gang', tag: 'Angriff auf deine Ecke', title: r.n, text: cr.siege, warn: ['Rechtzeitig da!', 'Vertreib sie, dann steht ' + r.n + ' wieder bei ' + rvkRule('halten') + ' %. Einer hängt sich an dich dran.'], gold: true, meta: cr.boss + ' hat die Ecke zum Wackeln gebracht',
-    opts: [{ label: 'Vertreiben', sub: 'Hupen, Gas, durch', fn: () => {
-      revAtkOff(); G.stats.def++; abzStart(A.crew, r.id, 1, 32);
-      rvkCall('rk_halten', { p_ecke: r.id }).then(res => { if (res.err) { toast(res.err === 'zu_spaet' ? r.n + ' war schon gefallen.' : RVK_ERR[res.err] || 'Das hat nicht geklappt.', 'bad'); RVK.t = 0; return; } rvkApply(res); rvkRunners(); toast(r.n + ' gehalten. Die Ecke steht wieder bei ' + rvkRule('halten') + ' %.', 'good'); sfx('good'); });
-    } }, { label: 'Noch nicht', esc: 1, fn: () => { } }] });
-}
-/* what the others did since you last looked, as messages on the phone */
-function rvkFeed(log) {
-  if (!RVK.st || !log) return; const me = RVK.st.ich, E = id => ECKEN.find(x => x.id === id) || { n: id || '', in: 'dort' };
-  for (const l of log) {
-    if (l.id <= RVK.log) continue; RVK.log = l.id; if (RVK.p) RVK.p.rvkLog = l.id; const e = E(l.ecke), n = e.n, mine = l.wer === me;
-    if (l.art === 'nimmt') { if (!mine) sms(l.wer, n + ' gehört jetzt mir.'); }
-    else if (l.art === 'wackelt') { if (l.ziel === me) sms(l.wer, n + ' wackelt. Du hast 24 Stunden.', 'bad'); else if (!mine) sms(l.wer, n + ' wackelt. ' + l.ziel + ' hat 24 Stunden.'); }
-    else if (l.art === 'faellt') { if (l.ziel === me) sms(l.wer, n + ' gehört jetzt mir. Du warst nicht da.', 'bad'); else if (mine) banner('Ecke gefallen', n, l.ziel + ' hat nicht verteidigt. Sie gehört jetzt dir.', 'kiez'); else sms(l.wer, n + ' gehört jetzt mir. ' + l.ziel + ' war nicht da.'); }
-    else if (l.art === 'haelt') { if (l.ziel === me) sms(l.wer, n + ' bleibt meine. Netter Versuch.', 'bad'); else if (!mine) sms(l.wer, n + ' verteidigt. ' + l.ziel + ' geht leer aus.'); }
-    else if (l.art === 'erwischt') { if (l.ziel === me) sms('Deine Leute', 'Wir haben ' + l.wer + ' ' + e.in + ' erwischt. Die Ecke steht wieder fester.', 'good'); }
-    else if (l.art === 'pate') { if (mine) banner('Pate der Woche', 'Das bist du', l.wert + ' Punkte', 'rank'); else sms(l.wer, 'Pate der Woche, ' + l.wert + ' Punkte. Verneigt euch.'); }
-    else if (l.art === 'neu') { if (!mine) sms(l.wer, 'Bin jetzt dabei. Mein Zuhause: ' + n + '.'); }
-    else if (l.art === 'raus') { if (!mine) sms(l.wer, 'Ich bin raus aus der Runde.'); }
-    else if (l.art === 'verfall') sms('Kiezfunk', (mine ? 'Du warst' : l.wer + ' war') + ' zu lange weg: ' + n + ' gehört wieder der Bande.');
-  }
-}
-/* ---------- the round's own save game ---------- */
-function rvkCar(p) { const g = p && p.g, ok = k => !!CARS[k] && !CARS[k].rent && !!g.owned[k]; return g && ok(g.cur) ? g.cur : (g && Object.keys(g.owned).find(ok)) || 'taxi'; }
-/* moving in: one car with everything on it and at most 1,500 € come along from the career, which itself loses nothing */
-function rvkProfile(src) {
-  const q = newProfile(), c = rvkCar(src), g = src && src.g;
-  Object.assign(q, { tut: 2, money: clamp(Math.round((src && src.money) || 0), 150, 1500), mate: 2, kit: 1, depotSeen: true, rvk: 1, rvkLog: 0 }); q.seen = { kalle: 1 }; if (src && src.seen) for (const k in TIPS) if (src.seen['t' + k]) q.seen['t' + k] = 1;          // what the career has explained already is not explained again
-  q.g.owned[c] = true; q.g.cur = c; if (g && g.owned[c]) for (const k of ['lv', 'paint', 'paints', 'neon']) if (g[k] && g[k][c] != null) q.g[k][c] = JSON.parse(JSON.stringify(g[k][c]));
-  return fixProfile(q);
-}
-function rvkSave() {
-  const q = RVK.p; if (!q) return; q.at = Date.now(); q.car = q.g.cur; try { localStorage.setItem(rvkKey(), JSON.stringify(q)); } catch (e) { }
-  clearTimeout(RVK.saveT); RVK.saveT = setTimeout(rvkPush, RVK.nacht ? 60 : 4000);
-}
-async function rvkPush() {
-  if (RVK.pushing) { RVK.again = true; return; } const q = RVK.p; if (!q) return;
-  RVK.pushing = true; const n = RVK.nacht; RVK.nacht = false; const r = await rvkCall('rk_sichern', { p_profil: JSON.parse(JSON.stringify(q)), p_nacht: n }); RVK.pushing = false;
-  if (r.err === 'netz' && n) RVK.nacht = true; if (RVK.again) { RVK.again = false; rvkSave(); }
-}
-function rvkOff() { G.rvk = false; REVIERE = REV4; RVK.q.length = 0; RVK.p = null; if (typeof BIG !== 'undefined') BIG.dirty = true; }
-async function rvkPlay() {
-  if (RVK.starting) return; RVK.starting = true; rvkMsg('');
-  const again = G.rvk && RVK.p && RVK.p === P, r = again ? { profil: P } : await rvkCall('rk_laden', {}), st = r.err ? r : await rvkCall('rk_stand', { p_seit: 0 }); RVK.starting = false;
-  if (st.err) { if (again) toTitle(); else rvkMsg(st.err); return; }
-  let q = r.profil, loc = null; if (!again) try { loc = JSON.parse(localStorage.getItem(rvkKey()) || 'null'); } catch (e) { }
-  if (loc && loc.g && loc.rvk && (!q || !q.g || (loc.at || 0) > (q.at || 0))) q = loc;
-  const fresh = !q || !q.g; if (fresh) q = rvkProfile(P);
-  q.rvk = 1; fixProfile(q); G.admin = false; G.rek = false; P = q; GAR = P.g; RVK.p = q; G.rvk = true; REVIERE = ECKEN;
-  RVK.q.length = 0; RVK.snooze = {}; RVK.told = {}; RVK.t = 25; RVK.sendT = 0; RVK.busy = false; RVK.log = q.rvkLog || 0;
-  rvkApply(st); $('rvk').hidden = true; startShift(false); G.rvk = true;
-  const news = st.log.filter(l => l.id > RVK.log).slice(-5), last = st.log.length ? st.log[st.log.length - 1].id : RVK.log; RVK.log = Math.max(RVK.log, last - news.length);
-  if (news.length) setTimeout(() => { if (G.rvk && G.live) { RVK.log = Math.min(RVK.log, news[0].id - 1); rvkFeed(news); RVK.log = Math.max(RVK.log, last); q.rvkLog = RVK.log; } }, 6000); else q.rvkLog = RVK.log = Math.max(RVK.log, last);
-  const me = rvkMe(), w = rvkRule('welpen'), n = ECKEN.filter(revMine).length;
-  toast(st.runde.titel + ': Du hältst ' + n + (n === 1 ? ' Ecke' : ' Ecken') + '. ' + (me && me.naechte < w ? 'Noch ' + (w - me.naechte) + (w - me.naechte === 1 ? ' Nacht' : ' Nächte') + ' geschützt: Hol dir Ecken von den Banden.' : 'Liefer in fremden Ecken und zieh ihre Läufer ab.'), 'good');
-  if (fresh) saveGame(false);
-}
-/* ---------- the menu: your rounds, founding one, joining one, choosing a home ---------- */
-function rvkMsg(e, ok) { const m = $('rvk-msg'); m.className = 'o-note' + (ok ? ' ok' : e ? ' bad' : ''); m.textContent = !e ? '' : ok ? e : RVK_ERR[e] || CLERR[e] || 'Das hat nicht geklappt (' + e + ').'; }
-function rvkMenu(code) {
-  $('rvk').hidden = false; RVK.pick = null; RVK.view = false; RVK.mock = false; RVK.list = null; RVK.sure = 0; rvkMsg(''); rvkPanel();
-  if (rvkAcc()) rvkList().then(() => { if (code) rvkJoin(code); }); else if (code) rvkMsg('Zum Beitreten brauchst du ein Konto. Danach den Einladungslink nochmal öffnen.', true);
-}
-async function rvkList() { const r = await rvkCall('rk_meine', {}); RVK.list = r.err ? [] : r.runden; if (r.err) rvkMsg(r.err); rvkPanel(); }
-async function rvkJoin(code) {
-  code = String(code || '').trim().toUpperCase(); if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code)) { rvkMsg('unbekannt'); return; }
-  const r = await rvkCall('rk_bei', { p_code: code, p_home: '', p_car: '' }); if (r.err) { rvkMsg(r.err); return; }
-  rvkMsg(''); if (r.gast) { RVK.pick = { code, st: r, home: '' }; rvkPanel(); } else rvkShow(code, r);
-}
-async function rvkEnter(code) { RVK.code = code; const r = await rvkCall('rk_stand', { p_seit: 0 }); if (r.err) { rvkMsg(r.err); return; } rvkShow(code, r); }
-function rvkShow(code, st) { RVK.code = code; RVK.st = st; RVK.pick = null; RVK.view = true; RVK.sure = 0; rvkMsg(''); rvkPanel(); }
-async function rvkPickGo() {
-  const p = RVK.pick, car = rvkCar(P); let r;
-  if (p.probe) { RVK.mock = true; RVK.code = 'PROBE'; rvkMockNew(p.home, car); r = rvkMock('rk_stand', {}); }
-  else if (p.neu != null) r = await rvkCall('rk_neu', { p_titel: p.neu, p_karte: ECKEN.map(e => ({ e: e.id, v: e.v })), p_home: p.home, p_car: car });
-  else r = await rvkCall('rk_bei', { p_code: p.code, p_home: p.home, p_car: car });
-  if (r.err) { rvkMsg(r.err); if (r.err === 'besetzt' && p.code) rvkJoin(p.code); return; }
-  rvkShow(r.runde.code, r);
-}
-function rvkProbe() { RVK.mock = true; RVK.code = 'PROBE'; const st = rvkMock('rk_stand', {}); if (st.err) { RVK.mock = false; RVK.pick = { probe: true, home: '' }; rvkPanel(); } else rvkShow('PROBE', st); }
-function rvkPanel() {
-  const B = $('rvk-body'), sub = $('rvk-sub'); B.textContent = '';
-  const add = (tag, cls, txt, par) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; (par || B).append(x); return x; };
-  const btn = (txt, fn, cls, par) => { const b = add('button', cls, txt, par); b.type = 'button'; b.onclick = fn; return b; };
-  const ready = !!P && !P.rvk && P.tut >= 2 && P.night >= 3;
-  if (RVK.view && RVK.st) {
-    const st = RVK.st, me = st.ich, R = st.runde, w = rvkRule('welpen'), cnt = {}; for (const k of st.ecken) if (k.o) cnt[k.o] = (cnt[k.o] || 0) + 1;
-    sub.textContent = R.titel + (RVK.mock ? ' · allein gegen die Banden, nichts davon geht online' : ' · Code ' + R.code + ' · Wertung bis Sonntag 20 Uhr');
-    for (const s of st.spieler.slice().sort((a, b) => b.punkte - a.punkte)) {
-      const row = add('div', 'rvk-row'), dot = add('i', '', null, row), t = add('div', '', null, row); dot.style.background = hex6(s.name === me ? HOME_COL : RVK_COL[s.farbe] || RVK_COL[0]);
-      add('b', '', s.name + (s.name === me && !RVK.mock ? ' (du)' : '') + (R.pate === s.name ? ' · Pate der Woche' : ''), t);
-      add('span', '', (cnt[s.name] || 0) + ((cnt[s.name] || 0) === 1 ? ' Ecke' : ' Ecken') + ' · ' + Math.round(s.punkte) + ' Punkte diese Woche' + (s.naechte < w ? ' · neu dabei, noch ' + (w - s.naechte) + (w - s.naechte === 1 ? ' Nacht' : ' Nächte') + ' geschützt' : ''), t);
-    }
-    for (const k of st.ecken) if (k.o === me && k.w) { const e = ECKEN.find(x => x.id === k.e); add('p', 'o-note bad', (e ? e.n : k.e) + ' wackelt: ' + k.a + ' greift an. Verteidige sie in deiner nächsten Nacht, spätestens ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + '.'); }
-    btn('Nacht starten', rvkPlay, 'rvk-go');
-    const row = add('div', 'rk-btns');
-    if (!RVK.mock) btn('Einladungslink kopieren', ev => { const link = location.origin + location.pathname + '?runde=' + R.code, done = ok => { ev.target.textContent = ok ? 'Link kopiert' : link; }; try { navigator.clipboard.writeText(link).then(() => done(true), () => done(false)); } catch (e) { done(false); } }, '', row);
-    btn(RVK.sure ? 'Wirklich? Deine Ecken gehen an die Banden' : RVK.mock ? 'Proberunde löschen' : 'Runde verlassen', async () => {
-      if (!RVK.sure) { RVK.sure = 1; rvkPanel(); return; }
-      const r = await rvkCall('rk_raus', { p_wen: null }); if (r.err) { rvkMsg(r.err); return; } try { localStorage.removeItem(rvkKey()); } catch (e) { } rvkMenu();
-    }, '', row);
-    btn('Andere Runde', () => rvkMenu(), '', row);
-    return;
-  }
-  if (RVK.pick) {
-    const p = RVK.pick, taken = {}; if (p.st) for (const k of p.st.ecken) if (k.o) taken[k.e] = k.o;
-    sub.textContent = 'Such dir dein Zuhause aus. Diese Ecke kann dir niemand nehmen, und hier beginnt jede Nacht. Alle anderen Ecken musst du dir holen.';
-    for (const v of REV4) { add('div', 'lab', v.n); const g = add('div', 'rvk-eck'); for (const e of ECKEN) if (e.v === v.id) { const b = btn(e.n, () => { p.home = e.id; rvkPanel(); }, p.home === e.id ? 'on' : '', g); if (taken[e.id]) { b.disabled = true; add('small', '', taken[e.id], b); } } }
-    if (!P.rvk) add('p', 'o-note', 'Du ziehst mit deinem Auto (' + CARS[rvkCar(P)].n + ') und ' + eur0(clamp(Math.round(P.money || 0), 150, 1500)) + ' um. Deine Karriere bleibt, wie sie ist.');
-    const row = add('div', 'rk-btns'); btn('Abbrechen', () => rvkMenu(), '', row); btn(p.probe ? 'Proberunde starten' : p.neu != null ? 'Runde gründen' : 'Beitreten', rvkPickGo, 'rvk-ok', row).disabled = !p.home;
-    return;
-  }
-  sub.textContent = 'Eine Runde aus zwei bis acht Freunden teilt sich den Kiez in 19 Ecken. Jeder spielt seine Nächte, wann er will: Was du dabei einnimmst oder verlierst, sehen die anderen beim nächsten Mal. Eine Ecke fällt erst, wenn ihr Besitzer sie 24 Stunden lang nicht verteidigt.';
-  if (!rvkAcc()) {
-    add('p', 'o-note', cloudOn() ? 'Für eine Runde mit Freunden brauchst du ein Konto mit Name und PIN, damit der Server weiß, wem welche Ecke gehört.' : 'Runden mit Freunden gibt es in dieser Kopie des Spiels nicht.');
-    if (cloudOn()) btn('Einloggen oder Konto anlegen', () => { $('rvk').hidden = true; openOpts(); }, 'rvk-go');
-  } else {
-    add('div', 'lab', 'Deine Runden');
-    if (!RVK.list) add('p', 'o-note', 'Lädt …'); else if (!RVK.list.length) add('p', 'o-note', 'Du bist noch in keiner Runde.');
-    else for (const r of RVK.list) { const row = add('div', 'rvk-row'), t = add('div', '', null, row); add('b', '', r.titel, t); add('span', '', 'Code ' + r.code + ' · ' + r.spieler + ' Spieler · ' + r.ecken + (r.ecken === 1 ? ' Ecke' : ' Ecken') + (r.wackelt ? ' · ' + r.wackelt + ' wackelt!' : ''), t); btn('Öffnen', () => rvkEnter(r.code), '', row); }
-    if (ready) {
-      add('div', 'lab', 'Neue Runde gründen'); const f1 = add('div', 'rk-name'), i1 = add('input', '', null, f1); i1.maxLength = 30; i1.value = rvkGen(CL.name).replace('’', '') + ' Runde'; i1.setAttribute('aria-label', 'Name der Runde'); btn('Gründen', () => { RVK.pick = { neu: i1.value.trim(), home: '' }; rvkMsg(''); rvkPanel(); }, '', f1);
-      add('div', 'lab', 'Einer Runde beitreten'); const f2 = add('div', 'rk-name'), i2 = add('input', '', null, f2); i2.maxLength = 5; i2.placeholder = 'Code mit fünf Zeichen'; i2.autocapitalize = 'characters'; i2.spellcheck = false; i2.setAttribute('aria-label', 'Code der Runde'); btn('Beitreten', () => rvkJoin(i2.value), '', f2);
-    }
-  }
-  if (!ready) add('p', 'o-note', 'Eine eigene Runde öffnet sich nach drei Nächten Karriere. ' + (P && P.tut >= 2 ? 'Im gewählten Spielstand ' + (3 - P.night === 1 ? 'fehlt noch eine.' : 'fehlen noch ' + (3 - P.night) + '.') : 'Spiel zuerst die Einführung.'));
-  else btn('Proberunde: allein gegen die Banden, ohne Server', rvkProbe, 'rvk-wide');
-}
-/* ---------- the trial round: the same rules without a server, against the three crews only ---------- */
-function rvkMockLoad() { let o = null; try { o = JSON.parse(localStorage.getItem(RVK_KEY + 'probe') || 'null'); } catch (e) { } return o && o.ecken ? o : null; }
-function rvkMockSave(o) { try { localStorage.setItem(RVK_KEY + 'probe', JSON.stringify(o)); } catch (e) { } }
-function rvkMockNew(home, car) { rvkMockSave({ at: Date.now(), car, home, naechte: 0, profil: null, ecken: ECKEN.map(e => ({ e: e.id, o: e.id === home ? 'Du' : null, z: e.id === home, h: 100, w: null, a: null, s: null })) }); }
-function rvkMock(fn, a) {
-  const o = rvkMockLoad(), now = Math.round(Date.now() / 1000); if (!o) return { err: 'fremd' };
-  const bild = () => ({ ok: true, ich: 'Du', now, runde: { code: 'PROBE', titel: 'Proberunde', chef: 'Du', regeln: {}, pate: null }, spieler: [{ name: 'Du', farbe: 0, car: o.car, home: o.home, naechte: o.naechte, gesehen: now, punkte: o.ecken.filter(k => k.o).length * Math.max(0, now - Math.round(o.at / 1000)) / 3600 }], ecken: o.ecken.map(k => Object.assign({}, k, { s: k.s && k.s > now ? k.s : null })), log: [] });
-  const k = a.p_ecke && o.ecken.find(x => x.e === a.p_ecke);
-  if (fn === 'rk_stand') return bild();
-  if (fn === 'rk_laden') return { ok: true, profil: o.profil, naechte: o.naechte };
-  if (fn === 'rk_sichern') { o.profil = a.p_profil; if (a.p_nacht) o.naechte++; rvkMockSave(o); return { ok: true, naechte: o.naechte }; }
-  if (fn === 'rk_raus') { try { localStorage.removeItem(RVK_KEY + 'probe'); } catch (e) { } return { ok: true, aus: true }; }
-  if (fn === 'rk_erwischt') { if (k && !k.o) { k.h = Math.min(100, k.h + 25); rvkMockSave(o); } return { ok: true }; }
-  if (fn === 'rk_treffer') {
-    if (!k) return { err: 'ecke' }; if (k.o) return { err: 'eigen' }; let art = 'treffer'; k.h = Math.max(0, k.h - clamp(a.p_d | 0, 1, 8));
-    if (k.h === 0) { k.o = 'Du'; k.h = 100; k.s = now + 24 * 3600; art = 'nimmt'; } rvkMockSave(o); return Object.assign(bild(), { art });
-  }
-  return { err: 'netz' };
-}
-
 /* the career page: every territory, who holds it, and what your rank lets you take on */
 function revCareer() {
   const card = $('c-rev'); card.hidden = !revOn(); if (card.hidden) return;
@@ -9895,7 +9480,7 @@ function revCareer() {
    ============================================================ */
 const UNL = { ziele: 1, lauf: 2, rennen: 3, rev: 4, bank: 5, lager: 6 };          // lager: the night Big M turns up; the warehouses themselves open once you have beaten him
 const lagerOpen = () => G.admin || (!!P && !!P.sp.bigm);
-const unl = k => G.admin || !!G.rvk || !UNL[k] || (!!P && P.night >= UNL[k]);
+const unl = k => G.admin || !UNL[k] || (!!P && P.night >= UNL[k]);
 const unlNight = k => (UNL[k] || 0) + 1;                         // 1-based, as players count nights
 
 /* ---------- the card before the night: what is new tonight ---------- */
@@ -9986,7 +9571,7 @@ function guideEnd() {
 function guideStart() {
   if (P && P.sp && P.sp.bigm && !P.seen.taxiEnd) setTimeout(() => { if (G.live) taxiQuit(); }, 6000);      // older saves that beat Big M before this existed
   IQ.length = 0; G.goalT = 0; $('info').hidden = true; favStart(); mjStart();
-  if (G.tutor || !P || G.admin || G.rek || G.rm || G.rvk) return;
+  if (G.tutor || !P || G.admin || G.rek || G.rm) return;
   for (const k in UNL) if (P.night === UNL[k] && !P.seen['u' + k]) newsCard(k);
 }
 function guideTick(dt) {
@@ -10024,12 +9609,12 @@ const CHAP = [
 ];
 const chapNow = () => CHAP.find(c => !c.done());
 function goalHud() {
-  const el = $('ziel'), c = P && !G.admin && !G.rvk && !tutBusy() ? chapNow() : null; el.hidden = !c; if (!c) return;
+  const el = $('ziel'), c = P && !G.admin && !tutBusy() ? chapNow() : null; el.hidden = !c; if (!c) return;
   if (unl(c.u)) { setT($('ziel-t'), c.n); setT($('ziel-s'), c.how()); el.classList.remove('wait'); }
   else { setT($('ziel-t'), 'Ab Nacht ' + unlNight(c.u) + ': ' + c.n); setT($('ziel-s'), 'Bis dahin: Geld verdienen, Respekt sammeln'); el.classList.add('wait'); }
 }
 function chapCheck() {
-  if (!P || G.admin || G.rek || G.rm || G.rvk || !G.live) return;
+  if (!P || G.admin || G.rek || G.rm || !G.live) return;
   for (const c of CHAP) {
     if (P.chd[c.id] || !c.done()) continue; P.chd[c.id] = 1;
     G.money += c.eur; G.stats.karEur += c.eur; ups().push(['Ziel', c.n]);
