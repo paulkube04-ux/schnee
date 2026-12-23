@@ -6907,7 +6907,8 @@ function netPeer(o, quiet) {
   const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .55, depthWrite: false })); ring.scale.setScalar(3.3); ring.position.y = .3; ring.renderOrder = 9; g.add(ring);
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c2 = cv.getContext('2d');
   c2.font = '600 34px "Barlow Condensed", "Arial Narrow", sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.lineJoin = 'round'; c2.lineWidth = 7; c2.strokeStyle = 'rgba(11,14,26,.9)'; c2.strokeText(n, 128, 32); c2.fillStyle = '#' + col.toString(16).padStart(6, '0'); c2.fillText(n, 128, 32);
-  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, fog: false })); tag.scale.set(7, 1.75, 1); tag.position.y = (S.rt || 1.5) + 1.7; tag.renderOrder = 10; g.add(tag);
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, fog: false, sizeAttenuation: false })); tag.scale.set(.2, .05, 1);          // the same size on screen near and far, so a name is readable down the street and never fills the picture
+  tag.position.y = (S.rt || 1.5) + 1.7; tag.renderOrder = 10; g.add(tag);
   g.visible = was; p.g = g; scene.add(g);
   if (fresh && !quiet) toast(n + ' fährt jetzt mit.', 'good'); netChip();
 }
