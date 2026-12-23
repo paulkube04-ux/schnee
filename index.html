@@ -1983,6 +1983,26 @@ function ribbon(gb, pts, hw, h, col, us) {          // a strip along a line, mit
   }
   for (let i = 0; i < n - 1; i++) gb.flat(Lx[2 * i], Lx[2 * i + 1], Lx[2 * i + 2], Lx[2 * i + 3], Rx[2 * i + 2], Rx[2 * i + 3], Rx[2 * i], Rx[2 * i + 1], h, col, us || 6);
 }
+/* one run of fence (0 low, 1 tall), hedge (2) or wall (3) along a line. Fences and hedges go down panel by panel when a car hits them at speed; a wall stands. */
+function fenceRun(r, kind) {
+  const hedge = kind === 2, tall = kind === 1, FC = 0x6c7482;
+  for (let i = 0; i + 3 < r.length; i += 2) {
+    const ax = r[i], ay = r[i + 1], bx = r[i + 2], by = r[i + 3], Ln = hyp(bx - ax, by - ay); if (Ln < .4) continue;
+    const a = Math.atan2(by - ay, bx - ax), k = Math.max(1, Math.round(Ln / (kind === 3 ? 9 : 3))), L = Ln / k;
+    for (let j = 0; j < k; j++) {
+      const x0 = lerp(ax, bx, j / k), y0 = lerp(ay, by, j / k), x1 = lerp(ax, bx, (j + 1) / k), y1 = lerp(ay, by, (j + 1) / k), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      if (kind === 3) {                                  // yard wall: plaster or brick, a darker coping on top
+        addEdge(x0, y0, x1, y1); if (!inBox(mx, my)) continue;
+        const q = hsh(Math.floor(mx / 90), Math.floor(my / 90)), col = q < .45 ? 0x8f8a80 : q < .7 ? 0x7d5b4c : 0x9a8f7c;   // one kind of wall per corner of the Kiez
+        I.deco.add(mx, my, 0, a, L + .3, 1.75, .3, col); I.deco.add(mx, my, 1.75, a, L + .4, .12, .42, 0x55535a); continue;
+      }
+      const p = fencePanel(x0, y0, x1, y1, kind); if (!inBox(mx, my)) continue;
+      if (hedge) { p.hs.push(I.deco.add(mx, my, 0, a, L + (j === 0 || j === k - 1 ? .25 : .05), 1.15, .85, 0x2a4f36)); continue; }
+      for (const h of tall ? [.25, 1.7, 3.3] : [.4, 1.02]) p.hs.push(I.deco.add(mx, my, h, a, L, .06, .06, FC));
+      p.hs.push(I.post.add(x0, y0, 0, 0, .6, tall ? 3.4 : 1.12, .6, FC)); if (j === k - 1) p.hs.push(I.post.add(x1, y1, 0, 0, .6, tall ? 3.4 : 1.12, .6, FC));
+    }
+  }
+}
 function buildOsm() {
   const o = W.d.osm; if (!o) return;
   const g = GND.osm, gy = .046, lay = (list, col, us) => { const c = C(col); for (const p of list) polyFlat(g, p.map(dec), gy, c, us || 9); };
@@ -2031,20 +2051,7 @@ function buildOsm() {
   const BU = [0x2c5237, 0x33603f, 0x284a34, 0x47683a, 0x2f5a44];
   for (let i = 0; i < o.bush.length; i += 2) { const x = o.bush[i] / 10, y = o.bush[i + 1] / 10; if (!inBox(x, y)) continue; const s = rr(.8, 1.5); I.bush.add(x, y, .4 * s, RW() * 6, 1.15 * s, .8 * s, 1.15 * s, rpick(BU)); }
   // fences and hedges round playgrounds and pitches. Walking pace bumps off them; anything faster knocks the panel it hits flat (fenceDown)
-  for (const f of o.fence) {
-    const r = dec(f[1]), hedge = f[0] & 1, tall = f[0] & 2, FC = 0x6c7482;
-    for (let i = 0; i + 3 < r.length; i += 2) {
-      const ax = r[i], ay = r[i + 1], bx = r[i + 2], by = r[i + 3], Ln = hyp(bx - ax, by - ay); if (Ln < .4) continue;
-      const a = Math.atan2(by - ay, bx - ax), k = Math.max(1, Math.round(Ln / 3)), L = Ln / k;
-      for (let j = 0; j < k; j++) {
-        const x0 = lerp(ax, bx, j / k), y0 = lerp(ay, by, j / k), x1 = lerp(ax, bx, (j + 1) / k), y1 = lerp(ay, by, (j + 1) / k), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-        const p = fencePanel(x0, y0, x1, y1, hedge ? 2 : tall ? 1 : 0); if (!inBox(mx, my)) continue;
-        if (hedge) { p.hs.push(I.deco.add(mx, my, 0, a, L + (j === 0 || j === k - 1 ? .25 : .05), 1.15, .85, 0x2a4f36)); continue; }
-        for (const h of tall ? [.25, 1.7, 3.3] : [.4, 1.02]) p.hs.push(I.deco.add(mx, my, h, a, L, .06, .06, FC));
-        p.hs.push(I.post.add(x0, y0, 0, 0, .6, tall ? 3.4 : 1.12, .6, FC)); if (j === k - 1) p.hs.push(I.post.add(x1, y1, 0, 0, .6, tall ? 3.4 : 1.12, .6, FC));
-      }
-    }
-  }
+  for (const f of o.fence) fenceRun(dec(f[1]), f[0] & 1 ? 2 : f[0] & 2 ? 1 : 0);
   // where a path or a paved square is, the car grips better than on the grass
   W.pgc = Math.ceil((W.box.x1 - W.box.x0) / PG); W.pgr = Math.ceil((W.box.y1 - W.box.y0) / PG); W.pg = new Uint8Array(W.pgc * W.pgr);
   const mark = (x, y, rad, v) => {
@@ -9269,6 +9276,7 @@ function kerb(x, y, pad) {                          // a real spot, moved off th
 }
 function kdStreet() {
   const kd = W.d.kd, each = (a, n, f) => { for (let i = 0; i < a.length; i += n) { const x = a[i] / 10, y = a[i + 1] / 10; if (inBox(x, y)) f(x, y, a, i); } };
+  for (const z of kd.zaun || []) fenceRun(dec(z[1]), z[0]);        // real fences, walls and hedges, and the closed street front where nothing is built
   const wall = (x, y, r) => { CIRC.x = x; CIRC.y = y; return !!collide(CIRC, r); };
   // lamps
   let nl = 0; const far = new Map();

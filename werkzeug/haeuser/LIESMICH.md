@@ -37,3 +37,10 @@ Die OSM-Gebäude gibt es aber auch bei Overture Maps auf S3 (Lizenz der Gebäude
 
 Stand Dezember 2026: nur rund 190 der 12.900 Häuser im Spielgebiet haben eine Farbe in OSM, davon 120 weiß.
 Das Grau #778899 steht auf Hunderten Häusern gleichzeitig (Massenimport) und wird ignoriert.
+
+## Nachtrag fehlender Häuser (2026-12-23)
+
+`stage1.py` nimmt nur Häuser, die auf den alten Blockumrissen stehen. Dadurch fehlten rund 420 echte Häuser, darunter ganze Zeilen an der Straße.
+`nachtrag.py 12932` hängt sie hinten an `haeuser.json` an (Grundriss und Geschosse aus ALKIS, Höhe wie das Nachbarhaus oder aus den Geschossen,
+Dachfarbe aus dem TrueDOP). Die Nummern der alten Häuser bleiben gleich. Nicht ergänzt: Tiefgaragen, Bauten im Sportpark, an handgebauten Orten
+und an den Kirchen des Spiels. Danach `../kiez/kiez.py` neu laufen lassen (Baualter und Türen je Haus).

@@ -19,3 +19,11 @@ Koordinaten in Dezimetern. Erzeugen:
 Geschätzt, nicht gemessen: Das Baualter gibt es nur je Block. Welches Haus im Block welches ist, folgt aus der Geschosshöhe
 (Gründerzeit rund 3,8 m, Nachkrieg um 3 m). In Mitte fehlen die Eingänge in den Daten, dort setzt das Spiel eine Tür in die Hausmitte.
 Fassadenfarben, Tore, Erker und Eckerker sind per `hsh` verteilt. Fehlt `kiez.json`, sieht das Spiel aus wie vorher.
+
+## Zäune, Mauern, Hecken (2026-12-23)
+
+`zaun.py` schreibt `zaun.json`, `kiez.py` übernimmt es als `zaun` in `kiez.json`: Liste aus `[Art, [x, y, ... in dm]]`, Art 0 Zaun, 1 hoher Zaun, 2 Hecke, 3 Mauer.
+Quelle 1: OpenStreetMap über Overture Maps (`base/infrastructure`, Klasse fence, wall, hedge; Tore und Wege bleiben offen).
+Quelle 2 (abgeleitet, nicht kartiert): Wo an der Hinterkante des Gehwegs kein Haus steht und nichts kartiert ist, bekommen kleine Parks und
+Spielplätze einen Zaun, Rasen eine Hecke, Friedhöfe eine Mauer, Baulücken eine Hofmauer mit Tor. Große Parks, Plätze und Vorgärten bleiben offen.
+Im Spiel baut `fenceRun()` daraus Zäune und Hecken, die beim Durchfahren umfallen, und Mauern, die stehen bleiben.

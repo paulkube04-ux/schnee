@@ -104,4 +104,6 @@ out['halt'] = w; print('Wartehäuschen', len(w) // 4)
 LT = {'Lichtmast mit Auslegerleuchte': 1, 'Lichtmast mit Aufsatzleuchte': 2, 'Lichtmast mit Ansatzleuchte': 3, 'Lichtmast mit Doppelausleger': 4, 'Lichtmast mit Zwillingsausleger': 4, 'Gas-Hängeleuchte': 5}
 p, a, _ = pts('beleuchtung'); out['licht'] = [v for q, b in zip(p, a) if b['leuchtentyp'] in LT for v in (dm(q[0]), dm(q[1]), LT[b['leuchtentyp']])]; print('Laternen', len(out['licht']) // 3)
 
+# ---- Zäune, Mauern, Hecken (zaun.py)
+if os.path.exists(HERE + '/zaun.json'): out['zaun'] = json.load(open(HERE + '/zaun.json')); print('Zäune', len(out['zaun']))
 s = json.dumps(out, separators=(',', ':')); open(REPO + '/kiez.json', 'w').write(s); print('kiez.json', len(s) // 1000, 'kB')
