@@ -1858,6 +1858,8 @@ function drawTree(x, y, kc, rot, a, b, q) {
 }
 function addTree(x, y, s, isl, kc) {
   if (!isl && W.shash && W.shash.size) { const f = surfaceAt(x, y); if (f.seg && f.seg.st.c !== 4 && f.d < f.seg.st.w - 1) { (W.tSkip = W.tSkip || []).push([x, y, f.seg.st.name]); return; } }      // no trees out on the carriageway or the tram tracks
+  if (W.kdWeg === undefined) { W.kdWeg = null; const wg = W.d && W.d.kd && W.d.kd.weg; if (wg) { W.kdWeg = new Set(); for (let i = 0; i < wg.length; i += 2) W.kdWeg.add(wg[i] * 65536 + wg[i + 1]); } }
+  if (W.kdWeg && W.kdWeg.has(Math.round(x * 10) * 65536 + Math.round(y * 10))) { RW(); RW(); RW(); RW(); return; }      // would stand inside a house: left out, the random numbers are used all the same
   const th = 3.4 * s;
   if (XMAS && hsh(x * 1.7, y * 2.3) < (SPAR ? .32 : .4)) {               // a fir with lights; the same random numbers as a round tree, so the city stays the same
     const rot = RW() * 6, a = rr(.85, 1.15), b = rr(.85, 1.15); rpick(CROWN); const H = 8.6 * s * a, Wd = 4.6 * s * b;

@@ -104,6 +104,15 @@ out['halt'] = w; print('Wartehäuschen', len(w) // 4)
 LT = {'Lichtmast mit Auslegerleuchte': 1, 'Lichtmast mit Aufsatzleuchte': 2, 'Lichtmast mit Ansatzleuchte': 3, 'Lichtmast mit Doppelausleger': 4, 'Lichtmast mit Zwillingsausleger': 4, 'Gas-Hängeleuchte': 5}
 p, a, _ = pts('beleuchtung'); out['licht'] = [v for q, b in zip(p, a) if b['leuchtentyp'] in LT for v in (dm(q[0]), dm(q[1]), LT[b['leuchtentyp']])]; print('Laternen', len(out['licht']) // 3)
 
+# ---- Bäume der Karte, die in einem Haus stünden (map.json kennt die nachgetragenen Häuser nicht): das Spiel lässt sie weg
+def _ring(v):
+    v = list(v)
+    for i in range(2, len(v)): v[i] += v[i - 2]
+    return np.array(v, float).reshape(-1, 2) / 10
+_hp = [make_valid(Polygon(_ring(h[7][0]), [_ring(r) for r in h[7][1:]])).buffer(-0.4) for h in H]; _ht = STRtree(_hp)
+_tp = np.vstack([np.array(M['osm']['tree']).reshape(-1, 3)[:, :2]] + [np.array(c[2]).reshape(-1, 2) for c in M.get('court', []) if len(c[2])])
+_in = sorted(set(_ht.query(points(_tp / 10), predicate='within')[0].tolist()))
+out['weg'] = [int(v) for i in _in for v in _tp[i]]; print('Bäume im Haus', len(_in))
 # ---- Zäune, Mauern, Hecken (zaun.py)
 if os.path.exists(HERE + '/zaun.json'): out['zaun'] = json.load(open(HERE + '/zaun.json')); print('Zäune', len(out['zaun']))
 s = json.dumps(out, separators=(',', ':')); open(REPO + '/kiez.json', 'w').write(s); print('kiez.json', len(s) // 1000, 'kB')
