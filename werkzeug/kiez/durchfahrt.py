@@ -23,6 +23,8 @@ rail = unary_union([make_valid(Polygon(np.array(r, float).reshape(-1, 2) / 10)) 
 play = box(M['play'][0] + 8, M['play'][1] + 8, M['play'][2] - 8, M['play'][3] - 8); HALF = 2.6; why = collections.Counter(); out = []; used = unary_union([])
 hits = lambda g: [int(j) for j in tree.query(g, predicate='intersects')]
 # Wege, die zwischen oder unter den Häusern der breiteren Spielstraßen sonst keinen Platz hätten: von der Marie zur Winsstraße
+# führt in einen geschlossenen Hof, in den kein Auto passt
+WEG = [(-906.7, -1391.5)]
 EXTRA = [((504, -543.5), (576, -583))]
 def weg(a, b, js, kor):
     """alle Datensätze eines Korridors, None wenn ein Haus zu niedrig ist"""
@@ -73,5 +75,6 @@ for r in pq.read_table(sys.argv[1]).to_pylist():
         if any(HS[j]['t'] in (4, 5) for j in js): why['Kirche'] += 1; continue
         recs = weg(a2, b2, js, kor)
         if recs is None: why['zu niedrig'] += 1; continue
+        if any(np.hypot(*(np.array(q) - w)) < 1 for q in (a2, b2) for w in WEG): why['Sackgasse'] += 1; continue
         used = used.union(kor.buffer(1)); out += recs; why['gut'] += 1
 print(dict(why), 'Hausteile', len(out)); json.dump(out, open(HERE + '/durch.json', 'w'), separators=(',', ':'))

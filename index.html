@@ -3425,7 +3425,7 @@ function drape(gb, up) {
   const P = gb.p, Cc = gb.c, U = gb.u, np = [], nc = [], nu = U ? [] : null;
   const near = (x0, y0, x1, y1) => TERR.some(g => x1 > g.x0 && x0 < g.x1 && y1 > g.y0 && y0 < g.y1);
   const vtx = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2], Cc[i * 3], Cc[i * 3 + 1], Cc[i * 3 + 2], U ? U[i * 2] : 0, U ? U[i * 2 + 1] : 0];
-  const emit = (v, lift) => { const th = lift ? terrH(v[0], -v[2]) : 0; np.push(v[0], v[1] + th + (th > .1 ? up * Math.min(1, th) : 0), v[2]); nc.push(v[3], v[4], v[5]); if (nu) nu.push(v[6], v[7]); };
+  const emit = (v, lift) => { const th = lift ? terrH(v[0], -v[2]) : 0; np.push(v[0], v[1] + th + up * Math.min(1, th * 5), v[2]); nc.push(v[3], v[4], v[5]); if (nu) nu.push(v[6], v[7]); };
   const mid = (a, b) => a.map((q, i) => (q + b[i]) / 2), d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2;
   const flat = (a, b, l2) => { const h0 = terrH(a[0], -a[2]), h1 = terrH(b[0], -b[2]), n = l2 < 36 ? 2 : l2 < 200 ? 4 : 8; for (let i = 1; i < n; i++) { const t = i / n; if (Math.abs(terrH(a[0] + (b[0] - a[0]) * t, -(a[2] + (b[2] - a[2]) * t)) - h0 - (h1 - h0) * t) > .05) return false; } return true; };
   const rec = (a, b, c, depth) => {
@@ -3445,14 +3445,15 @@ function drape(gb, up) {
 }
 /* the grass on top of the hills, into the same mesh as the lawns */
 function terrMeshes() {
-  drape(GND.opath, .16); drape(GND.osm, .07);
+  drape(GND.opath, .18); drape(GND.osm, .12);
   const lo = C('#2d4d3a'), hi = C('#46704e'), col = [0, 0, 0];             // a little lighter towards the top, so the hill reads from above
   for (const g of TERR) for (let j = 0; j + 1 < g.ny; j++) for (let i = 0; i + 1 < g.nx; i++) {
     const k = j * g.nx + i, H = g.h, a = H[k], b = H[k + 1], c = H[k + g.nx + 1], e = H[k + g.nx];
     if (Math.max(a, b, c, e) < .03) continue;
     const x = g.x0 + i * g.st, y = g.y0 + j * g.st, X = x + g.st, Y = y + g.st, f = clamp((a + b + c + e) / 4 / (g.real ? 16 : 6), 0, 1);
     for (let q = 0; q < 3; q++) col[q] = lo[q] + (hi[q] - lo[q]) * f;
-    GND.grass.quad(x, y, a + .04, X, y, b + .04, X, Y, c + .04, x, Y, e + .04, col.slice(), [x / 9, y / 9, X / 9, y / 9, X / 9, Y / 9, x / 9, Y / 9]);
+    const z = v => v > .01 ? v + .04 : g.real ? -.25 : .04;                // where a hill runs out its grass dives under the flat ground, so no saw teeth on the pavement
+    GND.grass.quad(x, y, z(a), X, y, z(b), X, Y, z(c), x, Y, z(e), col.slice(), [x / 9, y / 9, X / 9, y / 9, X / 9, Y / 9, x / 9, Y / 9]);
   }
   const mp = W.mp;                                                            // the gravel path along the top, beside the wall
   if (mp) for (let y = mp.y0 + 30; y < mp.y1 - 30; y += 2) {
@@ -9323,7 +9324,7 @@ function cityCourts() {
         if (!pip(r, x, y) || inHouse(x, y) || inHouse(x - Math.cos(th) * 1.2, y - Math.sin(th) * 1.2) || inHouse(x + Math.cos(a) * rad, y + Math.sin(a) * rad) || inHouse(x - Math.cos(a) * rad, y - Math.sin(a) * rad)) continue;
         if (!inHouse(x + Math.cos(th) * (wall + .6) + Math.cos(a) * rad, y + Math.sin(th) * (wall + .6) + Math.sin(a) * rad) || !inHouse(x + Math.cos(th) * (wall + .6) - Math.cos(a) * rad, y + Math.sin(th) * (wall + .6) - Math.sin(a) * rad)) continue;   // the wall has to run the whole length
       } else if (!clear(x, y, rad)) continue;
-      if (!inPlay(x, y) || occHit(x, y, rad)) continue;
+      if (!inPlay(x, y) || occHit(x, y, rad) || inDurch(x, y, DURCH_B + rad, 9)) continue;   // nothing in a passage or right at its mouth
       const ns = nearestSeg(x, y, false, 1); if (ns && ns.d < ns.seg.st.w + 5) continue;
       occAdd(x, y, rad + .6); return [x, y, a];
     }

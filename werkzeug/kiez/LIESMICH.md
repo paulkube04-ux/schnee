@@ -27,3 +27,11 @@ Quelle 1: OpenStreetMap über Overture Maps (`base/infrastructure`, Klasse fence
 Quelle 2 (abgeleitet, nicht kartiert): Wo an der Hinterkante des Gehwegs kein Haus steht und nichts kartiert ist, bekommen kleine Parks und
 Spielplätze einen Zaun, Rasen eine Hecke, Friedhöfe eine Mauer, Baulücken eine Hofmauer mit Tor. Große Parks, Plätze und Vorgärten bleiben offen.
 Im Spiel baut `fenceRun()` daraus Zäune und Hecken, die beim Durchfahren umfallen, und Mauern, die stehen bleiben.
+
+## Durchfahrten, Kartenrand, Hügel (2026-12-23)
+
+* `durchfahrt.py /tmp/ov/seg.parquet` schreibt `durch.json` (in `kiez.json`: `durch`): 216 echte Hoftore und Passagen aus OpenStreetMap, durch die man fahren kann.
+  Eintrag -1 ist der Tunnel der Kulturbrauerei. Im Spiel: `initDurch()`, `inDurch()`.
+* `../robo/rand.py` schreibt `rand.json` (`rand`): die Grenzmauer zwischen den Straßensperren. Im Spiel: `buildRand()`, `inKiez()`.
+* `../gelaende/huegel.py` schreibt `huegel.json` (`huegel`): 21 Parks und Friedhöfe aus dem Höhenmodell DGM1. Im Spiel: `initTerrain()`, `drape()`.
+* `kiez.py` übernimmt alle drei; danach immer `../farben/uebernehmen.py`.

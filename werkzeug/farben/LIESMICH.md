@@ -11,5 +11,7 @@ dazu `/tmp/geo2/alkis.json` (`../kiez/holen.sh`).
    Werte aus und schreibt `farbe.json` und `farbe` in `kiez.json` (je Haus 0xRRGGBB, 0 = nicht gemessen). Der Unterschied zur typischen Fassade
    wird etwas verstärkt, damit Nachbarhäuser im blauen Nachtlicht unterscheidbar bleiben.
 
-Stand 2026-12-23: 5.066 Hausfronten an Straßen, 4.015 gemessen, 3.415 verlässlich. Seitenflügel desselben Gebäudes übernehmen die Farbe.
+Sind nur einzelne Häuser neu: `python3 farben.py meta.json obs.json 1 nummern.json` misst nur die Häuser in der Liste und ergänzt `obs.json`.
+
+Stand 2026-12-23: 4.162 Hausfronten gemessen, 3.528 verlässlich, 7.157 Hausteile mit Farbe. Seitenflügel desselben Gebäudes übernehmen die Farbe.
 Ohne Messung gilt weiter die OSM-Farbe oder die Palette je Haustyp. Ändert sich `haeuser.json`, müssen die Farben neu gerechnet werden.

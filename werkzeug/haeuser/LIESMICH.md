@@ -44,3 +44,15 @@ Das Grau #778899 steht auf Hunderten Häusern gleichzeitig (Massenimport) und wi
 `nachtrag.py 12932` hängt sie hinten an `haeuser.json` an (Grundriss und Geschosse aus ALKIS, Höhe wie das Nachbarhaus oder aus den Geschossen,
 Dachfarbe aus dem TrueDOP). Die Nummern der alten Häuser bleiben gleich. Nicht ergänzt: Tiefgaragen, Bauten im Sportpark, an handgebauten Orten
 und an den Kirchen des Spiels. Danach `../kiez/kiez.py` neu laufen lassen (Baualter und Türen je Haus).
+
+## Lücken in den Straßenfronten (2026-12-23)
+
+Die Straßen des Spiels sind breiter als die echten. Beim Freischneiden verschwanden deshalb manche Vorderhäuser. Reihenfolge der Werkzeuge:
+
+1. `python3 luecken.py [liste.json]` misst: alle 2 m ein Strahl von jeder Straße gegen das Kataster (ALKIS), Ausgabe `leer` und `dünn`.
+2. `python3 ruecken.py 13355` holt fehlende Vorderhäuser zurück, mit der Front an der Hinterkante des Gehwegs (157 neu, 150 vergrößert).
+3. `python3 ergaenzen.py` ergänzt Teile echter Häuser, die noch fehlen, obwohl Platz ist (27).
+4. Danach neu: `../kiez/durchfahrt.py`, `../kiez/zaun.py`, `../kiez/kiez.py`, `../farben/farben.py` nur für neue Häuser, `../farben/uebernehmen.py`.
+
+Stand: 13.539 Hausteile. Was `luecken.py` noch als leer meldet, sind Kirchen, Bahnhöfe, Garagen und Häuser, auf deren Platz im Spiel eine Straße liegt.
+`bauen.py` macht aus einem Grundriss einen fertigen Datensatz (Höhe, Brandwände, Dach, Dachfarbe).

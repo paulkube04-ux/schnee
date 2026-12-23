@@ -169,8 +169,9 @@ def solve(obs):
     return Hc, spread
 if __name__ == '__main__':
     todo = fronts[::STEP]; obs = {}; t0 = time.time()
+    if len(sys.argv) > 4: nur = set(json.load(open(sys.argv[4]))); todo = [f for f in fronts if f[0] in nur]; obs = json.load(open(OUT)) if os.path.exists(OUT) else {}      # nur neue oder geänderte Häuser nachmessen
     with cf.ThreadPoolExecutor(14) as ex:
         for k, (hi, res) in enumerate(ex.map(front_colour, todo)):
-            if res: obs[hi] = res
+            if res: obs[str(hi)] = res
             if k % 200 == 0: print(k, len(obs), round(time.time() - t0), flush=True)
     json.dump(obs, open(OUT, 'w')); print('fronts', len(todo), 'measured', len(obs), 'photos', sum(len(v) for v in obs.values()))
