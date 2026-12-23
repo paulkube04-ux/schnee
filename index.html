@@ -130,6 +130,7 @@ kbd { font-family: var(--f-u); font-weight: 600; font-size: .82em; letter-spacin
 #adm-badge { background: var(--neon); color: #15171f; padding: 0 5px; border-radius: 2px; margin-left: 6px; letter-spacing: .1em; }
 #prompt { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: rgba(11, 14, 26, .86); border: 1px solid var(--line); border-radius: 4px; padding: 6px 13px 7px; font-size: 18px; font-weight: 600; white-space: nowrap; }
 #prompt kbd { font-size: 16px; color: var(--sodium); border-color: var(--sodium); }
+#net-chip { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); padding: 3px 11px 4px; font-size: 14px; font-weight: 600; letter-spacing: .04em; color: var(--mint); background: rgba(11, 14, 26, .78); border: 1px solid var(--line); border-radius: 12px; white-space: nowrap; }
 #toasts { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(560px, 60vw); }
 .toast { background: rgba(11, 14, 26, .86); border: 1px solid var(--line); border-left: 3px solid var(--ivory); padding: 5px 13px 6px; font-size: 17px; font-weight: 500; border-radius: 3px; transition: opacity .5s, transform .5s; text-align: center; text-wrap: balance; }
 .toast.good { border-left-color: var(--mint); } .toast.bad { border-left-color: var(--red); } .toast.cop { border-left-color: var(--blau); color: #dfe8ff; }
@@ -830,6 +831,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
 <div id="turbofx"></div>
 
 <div id="hud" hidden>
+  <div id="net-chip" hidden></div>
   <div id="meter" class="panel">
     <div class="lab"><span>Kasse <span id="adm-badge" hidden>Admin</span></span><span id="rkw" hidden><span id="rk"></span><i class="rkb"><b id="rk-b"></b></i></span></div>
     <div id="money">20,00 €</div>
@@ -1049,7 +1051,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   <div class="pbox">
     <h2>Pause</h2>
     <div class="t-keys" id="p-keys"></div>
-    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><div class="p-edit" id="p-edit" hidden><input id="pe-name" maxlength="28" placeholder="Name der Strecke" autocomplete="off" spellcheck="false"><button type="button" id="pe-undo">Letztes Tor löschen</button><button type="button" id="pe-save">Strecke speichern</button><button type="button" id="pe-quit">Verwerfen und zurück</button></div><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
+    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-net" hidden>Freunde einladen (online)</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><div class="p-edit" id="p-edit" hidden><input id="pe-name" maxlength="28" placeholder="Name der Strecke" autocomplete="off" spellcheck="false"><button type="button" id="pe-undo">Letztes Tor löschen</button><button type="button" id="pe-save">Strecke speichern</button><button type="button" id="pe-quit">Verwerfen und zurück</button></div><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
   </div>
 </div>
 
@@ -4696,7 +4698,7 @@ function pedHit(p) {
 }
 function pedDodge(p) { if (G.t > G.sayCd) { say(p.x, p.y, pick(DODGEQ)); G.sayCd = G.t + 1.1; } }
 function honk() {
-  sfx(GAR && GAR.horn ? 'horn_' + GAR.horn : 'horn'); let n = 0;
+  sfx(GAR && GAR.horn ? 'horn_' + GAR.horn : 'horn'); let n = 0; if (NET.ws && !CTX2) netSend({ t: 'e', k: 'horn' });
   for (const p of PEDS) if (p.on && p.st === 'walk' && hyp(p.x - PL.x, p.y - PL.y) < 16 && n < 2) { say(p.x, p.y, pick(HONKQ)); n++; }
 }
 
@@ -5315,6 +5317,7 @@ function drawMini() {
     if (on) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], sz + 7 + Math.sin(G.t * 6) * 3, 0, TAU); g.stroke(); }
     if (m.type === 'runner') { g.strokeStyle = '#ff2a2a'; g.lineWidth = 3.5; g.beginPath(); g.arc(q[0], q[1], sz + 7 + Math.sin(performance.now() / 260) * 2, 0, TAU); g.stroke(); }
   }
+  if (NET.peers.size) netMini(g, tx);
   if (CO.on && PL2) { const q = tx(PL2.x, PL2.y, true); g.fillStyle = CTX2 ? '#ffd23d' : '#3a8dff'; g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); }      // the other player (blue: player two, yellow: player one), pinned to the rim when far away
   for (const cp of COPS) {
     if (!cp.on) continue; const ch = cp.mode === 'chase'; if (cp.civ && !ch && !G.up.funk && G.funkT <= 0) continue;
@@ -5656,7 +5659,7 @@ function endShift(why) {
 }
 function nextNight() { if (G.rek) rekStart(); else if (G.admin) startShift(true); else startSlot(); }
 function setPause(p) {
-  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
+  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; $('p-net').hidden = !NET.url || G.tutor || !!G.rm; $('p-net').textContent = NET.room ? 'Einladungslink kopieren · Raum ' + NET.room : 'Freunde einladen (online)'; coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
   else if (!p && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; }
 }
 function toggleMap() { if (G.mode === 'play') { G.mode = 'map'; $('bigmap').hidden = false; for (const s of document.querySelectorAll('.legend [data-u]')) s.hidden = !unl(s.dataset.u) || (s.dataset.u === 'rev' && !revOn()); $('maptip').hidden = true; bigFit(); drawBig(); mapSel(); } else if (G.mode === 'map') { G.mode = 'play'; $('bigmap').hidden = true; BIG.ptr.clear(); } }
@@ -5859,7 +5862,7 @@ function initInput() {
   $('admin').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) adminAct(b.dataset.a); });
   $('again').onclick = nextNight; $('e-garage').onclick = () => { loadP(); openGarage(null, 'home'); }; $('e-menu').onclick = toTitle; $('resume').onclick = () => setPause(false);
   $('p-menu').onclick = () => { if (G.mode !== 'pause') return; G.mode = 'play'; $('pause').hidden = true; if (!G.admin) saveGame(); toTitle(); };
-  $('p-coop').onclick = () => coopMenu();
+  $('p-coop').onclick = () => coopMenu(); $('p-net').onclick = () => netInvite();
   $('p-coopcar').onclick = () => coopCarNext();
   let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); } };
   $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); };
@@ -6593,6 +6596,7 @@ function frame(now) {
     stepWorld(dt, false); updCamera(dt, PL.x, PL.y, true);
   } else if (G.mode === 'garage') { G.t += dt; garageFrame(dt); radioTick(); } else if (G.mode === 'map') { drawBig(); radioTick(); } else if (G.mode === 'dialog' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift') radioTick();
   if (G.mode !== 'play' && G.mode !== 'title' && G.cs && !$('hud').hidden) hud();          // money, goods, Mate: what you buy in a shop window shows at once, not only after closing it
+  netFrame(dt);
   talkFrame(dt);
   placeSkyline(G.t);
   // saver mode: behind a card, a dialog or the pause screen nothing moves, so the picture is drawn once and then left alone
@@ -6618,7 +6622,7 @@ function bootFail(txt, e) {
 function boot() {
   loadMap(0).then(d => {
     try { prepData(d); initScene($('gl')); buildWorld(); initGame(); } catch (e) { bootFail('Das Spiel konnte nicht starten. Hier tippen zum Neuladen.', e); return; }
-    requestAnimationFrame(frame); window.READY = 1;
+    requestAnimationFrame(frame); window.READY = 1; netBoot();
   }, e => bootFail('Die Karte kam nicht an (Internet?). Hier tippen zum Neuladen.', e));
 }
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot); else boot();
@@ -6846,6 +6850,102 @@ function renderBak() {
     };
     L.append(btn);
   });
+}
+
+/* ================= online: friends drive through the same city (first step, off until NET_URL is set) =================
+   Everybody who opens the game with the same room code (…/?raum=KIEZ42) sees the others drive.
+   Each browser stays in charge of its own car and its own night: money, orders, police and traffic are not shared yet.
+   The room server (online/worker.js) only passes positions on, twelve times a second; the others' cars are drawn a
+   tenth of a second behind, gliding between the last two positions that arrived, so a shaky connection does not make them jump. */
+const NET_URL = '';                                    // wss://… of the room server; empty: online is off and nothing below runs
+const NET_HZ = 12, NET_LAG = 110, NET_COL = [0x3a8dff, 0xff8a3d, 0x3dffb5, 0xff5fa8, 0xffd23d, 0xb38bff, 0x6fe3ff, 0xff6a5c];
+const NET = { url: '', room: '', ws: null, id: 0, peers: new Map(), acc: 0, meT: 0, me: '', tries: 0, lost: false, bump: 0 };
+const netOn = () => !!(NET.url && NET.room);
+const netCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[(Math.random() * A.length) | 0]; return s; };      // no 0/O, 1/I: it gets read out loud
+const netLink = () => location.origin + location.pathname + '?raum=' + NET.room;
+function netBoot() {
+  let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  const srv = q.get('srv') || '';
+  NET.url = /^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(srv) ? srv : NET_URL;          // another server only for testing on this machine
+  const r = (q.get('raum') || '').toUpperCase(); if (/^[A-Z0-9]{4,8}$/.test(r)) NET.room = r;
+  if (netOn()) netConnect();
+}
+function netConnect() {
+  if (!netOn() || NET.ws) return;
+  let ws; try { ws = new WebSocket(NET.url.replace(/\/$/, '') + '/raum/' + NET.room); } catch (e) { return; }
+  NET.ws = ws;
+  ws.onopen = () => { NET.tries = 0; NET.me = ''; if (NET.lost) { NET.lost = false; toast('Wieder im Raum ' + NET.room + '.', 'good'); } };
+  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m && typeof m === 'object') netMsg(m); };
+  ws.onclose = () => {
+    if (NET.ws !== ws) return; NET.ws = null; for (const id of [...NET.peers.keys()]) netDrop(id); netChip();
+    if (!netOn() || NET.full) return;
+    if (!NET.lost && NET.id) { NET.lost = true; toast('Verbindung zum Raum verloren. Ich versuch’s weiter.', 'bad'); }
+    if (NET.tries < 6) setTimeout(netConnect, 1500 * ++NET.tries);
+  };
+}
+function netLeave() { const ws = NET.ws; NET.room = ''; NET.ws = null; NET.id = 0; if (ws) try { ws.close(); } catch (e) { } for (const id of [...NET.peers.keys()]) netDrop(id); netChip(); }
+function netSend(o) { const ws = NET.ws; if (ws && ws.readyState === 1) try { ws.send(JSON.stringify(o)); } catch (e) { } }
+function netMsg(m) {
+  if (m.t === 'hi') { NET.id = m.id | 0; for (const p of Array.isArray(m.peers) ? m.peers : []) netPeer(p, true); toast('Online im Raum ' + NET.room + (NET.peers.size ? ' · ' + (NET.peers.size + 1) + ' Fahrer' : ' · du bist der Erste'), 'good'); netChip(); }
+  else if (m.t === 'in') netPeer(m, false);
+  else if (m.t === 'out') { const p = NET.peers.get(m.id); if (p) { toast(p.n + ' ist raus.'); netDrop(m.id); netChip(); } }
+  else if (m.t === 's') { const p = NET.peers.get(m.id), d = m.d; if (p && Array.isArray(d) && d.length >= 6) { p.q.push({ t: performance.now(), x: d[0] / 10, y: d[1] / 10, a: d[2] / 100, vx: d[3] / 10, vy: d[4] / 10, z: d[5] / 10 }); if (p.q.length > 8) p.q.shift(); } }
+  else if (m.t === 'e') { const p = NET.peers.get(m.id); if (p && m.k === 'horn' && p.g.visible && hyp(p.x - PL.x, p.y - PL.y) < 90) sfx('horn', clamp(1 - hyp(p.x - PL.x, p.y - PL.y) / 90, .15, 1)); }
+  else if (m.t === 'full') { NET.full = true; toast('Der Raum ' + NET.room + ' ist voll.', 'bad'); }
+}
+/* somebody is new, or has changed car or paint: (re)build his car with a ring in his colour and his name above it */
+function netPeer(o, quiet) {
+  const id = o.id | 0; if (!id || id === NET.id) return;
+  const car = SHAPE[o.c] && CARS[o.c] ? o.c : 'taxi', paint = o.p >= 0 ? o.p : CARS[car].col, n = String(o.n || 'Fahrer ' + id).slice(0, 20);
+  let p = NET.peers.get(id); const fresh = !p;
+  if (!p) { p = { id, q: [], x: 0, y: 0, a: 0, vx: 0, vy: 0, z: 0, g: null }; NET.peers.set(id, p); }
+  if (p.g && p.c === car && p.p === paint && p.n === n) return;
+  Object.assign(p, { n, c: car, p: paint }); const cs = carStats(car, { motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 });
+  Object.assign(p, { mass: cs.mass, cl: car === 'roller' ? .5 : clamp(cs.L / 2 - 1.05, .85, 1.6), cr: car === 'roller' ? .5 : cs.L > 5 ? 1.08 : 1.0 });
+  const was = p.g ? p.g.visible : false; if (p.g) scene.remove(p.g);
+  const g = carMesh(car, paint), col = NET_COL[(id - 1) % NET_COL.length], S = SHAPE[car];
+  const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .55, depthWrite: false })); ring.scale.setScalar(3.3); ring.position.y = .3; ring.renderOrder = 9; g.add(ring);
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c2 = cv.getContext('2d');
+  c2.font = '600 34px "Barlow Condensed", "Arial Narrow", sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.lineJoin = 'round'; c2.lineWidth = 7; c2.strokeStyle = 'rgba(11,14,26,.9)'; c2.strokeText(n, 128, 32); c2.fillStyle = '#' + col.toString(16).padStart(6, '0'); c2.fillText(n, 128, 32);
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, fog: false })); tag.scale.set(7, 1.75, 1); tag.position.y = (S.rt || 1.5) + 1.7; tag.renderOrder = 10; g.add(tag);
+  g.visible = was; p.g = g; scene.add(g);
+  if (fresh && !quiet) toast(n + ' fährt jetzt mit.', 'good'); netChip();
+}
+function netDrop(id) { const p = NET.peers.get(id); if (!p) return; if (p.g) { scene.remove(p.g); p.g.traverse(o => { if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); } NET.peers.delete(id); }
+function netChip() {
+  const el = document.getElementById('net-chip'); if (!el) return; const on = netOn() && NET.ws && NET.id; el.hidden = !on;
+  if (on) el.textContent = 'Online · Raum ' + NET.room + ' · ' + (NET.peers.size + 1) + ' Fahrer';
+}
+/* every frame: say where I am, glide the others to where they were a moment ago, and bump into them like into any car */
+function netFrame(dt) {
+  if (!NET.ws) return;
+  const play = G.mode === 'play' && G.live, show = G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end', now = performance.now();
+  if (play) {
+    NET.acc += dt; if (NET.acc >= 1 / NET_HZ) { NET.acc = 0; netSend({ t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10)] }); }
+    NET.meT -= dt; if (NET.meT <= 0 && GAR) { NET.meT = 1; const t = GAR.cur, paint = GAR.paint && GAR.paint[t] != null ? GAR.paint[t] : CARS[t].col, n = (CL.name || rekName()), key = n + '|' + t + '|' + paint; if (key !== NET.me) { NET.me = key; netSend({ t: 'me', n, c: t, p: paint }); } }
+  }
+  for (const p of NET.peers.values()) {
+    const q = p.q, last = q[q.length - 1]; if (!last || now - last.t > 3000 || !show) { p.g.visible = false; continue; }      // nothing heard for three seconds: he is in a menu or gone
+    const rt = now - NET_LAG; let a = q[0], b = q[0]; for (let i = 0; i < q.length - 1; i++) if (q[i + 1].t >= rt) { a = q[i]; b = q[i + 1]; break; } else a = b = q[i + 1];
+    if (a === b) { const ex = clamp((rt - a.t) / 1000, 0, .25); p.x = a.x + a.vx * ex; p.y = a.y + a.vy * ex; p.a = a.a; p.z = a.z; p.vx = a.vx; p.vy = a.vy; }      // late: carry on for a moment with the speed he had
+    else { const k = clamp((rt - a.t) / (b.t - a.t || 1), 0, 1); p.x = a.x + (b.x - a.x) * k; p.y = a.y + (b.y - a.y) * k; p.a = a.a + angDiff(b.a, a.a) * k; p.z = a.z + (b.z - a.z) * k; p.vx = b.vx; p.vy = b.vy; }
+    if (play && !G.ut && Math.abs(p.x - PL.x) < 9 && Math.abs(p.y - PL.y) < 9) {
+      const x = p.x, y = p.y, vx = p.vx, vy = p.vy, imp = carCar(PL, p); p.x = x; p.y = y; p.vx = vx; p.vy = vy;          // I give way on my screen, he does on his: where he really is, only he decides
+      if (imp > 4.5 && G.t > NET.bump) { NET.bump = G.t + .4; sparks((PL.x + x) / 2, (PL.y + y) / 2, 6); sfx('crash', clamp(imp / 14, .2, .7)); rumble(.5, .5, 160); }
+    }
+    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true;
+  }
+}
+/* the others on the minimap, pinned to the rim when they are further away */
+function netMini(g, tx) {
+  for (const p of NET.peers.values()) { if (!p.g || !p.g.visible) continue; const q = tx(p.x, p.y, true); if (!q) continue; g.fillStyle = '#' + NET_COL[(p.id - 1) % NET_COL.length].toString(16).padStart(6, '0'); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); }
+}
+/* pause menu: open a room if there is none yet, and put the link for the others on the clipboard */
+function netInvite() {
+  if (!NET.url) return;
+  if (!NET.room) { NET.room = netCode(); NET.full = false; NET.tries = 0; try { history.replaceState(null, '', '?raum=' + NET.room); } catch (e) { } netConnect(); }
+  const link = netLink(), b = $('p-net'), done = ok => { b.textContent = ok ? 'Link kopiert: Raum ' + NET.room : 'Raum ' + NET.room + ' · ' + link; };
+  try { navigator.clipboard.writeText(link).then(() => done(true), () => done(false)); } catch (e) { done(false); }
 }
 
 /* ---------- online saves: name + PIN, the three slots kept on a small server (Supabase) ----------

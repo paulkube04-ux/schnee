@@ -1,0 +1,16 @@
+# Schneetreiben online: der Raum-Server. Lokal testen: npx wrangler dev   (läuft dann auf ws://localhost:8787)
+name = "schneetreiben-online"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+
+[[durable_objects.bindings]]
+name = "RAUM"
+class_name = "Raum"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Raum"]
+
+[vars]
+# Nur von diesen Seiten aus darf man in einen Raum (leer = offen, zum lokalen Testen)
+ORIGINS = ""
