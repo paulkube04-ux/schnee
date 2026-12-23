@@ -2218,7 +2218,7 @@ function osmFac(hex, base) {
 }
 /* colours for the real houses: further apart than FAC, and warmed up against the blue night light, so that neighbours differ and yellow stays yellow */
 const warm = c => [c[0] * 1.12, c[1] * 1.0, c[2] * .84];
-const FACH = ['#ecdcae', '#e6c06e', '#d9a94e', '#f0e8d4', '#dfa684', '#cf8a68', '#e2b8a0', '#b9c79e', '#a3b89a', '#c9d2d4', '#a9b9c6', '#b5a890', '#968a7a', '#e9d08c', '#c98f52', '#f2eee2', '#d6c6a0', '#c27a5e'].map(C).map(warm);
+const FACH = ['#ecdcae', '#e6cb8e', '#dab56c', '#f0e8d4', '#dfa684', '#cf8a68', '#e2b8a0', '#b9c79e', '#a3b89a', '#c9d2d4', '#a9b9c6', '#b5a890', '#968a7a', '#ead6a0', '#cda071', '#f2eee2', '#d6c6a0', '#c28870'].map(C).map(warm);
 const NEUC = [null, ['#c9a27a', '#b98a66', '#d8c39a', '#b0a08a'], ['#d9d3c2', '#c8c4b4', '#d6c79a', '#c5b7a4', '#b7bdb8'], ['#ece9e0', '#dcdad2', '#c9b9a2', '#a7b2b8', '#d8a878', '#8f9498']].map(a => a && a.map(C).map(warm));
 /* a house door: stucco frame, painted leaf, lit pane above it, a step or two in front. In the bigger old houses now and then the gate to the yard */
 const DOORC = [0x3a4a3a, 0x4a3226, 0x5a2f2a, 0x2f3a4a, 0x6a4a30, 0x35302c, 0x47604f, 0x7a5a3a];
