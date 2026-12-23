@@ -10803,7 +10803,7 @@ async function rvkPlay() {
 function rvkMsg(e, ok) { const m = $('rvk-msg'); m.className = 'o-note' + (ok ? ' ok' : e ? ' bad' : ''); m.textContent = !e ? '' : ok ? e : RVK_ERR[e] || CLERR[e] || 'Das hat nicht geklappt (' + e + ').'; }
 function rvkMenu(code) {
   $('rvk').hidden = false; RVK.pick = null; RVK.view = false; RVK.mock = false; RVK.list = null; RVK.sure = 0; rvkMsg(''); rvkPanel();
-  if (rvkAcc()) rvkList().then(() => { if (code) rvkJoin(code); }); else if (code) rvkMsg('Zum Beitreten brauchst du ein Konto. Danach den Einladungslink nochmal öffnen.', true);
+  if (rvkAcc()) rvkList().then(() => { if (code) rvkJoin(code); }); else if (code) { RVK.want = code; rvkMsg('Zum Beitreten erst einloggen oder ein Konto anlegen. Danach geht es direkt in die Runde.', true); }
 }
 async function rvkList() { const r = await rvkCall('rk_meine', {}); RVK.list = r.err ? [] : r.runden; if (r.err) rvkMsg(r.err); rvkPanel(); }
 async function rvkJoin(code) {
@@ -10857,7 +10857,19 @@ function rvkPanel() {
   sub.textContent = 'Eine Runde aus zwei bis acht Freunden teilt sich den Kiez in 19 Ecken. Jeder spielt seine Nächte, wann er will: Was du dabei einnimmst oder verlierst, sehen die anderen beim nächsten Mal. Eine Ecke fällt erst, wenn ihr Besitzer sie 24 Stunden lang nicht verteidigt.';
   if (!rvkAcc()) {
     add('p', 'o-note', cloudOn() ? 'Für eine Runde mit Freunden brauchst du ein Konto mit Name und PIN, damit der Server weiß, wem welche Ecke gehört.' : 'Runden mit Freunden gibt es in dieser Kopie des Spiels nicht.');
-    if (cloudOn()) btn('Einloggen oder Konto anlegen', () => { $('rvk').hidden = true; openOpts(); }, 'rvk-go');
+    if (cloudOn()) {          // log in or make an account right here: the settings hide this behind a tab
+      const fm = add('div', 'o-save cl-form'), nm = add('input', '', null, fm), pn = add('input', '', null, fm);
+      Object.assign(nm, { id: 'rvk-name', type: 'text', maxLength: 20, placeholder: 'Name', autocomplete: 'username', spellcheck: false, value: RVK.typed || '' }); nm.setAttribute('autocapitalize', 'off'); nm.setAttribute('aria-label', 'Name');
+      Object.assign(pn, { id: 'rvk-pin', type: 'password', inputMode: 'numeric', maxLength: 8, placeholder: 'PIN (4 bis 8 Ziffern)', autocomplete: 'current-password' }); pn.setAttribute('aria-label', 'PIN');
+      const go = async fresh => {
+        if (RVK.logging) return; RVK.logging = true; RVK.typed = nm.value; const m = $('rvk-msg'); m.className = 'o-note'; m.textContent = fresh ? 'Lege Konto an …' : 'Logge ein …';
+        $('cl-msg').textContent = ''; await cloudLogin(nm.value, pn.value, fresh); RVK.logging = false;
+        if (rvkAcc()) { const c = RVK.want; RVK.want = ''; rvkMenu(c); } else { m.className = 'o-note bad'; m.textContent = $('cl-msg').textContent || 'Das hat nicht geklappt. Versuch es gleich nochmal.'; }
+      };
+      btn('Einloggen', () => go(false), '', fm); btn('Neues Konto', () => go(true), '', fm);
+      pn.onkeydown = ev => { if (ev.key === 'Enter') go(false); };
+      add('p', 'o-note', 'Du hast schon ein Konto aus dem Offline-Spiel? Dann hier einloggen, deine Karriere kommt mit. Sonst Name und PIN ausdenken und „Neues Konto“ drücken.');
+    }
   } else {
     add('div', 'lab', 'Deine Runden');
     if (!RVK.list) add('p', 'o-note', 'Lädt …'); else if (!RVK.list.length) add('p', 'o-note', 'Du bist noch in keiner Runde.');
