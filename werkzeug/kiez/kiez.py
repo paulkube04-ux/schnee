@@ -117,6 +117,8 @@ out['weg'] = [int(v) for i in _in for v in _tp[i]]; print('Bäume im Haus', len(
 if os.path.exists(HERE + '/zaun.json'): out['zaun'] = json.load(open(HERE + '/zaun.json')); print('Zäune', len(out['zaun']))
 # ---- Durchfahrten (durchfahrt.py)
 if os.path.exists(HERE + '/durch.json'): out['durch'] = json.load(open(HERE + '/durch.json')); print('Durchfahrten, Hausteile', len(out['durch']))
+# ---- Hügel aus dem Höhenmodell (../gelaende/huegel.py)
+if os.path.exists(HERE + '/../gelaende/huegel.json'): out['huegel'] = json.load(open(HERE + '/../gelaende/huegel.json')); print('Hügelgitter', len(out['huegel']))
 # ---- geschlossener Kartenrand (../robo/rand.py)
 if os.path.exists(HERE + '/../robo/rand.json'): out['rand'] = json.load(open(HERE + '/../robo/rand.json')); print('Randmauer, Stücke', len(out['rand']['mauer']))
 # ---- gemessene Fassadenfarben (../farben)

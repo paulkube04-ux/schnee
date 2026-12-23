@@ -3395,6 +3395,10 @@ function terrGrid(x0, y0, x1, y1, f, keep) {
 }
 function initTerrain() {
   TERR.length = 0;
+  for (const g of W.d.kd && W.d.kd.huegel || []) {          // the real hills of the parks, from the city's height model (werkzeug/gelaende)
+    const h = new Float32Array(g[3] * g[4]); let k = 0; for (const v of g[5]) if (v < 0) k -= v; else h[k++] = v / 10;
+    TERR.push({ x0: g[0], y0: g[1], x1: g[0] + (g[3] - 1) * g[2], y1: g[1] + (g[4] - 1) * g[2], st: g[2], nx: g[3], ny: g[4], h, real: true });
+  }
   const d = W.d, inPark = (x, y, sport) => { const k = areaAt(x, y); if (k !== 1 && !(sport && k === 2)) return false; const ns = nearestSeg(x, y, true, 1); return !(ns && ns.d < ns.seg.st.w + ns.seg.st.s + 2); };
   const wt = d.lm.find(l => l.k === 'wasserturm');
   if (wt) {                                               // a round hill with a flat top, the tower stands in the middle
@@ -3416,16 +3420,18 @@ function initTerrain() {
   }
 }
 /* paths and pitches drawn flat on the ground follow the hills: cut into small triangles there and lifted */
-function drape(gb) {
+function drape(gb, up) {
   if (!TERR.length || !gb.p.length) return;
   const P = gb.p, Cc = gb.c, U = gb.u, np = [], nc = [], nu = U ? [] : null;
   const near = (x0, y0, x1, y1) => TERR.some(g => x1 > g.x0 && x0 < g.x1 && y1 > g.y0 && y0 < g.y1);
   const vtx = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2], Cc[i * 3], Cc[i * 3 + 1], Cc[i * 3 + 2], U ? U[i * 2] : 0, U ? U[i * 2 + 1] : 0];
-  const emit = (v, lift) => { np.push(v[0], v[1] + (lift ? terrH(v[0], -v[2]) : 0), v[2]); nc.push(v[3], v[4], v[5]); if (nu) nu.push(v[6], v[7]); };
+  const emit = (v, lift) => { const th = lift ? terrH(v[0], -v[2]) : 0; np.push(v[0], v[1] + th + (th > .1 ? up * Math.min(1, th) : 0), v[2]); nc.push(v[3], v[4], v[5]); if (nu) nu.push(v[6], v[7]); };
   const mid = (a, b) => a.map((q, i) => (q + b[i]) / 2), d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2;
+  const flat = (a, b, l2) => { const h0 = terrH(a[0], -a[2]), h1 = terrH(b[0], -b[2]), n = l2 < 36 ? 2 : l2 < 200 ? 4 : 8; for (let i = 1; i < n; i++) { const t = i / n; if (Math.abs(terrH(a[0] + (b[0] - a[0]) * t, -(a[2] + (b[2] - a[2]) * t)) - h0 - (h1 - h0) * t) > .05) return false; } return true; };
   const rec = (a, b, c, depth) => {
     const ab = d2(a, b), bc = d2(b, c), ca = d2(c, a), mx = Math.max(ab, bc, ca);
-    if (mx < 9 || depth > 14) { emit(a, 1); emit(b, 1); emit(c, 1); return; }
+    // fine enough: small, or the ground under all three sides is as good as straight
+    if (mx < 9 || depth > 16 || (mx < 900 && flat(a, b, ab) && flat(b, c, bc) && flat(c, a, ca))) { emit(a, 1); emit(b, 1); emit(c, 1); return; }
     if (mx === ab) { const m = mid(a, b); rec(a, m, c, depth + 1); rec(m, b, c, depth + 1); }
     else if (mx === bc) { const m = mid(b, c); rec(a, b, m, depth + 1); rec(a, m, c, depth + 1); }
     else { const m = mid(c, a); rec(a, b, m, depth + 1); rec(m, b, c, depth + 1); }
@@ -3439,12 +3445,12 @@ function drape(gb) {
 }
 /* the grass on top of the hills, into the same mesh as the lawns */
 function terrMeshes() {
-  drape(GND.opath); drape(GND.osm);
+  drape(GND.opath, .16); drape(GND.osm, .07);
   const lo = C('#2d4d3a'), hi = C('#46704e'), col = [0, 0, 0];             // a little lighter towards the top, so the hill reads from above
   for (const g of TERR) for (let j = 0; j + 1 < g.ny; j++) for (let i = 0; i + 1 < g.nx; i++) {
     const k = j * g.nx + i, H = g.h, a = H[k], b = H[k + 1], c = H[k + g.nx + 1], e = H[k + g.nx];
     if (Math.max(a, b, c, e) < .03) continue;
-    const x = g.x0 + i * g.st, y = g.y0 + j * g.st, X = x + g.st, Y = y + g.st, f = clamp((a + b + c + e) / 4 / 6, 0, 1);
+    const x = g.x0 + i * g.st, y = g.y0 + j * g.st, X = x + g.st, Y = y + g.st, f = clamp((a + b + c + e) / 4 / (g.real ? 16 : 6), 0, 1);
     for (let q = 0; q < 3; q++) col[q] = lo[q] + (hi[q] - lo[q]) * f;
     GND.grass.quad(x, y, a + .04, X, y, b + .04, X, Y, c + .04, x, Y, e + .04, col.slice(), [x / 9, y / 9, X / 9, y / 9, X / 9, Y / 9, x / 9, Y / 9]);
   }
@@ -3664,6 +3670,7 @@ class Car {
     if (hb) { grip *= this.canDrift ? .55 : .2; const b = (this.canDrift ? 4 : 8) * dt; vf = Math.abs(vf) < b ? 0 : vf - Math.sign(vf) * b; }
     const rl = roll * dt; vf = Math.abs(vf) < rl ? (thr ? vf : 0) : vf - Math.sign(vf) * rl;
     vf -= vf * .03 * dt;
+    if (this.z > .3 && !this.deck) { const e = 1.5; vf -= (terrH(this.x + fx * e, this.y + fy * e) - terrH(this.x - fx * e, this.y - fy * e)) / (2 * e) * 8 * dt; }      // uphill costs speed, downhill gives some
     const vr0 = vr; vr *= Math.exp(-grip * dt);
     // a slide swings into forward speed instead of dying, but never adds speed: no more than the car had before, and not past its top speed
     if (this.canDrift && this.drift > .2 && vf > 0) vf = Math.min(Math.max(vf, Math.min(s0, vmax * 1.02)), vf + Math.abs(vr0 - vr) * .6 * this.drift);
@@ -3797,7 +3804,7 @@ function fenceReset() {
 /* what gets shoved away depends on weight far more than on speed: above 9 m/s of closing speed only 40 % of the rest is passed on */
 const softHit = v => v > 9 ? (9 + (v - 9) * .4) / v : 1;
 function carCar(A, B) {                          // two cars that both move; the heavier one wins
-  if (Math.abs((A.z || 0) - (B.z || 0)) > 1.2) return 0;                      // one of them is up on the U2 track
+  if (!!A.deck !== !!B.deck && Math.abs((A.deck ? A.z : terrH(A.x, A.y)) - (B.deck ? B.z : terrH(B.x, B.y))) > 1.2) return 0;                      // one of them is up on the U2 track
   const fa = [Math.cos(A.a), Math.sin(A.a)], fb = [Math.cos(B.a), Math.sin(B.a)], ma = A.mass || 1, mb = B.mass || 1, tot = ma + mb; let imp = 0;
   for (let i = 1; i >= -1; i -= 2) for (let j = 1; j >= -1; j -= 2) {
     const dx = (A.x + fa[0] * A.cl * i) - (B.x + fb[0] * B.cl * j), dy = (A.y + fa[1] * A.cl * i) - (B.y + fb[1] * B.cl * j), d2 = dx * dx + dy * dy, R = A.cr + B.cr;
@@ -4216,13 +4223,13 @@ class Cop extends Car {
     else if (this.rev > 0) { this.rev -= dt; thr = -1; st = -st; }
     else if (thr > .2 && sp < 1.1) { this.stuck += dt; if (this.stuck > 1.3) { this.rev = 1; this.stuck = 0; } } else this.stuck = 0;
     if (this.mode === 'chase' && PL.deck && this.type !== 'ww') deckEnter(this); if (this.deck && Math.abs(diff) > .35 && sp > 13) thr = Math.min(thr, -.2);
-    let imp = this.step(dt, thr, st, this.stun > 0); if (this.deck) { for (const tr of TRAINS) if (tr.kind === 'u') for (const p of tr.pos) if (Math.abs(p.x - this.x) < 12 && Math.abs(p.y - this.y) < 12) { const c = Math.cos(p.a), s = Math.sin(p.a); for (const k of [-6.4, -3.2, 0, 3.2, 6.4]) this.pushOut(p.x + c * k, p.y + s * k, 1.4, c * tr.v, s * tr.v, 30); } } else { this.z = 0; imp = Math.max(imp, this.hitParked()); }
+    let imp = this.step(dt, thr, st, this.stun > 0); if (this.deck) { for (const tr of TRAINS) if (tr.kind === 'u') for (const p of tr.pos) if (Math.abs(p.x - this.x) < 12 && Math.abs(p.y - this.y) < 12) { const c = Math.cos(p.a), s = Math.sin(p.a); for (const k of [-6.4, -3.2, 0, 3.2, 6.4]) this.pushOut(p.x + c * k, p.y + s * k, 1.4, c * tr.v, s * tr.v, 30); } } else { this.z = terrH(this.x, this.y); imp = Math.max(imp, this.hitParked()); }
     if (!this.deck) for (const t of TRAF) if (t.on && Math.abs(t.x - this.x) < 6 && Math.abs(t.y - this.y) < 6) { if (t.fly) { carCar(this, t); continue; } const i = this.pushOut(t.x, t.y, 1.5, t.vx, t.vy); if (i > 0) { imp = Math.max(imp, i); if (i > 4) { const d = hyp(t.x - this.x, t.y - this.y) || 1, dv = i * .9 * this.mass / (this.mass + t.mass); t.knock(t.vx + (t.x - this.x) / d * dv, t.vy + (t.y - this.y) / d * dv); } else if (i > 2 && t.stun <= 0) t.stun = 2.5; } }
     if (imp > (this.heavy ? 11 : 6.5) && this.stun <= 0 && this.mode === 'chase') {                   // a proper crash takes them out for a few seconds
       this.stun = rnd(1.4, 2.4); this.lost = 0; sparks(this.x + Math.cos(this.a) * 2, this.y + Math.sin(this.a) * 2, 12);
       if (dP < 120) { sfx('crash', .4); copSay(this, 1); }
     }
-    place(this.root, this.x, this.y, this.a, this.deck ? this.z : undefined); this.root.rotation.order = 'YXZ'; this.root.rotation.z = this.deck ? Math.atan(this.zs * Math.cos(angDiff(this.a, this.da))) : 0;
+    place(this.root, this.x, this.y, this.a, this.deck ? this.z : undefined); tiltCar(this.root, this);
     const fl = this.mode === 'chase', ph = (G.t * 4 | 0) & 1;
     this.barL.material = fl && ph ? M_BLUE : M_BLUEOFF; this.barR.material = fl && !ph ? M_BLUE : M_BLUEOFF;
     if (this.heavy) { const bars = (this.type === 'van' ? this.van : this.truck).userData.bars; bars[0].material = fl && ph ? M_BLUE : M_BLUEOFF; bars[1].material = fl && !ph ? M_BLUE : M_BLUEOFF; }
@@ -6269,7 +6276,7 @@ function simulate(dt) {
   let imp = 0;
   if (G.ut) stepUturn(dt); else { imp = PL.step(dt, thr, st, hb); if (G.t > G.utCd) { if (COL.edge) startUturn(); else gateCheck(); } }
   if (!PL.deck) PL.z = terrH(PL.x, PL.y);
-  const hi = PL.z > 1.2;
+  const hi = PL.deck && PL.z > 1.2;
   imp = Math.max(imp, PL.hitParked());
   if (PL.deck) imp = Math.max(imp, deckTrains());
   // traffic gives way: a bump stops a car, a proper hit shoves it off its lane, whether it is driving, turning or waiting at a light
@@ -8090,7 +8097,7 @@ function buildRand() {
     const ax = m[i] / 10, ay = m[i + 1] / 10, bx = m[i + 2] / 10, by = m[i + 3] / 10, Ln = hyp(bx - ax, by - ay); if (Ln < .05) continue;
     addEdge(ax, ay, bx, by); const a = Math.atan2(by - ay, bx - ax), k = Math.max(1, Math.round(Ln / 7)), L = Ln / k, dx = (bx - ax) / Ln, dy = (by - ay) / Ln;
     for (let j = 0; j < k; j++) {
-      const x = ax + dx * (j + .5) * L, y = ay + dy * (j + .5) * L, h = Math.max(0, terrH(x, y)), px = ax + dx * j * L, py = ay + dy * j * L;
+      const x = ax + dx * (j + .5) * L, y = ay + dy * (j + .5) * L, h = 0, px = ax + dx * j * L, py = ay + dy * j * L;
       I.deco.add(x, y, h - .4, a, L + .1, H + .4, .32, BR); I.deco.add(x, y, h + H, a, L + .1, .14, .5, CO);
       if (!pil.some(p => hyp(p[0] - px, p[1] - py) < 3)) { pil.push([px, py]); I.deco.add(px, py, h - .4, a, .6, H + .85, .6, 0x5f382e); I.deco.add(px, py, h + H + .45, a, .74, .16, .74, CO); }
       for (let t = 0; t < 4; t++) { const u = (t + .5) / 4 - .5, sag = .5 - 1.4 * (.25 - u * u); I.ebox.add(x + dx * u * L, y + dy * u * L, h + H + .2 + sag, a, .16, .2, .16, [0xffd98a, 0xff9a5a, 0xffe9b8, 0xffb46a][t]); }
