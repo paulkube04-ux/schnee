@@ -115,4 +115,9 @@ _in = sorted(set(_ht.query(points(_tp / 10), predicate='within')[0].tolist()))
 out['weg'] = [int(v) for i in _in for v in _tp[i]]; print('Bäume im Haus', len(_in))
 # ---- Zäune, Mauern, Hecken (zaun.py)
 if os.path.exists(HERE + '/zaun.json'): out['zaun'] = json.load(open(HERE + '/zaun.json')); print('Zäune', len(out['zaun']))
+# ---- gemessene Fassadenfarben (../farben)
+if os.path.exists(HERE + '/../farben/farbe.json'):
+    fb = json.load(open(HERE + '/../farben/farbe.json'))
+    if len(fb) == len(H): out['farbe'] = fb
+    else: print('farbe.json passt nicht zu haeuser.json, neu berechnen')
 s = json.dumps(out, separators=(',', ':')); open(REPO + '/kiez.json', 'w').write(s); print('kiez.json', len(s) // 1000, 'kB')

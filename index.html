@@ -1008,7 +1008,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin" hidden>Admin-Modus</button></div>
     </div>
   </div>
-  <p class="t-foot">In die leuchtenden Säulen fahren, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Parks, Läden, Fassadenfarben: © OpenStreetMap-Mitwirkende, ODbL (Fassadenfarben über Overture Maps). Häuser: 3D-Gebäudemodell LoD2, ALKIS und Luftbild 2025 vom Geoportal Berlin (dl-de/zero-2.0).</p>
+  <p class="t-foot">In die leuchtenden Säulen fahren, dann öffnet sich das Aktionsfenster. Echte Straßen, erfundene Leute. Straßen: BBBike von Slaven Rezić, GPL. Fassadenfarben: gemessen in Straßenfotos von © Mapillary-Mitwirkenden, CC BY-SA 4.0. Parks, Läden, Zäune, einzelne Fassadenfarben: © OpenStreetMap-Mitwirkende, ODbL (Fassadenfarben über Overture Maps). Häuser: 3D-Gebäudemodell LoD2, ALKIS und Luftbild 2025 vom Geoportal Berlin (dl-de/zero-2.0).</p>
 </div>
 
 <div id="rmenu" class="screen" hidden>
@@ -2263,12 +2263,12 @@ function buildHouses() {
   if (kd) for (let i = 0; i < kd.tuer.length; i += 4) { const k = kd.tuer[i] * 512 + kd.tuer[i + 1]; let l = doors.get(k); if (!l) doors.set(k, l = []); l.push([kd.tuer[i + 2] / 10, kd.tuer[i + 3]]); }
   if (kd) for (const o of W.d.shops || []) { const k = hkey(Math.floor(o[1] / 80), Math.floor(o[2] / 80)); let l = SG.get(k); if (!l) SG.set(k, l = []); l.push(o); }
   const byShop = (x, y) => { const a = Math.floor(x / 8), b = Math.floor(y / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const o of SG.get(hkey(i, j)) || []) if (hyp(o[1] / 10 - x, o[2] / 10 - y) < o[4] / 20 + 1.6) return true; return false; };
-  for (const h of W.d.hs) {
+  for (const h of W.d.hs) {                             // kd.farbe: the real colour of the front, measured in street photos (werkzeug/farben)
     hi++; const al = kd ? +kd.alter[hi] : 0, neu = kd && h[1] === 0 && al >= 1 && al <= 3, den = al === 5;
     const [id, t, fl0, e10, r10, d10, rc] = h, E = e10 / 10, R = r10 / 10, D = d10 / 10, rings = h[7].map(hsRing), party = new Map();
     for (let i = 0; i < h[8].length; i += 3) party.set(h[8][i], [h[8][i + 1] / 10, h[8][i + 2] / 10]);
     const c = centroid(rings[0]), q = hsh(id * .713, id * .291), q2 = hsh(id * 1.37, id * .53);
-    const kir = t >= 4, low = !kir && (t === 3 || E < 5), pal = kir ? CHURCHB : low ? YARDC : t === 1 ? PLATTE : neu ? NEUC[al] : kd ? FACH : FAC, col = shade(h[11] && !kir ? osmFac(h[11], pal[(q * pal.length) | 0]) : pal[(q * pal.length) | 0], .92 + q2 * .14);
+    const kir = t >= 4, low = !kir && (t === 3 || E < 5), pal = kir ? CHURCHB : low ? YARDC : t === 1 ? PLATTE : neu ? NEUC[al] : kd ? FACH : FAC, foto = kd && kd.farbe && !kir ? kd.farbe[hi] : 0, col = foto ? warm(C(foto)) : shade(h[11] && !kir ? osmFac(h[11], pal[(q * pal.length) | 0]) : pal[(q * pal.length) | 0], .92 + q2 * .14);
     const rcs = ROOFC[rc] || ROOFC[4], slope = shade(rcs[(q2 * rcs.length) | 0], .78 + q * .1), top = shade(slope, 1.1);
     const wg = cgb('wall', c[0], c[1], true), rg = cgb('roof', c[0], c[1], true), pg = cgb('plain', c[0], c[1], true);
     // the free walls (not shared with a neighbour): where the roof starts at the eaves
