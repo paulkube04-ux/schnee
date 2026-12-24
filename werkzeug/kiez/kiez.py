@@ -126,4 +126,8 @@ if os.path.exists(HERE + '/../farben/farbe.json'):
     fb = json.load(open(HERE + '/../farben/farbe.json'))
     if len(fb) == len(H): out['farbe'] = fb
     else: print('farbe.json passt nicht zu haeuser.json, neu berechnen')
+# Mauerpark (../gelaende/mauerpark.py schreibt direkt in kiez.json)
+if os.path.exists(REPO + '/kiez.json'):
+    mp = json.load(open(REPO + '/kiez.json')).get('mp')
+    if mp: out['mp'] = mp
 s = json.dumps(out, separators=(',', ':')); open(REPO + '/kiez.json', 'w').write(s); print('kiez.json', len(s) // 1000, 'kB')
