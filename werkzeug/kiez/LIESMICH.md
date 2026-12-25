@@ -36,3 +36,4 @@ Im Spiel baut `fenceRun()` daraus Zäune und Hecken, die beim Durchfahren umfall
 * `../gelaende/huegel.py` schreibt `huegel.json` (`huegel`): 21 Parks und Friedhöfe aus dem Höhenmodell DGM1. Im Spiel: `initTerrain()`, `drape()`.
 * `../gelaende/mauerpark.py` schreibt direkt in `kiez.json` (`mp`): `h` = Gelände von Mauerpark, Jahnstadion und Rückseite der Max-Schmeling-Halle (Gitter wie `huegel`, aus DGM1, Stadion im Stand 2022 vor dem Abriss), `s` = Säulenpappeln und Säuleneichen der ganzen Karte mit Höhe (Baumbestand Berlin). `kiez.py` übernimmt einen vorhandenen Schlüssel `mp`. Halle, Stadion, Mauer, Bearpit und Plätze stehen mit ihren gemessenen Lagen in `index.html` (`MPK`, `MPPLATZ`).
 * `kiez.py` übernimmt alle drei; danach immer `../farben/uebernehmen.py`.
+* `../parks/parks.py` schreibt direkt in `kiez.json` (`pk`): fehlende Parkbäume, Plätze, Wiesen, Wege und Hecken, siehe `../parks/LIESMICH.md`. `kiez.py` lässt den Schlüssel stehen.

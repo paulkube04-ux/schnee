@@ -130,4 +130,6 @@ if os.path.exists(HERE + '/../farben/farbe.json'):
 if os.path.exists(REPO + '/kiez.json'):
     mp = json.load(open(REPO + '/kiez.json')).get('mp')
     if mp: out['mp'] = mp
+    pk = json.load(open(REPO + '/kiez.json')).get('pk')            # Parks und Plätze (../parks/parks.py)
+    if pk: out['pk'] = pk
 s = json.dumps(out, separators=(',', ':')); open(REPO + '/kiez.json', 'w').write(s); print('kiez.json', len(s) // 1000, 'kB')
