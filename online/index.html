@@ -1582,9 +1582,42 @@ class GB {                                       // geometry builder, map coords
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     if (this.u) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
     g.computeVertexNormals(); if (this.hang) this.hang(g.attributes.position.array, g.attributes.normal.array); g.computeBoundingSphere();
-    return g;
+    this.p = []; this.c = []; if (this.u) this.u = [];                 // plain number arrays are the biggest thing in memory: gone as soon as the mesh exists
+    return this.raw ? g : packGeo(g);
   }
 }
+/* the same mesh in a third of the memory (phones close the page when it takes too much): shared corners of a quad are stored once, colours and
+   normals as bytes, and the copy in main memory goes once the graphics chip has it. Nothing may read or change the mesh afterwards (raw: untouched) */
+function gone() { this.array = null; }
+function packGeo(g) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, K = g.attributes.color.array, U = g.attributes.uv && g.attributes.uv.array, n = P.length / 3;
+  const same = (a, b) => { a *= 3; b *= 3; for (let k = 0; k < 3; k++) if (P[a + k] !== P[b + k] || N[a + k] !== N[b + k] || K[a + k] !== K[b + k]) return false; a = a / 3 * 2; b = b / 3 * 2; return !U || (U[a] === U[b] && U[a + 1] === U[b + 1]); };
+  const src = new Uint32Array(n), ix = new Uint32Array(n); let m = 0, top = 0;
+  for (let i = 0; i < n; i += 3) {
+    if (i % 6 === 0 && i + 5 < n && same(i, i + 3) && same(i + 2, i + 4)) { for (const k of [0, 1, 2, 5]) src[m + (k === 5 ? 3 : k)] = i + k; ix.set([m, m + 1, m + 2, m, m + 2, m + 3], i); m += 4; i += 3; }
+    else for (let k = 0; k < 3; k++) { src[m] = i + k; ix[i + k] = m++; }
+  }
+  for (let i = 0; i < K.length; i++) if (K[i] > top) top = K[i];
+  const p = new Float32Array(m * 3), o = new Int8Array(m * 4), c = top > 1 ? new Float32Array(m * 3) : new Uint8Array(m * 4), u = U && new Float32Array(m * 2);
+  for (let i = 0; i < m; i++) {
+    const a = src[i] * 3; for (let k = 0; k < 3; k++) { p[i * 3 + k] = P[a + k]; o[i * 4 + k] = Math.round(N[a + k] * 127); if (top > 1) c[i * 3 + k] = K[a + k]; else c[i * 4 + k] = Math.round(Math.max(0, K[a + k]) * 255); }
+    if (top <= 1) c[i * 4 + 3] = 255; if (u) { u[i * 2] = U[src[i] * 2]; u[i * 2 + 1] = U[src[i] * 2 + 1]; }
+  }
+  const q = new THREE.BufferGeometry(), set = (k, a) => q.setAttribute(k, a.onUpload(gone));
+  set('position', new THREE.BufferAttribute(p, 3)); set('normal', new THREE.BufferAttribute(o, 4, true)); set('color', top > 1 ? new THREE.BufferAttribute(c, 3) : new THREE.BufferAttribute(c, 4, true)); if (u) set('uv', new THREE.BufferAttribute(u, 2));
+  q.setIndex(new THREE.BufferAttribute(m < 65536 ? new Uint16Array(ix) : ix, 1).onUpload(gone)); q.boundingSphere = g.boundingSphere; return q;
+}
+/* a ground layer that spans the whole map, cut into squares, so only the ones in view are drawn */
+function splitGB(gb, S) {
+  const m = new Map(), P = gb.p, K = gb.c, U = gb.u;
+  for (let i = 0; i < P.length; i += 9) {
+    const k = Math.floor((P[i] + P[i + 3] + P[i + 6]) / 3 / S) + ',' + Math.floor((P[i + 2] + P[i + 5] + P[i + 8]) / 3 / S); let g = m.get(k); if (!g) { m.set(k, g = new GB(!!U)); g.hang = gb.hang; }
+    for (let j = 0; j < 9; j++) { g.p.push(P[i + j]); g.c.push(K[i + j]); } if (U) for (let j = i / 9 * 6, e = j + 6; j < e; j++) g.u.push(U[j]);
+  }
+  gb.p = []; gb.c = []; if (U) gb.u = []; return [...m.values()];
+}
+/* a picture that never changes again: the canvas is emptied once the graphics chip has it */
+function dropCv(t) { t.onUpdate = () => { const c = t.image; if (c && c.getContext) c.width = c.height = 1; t.onUpdate = null; }; return t; }
 const QUV = [0, 0, 1, 0, 1, 1, 0, 1];
 function cgb(kind, x, y, uv) {
   if (MUTE) return new GB(uv);
@@ -1611,34 +1644,63 @@ function polyH(gb, rings, hs, col) {
 }
 
 class Inst {                                     // instanced props, split into map chunks so they get culled
-  constructor(geo, mat, cast) { this.geo = geo; this.mat = mat; this.cast = cast; this.ch = new Map(); this.n = 0; }
+  constructor(geo, mat, cast) { this.geo = geo; this.mat = mat; this.cast = cast; this.ch = new Map(); this.n = 0; this.S = SPAR ? CH / 2 : CH; }        // saver mode: smaller squares, so less is drawn beyond the edge of the screen
   add(x, y, h, rot, sx, sy, sz, color) {
     if (MUTE) return { c: { m: [], col: [] }, i: 0 };
     if (TERR.length && !NOLIFT) h += terrH(x, y);
-    const k = Math.floor((x - W.box.x0) / CH) + ',' + Math.floor((y - W.box.y0) / CH);
-    let c = this.ch.get(k); if (!c) this.ch.set(k, c = { m: [], col: [], cx: (Math.floor((x - W.box.x0) / CH) + .5) * CH + W.box.x0, cy: (Math.floor((y - W.box.y0) / CH) + .5) * CH + W.box.y0 });
+    const S = this.S, qx = Math.floor((x - W.box.x0) / S), qy = Math.floor((y - W.box.y0) / S), k = qx + ',' + qy;
+    let c = this.ch.get(k); if (!c) this.ch.set(k, c = { m: [], col: [], cx: (qx + .5) * S + W.box.x0, cy: (qy + .5) * S + W.box.y0 });
     c.m.push(x, y, h, rot, sx, sy, sz); c.col.push(color === undefined ? 0xffffff : color); this.n++;
     return { c, i: c.col.length - 1 };
   }
   build() {
     for (const c of this.ch.values()) {
-      const n = c.m.length / 7, g = this.geo.clone(), mesh = new THREE.InstancedMesh(g, this.mat, n);
+      const n = c.m.length / 7, g = shareGeo(this.geo), mesh = new THREE.InstancedMesh(g, this.mat, n);
       for (let i = 0; i < n; i++) {
         const o = i * 7;
         _dummy.position.set(c.m[o], c.m[o + 2], -c.m[o + 1]); _dummy.rotation.set(0, c.m[o + 3], 0); _dummy.scale.set(c.m[o + 4], c.m[o + 5], c.m[o + 6]);
         _dummy.updateMatrix(); mesh.setMatrixAt(i, _dummy.matrix); _col.set(c.col[i]); mesh.setColorAt(i, _col);
       }
       mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.cx, 10, -c.cy), CH * .71 + 34);
-      mesh.castShadow = !!this.cast; mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; mesh.frustumCulled = true; c.mesh = mesh;
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.cx, 10, -c.cy), this.S * .71 + 34);
+      mesh.castShadow = !!this.cast && !(SPAR && this.small); mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; mesh.frustumCulled = true; c.mesh = mesh; c.m = c.col = null;
       scene.add(mesh);
     }
   }
 }
+const shareGeo = o => { const g = new THREE.BufferGeometry(); for (const k in o.attributes) g.setAttribute(k, o.attributes[k]); if (o.index) g.setIndex(o.index); return g; };      // same shape, own bounding sphere: the corners are stored once, not once per square
+/* saver mode, parked cars from afar: per square one mesh of plain bodies for all makes and one for the vans, instead of five with every mirror and
+   wheel. A car that gets pushed is moved in both */
+const FAR = [];
+function farCars() {
+  const mk = [carGeoFar('9K'), carGeoFar('9V')], A = SHAPE.ak, sq = new Map();
+  for (const [k, sh] of [['', 'a0'], ['K', 'ak'], ['H', 'ah'], ['S', 'as'], ['V', 'a1']]) {
+    const N = I['parked' + k], v = k === 'V' ? 1 : 0, S = SHAPE[sh], z = v ? [1, 1, 1] : [S.L / A.L, S.rt / A.rt, S.Wd / A.Wd]; N.far = true;
+    for (const [q, c] of N.ch) { const id = v + ',' + q; let f = sq.get(id); if (!f) sq.set(id, f = { v, cx: c.cx, cy: c.cy, n: 0, src: [] }); f.src.push([c.mesh, z, f.n]); f.n += c.mesh.count; }
+  }
+  const m = new THREE.Matrix4(), sc = new THREE.Vector3();
+  for (const f of sq.values()) {
+    const g = shareGeo(mk[f.v]), w = f.mesh = new THREE.InstancedMesh(g, MAT.car, f.n); FAR.push(f); w.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(f.n * 3), 3);
+    for (const [src, z, o] of f.src) {
+      g.boundingSphere = src.geometry.boundingSphere; w.instanceColor.array.set(src.instanceColor.array, o * 3); sc.set(z[0], z[1], z[2]);
+      for (let i = 0; i < src.count; i++) { src.getMatrixAt(i, m); w.setMatrixAt(o + i, m.scale(sc)); }
+      const set = src.setMatrixAt, big = new THREE.Vector3(z[0], z[1], z[2]); src.setMatrixAt = function (i, a) { set.call(this, i, a); w.setMatrixAt(o + i, m.copy(a).scale(big)); w.instanceMatrix.needsUpdate = true; };
+    }
+    w.castShadow = true; w.matrixAutoUpdate = false; scene.add(w);
+  }
+}
+/* saver mode: what is too small to see from afar is left out there, the parked cars turn into plain bodies. Houses, trees and signs stay */
+const LOD = { t: 0, near: 95 }, LODMAX = { deco: 260, ebox: 420, post: 300, trunk: 360, bush: 260, glow: 420, cyl: 300 };
+function lodTick() {
+  if (!SPAR || ++LOD.t % 8 !== 1) return; const E = [camera.position]; if (CO.split && CO.cam) E.push(CO.cam.position);
+  const dist = (c, R) => { let d = 1e9; for (const p of E) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(p.x - c.cx) - R), Math.max(0, Math.abs(p.z + c.cy) - R), p.y)); return d; };
+  for (const k in I) { const N = I[k], max = N.far ? LOD.near : LODMAX[k] || (k[0] === 'p' ? 190 : 0); if (max) for (const c of N.ch.values()) c.mesh.visible = dist(c, N.S / 2) < max; }
+  for (const f of FAR) { const d = dist(f, CH / 4); f.mesh.visible = d >= LOD.near && d < 420; }
+}
 
 function tex(w, h, draw, rep) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANISO; return t;
+  const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANISO; return dropCv(t);
 }
 function mkTextures() {
   TEX.asph = tex(256, 256, (g, w, h) => {
@@ -1763,17 +1825,18 @@ function mkMaterials() {
 }
 
 function initScene(canvas) {
-  SPAR = sparOn(); document.body.classList.toggle('spar', SPAR);                                    // weak graphics chip: no edge smoothing, plain pixel density, 30 frames a second
+  SPAR = sparOn(); crashGuard(canvas); document.body.classList.toggle('spar', SPAR);                                    // weak graphics chip: no edge smoothing, plain pixel density, 30 frames a second
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !SPAR, powerPreference: SPAR ? 'default' : 'high-performance' });
   renderer.setPixelRatio(SPAR ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = !LEAN; if (LEAN) _q = 0; renderer.shadowMap.type = THREE.PCFShadowMap;
   MAXANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x090b14); scene.fog = new THREE.Fog(0x0c1020, 270, 860);
   camera = new THREE.PerspectiveCamera(40, 1, 8, 1300);
   hemi = new THREE.HemisphereLight(0x9aa2d6, 0x5c5068, 1.04); scene.add(hemi);
   moon = new THREE.DirectionalLight(0xb9c6ff, .7);
-  moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
+  moon.castShadow = !LEAN; moon.shadow.mapSize.setScalar(SPAR ? 1024 : 2048);
   const sc = moon.shadow.camera; sc.left = -180; sc.right = 180; sc.top = 180; sc.bottom = -180; moon.shadow.radius = 3.2; sc.near = 20; sc.far = 520;
+  if (SPAR) { sc.left = sc.bottom = -120; sc.right = sc.top = 120; }
   moon.shadow.bias = -.0005; moon.shadow.normalBias = .5;
   scene.add(moon); scene.add(moon.target);
 }
@@ -3047,12 +3110,17 @@ function buildLandmarks() {
 
 /* ---------- Kiez landmarks built by hand, each at a fixed spot (game metres, +y north). Kept simple on purpose:
    a few clear shapes and one lit sign each, so they read at a glance from the car. No RW: the world stays as it was ---------- */
-function plate(text, bg, fg, w, h, font) {          // a lit station board or name plate: solid background, text squeezed to fit
-  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.max(64, Math.round(1024 * h / w)); const g = c.getContext('2d');
-  const draw = () => { g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = fg; g.font = (font || '700 ') + Math.round(c.height * .62) + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, c.height * .54, 980); };
-  draw(); const t = new THREE.CanvasTexture(c); if (MAXANISO) t.anisotropy = Math.min(8, MAXANISO);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { draw(); t.needsUpdate = true; });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
+const PLATES = new Map();
+function plate(text, bg, fg, w, h, font) {          // a lit station board or name plate: solid background, text squeezed to fit. Boards that look alike share one picture
+  const X = text.length < 3 ? 256 : 1024, Yh = Math.max(64, Math.round(X * h / w)), key = [text, bg, fg, Yh, font].join('|'); let mat = PLATES.get(key);
+  if (!mat) {
+    const c = document.createElement('canvas'); c.width = X; c.height = Yh; const g = c.getContext('2d');
+    const draw = () => { g.fillStyle = bg; g.fillRect(0, 0, X, Yh); g.fillStyle = fg; g.font = (font || '700 ') + Math.round(Yh * .62) + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, X / 2, Yh * .54, X * .957); };
+    draw(); const t = new THREE.CanvasTexture(c); if (MAXANISO) t.anisotropy = Math.min(8, MAXANISO);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { draw(); t.needsUpdate = true; dropCv(t); });
+    PLATES.set(key, mat = new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
+  }
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
 }
 function sBadge(x, y, h, ang, r) {                   // the green S disc of the S-Bahn on both faces
   const g = new THREE.Group(); g.position.set(x, h, -y); g.rotation.y = ang;
@@ -3229,7 +3297,7 @@ function buildViaduct() {
   const pts = []; for (let i = 0; i < v.length; i += 2) pts.push([v[i] / 10, v[i + 1] / 10]);
   const P = W.via = new Path(pts);
   W.viaH = s => .2 + 6 * smooth(8, 125, s);
-  const gb = new GB(false), o = {}, STEP = 5;
+  const gb = new GB(false), o = {}, STEP = 5; gb.raw = true;
   const cDeck = C('#3a4f4a'), cSide = C('#2b413c'), cRamp = C('#5f616b'), cTrack = C('#1f2328');
   const R = [], L = [];
   const pt = (s, side, off) => { P.at(s, side, off, o); return [o.x, o.y]; };
@@ -3613,14 +3681,15 @@ function buildWorld() {
   I.parked = new Inst(carGeo(9), MAT.car, true); for (const k of ['K', 'H', 'S', 'V']) I['parked' + k] = new Inst(carGeo('9' + k), MAT.car, true);
   initTerrain(); initDurch(); buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); kiezMarks(); buildCity(); if (W.d.kd) kdStreet(); buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
   terrMeshes();
-  const add = (gb, mat, recv, order) => { if (!gb.p.length) return; const m = new THREE.Mesh(gb.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = order || 0; scene.add(m); return m; };
+  const add = (gb, mat, recv, order) => { if (gb.p.length) for (const q of gb.p.length > 270000 ? splitGB(gb, 420) : [gb]) { const m = new THREE.Mesh(q.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.renderOrder = order || 0; scene.add(m); } };
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
   add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
   for (const [kind, mat] of [['wall', MAT.wall], ['alt', MAT.alt], ['neu', MAT.neu], ['roof', MAT.roof], ['plain', MAT.roof]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
     const m = new THREE.Mesh(gb.build(), mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
   }
-  for (const k in I) I[k].build();
+  for (const k in I) { I[k].small = k[0] === 'p' && !/^p(arked|litfass|schirm)/.test(k); I[k].build(); }
+  if (SPAR) farCars();
   W.instCount = Object.keys(I).map(k => k + ':' + I[k].n).join(' ');
   // signal heads: one instanced mesh, recoloured when the phase flips
   const n = W.heads.length;
@@ -3689,6 +3758,14 @@ function carGeo(kind) {
   if (_geo['c' + kind]) return _geo['c' + kind];
   const m = new MB(); carParts(SHAPE[AIKIND[kind]], m, m);
   return _geo['c' + kind] = m.build();
+}
+function carGeoFar(kind) {                          // the same car from afar: body, cabin, roof, wheels as two dark blocks; a sixth of the corners
+  const S = SHAPE[AIKIND[kind]], m = new MB(), h = S.L / 2, hw = S.Wd / 2, top = hw - .17, W1 = [1, 1, 1], DK = [.07, .07, .09], van = S.st === 'van';
+  m.prof([[h, S.gc], [h - .02, S.fh], [S.cx, S.bh], [S.tx, S.bh], [-h, S.th], [-h, S.gc]], W1, hw);
+  m.prof([[S.cx, S.bh, hw - .05], [S.wx, S.rt, top], [van ? -h + .1 : S.bx, S.rt, top], [van ? -h : S.tx, S.bh, hw - .05]], van ? W1 : [.1, .13, .19]);
+  m.prof([[S.wx + .1, S.rt - .03], [S.wx - .02, S.rt + .045], [van ? -h + .12 : S.bx + .02, S.rt + .045]], W1, top + .015);
+  const wx = h - (S.L > 4.4 ? .86 : .72); for (const x of [wx, -wx]) m.box(x, S.wd * .45, 0, S.wd * .85, S.wd * .9, S.Wd + .02, DK);
+  return m.build();
 }
 function lightsGeo(front) {
   const k = front ? 'lf' : 'lb'; if (_geo[k]) return _geo[k];
@@ -5716,7 +5793,11 @@ function endDrift(failed) {
 }
 
 /* ---------- fog depends on the camera only (no more weather) ---------- */
-function updFog() { scene.fog.near = CAM.pov ? 170 : CAM.chase ? 210 : 270; scene.fog.far = CAM.pov ? 500 : CAM.chase ? 720 : 860; }
+function updFog() {
+  const f = scene.fog; f.near = CAM.pov ? 170 : CAM.chase ? 210 : 270; f.far = CAM.pov ? 500 : CAM.chase ? 720 : 860; if (!SPAR) return;
+  f.near = CAM.pov ? 110 : CAM.chase ? 140 : 240; f.far = (CAM.pov ? 380 : CAM.chase ? 460 : 560) * (LEAN ? .8 : 1);            // saver mode: the night closes in a little earlier, and what it hides is not drawn at all
+  for (const c of [camera, CO.cam]) if (c && c.far !== f.far + 30) { c.far = f.far + 30; c.updateProjectionMatrix(); }
+}
 
 /* ---------- shift goals ---------- */
 const GOALPOOL = [
@@ -6535,6 +6616,24 @@ function weakGpu() {
     const lc = gl && gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext();
   } catch (e) { }
   return _weak;
+}
+/* the browser of a phone closes or empties a page that asks for too much. Two signs of it: the graphics context is taken away, or the page starts
+   again although it was in front and nobody left it. Then the game saves, comes back by itself and runs one step lighter for a week, on a computer for an hour (no shadows, nearer night) */
+const CRASH = 'schneetreiben-absturz', RUNS = 'schneetreiben-laeuft', crashNote = () => { try { localStorage.setItem(CRASH, Date.now()); } catch (e) { } };
+let LEAN = false, _lost = false;
+function crashGuard(cv) {
+  try {
+    if (matchMedia('(pointer: coarse)').matches && sessionStorage.getItem(RUNS)) crashNote();
+    LEAN = Date.now() - (+localStorage.getItem(CRASH) || 0) < (matchMedia('(pointer: coarse)').matches ? 7 * 864e5 : 36e5); if (LEAN) SPAR = true;
+    const here = () => { try { if (document.hidden) sessionStorage.removeItem(RUNS); else sessionStorage.setItem(RUNS, '1'); } catch (e) { } };
+    here(); document.addEventListener('visibilitychange', () => { here(); if (_lost && !document.hidden) location.reload(); });
+    addEventListener('pagehide', () => { try { sessionStorage.removeItem(RUNS); } catch (e) { } }); addEventListener('pageshow', here);
+  } catch (e) { }
+  cv.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); if (_lost) return; _lost = true; try { saveGame(); } catch (x) { }
+    if (document.hidden) return;                      // taken away in the background: that is normal, load again when the player is back
+    crashNote(); setTimeout(() => location.reload(), 600);
+  });
 }
 const sparOn = () => typeof OPT.spar === 'boolean' ? OPT.spar : weakGpu();
 function saveOpt() { try { localStorage.setItem('schnee-online-opt', JSON.stringify(OPT)); } catch (e) { } }
@@ -7445,7 +7544,7 @@ function frame(now) {
   if (SNOW.pts && G.mode !== 'garage') snowTick(dt);
   const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage';
   if (still && _rm === G.mode) return; _rm = still ? G.mode : '';
-  coopRender();
+  lodTick(); coopRender();
 }
 let _rm = '';
 /* the map is 2 MB: on a shaky phone connection it gets two more tries (fresh, past every cache) before giving up */
@@ -9844,8 +9943,11 @@ function streetSigns() {
     g.fillStyle = '#d9dce2'; g.fillRect(0, 0, cv.width, cv.height); g.textAlign = 'center'; g.textBaseline = 'middle';
     names.forEach((n, i) => { const x = (i % COLS) * SW, y = Math.floor(i / COLS) * SH; g.strokeStyle = '#14161c'; g.lineWidth = 3; g.strokeRect(x + 5, y + 5, SW - 10, SH - 10); g.fillStyle = '#0c0e14'; g.font = '600 46px "Barlow Condensed", "Arial Narrow", sans-serif'; g.fillText(n, x + SW / 2, y + SH / 2 + 2, SW - 34); });
   };
-  draw(); const t = new THREE.CanvasTexture(cv); t.generateMipmaps = renderer.capabilities.isWebGL2; if (!t.generateMipmaps) t.minFilter = THREE.LinearFilter; if (MAXANISO) t.anisotropy = Math.min(8, MAXANISO);
-  if (document.fonts && document.fonts.load) document.fonts.load('600 46px "Barlow Condensed"').then(() => { draw(); t.needsUpdate = true; }).catch(() => 0);
+  // black on white needs one byte per pixel, not four, and the canvas can go
+  const grey = () => { draw(); const w = cv.width, h = cv.height, o = new Uint8Array(w * h); for (let r = 0; r < rows; r++) { const d = g.getImageData(0, r * SH, w, SH).data; for (let y = 0; y < SH; y++) for (let x = 0, a = y * w * 4, b = (h - 1 - r * SH - y) * w; x < w; x++) o[b + x] = Math.min(255, d[a + x * 4] * 1.175); } return o; };
+  const t = new THREE.DataTexture(grey(), cv.width, cv.height, THREE.LuminanceFormat); t.needsUpdate = true; t.unpackAlignment = 1; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = renderer.capabilities.isWebGL2; if (!t.generateMipmaps) t.minFilter = THREE.LinearFilter; if (MAXANISO) t.anisotropy = Math.min(8, MAXANISO);
+  if (document.fonts && document.fonts.load) document.fonts.load('600 46px "Barlow Condensed"').then(() => { t.image.data.set(grey()); t.needsUpdate = true; }).catch(() => 0).then(() => { cv.width = cv.height = 1; });
+  else cv.width = cv.height = 1;
   const pos = [], uv = [], w = 2.15, H = .54;
   for (const [x, y, h, a, i] of quads) {
     const dx = Math.cos(a), dy = Math.sin(a), z = terrH(x, y) + h, u0 = (i % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(i / COLS) / rows, v0 = v1 - 1 / rows;
@@ -9855,13 +9957,13 @@ function streetSigns() {
     }
   }
   const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gm.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const m = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ map: t })); m.frustumCulled = false; m.matrixAutoUpdate = false; scene.add(m);
+  const m = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ map: t, color: 0xd9dce2 })); m.frustumCulled = false; m.matrixAutoUpdate = false; scene.add(m);
 }
 function buildCity() {
   cityInit(); cityParks(); cityYards(); cityStreets(); cityMall(); cityShops();
   // the shop names: three meshes sharing one texture, so some can pulse and a few can flicker
   const cv = document.createElement('canvas'); cv.width = cv.height = 1024; signAtlas(cv); const tex = new THREE.CanvasTexture(cv); if (MAXANISO) tex.anisotropy = Math.min(8, MAXANISO);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { signAtlas(cv); tex.needsUpdate = true; });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { signAtlas(cv); tex.needsUpdate = true; dropCv(tex); });
   for (let k = 0; k < 3; k++) {
     const q = CITY.q[k], n = q.length / 20, pos = new Float32Array(n * 18), uv = new Float32Array(n * 12);
     for (let i = 0; i < n; i++) { const o = i * 20, v = j => [q[o + j * 5], q[o + j * 5 + 2], -q[o + j * 5 + 1], q[o + j * 5 + 3], q[o + j * 5 + 4]]; [0, 1, 2, 0, 2, 3].forEach((j, t) => { const p = v(j); pos.set(p.slice(0, 3), i * 18 + t * 3); uv.set(p.slice(3), i * 12 + t * 2); }); }
