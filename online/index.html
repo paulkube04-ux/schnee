@@ -1813,7 +1813,7 @@ function mkMaterials() {
   MAT.flat = L({});
   const PO = (m, f) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f * 2 });
   MAT.curb = PO(L({}), -1); MAT.isl = PO(L({}), -3); MAT.mark = PO(L({}), -4);
-  MAT.osm = PO(L({}), -1); MAT.opath = PO(L({}), -2.5);
+  MAT.osm = PO(L({}), -1); MAT.pk = PO(L({}), -1.8); MAT.opath = PO(L({}), -2.5);
   PO(MAT.cob, -1.5); PO(MAT.asph, -2);
   MAT.via = L({ transparent: true, opacity: .96 });
   MAT.emis = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -1937,7 +1937,7 @@ function drawTree(x, y, kc, rot, a, b, q) {
 }
 function addTree(x, y, s, isl, kc) {
   if (!isl && W.shash && W.shash.size) { const f = surfaceAt(x, y); if (f.seg && f.seg.st.c !== 4 && f.d < f.seg.st.w - 1) { (W.tSkip = W.tSkip || []).push([x, y, f.seg.st.name]); return; } }      // no trees out on the carriageway or the tram tracks
-  if (W.kdWeg === undefined) { W.kdWeg = null; const wg = W.d && W.d.kd && W.d.kd.weg; if (wg) { W.kdWeg = new Set(); for (let i = 0; i < wg.length; i += 2) W.kdWeg.add(wg[i] * 65536 + wg[i + 1]); } }
+  if (W.kdWeg === undefined) { W.kdWeg = null; const wg = W.d && W.d.kd && W.d.kd.weg; if (wg) { W.kdWeg = new Set(); for (const l of [wg, pkOn() ? W.d.kd.pk.b : []]) for (let i = 0; i < l.length; i += 2) W.kdWeg.add(l[i] * 65536 + l[i + 1]); } }
   if (((W.kdWeg && W.kdWeg.has(Math.round(x * 10) * 65536 + Math.round(y * 10))) || inDurch(x, y, 3, 6))) { RW(); RW(); RW(); RW(); return; }      // would stand inside a house: left out, the random numbers are used all the same
   if (W.saeul === undefined) { W.saeul = null; const a = W.d && W.d.kd && W.d.kd.mp && W.d.kd.mp.s; if (a) { W.saeul = new Map(); for (let i = 0; i < a.length; i += 3) W.saeul.set(a[i] * 65536 + a[i + 1], a[i + 2] / 10); } }
   const sh = W.saeul && W.saeul.get(Math.round(x * 10) * 65536 + Math.round(y * 10));
@@ -2094,9 +2094,12 @@ function fenceRun(r, kind) {
 }
 function buildOsm() {
   const o = W.d.osm; if (!o) return;
-  const g = GND.osm, gy = .046, lay = (list, col, us) => { const c = C(col); for (const p of list) polyFlat(g, p.map(dec), gy, c, us || 9); };
+  if (pkOn() && !o.pk) { const w = W.d.kd.pk.weg; for (const k in w) o[k] = o[k].filter((_, i) => !w[k].includes(i)); o.pk = 1; }      // playgrounds and a pond that are not there in this shape
+  const g = GND.osm, gy = .046, pk = W.d.kd && W.d.kd.pk, lay = (list, col, us) => { const c = C(col); for (const p of list) polyFlat(g, p.map(dec), gy, c, us || 9); };
   lay(o.cobble || [], '#4a4650', 4.8); for (const p of o.cobble || []) { const r = dec(p[0]), c = centroid(r); for (let i = 0, t = 0; i < 9 && t < 80; t++) { const x = c[0] + rr(-60, 60), y = c[1] + rr(-70, 70); if (pip(r, x, y)) { i++; I.glow.add(x, y, .2, 0, 14, 1, 14, rpick([0x8a5a1a, 0x7a3a5a, 0x6a6a2a])); } } }
-  lay(o.park, '#2d4d3a'); lay(o.lawn, '#3b6c46'); lay(o.scrub, '#21382b'); lay(o.plaza, '#565b6e', 6.4); for (const [c, r] of MPPLATZ) polyFlat(g, [r], gy, C(c), 6.4); lay(o.play, '#9c875a'); lay(o.sand, '#c7b07a'); lay(o.water, '#1f4a72');
+  lay(o.park, '#2d4d3a'); lay(o.lawn, '#3b6c46'); lay(o.scrub, '#21382b'); lay(o.plaza, '#565b6e', 6.4); for (const [c, r] of MPPLATZ) polyFlat(g, [r], gy, C(c), 6.4); lay(o.play, '#9c875a'); lay(o.sand, '#c7b07a');
+  if (pk) for (const [c, , r] of pk.f) polyFlat(GND.pk, r.map(dec), gy + .006, C(c), 9);                // the squares, lawns and beds the map lacks (werkzeug/parks)
+  lay(o.water, '#1f4a72');
   for (const p of o.water) addColRing(dec(p[0]));
   // pitches: the surface, white lines, goals or hoops where the shape is a proper rectangle
   const PCO = ['#2f7a46', '#a2503e', '#b0603a', '#c7b07a', '#a2503e', '#70747f'], white = C('#dfe3ee'), WH = 0xdfe3ee;
@@ -2119,7 +2122,7 @@ function buildOsm() {
   }
   // paths: light paving, dark asphalt, sandy earth, grey setts, steps, red running track
   const PCOL = ['#6f7385', '#4b4f5f', '#8a7a5d', '#5d5b64', '#868a9a', '#a2503e'].map(C), PY = [.062, .066, .058, .064, .068, .07];
-  for (const p of o.path) ribbon(GND.opath, dec(p[2]), p[1] / 20, PY[p[0]], PCOL[p[0]]);
+  const paths = pk ? o.path.concat(pk.w) : o.path; for (const p of paths) ribbon(GND.opath, dec(p[2]), p[1] / 20, PY[p[0]], PCOL[p[0]]);
   // every mapped tree. Street trees that would stand in the roadway of the game are moved out to the kerb
   const T = o.tree; let nt = 0;
   for (let i = 0; i < T.length; i += 3) {
@@ -2137,6 +2140,10 @@ function buildOsm() {
     addTree(x, y, s || (street ? rr(.85, 1.25) : rr(.95, 1.55)), false, W.d.kd ? W.d.kd.ta[i / 3] : 0); nt++;
   }
   W.osmTrees = nt;
+  if (pk) {                                                            // the park trees of the city's register that the map does not know (weak graphics: every second one)
+    for (let i = 0; i < pk.t.length; i += 3) { if (SPAR && (i / 3 & 1)) continue; const x = pk.t[i] / 10, y = pk.t[i + 1] / 10; if (inBox(x, y)) drawTree(x, y, pk.t[i + 2], hsh(x, y) * 6, .9 + hsh(y, x) * .2, .9 + hsh(x + 1, y) * .2, hsh(x * 3.1, y * 1.7)); }
+    for (const f of pk.z) fenceRun(dec(f[1]), f[0]);
+  }
   const BU = [0x2c5237, 0x33603f, 0x284a34, 0x47683a, 0x2f5a44];
   for (let i = 0; i < o.bush.length; i += 2) { const x = o.bush[i] / 10, y = o.bush[i + 1] / 10; if (!inBox(x, y)) continue; const s = rr(.8, 1.5); I.bush.add(x, y, .4 * s, RW() * 6, 1.15 * s, .8 * s, 1.15 * s, rpick(BU)); }
   // fences and hedges round playgrounds and pitches. Walking pace bumps off them; anything faster knocks the panel it hits flat (fenceDown)
@@ -2147,9 +2154,9 @@ function buildOsm() {
     const c0 = Math.max(0, Math.floor((x - rad - W.box.x0) / PG)), c1 = Math.min(W.pgc - 1, Math.floor((x + rad - W.box.x0) / PG)), r0 = Math.max(0, Math.floor((y - rad - W.box.y0) / PG)), r1 = Math.min(W.pgr - 1, Math.floor((y + rad - W.box.y0) / PG));
     for (let c = c0; c <= c1; c++) for (let q = r0; q <= r1; q++) if (W.pg[q * W.pgc + c] !== 1) W.pg[q * W.pgc + c] = v;
   };
-  for (const p of o.path) { const r = dec(p[2]), v = p[0] === 2 ? 2 : 1, rad = p[1] / 20 + .6; for (let i = 0; i + 3 < r.length; i += 2) { const Ln = hyp(r[i + 2] - r[i], r[i + 3] - r[i + 1]), n = Math.max(1, Math.ceil(Ln / 1.5)); for (let j = 0; j <= n; j++) mark(lerp(r[i], r[i + 2], j / n), lerp(r[i + 1], r[i + 3], j / n), rad, v); } }
+  for (const p of paths) { const r = dec(p[2]), v = p[0] === 2 ? 2 : 1, rad = p[1] / 20 + .6; for (let i = 0; i + 3 < r.length; i += 2) { const Ln = hyp(r[i + 2] - r[i], r[i + 3] - r[i + 1]), n = Math.max(1, Math.ceil(Ln / 1.5)); for (let j = 0; j <= n; j++) mark(lerp(r[i], r[i + 2], j / n), lerp(r[i + 1], r[i + 3], j / n), rad, v); } }
   const fillG = (r, v) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } for (let x = x0; x <= x1; x += PG) for (let y = y0; y <= y1; y += PG) if (pip(r, x, y)) mark(x, y, .1, v); };
-  for (const p of o.plaza) fillG(dec(p[0]), 1); for (const p of o.pitch) fillG(dec(p[1]), p[0] === 3 ? 2 : 1); for (const p of o.play) fillG(dec(p[0]), 2);
+  for (const p of o.plaza) fillG(dec(p[0]), 1); for (const p of o.pitch) fillG(dec(p[1]), p[0] === 3 ? 2 : 1); for (const p of o.play) fillG(dec(p[0]), 2); if (pk) for (const [, v, r] of pk.f) if (v) fillG(dec(r[0]), v);
 }
 
 
@@ -2398,8 +2405,10 @@ function buildHouses() {
   const byShop = (x, y) => { const a = Math.floor(x / 8), b = Math.floor(y / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const o of SG.get(hkey(i, j)) || []) if (hyp(o[1] / 10 - x, o[2] / 10 - y) < o[4] / 20 + 1.6) return true; return false; };
   // the Segenskirche: its tower record is only a slice of the front, the real tower stands south of it and is built by hand in kSegen
   for (const h of W.d.hs) if (h[0] === 1847 && h[1] === 5) { h[1] = 4; h[3] = h[4] = 140; h[5] = 0; }
+  const turm = pkOn();
   for (const h of W.d.hs) {                             // kd.farbe: the real colour of the front, measured in street photos (werkzeug/farben)
     hi++; const al = kd ? +kd.alter[hi] : 0, neu = kd && h[1] === 0 && al >= 1 && al <= 3, den = al === 5;
+    if (turm && (h[0] === 2566 || h[0] === 1666 || h[0] === 1669)) continue;      // the round Wasserturm and two stair towers of the Bartholomäuskirche: pkWasserturm, pkKirche
     const [id, t, fl0, e10, r10, d10, rc] = h, E = e10 / 10, R = r10 / 10, D = d10 / 10, rings = h[7].map(hsRing), party = new Map();
     for (let i = 0; i < h[8].length; i += 3) party.set(h[8][i], [h[8][i + 1] / 10, h[8][i + 2] / 10]);
     const c = centroid(rings[0]), q = hsh(id * .713, id * .291), q2 = hsh(id * 1.37, id * .53);
@@ -2736,6 +2745,8 @@ function westEdge(r) {                            // the longest edge facing Sch
 
 /* ---------- churches: brick nave with steep roof, apse, west tower with clocks and copper spire ---------- */
 function church(x, y, name) {
+  const rk = pkOn() && Object.keys(PKKIR).find(k => name.includes(k));
+  if (rk) { for (let i = 0; i < (/Zion|Gethsemane/.test(name) ? 12 : 10); i++) RW(); pkKirche(rk); return; }      // the real plan is known; the same random numbers spent
   const big = /Zion|Gethsemane/.test(name), L = big ? 32 : 26, Wd = big ? 13 : 11, wh = big ? 12 : 10, brick = 0x94503f, cx = x + 4;
   mesh(new THREE.BoxGeometry(L, wh, Wd), brick, cx, y, wh / 2);
   const rr2 = Wd / 2 / .866, rf = new THREE.CylinderGeometry(rr2, rr2, L, 3); rf.rotateZ(Math.PI / 2); rf.rotateX(-Math.PI / 2);
@@ -3039,6 +3050,7 @@ function buildLandmarks() {
   for (const l of d.lm) {
     const x = l.p[0] / 10, y = l.p[1] / 10;
     W.pois.push({ name: l.n, x, y });
+    if (l.k === 'wasserturm' && pkOn()) continue;                       // built where it really stands: pkWasserturm
     if (l.k === 'wasserturm') {
       const B = 0x8e4a3a, M = 3.5;
       NOLIFT = true;                                                                                 // the Windmühlenberg is in the ground now (initTerrain), the tower stands on its flat top
@@ -3069,13 +3081,14 @@ function buildLandmarks() {
   }
   for (const sp of d.spec) {
     const r = dec(sp.r), c = centroid(r), wg = cgb('wall', c[0], c[1], true), rg = cgb('roof', c[0], c[1], true);
-    if (sp.k !== 'stadion' && sp.k !== 'halle') addColRing(r); W.pois.push({ name: sp.n.replace('Zeiss-Großplanetarium', 'Planetarium').replace('Friedrich-Ludwig-', ''), x: c[0], y: c[1] });
+    if (sp.k !== 'stadion' && sp.k !== 'halle' && !(sp.k === 'planet' && pkOn())) addColRing(r); W.pois.push({ name: sp.n.replace('Zeiss-Großplanetarium', 'Planetarium').replace('Friedrich-Ludwig-', ''), x: c[0], y: c[1] });
     if (sp.parts) {                 // Schönhauser Allee Arcaden with its true outline: light stone, five floors of windows, flat roofs. The rest is in the city file
       const ARC = [C('#c6c7c3'), C('#cfcfca'), C('#bcbebb'), C('#c9c6be')];
       for (const q of [r, ...sp.parts.map(dec)]) { if (q !== r) addColRing(q); wallRing(wg, q, 0, ARC_H, ARC, { H: ARC_H, Ht: ARC_H, flat: true, shop: false }); polyFlat(rg, [q], ARC_H, C('#555b64'), 19); }
       I.glow.add(c[0], c[1] - 30, .4, 0, 60, 1, 60, 0x4a4a58); continue;
     }
-    if (sp.k === 'planet') {
+    if (sp.k === 'planet' && pkOn()) { wallRing(new GB(true), r, 0, 5, PLATTE, null); pkPlanet(); }      // the old box's random numbers, spent the same way
+    else if (sp.k === 'planet') {
       const R = Math.sqrt(Math.abs(ringArea(r)) / Math.PI) * .93;
       wallRing(wg, r, 0, 5, PLATTE, null); polyFlat(rg, [r], 5, C('#676d7a'), 19);
       const dm = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 16, 0, TAU, 0, Math.PI / 2), new THREE.MeshPhongMaterial({ color: 0xc4ccd9, specular: 0x9aa8c8, shininess: 70 }));
@@ -3166,7 +3179,7 @@ function kThaelmann() {
 
 function kKollwitz() {
   // Gustav Seitz's seated Käthe Kollwitz on her square, on a plain stone block among the paths
-  const K = kFrame(-76, -492, -.7, -.7), BR = 0x3e3a34;
+  const K = pkOn() ? kFrame(-67, -519, .1, -1) : kFrame(-76, -492, -.7, -.7), BR = 0x3e3a34;
   K.box(2.6, 1.5, 2.2, 0x8f8a80, 0, 0, 0); K.box(2.9, .2, 2.5, 0x7a766e, 0, 1.5, 0);
   K.box(1.5, .7, 1.6, BR, 0, 1.7, .1); K.box(1.3, 1.3, .9, BR, 0, 2.3, -.25);
   const h = K.add(new THREE.SphereGeometry(.42, 12, 10), BR, 0, 3.95, -.1); h.scale.set(1, 1.15, 1);
@@ -3262,9 +3275,167 @@ function kRosenthaler() {
   }
 }
 
+/* ---------- parks: the landmarks in them, where they really stand and how big they really are ----------
+   Measured from the city's height and surface models, the building outlines and the aerial photo of 2025; heights of buildings are 85 % of the real
+   ones, like the hills. Trees, lawns, squares and hedges come from kiez.json (pk, see werkzeug/parks/parks.py). No RW: the world stays as it was. */
+/* a frame for merged parts: origin (x, y), a along the angle, b to the left of it, everything in one mesh per map square */
+function pkB(x, y, ang, z0) {
+  const c = Math.cos(ang), s = Math.sin(ang), z = z0 === undefined ? terrH(x, y) : z0, g = cgb('plain', x, y, true), rg = cgb('roof', x, y, true);
+  const at = (a, b, h) => [x + c * a - s * b, y + s * a + c * b, z + h];
+  const o = { at, g, rg, z, ang,
+    box(a, b, h, sa, sb, sh, col, rot, top) { const cr = Math.cos(rot || 0), sr = Math.sin(rot || 0), P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(p => { const u = p[0] * sa / 2, v = p[1] * sb / 2; return [a + u * cr - v * sr, b + u * sr + v * cr]; });
+      for (let i = 0; i < 4; i++) { const p = P[i], q = P[(i + 1) % 4]; gq(g, at(p[0], p[1], h), at(q[0], q[1], h), at(q[0], q[1], h + sh), at(p[0], p[1], h + sh), col); } gq(top ? rg : g, ...P.map(p => at(p[0], p[1], h + sh)), top || col); return o; },
+    cyl(a, b, h, r0, r1, sh, n, col, cap) { for (let i = 0; i < n; i++) { const p = i / n * TAU, q = (i + 1) / n * TAU, A = (r, w, k) => at(a + Math.cos(w) * r, b + Math.sin(w) * r, k); const G = cap === 1 ? rg : g; if (r1 > .01) { gq(G, A(r0, p, h), A(r0, q, h), A(r1, q, h + sh), A(r1, p, h + sh), col); if (cap !== 0) gtri(cap && cap.length ? rg : G, A(r1, p, h + sh), A(r1, q, h + sh), at(a, b, h + sh), cap && cap.length ? cap : col); } else gtri(G, A(r0, p, h), A(r0, q, h), at(a, b, h + sh), col); } return o; },
+    ring(a, b, h, r0, r1, sh, n, col) { for (let i = 0; i < n; i++) { const p = i / n * TAU, q = (i + 1) / n * TAU, A = (r, w, k) => at(a + Math.cos(w) * r, b + Math.sin(w) * r, k); gq(g, A(r0, p, h + sh), A(r1, p, h + sh), A(r1, q, h + sh), A(r0, q, h + sh), col); gq(g, A(r1, p, h), A(r1, q, h), A(r1, q, h + sh), A(r1, p, h + sh), col); gq(g, A(r0, p, h), A(r0, q, h), A(r0, q, h + sh), A(r0, p, h + sh), col); } return o; },
+    /* an outline [a, h] seen from the front, given a thickness from b0 to b1 */
+    ext(pts, b0, b1, col, side) { const r = pts.flat(), T = triangulate([r]), n = pts.length; for (const b of [b0, b1]) for (const f of T.faces) gtri(g, ...f.map(i => at(T.vx[i], b, T.vy[i])), col); for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; gq(g, at(p[0], b0, p[1]), at(q[0], b0, q[1]), at(q[0], b1, q[1]), at(p[0], b1, p[1]), side || col); } return o; },
+    /* a plan [a, b] pulled up from h0 to h1 */
+    slab(pts, h0, h1, col, top, roof) { const T = triangulate([pts.flat()]), n = pts.length; for (const f of T.faces) gtri(roof ? rg : g, ...f.map(i => at(T.vx[i], T.vy[i], h1)), top || col); for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; gq(g, at(p[0], p[1], h0), at(q[0], q[1], h0), at(q[0], q[1], h1), at(p[0], p[1], h1), col); } return o; },
+    /* a house with a ridge along a */
+    hall(a0, a1, b0, b1, e, r, col, roof) { const m = (b0 + b1) / 2; for (const b of [b0, b1]) gq(g, at(a0, b, 0), at(a1, b, 0), at(a1, b, e), at(a0, b, e), col); for (const a of [a0, a1]) { gq(g, at(a, b0, 0), at(a, b1, 0), at(a, b1, e), at(a, b0, e), col); gtri(g, at(a, b0, e), at(a, b1, e), at(a, m, r), col); } for (const b of [b0, b1]) gq(rg, at(a0, b, e), at(a1, b, e), at(a1, m, r), at(a0, m, r), roof); return o; },
+    col(...p) { const r = []; for (const q of p) { const w = at(q[0], q[1], 0); r.push(w[0], w[1]); } addColRing(r); return o; },
+    colBox(a0, a1, b0, b1) { return o.col([a0, b0], [a1, b0], [a1, b1], [a0, b1]); },
+    colC(a, b, r, n) { const w = at(a, b, 0); addColCircle(w[0], w[1], r, n || 12); return o; },
+    lit(a, b, h, sa, sb, sh, col, rot) { const w = at(a, b, h); I.ebox.add(w[0], w[1], w[2] - (TERR.length && !NOLIFT ? terrH(w[0], w[1]) : 0), ang + (rot || 0), sa, sh, sb, col); return o; },
+    glow(a, b, r, col) { const w = at(a, b, 0); I.glow.add(w[0], w[1], .4, 0, r, 1, r, col); return o; } };
+  return o;
+}
+/* an arcade from one point to another: n round arches, seen through from both sides */
+function pkArches(K, p, q, n, H, dp, hw, spring, col) {
+  const L = hyp(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L, w = L / n, T = (s, d, h) => K.at(p[0] + ux * s - uy * d, p[1] + uy * s + ux * d, h), g = K.g;
+  for (let i = 0; i < n; i++) { const m = (i + .5) * w, A = []; for (let k = 0; k <= 6; k++) { const a = Math.PI - k / 6 * Math.PI; A.push([m + Math.cos(a) * hw, spring + Math.sin(a) * hw]); }
+    for (const d of [-dp / 2, dp / 2]) { gq(g, T(i * w, d, 0), T(m - hw, d, 0), T(m - hw, d, H), T(i * w, d, H), col); gq(g, T(m + hw, d, 0), T((i + 1) * w, d, 0), T((i + 1) * w, d, H), T(m + hw, d, H), col); for (let k = 0; k < 6; k++) gq(g, T(A[k][0], d, A[k][1]), T(A[k + 1][0], d, A[k + 1][1]), T(A[k + 1][0], d, H), T(A[k][0], d, H), col); }
+    const S = [[m - hw, 0], ...A, [m + hw, 0]], sh = shade(col, .72); for (let k = 0; k + 1 < S.length; k++) gq(g, T(S[k][0], -dp / 2, S[k][1]), T(S[k][0], dp / 2, S[k][1]), T(S[k + 1][0], dp / 2, S[k + 1][1]), T(S[k + 1][0], -dp / 2, S[k + 1][1]), sh); }
+  gq(K.rg, T(0, -dp / 2, H), T(L, -dp / 2, H), T(L, dp / 2, H), T(0, dp / 2, H), col); for (const s of [0, L]) gq(g, T(s, -dp / 2, 0), T(s, dp / 2, 0), T(s, dp / 2, H), T(s, -dp / 2, H), col);
+  K.box((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, H, L + .3, dp + .5, .3, shade(col, 1.12), Math.atan2(uy, ux), shade(col, 1.12));
+}
+/* lies the ground of the real Wasserturm hill in the Kiez file? Without it the old tower on its round hill is built */
+const pkOn = () => !!(W.d.kd && W.d.kd.pk);
+const PKC = { brick: C('#a4633f'), brickD: C('#7f4a32'), trim: C('#c9a46a'), slate: C('#4c5a5a'), stone: C('#cfc7b4'), stoneD: C('#aba491'), dark: C('#23252c') };
+
+function pkWasserturm() {
+  // the fat tower of 1877 in the north, six floors of flats under the tank, on Knaackstraße
+  const P = PKC, K = pkB(39.3, -704.6, 0), n = 24;
+  K.cyl(0, 0, 0, 12.3, 12.3, 1, n, P.brickD).cyl(0, 0, 1, 11.9, 11.7, 21.4, n, P.brick, 0).cyl(0, 0, 21.4, 12.1, 12.5, .5, n, P.trim, 0).cyl(0, 0, 21.9, 12.5, 12.5, .9, n, P.trim);
+  for (let i = 0; i < n; i++) { const a = i / n * TAU; K.box(Math.cos(a) * 12.3, Math.sin(a) * 12.3, 22.8, .3, .3, 1.1, P.brickD, a); }
+  K.cyl(0, 0, 23.7, 12.4, 12.4, .18, n, P.trim, 0).cyl(0, 0, 22.8, 10.2, 10.2, 6.4, n, P.brick, 0).cyl(0, 0, 29.2, 10.9, 10.9, .5, n, P.trim, 0).cyl(0, 0, 29.7, 11, 2.3, 3.8, n, P.slate, 1).cyl(0, 0, 33.2, 2.2, 2.2, 3.6, 12, P.stone, 0).cyl(0, 0, 36.8, 2.8, 0, 2.6, 12, C('#4f8a72'), 1);
+  for (let f = 0; f < 6; f++) for (let i = 0; i < n; i++) { if (f < 5 ? 0 : i % 2) continue; const a = (i + .5) / n * TAU, r = 11.86 - f * .035, on = hsh(i * 3.1 + f, f * 7.7) < .42; K.lit(Math.cos(a) * r, Math.sin(a) * r, 2 + f * 3.3, .14, 1.1, 1.9, on ? 0xffd98a : 0x2a2d3a, a); }
+  for (let i = 0; i < n; i += 2) { const a = (i + .5) / n * TAU; K.lit(Math.cos(a) * 10.15, Math.sin(a) * 10.15, 25.4, .14, 1.2, 2, hsh(i, 5) < .5 ? 0xffd98a : 0x2a2d3a, a); }
+  K.lit(0, 0, 35, 3.4, 3.4, 1.2, 0xffe2a8).colC(0, 0, 12.4, 16).glow(0, 0, 60, 0x5a4a30);
+  // on the hill: the slim tower of 1856 and the open pavilion
+  const S = pkB(-4.6, -792.6, 0); S.cyl(0, 0, 0, 2.5, 2.5, 2.2, 10, P.brickD).cyl(0, 0, 2.2, 1.9, 1.7, 20, 10, P.brick, 0).cyl(0, 0, 21.6, 2.2, 2.3, .6, 10, P.trim).cyl(0, 0, 22.2, 1.5, 1.5, 2.4, 10, P.brick, 0).cyl(0, 0, 24.6, 1.9, 0, 2.6, 10, P.slate, 1);
+  for (const h of [7, 13, 19]) for (let k = 0; k < 4; k++) S.lit(Math.cos(k * Math.PI / 2) * 1.8, Math.sin(k * Math.PI / 2) * 1.8, h, .1, .5, 1.4, k & 1 ? 0x2a2d3a : 0xffd98a, k * Math.PI / 2); S.colC(0, 0, 2.5, 8);
+  const V = pkB(-33, -810, 0); V.cyl(0, 0, 0, 3.4, 3.4, .3, 12, P.stoneD); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; V.cyl(Math.cos(a) * 2.7, Math.sin(a) * 2.7, .3, .2, .2, 3.3, 5, P.stone, 0); } V.cyl(0, 0, 3.6, 3.2, 3.2, .4, 12, P.stone).cyl(0, 0, 4, 3.4, 0, 2, 12, P.slate, 1).colC(0, 0, 3, 8); V.lit(0, 0, 3.3, .5, .5, .3, 0xffe2a8).glow(0, 0, 18, 0x6a5a40);
+  // the covered tank next to it: a round lawn with a stone lid
+  const R = pkB(-7.5, -773, 0); R.cyl(0, 0, -.3, 4.3, 4.3, .95, 16, P.stoneD); R.ring(0, 0, .3, 3.9, 4.6, .55, 16, P.stone).colC(0, 0, 4.6, 12);
+  // retaining wall along the north-west foot of the hill, the two gates into the vaults
+  const g = cgb('plain', -30, -770, true), wall = (pts, H) => { for (let i = 0; i + 1 < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = hyp(bx - ax, by - ay), k = Math.max(1, Math.round(L / 4)), nx = -(by - ay) / L * .25, ny = (bx - ax) / L * .25; addEdge(ax, ay, bx, by);
+    for (let j = 0; j < k; j++) { const p = [lerp(ax, bx, j / k), lerp(ay, by, j / k)], q = [lerp(ax, bx, (j + 1) / k), lerp(ay, by, (j + 1) / k)], hp = terrH(...p), hq = terrH(...q); for (const s of [1, -1]) gq(g, [p[0] + nx * s, p[1] + ny * s, hp - .8], [q[0] + nx * s, q[1] + ny * s, hq - .8], [q[0] + nx * s, q[1] + ny * s, hq + H], [p[0] + nx * s, p[1] + ny * s, hp + H], P.brick); gq(g, [p[0] + nx, p[1] + ny, hp + H], [q[0] + nx, q[1] + ny, hq + H], [q[0] - nx, q[1] - ny, hq + H], [p[0] - nx, p[1] - ny, hp + H], P.trim); } } };
+  wall([[-54, -790.5], [-24, -744], [-16.5, -746]], 1.5);
+  for (const [x, y, a, w] of [[-12, -749.5, 1.45, 5.5], [15.5, -768.5, .12, 5.5]]) { const G = pkB(x, y, a, terrH(x + Math.cos(a) * 3, y + Math.sin(a) * 3)); G.box(0, 0, -.5, 3, w, 4.4, P.brick).box(0, 0, 3.9, 3.4, w + .4, .35, P.brickD); const A = []; for (let k = 0; k <= 8; k++) { const t = k / 8 * Math.PI; A.push([Math.cos(t) * 1.3, 1.6 + Math.sin(t) * 1.3]); } const D = pkB(...G.at(1.53, 0, 0).slice(0, 2), a + Math.PI / 2, G.z); D.ext([[1.3, 0], ...A, [-1.3, 0]], -.02, 0, P.dark); G.colBox(-1.5, 1.5, -w / 2, w / 2); G.lit(1.6, 0, 3.15, .2, .5, .3, 0xffe2a8); }
+  // vines: low rows along the slopes
+  const vine = C('#57613a'), vineD = C('#6a5638'), row = pts => { for (let i = 0; i + 1 < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = hyp(bx - ax, by - ay), nx = -(by - ay) / L * .22, ny = (bx - ax) / L * .22, ha = terrH(ax, ay), hb = terrH(bx, by), c = hsh(ax, ay) < .5 ? vine : vineD; for (const s of [1, -1]) gq(g, [ax + nx * s, ay + ny * s, ha + .1], [bx + nx * s, by + ny * s, hb + .1], [bx + nx * s, by + ny * s, hb + 1.15], [ax + nx * s, ay + ny * s, ha + 1.15], c); gq(g, [ax + nx, ay + ny, ha + 1.15], [bx + nx, by + ny, hb + 1.15], [bx - nx, by - ny, hb + 1.15], [ax - nx, ay - ny, ha + 1.15], c); } };
+  const line = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => [lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]);
+  for (let k = 0; k < 5; k++) { const d = 3 + k * 2.4; row(line([-49 + d * .84, -786 - d * .54], [-25 + d * .84, -749 - d * .54 + k * -.6], 8)); }
+  for (let k = 0; k < 7; k++) row(line([-1 + k * 2, -800.5 - k * .4], [-8 + k * 2.6, -832 + k * 1.6], 6));
+  for (let k = 0; k < 5; k++) row(line([-64.5 + k * 2.3, -804], [-64 + k * 3, -831 - k * .3], 5));
+  for (let k = 0; k < 4; k++) { const r = 19.5 + k * 2.6, q = []; for (let i = 0; i <= 8; i++) { const a = -.95 + i * .1; q.push([-7.5 + Math.cos(a) * r, -773 + Math.sin(a) * r]); } row(q); }
+}
+
+function pkThaelmann() {
+  // Lew Kerbel's bronze of 1986, 14 m high: the flag blown over his head, the clenched fist, on a sprayed plinth of red granite, facing Greifswalder Straße
+  const K = pkB(1060.5, -247, Math.atan2(.832, .555)), BR = C('#5d6a66'), B2 = C('#6f7c76'), B3 = C('#4a5552'), GR = C('#7a3f38'), G2 = C('#94605a');
+  K.box(0, 0, -.6, 13.4, 9.4, 1.85, G2).box(0, 0, 1.25, 8.6, 6, 3.1, GR);
+  const q = (a, b) => K.at(a, b, 0), wl = [[-4.3, -3.04], [4.3, -3.04]].map(p => { const w = q(...p); return [w[0], w[1], K.z + 1.25, K.z + 4.3]; }); paintedWall(wl, .12, 0); paintedWall([[4.34, -3], [4.34, 3]].map(p => { const w = q(...p); return [w[0], w[1], K.z + 1.25, K.z + 4.3]; }), .4, 1);
+  K.ext([[-4.2, 4.3], [4.2, 4.3], [4.8, 6], [3.6, 7.2], [1.7, 7.7], [-1.6, 7.7], [-3.6, 7], [-4.9, 5.6]], -2.2, 1.6, BR);                       // chest and shoulders
+  for (const q of [1, -1]) K.ext([[.3, 4.6], [.3 + q * 2.1, 6.6], [.3 + q * 1.3, 7.7], [.3 + q * .5, 7.4]], -2.45, -2.2, B2);                              // collar
+  K.cyl(.3, -.7, 7.5, .85, .8, 1, 8, BR, 0).cyl(.3, -.8, 8.1, 1, 1.32, 1, 10, B2, 0).cyl(.3, -.8, 9.1, 1.32, 1.2, 1, 10, B2, 0).cyl(.3, -.8, 10.1, 1.24, .95, .5, 10, B2); K.ext([[.1, 8.8], [.5, 8.8], [.38, 9.5], [.22, 9.5]], -2.35, -1.9, BR);      // head, nose, cap
+  K.box(-3.6, -2.4, 4.6, 1.5, 1.5, 1.8, BR, .2).box(-3.6, -2.7, 6.3, 1.9, 1.9, 1.7, B2, .2); for (let k = 0; k < 4; k++) K.box(-3.6, -3.7, 6.38 + k * .4, 1.7, .3, .32, BR, .2);                       // forearm and fist
+  K.ext([[-6.4, 9.2], [-6.1, 11.2], [-4, 11.9], [-1.4, 12.5], [.4, 12], [1.9, 10.9], [2.7, 9.3], [4.6, 7.8], [5.2, 6], [4, 5.4], [2, 6.4], [-2, 7], [-5, 6.2], [-6, 7.4]], .7, 2.6, B3);      // the flag
+  K.ext([[-6, 10], [-3, 10.7], [-.6, 11.4], [1, 11.1], [2.1, 9.6], [1.9, 8.9], [.6, 10.5], [-1.4, 10.4], [-3.6, 9.4], [-5.8, 8.8]], -.4, .8, B2); K.ext([[-5.6, 8.4], [-2.6, 9.2], [-1.4, 8.8], [-2.8, 7.6], [-5, 6.8]], 0, .8, BR);
+  K.cyl(-6.2, 1.6, 6, .16, .16, 5.8, 6, B3, 0).cyl(-6.2, 1.6, 11.6, .5, .4, 1, 6, B2).cyl(-6.2, 1.6, 12.6, .4, 0, 1.3, 6, B2);                         // the staff with its point
+  K.colBox(-6.7, 6.7, -4.7, 4.7); for (const a of [-9, 9]) K.lit(a, -8, 0, .5, .5, .3, 0xfff1c4); K.glow(0, -8, 34, 0x6a5a40);
+  for (const [x, y] of [[1074, -232], [1085, -247], [1080, -260], [1077, -272], [1049, -261]]) { const S = pkB(x, y, K.ang); S.box(0, 0, 0, 1.7, 1.1, 1, GR).colBox(-.85, .85, -.55, .55); }      // the inscribed blocks in front of it
+  { const w = pkB(1105, -245, Math.atan2(.8, .6)); w.box(0, 0, 0, 7.5, 1.4, 1.2, GR).colBox(-3.75, 3.75, -.7, .7); }
+  const sq = pkB(1080, -226.5, -.63); sq.box(0, 0, 0, 32, .5, .55, GR);                                    // low granite edge in front of the bushes
+}
+
+function pkPlanet() {
+  // the Zeiss planetarium of 1987: the ball of the dome stands free over a fan of low clinker terraces, the lift tower beside it
+  const K = pkB(661, 287, 0, 0), w = C('#a9765a'), w2 = C('#bfae98'), rf = C('#5f5148'), rl = p => p.map(q => [q[0] - 661, q[1] - 287]), R = 15.5, H0 = 6.2;
+  const N = rl([[650, 326], [672, 325], [674, 317], [681, 315], [688, 304], [676, 298], [650, 300]]), E = rl([[676, 298], [689, 303], [691, 290], [690, 281], [678, 280], [674, 288]]), S = rl([[690, 281], [686, 270], [677, 264], [664, 260], [653, 262], [644, 268], [646, 278], [662, 274], [678, 280]]);
+  K.slab(N, 0, 6.6, w2, rf, true).slab(E, 0, 4.6, w, rf, true).slab(S, 0, 5.6, w, rf, true).cyl(0, 0, 0, R + .2, R + .2, H0, 28, w2);
+  for (const P of [N, E, S]) K.col(...P); K.colC(0, 0, R + .4, 18);
+  for (const [P, h] of [[N, 2.6], [E, 1.4], [S, 2]]) for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], L = hyp(q[0] - p[0], q[1] - p[1]); if (hyp(m[0], m[1]) < 17.5 || L < 4) continue; K.lit(m[0], m[1], h, L * .72, .5, 1.5, hsh(i, h) < .7 ? 0xffd98a : 0x3a4256, Math.atan2(q[1] - p[1], q[0] - p[0])); }
+  const T = pkB(640.5, 276, 0, 0); T.cyl(0, 0, 0, 4.8, 4.8, 14, 16, w, 0).cyl(0, 0, 14, 5, 5, .5, 16, w2, rf).cyl(0, 0, 14.5, 3.4, 0, 1.6, 16, C('#7c8698'), 1).colC(0, 0, 4.9, 10); for (let k = 0; k < 16; k += 2) for (const h of [4.6, 8.4, 11.6]) T.lit(Math.cos((k + .5) / 16 * TAU) * 4.72, Math.sin((k + .5) / 16 * TAU) * 4.72, h, .16, 1, 1.4, hsh(k, h) < .5 ? 0xffd98a : 0x2a2d3a, (k + .5) / 16 * TAU);
+  const lam = new THREE.MeshLambertMaterial({ color: 0x8a92a4 }), dm = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 20, 0, TAU, 0, Math.PI * .56), new THREE.MeshPhongMaterial({ color: 0xc4ccd9, specular: 0x9aa8c8, shininess: 70 })); dm.position.set(661, H0 + 2.4, -287); dm.castShadow = true; scene.add(dm);
+  for (const f of [.2, .45, .7]) { const t = new THREE.Mesh(new THREE.TorusGeometry(R * Math.cos(f * Math.PI / 2) + .02, .12, 4, 40), lam); t.rotation.x = Math.PI / 2; t.position.set(661, H0 + 2.4 + R * Math.sin(f * Math.PI / 2), -287); scene.add(t); }
+  const rg = new THREE.Mesh(new THREE.TorusGeometry(R + .25, .3, 5, 48), new THREE.MeshBasicMaterial({ color: 0x4fa8ff })); rg.rotation.x = Math.PI / 2; rg.position.set(661, H0 + .4, -287); scene.add(rg);
+  I.glow.add(661, 266, .4, 0, 52, 1, 52, 0x35508a); I.glow.add(636, 290, .4, 0, 30, 1, 30, 0x35508a);
+  const F = pkB(608, 364, -2.6); F.cyl(0, 0, 0, 1.6, 1.6, .5, 12, PKC.stoneD).cyl(0, 0, .5, .5, .4, 1.2, 8, PKC.stone).cyl(0, 0, 1.7, .5, .3, 1.5, 8, C('#4a5552')).cyl(0, 0, 3.2, .3, .25, .5, 8, C('#4a5552')).colC(0, 0, 1.6, 8);
+}
+
+function pkMaerchen() {
+  // the fairy-tale fountain of 1913 at the western tip of Volkspark Friedrichshain: four basins stepping up to a half round of arches
+  const S = PKC.stone, SD = PKC.stoneD, W1 = C('#2c5f8c'), W2 = C('#8fb6cc'), K = pkB(615, -1389.5, -.07);
+  const west = (a, d) => { const p = []; for (const [m, r] of [[5, 5], [-5, 5]]) for (let k = 0; k <= 6; k++) { const t = Math.PI / 2 + k / 6 * Math.PI; p.push([a + Math.cos(t) * (4.4 - d) + d * .3, m + Math.sin(t) * (r - (d ? .35 : 0))]); } return p; };
+  const X = [-19.5, -10, -3.5, 3];
+  X.forEach((a, k) => { const h = .55 + k * .42, end = k < 3 ? X[k + 1] + 1 : 5; K.slab([...west(a, 0), [end, -10], [end, 10]], 0, h, SD, S).slab([...west(a, .5), [end, -9.5], [end, 9.5]], h - .3, h + .04, SD, W1); if (k) for (let j = 0; j < 7; j++) { const t = -9 + j * 3; K.box(a - 4.1 + Math.abs(Math.abs(t) - 5) * .35, t, h - .42, .25, 1.6, .46, W2); } });
+  { const p = [[4.5, -10], [4.5, 10]]; for (let k = 0; k <= 12; k++) { const t = Math.PI / 2 - k / 12 * Math.PI; p.push([6 + Math.cos(t) * 11.6, Math.sin(t) * 11.6]); } K.slab(p, 0, 1.9, SD, S); const q = [[5, -9], [5, 9]]; for (let k = 0; k <= 12; k++) { const t = Math.PI / 2 - k / 12 * Math.PI; q.push([6 + Math.cos(t) * 9.6, Math.sin(t) * 9.6]); } K.slab(q, 1.6, 1.94, SD, W1); }
+  const n = 9, r = 14, A = k => { const t = Math.PI / 2 * 1.02 - k / n * Math.PI * 1.02; return [6 + Math.cos(t) * r, Math.sin(t) * r]; };
+  for (let k = 0; k < n; k++) { pkArches(K, A(k), A(k + 1), 1, 5.9, 1.9, 1.55, 3, S); const p = A(k); K.box(p[0], p[1], 0, 1.1, 1.1, 6.6, SD, Math.atan2(p[1], p[0] - 6)).cyl(p[0], p[1], 6.6, .55, .35, 1, 6, S).cyl(p[0], p[1], 7.6, .3, 0, .5, 6, S); }
+  pkArches(K, A(0), [A(0)[0] - .6, A(0)[1] + 8], 2, 4.9, 2.6, 1.3, 2.4, S); pkArches(K, A(n), [A(n)[0] - .6, A(n)[1] - 7], 2, 4.9, 2.6, 1.3, 2.4, S);
+  const fig = (a, b, k) => { K.box(a, b, 0, .9, .9, 1.1, SD).cyl(a, b, 1.1, .42, .26, .9 + (k % 3) * .15, 6, S).cyl(a, b, 2 + (k % 3) * .15, .26, .2, .42, 6, S); };
+  for (let k = 0; k < 5; k++) { fig(-19 + k * 6, 11.2, k); fig(-19 + k * 6, -11.2, k + 1); }
+  for (let k = 0; k < 6; k++) { const a = -16.5 + (k % 3) * 6.6, b = k < 3 ? 5 : -5; K.box(a, b, .5 + (k % 3) * .42, .7, .55, .35, C('#5f8a5a')).cyl(a, b, .8 + (k % 3) * .42, .07, .02, 1.5, 4, W2); }      // the frogs and their jets
+  K.col([-24.2, -10], [-24.2, 10], [6, 11.6], [6, 11.6], [17.8, 5], [17.8, -5], [6, -11.6]); const c = []; for (let k = 0; k <= n; k++) { const t = Math.PI / 2 - k / n * Math.PI; c.push([6 + Math.cos(t) * 15.2, Math.sin(t) * 15.2]); } for (let k = 0; k < n; k++) { const p = K.at(...c[k], 0), q = K.at(...c[k + 1], 0); addEdge(p[0], p[1], q[0], q[1]); }
+  K.colBox(3.6, 7, 14, 21.6).colBox(3.6, 7, -21, -14);
+  for (const [a, b, s, col] of [[12, 0, 34, 0x8a7440], [-8, 0, 34, 0x3f6a8a], [6, 16, 20, 0x8a7440], [6, -16, 20, 0x8a7440]]) K.glow(a, b, s, col); for (let k = 1; k < n; k++) { const t = Math.PI / 2 - k / n * Math.PI; K.lit(6 + Math.cos(t) * 12.6, Math.sin(t) * 12.6, 1.95, .5, .5, .2, 0xffe2a8); }
+}
+
+function pkStiere() {
+  // Hugo Lederer's bull fountain on Arnswalder Platz, 1934, in red porphyry: the bowl in the middle, a bull with its herd boy on either side
+  const K = pkB(1303.6, -811, -.52), R = C('#a5614d'), RD = C('#7f4a3c'), RL = C('#bb7a62');
+  K.ring(0, 0, -1.6, 7.4, 8.4, 2.5, 24, R).cyl(0, 0, 0, 7.4, 7.4, .6, 24, C('#2c5f8c')).cyl(0, 0, .5, 2.4, 1.5, 2.6, 12, RD, 0).cyl(0, 0, 3.1, 1.5, 3.7, 1.4, 16, R, 0).ring(0, 0, 4.4, 3.2, 3.8, .45, 16, RL).cyl(0, 0, 4.3, 3.3, 3.3, .3, 16, C('#6f9fbd')).cyl(0, 0, 4.4, .5, .3, 1.2, 8, RL);
+  for (const s of [-1, 1]) { const b = K.at(s * 9.6, 0, 0), B = pkB(b[0], b[1], K.ang + s * Math.PI / 2, K.z);
+    B.box(0, 0, -1.6, 7, 4.2, 2.6, RD).box(0, 0, 1, 6, 3.4, 1.2, R);
+    B.ext([[-2.7, 3.2], [-2.8, 4.8], [-1.6, 5.3], [.2, 5.2], [1.4, 5.8], [2.1, 5.5], [2.5, 4.4], [2, 3.3], [.6, 3], [-1.4, 2.9]], -.85, .85, R);                    // the bull's body, its hump and head
+    B.ext([[2, 5.2], [3.1, 5], [3.4, 4], [2.9, 3.5], [2.1, 4]], -.5, .5, RL); for (const d of [-1, 1]) { B.box(2.6, d * .8, 5, .25, .8, .22, C('#d9c7a8'), 0).box(-2.1, d * .55, 2.2, .7, .55, 1.4, RD).box(1.5, d * .55, 2.2, .7, .55, 1.4, RD); }
+    B.cyl(.4, -1.35, 2.2, .45, .5, 2.5, 6, RL).cyl(.4, -1.35, 4.7, .5, .3, .5, 6, RL).cyl(.4, -1.35, 5.2, .32, .28, .65, 6, RL).colBox(-3.5, 3.5, -2.1, 2.1); }
+  K.colC(0, 0, 8.4, 16).glow(0, 0, 40, 0x7a4a30); for (const a of [-1, 1]) for (const b of [-1, 1]) K.lit(a * 12, b * 9, 0, .5, .5, .3, 0xffe2a8);
+}
+
+function pkSpiel() {
+  // the ring of steps in the Marie, and the timber ship on Arkonaplatz
+  const M = pkB(444, -562, 0); for (let k = 0; k < 3; k++) M.ring(0, 0, 0, 2.9 + k * .95, 3.85 + k * .95, .28 + k * .3, 18, k & 1 ? PKC.stoneD : PKC.stone);
+  const w = C('#8a6a44'), wd = C('#6a4e32'), S = pkB(-1137, -409, -.9); S.slab([[-6, -1.4], [-3, -2], [3, -2], [6.4, 0], [3, 2], [-3, 2], [-6, 1.4]], 0, 1.5, wd, w).box(-4.6, 0, 1.5, 2.4, 3, 1.2, w).cyl(0, 0, 1.5, .16, .1, 6, 6, w, 0).cyl(3.4, 0, 1.5, .13, .08, 4, 6, w, 0).box(0, 0, 5.6, .12, 4, .12, wd); S.ext([[.2, 2.2], [3.3, 2.2], [.2, 7]], -.04, .04, C('#cfc7b4')); S.colBox(-6, 6, -2, 2);
+}
+
+/* churches with their real plan: axis towards the tower; [from, to, half width, eaves, ridge] of the nave, aisles, transept, apse, tower [at, half width, shaft, top] */
+const PKKIR = {
+  Zion: { c: [-969.9, -667.9], ax: -75.5, nave: [-19.6, 18.5, 7.4, 20, 23], ais: [-14, 17, 9.4, 11], tr: [-11.5, -1, 13, 20, 23], aps: [-19.6, 6.6, 18], tw: [22.6, 4.9, 34, 56], wall: '#94735a', trim: '#b9956e', dach: '#565c66', helm: '#7d5a48' },
+  Geth: { c: [-158.7, 797.4], ax: -163.7, nave: [-13, 19, 7.4, 18.6, 22.8], ais: [-8, 18, 10.4, 15.6], tr: [-9.5, 0, 13.6, 18.4, 22.6], aps: [-13, 7.2, 16], tw: [22.6, 4.7, 34, 56], wall: '#94503f', trim: '#b9705a', dach: '#4c4a55', helm: '#4f8a72' },
+  Bart: { c: [449.6, -1457.5], ax: 136.7, nave: [-19, 17, 9.7, 15.6, 21.6], aps: [-19, 5.4, 16], tw: [20.2, 4.6, 33, 45], wall: '#8f4c3c', trim: '#b06a52', dach: '#4c4a55', helm: '#5a5e68' } };
+function pkKirche(k) {
+  const o = PKKIR[k], K = pkB(...o.c, o.ax * Math.PI / 180, 0), w = C(o.wall), t = C(o.trim), d = C(o.dach), [a0, a1, hw, e, r] = o.nave, [ta, th, ts, tt] = o.tw, lit = [0xffb85a, 0xff6a4a, 0x7f9cff, 0xffd98a]; let n = 0;
+  K.hall(a0, a1, -hw, hw, e, r, w, d);
+  if (o.ais) { const [s0, s1, aw, ah] = o.ais; for (const q of [1, -1]) { const y0 = q * hw, y1 = q * aw; gq(K.g, K.at(s0, y1, 0), K.at(s1, y1, 0), K.at(s1, y1, ah), K.at(s0, y1, ah), w); gq(K.rg, K.at(s0, y1, ah), K.at(s1, y1, ah), K.at(s1, y0, ah + 1.6), K.at(s0, y0, ah + 1.6), d); for (const s of [s0, s1]) gq(K.g, K.at(s, y0, 0), K.at(s, y1, 0), K.at(s, y1, ah), K.at(s, y0, ah + 1.6), w); } }
+  if (o.tr) { const [s0, s1, aw, ah, ar] = o.tr, m = (s0 + s1) / 2; for (const s of [s0, s1]) gq(K.g, K.at(s, -aw, 0), K.at(s, aw, 0), K.at(s, aw, ah), K.at(s, -aw, ah), w); for (const b of [-aw, aw]) { gq(K.g, K.at(s0, b, 0), K.at(s1, b, 0), K.at(s1, b, ah), K.at(s0, b, ah), w); gtri(K.g, K.at(s0, b, ah), K.at(s1, b, ah), K.at(m, b, ar), w); K.lit(m, b + Math.sign(b) * .06, ah * .35, 3.2, .1, ah * .45, lit[n++ % 4]); } for (const s of [s0, s1]) gq(K.rg, K.at(s, -aw, ah), K.at(s, aw, ah), K.at(m, aw, ar), K.at(m, -aw, ar), d); K.colBox(s0, s1, -aw, aw); }
+  K.cyl(o.aps[0], 0, 0, o.aps[1], o.aps[1], o.aps[2], 14, w, 0).cyl(o.aps[0], 0, o.aps[2], o.aps[1] + .3, 0, 4, 14, d, 1).colC(o.aps[0], 0, o.aps[1], 10);
+  const sw = o.ais ? o.ais[2] : hw, sh = o.ais ? o.ais[3] : e; for (let i = 0; i < 6; i++) { const a = lerp(a0 + 3, a1 - 2.5, i / 5); if (o.tr && a > o.tr[0] - 1 && a < o.tr[1] + 1) continue; for (const q of [1, -1]) { K.lit(a, q * (sw + .06), sh * .3, 1.5, .1, sh * .5, lit[n++ % 4]); K.box(a + 2.6, q * (sw + .5), 0, .9, 1, sh * .85, t); } }
+  K.colBox(a0, a1, -sw, sw);
+  K.box(ta, 0, 0, th * 2, th * 2, ts, w).box(ta, 0, ts * .38, th * 2 + .4, th * 2 + .4, .5, t).box(ta, 0, ts * .7, th * 2 + .4, th * 2 + .4, .5, t).box(ta, 0, ts, th * 2 + .6, th * 2 + .6, .6, t).colBox(ta - th, ta + th, -th, th);
+  for (const p of [-1, 1]) for (const q of [-1, 1]) K.cyl(ta + p * (th - .5), q * (th - .5), ts + .6, .8, 0, 4.5, 6, C(o.helm), 0);
+  K.cyl(ta, 0, ts + .6, th * 1.02, 0, tt - ts, 8, C(o.helm), 0);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, x = Math.cos(a), y = Math.sin(a); K.lit(ta + x * (th + .06), y * (th + .06), ts - 7, .1, 2.6, 2.6, 0xfff1c4, a); for (const s of [-1, 1]) K.lit(ta + x * (th + .04) - y * s * 1.5, y * (th + .04) + x * s * 1.5, ts * .74, .1, 1.3, 4, 0x1b1d26, a); }
+  K.lit(ta + th + .06, 0, 0, .1, 2.6, 4, 0x3a2a22).glow(ta + th + 6, 0, 34, 0x6a5a40).glow(0, 0, 44, 0x6a5a40);
+}
+
+function pkMarks() { if (!pkOn()) return; pkWasserturm(); pkThaelmann(); pkMaerchen(); pkStiere(); pkSpiel(); }
+
 function kiezMarks() {
   kRosenthaler();
-  kThaelmann(); kKollwitz(); kSchoenhauser(); kColosseum(); kPrater(); kStadtbad();
+  if (!pkOn()) kThaelmann(); pkMarks(); kKollwitz(); kSchoenhauser(); kColosseum(); kPrater(); kStadtbad();
   kRingStation(598.3, 439.1, 518, 492, 'Prenzlauer Allee');        // the bridge, and a point on the platform side
   kRingStation(1358.7, 37, 1081, 196, 'Greifswalder Straße');
 }
@@ -3516,7 +3687,7 @@ function initTerrain() {
   for (const g of W.d.kd && W.d.kd.huegel || []) terrLoad(g);          // the real hills of the parks, from the city's height model (werkzeug/gelaende)
   const d = W.d, inPark = (x, y, sport) => { const k = areaAt(x, y); if (k !== 1 && !(sport && k === 2)) return false; const ns = nearestSeg(x, y, true, 1); return !(ns && ns.d < ns.seg.st.w + ns.seg.st.s + 2); };
   const wt = d.lm.find(l => l.k === 'wasserturm');
-  if (wt) {                                               // a round hill with a flat top, the tower stands in the middle
+  if (wt && !pkOn()) {                                    // a round hill with a flat top, the tower stands in the middle
     const x = wt.p[0] / 10, y = wt.p[1] / 10;
     W.wt = { x, y };
     terrGrid(x - 34, y - 34, x + 34, y + 34, (px, py, m) => { const r = hyp(px - x, py - y); return 3.5 * (1 - smooth(18, 31, r)) * (r < 22 ? 1 : m); }, inPark);
@@ -3562,7 +3733,7 @@ function drape(gb, up) {
 }
 /* the grass on top of the hills, into the same mesh as the lawns */
 function terrMeshes() {
-  drape(GND.opath, .18); drape(GND.osm, .15);
+  drape(GND.opath, pkOn() ? .23 : .18); drape(GND.osm, .15); drape(GND.pk, .19);
   const lo = C('#2d4d3a'), hi = C('#46704e'), col = [0, 0, 0];             // a little lighter towards the top, so the hill reads from above
   const law = C('#3b6c46'), lawn = W.d.osm && W.d.osm.lawn ? W.d.osm.lawn.flatMap(p => p.slice(0, 1).map(dec)).map(r => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } return [r, x0, y0, x1, y1]; }) : [];      // under a lawn the ground has the lawn's own colour, so its seams do not show as dark hairlines
   for (const g of TERR) { const ls = lawn.filter(l => l[3] > g.x0 && l[1] < g.x1 && l[4] > g.y0 && l[2] < g.y1); for (let j = 0; j + 1 < g.ny; j++) for (let i = 0; i + 1 < g.nx; i++) {
@@ -3666,7 +3837,7 @@ function deckCops(dt) {
 }
 function buildWorld() {
   mkTextures(); mkMaterials();
-  for (const k of ['base', 'grass', 'walk', 'asph', 'cob', 'isl', 'osm', 'opath']) GND[k] = new GB(true);
+  for (const k of ['base', 'grass', 'walk', 'asph', 'cob', 'isl', 'osm', 'pk', 'opath']) GND[k] = new GB(true);
   for (const k of ['curb', 'mark', 'flat', 'emis']) GND[k] = new GB(false);
   const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, .5, 0);
   const post = new THREE.CylinderGeometry(.11, .15, 1, 4, 1, true); post.translate(0, .5, 0);
@@ -3682,8 +3853,8 @@ function buildWorld() {
   initTerrain(); initDurch(); buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); kiezMarks(); buildCity(); if (W.d.kd) kdStreet(); buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
   terrMeshes();
   const add = (gb, mat, recv, order) => { if (gb.p.length) for (const q of gb.p.length > 270000 ? splitGB(gb, 420) : [gb]) { const m = new THREE.Mesh(q.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.renderOrder = order || 0; scene.add(m); } };
-  if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
-  add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
+  if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); snowify(GND.pk, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
+  add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.pk, MAT.pk, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
   add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
   for (const [kind, mat] of [['wall', MAT.wall], ['alt', MAT.alt], ['neu', MAT.neu], ['roof', MAT.roof], ['plain', MAT.roof]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
     const m = new THREE.Mesh(gb.build(), mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);

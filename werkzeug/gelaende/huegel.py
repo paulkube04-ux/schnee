@@ -3,7 +3,7 @@
    python3 huegel.py <Ordner mit den entpackten dgm1_33_*.xyz>       schreibt huegel.json, kiez.py übernimmt es als "huegel"
    Kacheln: https://gdi.berlin.de/data/dgm1/atom/DGM1_{390,392,394}_{5820,5822}.zip
 Das Straßennetz bleibt im Spiel flach. Gespeichert wird deshalb nur, wie weit der Boden über der Höhe der Straßen ringsum liegt.
-Mauerpark, Stadion und Wasserturm sind im Spiel von Hand gebaut und bleiben außen vor.
+Mauerpark und Stadion haben ein eigenes Gitter (mauerpark.py) und bleiben außen vor.
 Datensatz: [x0, y0, Schritt, nx, ny, [Höhen in dm, Lauf von n Nullen als -n]]"""
 import sys, os, glob, json
 import numpy as np, pandas as pd, shapely
@@ -30,7 +30,7 @@ basis = LinearNDInterpolator(np.vstack([pts, rand]), np.r_[H0, H0[i].mean(1)])
 ring = lambda v: np.array(v, float).reshape(-1, 2).cumsum(0) / 10
 HS = json.load(open(ROOT + 'haeuser.json')); HS = HS['h'] if isinstance(HS, dict) else HS; haus = [shapely.make_valid(Polygon(ring(h[7][0]))) for h in HS]; tree = shapely.STRtree(haus); strasse = unary_union(seg)
 wasser = unary_union([poly(p[0]) for p in M['osm']['water']])
-NICHT = {'Mauerpark', 'Friedrich-Ludwig-Jahn-Sportpark', 'Wasserturmplatz'}; out = []
+NICHT = {'Mauerpark', 'Friedrich-Ludwig-Jahn-Sportpark'}; out = []
 for name, k, p in fl:
     if name in NICHT or k not in 'PC' or p.area < 4000: continue
     x0, y0, x1, y1 = p.intersection(shapely.box(-1350, -1470, 1350, 1460)).bounds if p.intersects(shapely.box(-1350, -1470, 1350, 1460)) else (0, 0, 0, 0)

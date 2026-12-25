@@ -14,8 +14,8 @@ seg = [s for s in W['segs'] if s[6] < 4 and (s[0], s[1]) != (s[2], s[3])]; offen
 L = lambda s: LineString([(s[0], s[1]), (s[2], s[3])])
 TIEF = 5
 fahr = unary_union([L(s).buffer(s[4] + s[5]) for s in offen])
-# gehört dazu, obwohl keine offene Straße außen herum führt: Volkspark Friedrichshain, Ringbahn-Einschnitt am Gleimviertel, Weg am nördlichen Mauerpark
-VON_HAND = [Polygon(p) for p in ([(610, -1345), (655, -1468), (1325, -1468), (1338, -1215), (1278, -1200), (1072, -1245), (738, -1315)], [(-870, 880), (-300, 880), (-300, 1015), (-860, 1015)], [(-1225, 660), (-1165, 660), (-1165, 850), (-1225, 770)])]
+# gehört dazu, obwohl keine offene Straße außen herum führt: Märchenbrunnen, Arnswalder Platz, Volkspark Friedrichshain, Ringbahn-Einschnitt am Gleimviertel, Weg am nördlichen Mauerpark
+VON_HAND = [Polygon(p) for p in ([(524, -1383), (610, -1345), (650, -1355), (655, -1468), (640, -1460), (600, -1437), (560, -1414)], [(1280, -700), (1338, -742), (1345, -760), (1345, -830), (1290, -905), (1210, -850)], [(610, -1345), (655, -1468), (1325, -1468), (1338, -1215), (1278, -1200), (1072, -1245), (738, -1315)], [(-870, 880), (-300, 880), (-300, 1015), (-860, 1015)], [(-1225, 660), (-1165, 660), (-1165, 850), (-1225, 770)])]
 blau = unary_union([L(s).buffer(s[4] + s[5] + TIEF, cap_style=1) for s in offen]); nblau = unary_union([L(s) for s in offen]); rot = unary_union([L(s).buffer(s[4] + s[5] + TIEF, cap_style=2) for s in zu])
 # Flächen, die ganz oder zum größten Teil von offenen Straßen umschlossen sind
 netz = unary_union([L(s) for s in seg]); fl = []; nb = nblau.buffer(.1)
