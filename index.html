@@ -1528,6 +1528,16 @@ function segNear(minD, maxD, carOnly, out) {
   }
   return null;
 }
+/* a street ahead of the taxi, in the direction it is driving; dir is the way along it that leads back towards the taxi */
+function segAhead(minD, maxD) {
+  const fast = PL.speed() > 4, a = fast ? Math.atan2(PL.vy, PL.vx) : PL.a, fx = Math.cos(a), fy = Math.sin(a);
+  for (let k = 0; k < 30; k++) {
+    const s = segNear(minD, maxD, true); if (!s) continue;
+    const dx = s.ax + s.dx * s.len / 2 - PL.x, dy = s.ay + s.dy * s.len / 2 - PL.y, d = hyp(dx, dy); if (d < minD * .9 || d > maxD * 1.1 || dx * fx + dy * fy < .75 * d) continue;      // cars are put in the middle of the street
+    return { s, dir: s.dx * dx + s.dy * dy < 0 ? 1 : -1 };
+  }
+  return null;
+}
 function randomSpot() {
   const s = pick(W.spotSegs);
   return curbSpot(s, rnd(8, s.len - 8), Math.random() < .5 ? 1 : -1);
@@ -4996,6 +5006,9 @@ function truckModel() {
   g.userData.bars = [L, R]; g.userData.nozzle = [4.8, 3.9]; return g;
 }
 const _dc = { tx: 0, ty: 0 };
+/* whoever chases you makes up part of what your car is faster than the plain taxi: nothing in a slow car, a tenth per star for the police,
+   half of it for a gang. A better car always stays the faster one, and the turbo is not counted */
+const pace = (k, v) => G.cs ? Math.max(0, G.cs[v] - BASE[v]) * k : 0;
 class Cop extends Car {
   constructor() {
     super({ acc: 9.6, vmax: 23, grip: 6.3, turn: 2.5 });
@@ -5022,7 +5035,7 @@ class Cop extends Car {
     this.type = type || 'sw'; this.heavy = this.type !== 'sw'; this.g.visible = this.type === 'sw'; this.van.visible = this.type === 'van'; this.truck.visible = this.type === 'ww';
     this.mass = this.type === 'ww' ? 6 : this.type === 'van' ? 2.4 : 1.2;
     this.cl = this.type === 'ww' ? 3.2 : this.type === 'van' ? 1.7 : 1.25; this.cr = this.type === 'ww' ? 1.35 : this.type === 'van' ? 1.12 : 1.0;
-    this.acc = this.type === 'ww' ? 5.5 : this.type === 'van' ? 8 : 9.6; this.grip = this.type === 'ww' ? 7 : 6.3; this.turn = this.type === 'ww' ? 1.7 : this.type === 'van' ? 2.1 : 2.5;
+    this.acc = this.acc0 = this.type === 'ww' ? 5.5 : this.type === 'van' ? 8 : 9.6; this.grip = this.type === 'ww' ? 7 : 6.3; this.turn = this.type === 'ww' ? 1.7 : this.type === 'van' ? 2.1 : 2.5;
     const t = seg.len / 2; this.x = seg.ax + seg.dx * t; this.y = seg.ay + seg.dy * t; this.a = Math.atan2(seg.dy * dir, seg.dx * dir);
     this.civ = this.type === 'sw' && Math.random() < .3; this.revealed = false; this.intercept = Math.random() < .5;
     this.body.material = bodyMat(this.civ ? pick(CARCOL) : 0xc4ccd6); this.stripe.visible = this.barL.visible = this.barR.visible = !this.civ; this.dash.visible = false;
@@ -5055,7 +5068,7 @@ class Cop extends Car {
         if (dP < 30) { this.tx = PL.x + PL.vx * .35; this.ty = PL.y + PL.vy * .35; }
         else { const r = routeBetween(this.x, this.y, gx, gy); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }
       }
-      tx = this.tx; ty = this.ty; thr = 1; this.vmax = (23.5 + G.heat * 1.0 + this.vmaxB) * (this.type === 'ww' ? .72 : this.type === 'van' ? .93 : 1);       // the taxi does 27: on a straight you pull away
+      tx = this.tx; ty = this.ty; thr = 1; const up = this.type === 'ww' ? 0 : G.heat * .1; this.acc = this.acc0 + pace(up, 'acc'); this.vmax = (23.5 + G.heat * 1.0 + this.vmaxB + pace(up, 'vmax')) * (this.type === 'ww' ? .72 : this.type === 'van' ? .93 : 1);       // the taxi does 27: on a straight you pull away
     } else if (this.deck) { deckChase(this, _dc); tx = _dc.tx; ty = _dc.ty; thr = sp < 10.5 ? .6 : 0; this.vmax = 25; this.nn = -1; const ns = nearestSeg(this.x, this.y, true, 3); if (ns) this.pn = ns.seg.a;      // chase over: down again
     } else {
       if (this.nn < 0 || hyp(W.nx[this.nn] - this.x, W.ny[this.nn] - this.y) < 9) {
@@ -5063,7 +5076,7 @@ class Cop extends Car {
         const e = opts.length ? pick(opts) : W.adj[cur][0]; this.pn = cur; this.nn = e ? e.to : cur;
       }
       const dx = W.nx[this.nn] - W.nx[this.pn], dy = W.ny[this.nn] - W.ny[this.pn], l = hyp(dx, dy) || 1;
-      tx = W.nx[this.nn] + dy / l * 1.9; ty = W.ny[this.nn] - dx / l * 1.9; thr = sp < 10.5 ? .6 : 0; this.vmax = 25;
+      tx = W.nx[this.nn] + dy / l * 1.9; ty = W.ny[this.nn] - dx / l * 1.9; thr = sp < 10.5 ? .6 : 0; this.vmax = 25; this.acc = this.acc0;
     }
     const diff = angDiff(Math.atan2(ty - this.y, tx - this.x), this.a);
     st = clamp(diff * 2.4, -1, 1);
@@ -5092,15 +5105,17 @@ class Cop extends Car {
     this.cone.visible = !fl && (!this.civ || G.up.funk >= 2); this.near = dP + (Math.abs((PL.z || 0) - (this.z || 0)) > 2.5 && (PL.deck || this.deck || PL.fall || this.fall) ? 12 : 0);     // police radio, stage 2: the fan of unmarked cars shows too
   }
 }
+const FRONT_T = 18;         // seconds between two that come from ahead
 function spawnCop(minD, maxD) {
   let free = null; for (const c of COPS) if (!c.on) { free = c; break; }
   if (!free) return null;
-  const s = segNear(minD, maxD, true); if (!s) return null;
+  // from three stars on, every few seconds one comes towards you and already knows where you are
+  const front = G.heat >= 3 && !PL.deck && G.t > G.frontT ? segAhead(130, 200) : null, s = front ? front.s : segNear(minD, maxD, true); if (!s) return null;
   // the higher the wanted level, the heavier the gear: riot vans from 2 stars (rarely one on patrol), water cannons only from 4
   const n = t => COPS.filter(c => c.on && c.type === t).length; let type = 'sw';
   if (G.heat >= 4 && n('ww') < (G.heat >= 5 ? 2 : 1)) type = 'ww';
   else if ((G.heat >= 2 && n('van') < (G.heat >= 3 ? 2 : 1)) || (G.heat <= 1 && n('van') < 1 && Math.random() < .15)) type = 'van';
-  free.spawn(s, Math.random() < .5 ? 1 : -1, type); return free;
+  free.spawn(s, front ? front.dir : Math.random() < .5 ? 1 : -1, type); if (front) { G.frontT = G.t + FRONT_T; if (!free.civ) free.mode = 'chase'; } return free;
 }
 
 /* ================= game: state, jobs, police, UI, sound ================= */
@@ -5122,7 +5137,7 @@ function resetGame() {
     stats: { fares: 0, fareEur: 0, tips: 0, deliv: 0, kokEur: 0, buy: 0, fines: 0, shop: 0, km: 0, busts: 0, peds: 0, sterni: 0, pfand: 0, stolen: 0, rammed: 0, esc3: 0, blitz: 0, goalEur: 0, driftEur: 0, longDrift: 0, losWin: 0, mischa: 0, raceEur: 0, races: 0, heistEur: 0, lagerEur: 0, miles: 0, vorschuss: 0, mischaEnd: 0, vip: 0, heists: 0, raceWin: 0, karEur: 0, laufEur: 0, newSt: 0, newPoi: 0, favs: 0, mjobs: 0, rob: 0, robEur: 0, abz: 0, abzEur: 0, abzEsc: 0, def: 0, took: 0, lostRv: 0, recr: 0 },
     mate: 0, kit: 0, losN: {}, debt: 0, debtDue: 0, rep: 50, inkasso: false, goonT: 0, wet: 0, debtWarned: false,
     dScore: 0, dTime: 0, dOff: 0,
-    copCd: 0, cleanMin: 0, cleanBest: 0, chaseMax: 0, rbT: 0, radarCd: 0, rivT: 30, goals: [], goalT: 0,
+    copCd: 0, frontT: 0, cleanMin: 0, cleanBest: 0, chaseMax: 0, rbT: 0, radarCd: 0, rivT: 30, goals: [], goalT: 0,
     fare: null, orders: [], hails: [], offer: null, depotSeen: false, gpsMode: 0, gps: null, gpsPick: null, juke: 0, copSayCd: 0, att: 0, seen: false, warnCd: 0, routeT: 0, karma: 0, funkT: 0,
     offs: 0, rt: {}, tg: {}, actOrd: null, declines: 0, slowOffer: false, loot: 0, heist: null, race: null, raceT: 75, bankDone: {}, raced: {}, freeze: 0, rumT: 0, runT: 0, usedTurbo: false, tutor: false, tutS: -1, live: false,
     lauf: 0, laufT: 0, laufMax: 0, laufBest: 0, ups: [], xp0: 0, share: '', closing: false, vipSoon: false, dayHad: false, rev: null,
@@ -5960,11 +5975,12 @@ class Goon extends Car {
     }
     g.visible = false; scene.add(g); this.g = g; this.on = false; this.stun = 0; this.re = 0; this.tx = 0; this.ty = 0; this.rev = 0; this.stuck = 0; this.leave = false; this.sayCd = 0; this.near = 999;
   }
-  spawn(a, b) { const s = segNear(a || 140, b || 260, true); if (!s) return; const t = s.len / 2; this.x = s.ax + s.dx * t; this.y = s.ay + s.dy * t; this.a = Math.atan2(s.dy, s.dx); this.vx = this.vy = 0; this.on = true; this.g.visible = true; this.leave = false; this.stun = 0; }
+  spawn(a, b, ahead) { const f = ahead ? segAhead(a, b) : null, s = f ? f.s : segNear(a || 140, b || 260, true); if (!s) return; const t = s.len / 2; this.x = s.ax + s.dx * t; this.y = s.ay + s.dy * t; this.a = Math.atan2(s.dy, s.dx) + (f && f.dir < 0 ? Math.PI : 0); this.vx = this.vy = 0; this.on = true; this.g.visible = true; this.leave = false; this.stun = 0; }
   kill() { this.on = false; this.g.visible = false; }
   update(dt) {
     if (!this.on) return;
     const dP = hyp(PL.x - this.x, PL.y - this.y), sp = this.speed(); this.near = dP;
+    const up = this.loot || this.leave ? 0 : .5; this.vmax = 25 + pace(up, 'vmax'); this.acc = 10.5 + pace(up, 'acc');      // only while hunting: the getaway car with your things stays catchable
     if (this.loot ? dP > 420 : this.leave && dP > 160 || dP > 600) { this.kill(); return; }
     this.re -= dt;
     if (this.re <= 0) {
@@ -11186,7 +11202,7 @@ function abzCars(id) {
 }
 function abzStart(id, rid, n, T) {
   const R = G.rev; if (R.chase) { R.chase.t = Math.max(R.chase.t, 30); return; }
-  const cars = abzCars(id).filter(c => !c.loot).slice(0, n || 1); for (const c of cars) { c.leave = false; for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40); }      // cars still driving off from the last chase turn round      // close by: they come from round the corner
+  const cars = abzCars(id).filter(c => !c.loot).slice(0, n || 1); for (const c of cars) { c.leave = false; for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40, cars.length > 1 && c === cars[0]); }      // cars still driving off from the last chase turn round      // close by: they come from round the corner, and when there are several, one of them from ahead
   R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false };
   toast('Abzieher ' + CREWS[id].gen + ' sind hinter dir her. Häng sie ab!', 'bad'); sfx('heat');
 }
@@ -11536,7 +11552,7 @@ function chapList() {                                   // the career page: the 
 const HELP = [
   { u: 'taxi', t: 'Taxi', l: () => ['Gelbe Säule: Fahrgast. Reinfahren, dann geht das Fenster auf.', 'Die gelbe Linie führt zum Ziel. Wer schnell und ohne Kratzer ankommt, bekommt Trinkgeld.', 'Am Ende jeder Nacht zeigt der Bon, was übrig bleibt.'] },
   { u: 'taxi', t: 'Päckchen und Mischa', l: () => ['Ware gibt es an den Tickern (lila Säulen). Bestellungen kommen aufs Handy, ' + hint('yes') + ' nimmt an.', 'Blaue Säule: Kunde. Reinfahren, übergeben. Zu spät zahlt weniger.', 'Auf K kaufen geht, aber Mischa will sein Geld bis zur genannten Uhrzeit. Sonst schickt er sein Inkasso.'] },
-  { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
+  { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Je schneller dein Auto, desto schneller ihre Wagen. Ab drei Sternen kommen dir auch welche entgegen.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
   { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
   { u: 'ziele', t: 'Ziele und Respekt', l: () => NEWS.ziele.l },
   { u: 'lauf', t: 'VIPs', l: () => NEWS.lauf.l },
