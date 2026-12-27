@@ -7153,6 +7153,18 @@ function stepWorld(dt, driving) {
   for (const a of ALARM) a.m.visible = a.until > G.t && ((G.t * 5 | 0) & 1) === 1;
   for (const b of BUB) if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.el.style.display = 'none'; }
 }
+/* 0 for the taxi and slower cars, 1 for the really fast ones */
+const fastCar = cs => clamp((cs.vmax - BASE.vmax) / 6, 0, 1);
+/* the steering of a fast car gets calmer the faster it goes, so a thumb on a phone does not throw it across the road */
+const calmTurn = (cs, vf) => cs.turn * (1 - .3 * fastCar(cs) * smooth(16, 32, vf));
+/* help in corners for fast cars: whoever keeps steering hard at high speed is slowed to a pace the corner allows, with the foot still on
+   the gas; straighten up and it pulls away again. A quick flick does nothing, the taxi and slower cars never notice, and the drift button and the turbo switch it off */
+function curveHelp(c, cs, thr, st, off, dt) {
+  c.held = off || Math.abs(st) < .6 ? 0 : (c.held || 0) + dt;
+  const k = fastCar(cs); if (!k || c.held < .15 || c.deck) return thr;
+  const safe = 28 - 9 * smooth(.6, 1, Math.abs(st)), over = c.vf - safe; if (over <= 0) return thr;
+  return Math.min(thr, thr + (-1 - thr) * k * clamp(over / 3, 0, 1) * clamp((c.held - .15) / .15, 0, 1));
+}
 function simulate(dt) {
   G.t += dt; G.clock += dt * (G.rm ? 0 : G.rek ? REK.spd : .75); careerTick(dt); revTick(dt); guideTick(dt);
   if (G.admin) { G.money = 999999; if (ADM.turbo) G.turbo = TURBO_T; }
@@ -7160,9 +7172,10 @@ function simulate(dt) {
   if (G.freeze > 0) { G.freeze -= dt; thr = Math.min(thr, 0); hb = true; }                // waiting for the start signal
   const tb = G.turbo > 0 ? 1 : 0, lame = G.dmg > 75 ? .8 : 1; if (tb) G.turbo -= dt;
   // turbo: the car leaps forward, brakes like an anchor, and the tyres bite so hard that it stays on line through corners
-  const cs = G.cs; PL.acc = cs.acc * (1 + tb * 2.6) * lame; PL.vmax = cs.vmax * (1 + tb * .42) * lame; PL.mass = cs.mass * (tb ? 8 : 1); PL.brk = tb ? 2.8 : 1;
+  const cs = G.cs; PL.acc = cs.acc * (1 + tb * 2.6) * lame; PL.vmax = cs.vmax * (1 + tb * .42) * lame; PL.mass = cs.mass * (tb ? 8 : 1); PL.brk = tb ? 2.8 : cs.brk;
+  thr = curveHelp(PL, cs, thr, st, hb || tb, dt);
   if (G.wet > 0) G.wet -= dt;
-  PL.grip = tb ? (cs.grip + G.grip2) * 3.2 : (cs.grip + G.grip2) * (G.wet > 0 ? .45 : 1); PL.turn = cs.turn * (1 + tb * .25);
+  PL.grip = tb ? (cs.grip + G.grip2) * 3.2 : (cs.grip + G.grip2) * (G.wet > 0 ? .45 : 1); PL.turn = tb ? cs.turn * 1.25 : calmTurn(cs, PL.vf);
   if (tb && !hb) { PL.drift = 0; PL.canDrift = false; } else PL.canDrift = true;
   if (PL.deck && W.via.project(PL.x, PL.y).d > 12) PL.deck = false;
   if (!G.ut) deckEnter(PL);
@@ -7714,9 +7727,9 @@ function coopStep(dt) {
   if (hit(2)) asP2(() => useKit());
   if (G.freeze > 0) { thr = Math.min(thr, 0); hb = true; }
   const cs = P2S.cs, tb = P2S.turbo > 0 ? 1 : 0, lame = P2S.dmg > 75 ? .8 : 1; if (tb) P2S.turbo -= dt;
-  Object.assign(PL2, { acc: cs.acc * (1 + tb * 2.6) * lame, vmax: cs.vmax * (1 + tb * .42) * lame, mass: cs.mass * (tb ? 8 : 1), brk: tb ? 2.8 : 1, grip: tb ? (cs.grip + G.grip2) * 3.2 : cs.grip + G.grip2, turn: cs.turn * (1 + tb * .25), canDrift: !(tb && !hb) });
+  Object.assign(PL2, { acc: cs.acc * (1 + tb * 2.6) * lame, vmax: cs.vmax * (1 + tb * .42) * lame, mass: cs.mass * (tb ? 8 : 1), brk: tb ? 2.8 : cs.brk, grip: tb ? (cs.grip + G.grip2) * 3.2 : cs.grip + G.grip2, turn: tb ? cs.turn * 1.25 : calmTurn(cs, PL2.vf), canDrift: !(tb && !hb) });
   if (tb && !hb) PL2.drift = 0;
-  const x0 = PL2.x, y0 = PL2.y, edge = COL.edge; PL2.step(dt, clamp(thr, -1, 1), clamp(st, -1, 1), hb); COL.edge = edge;
+  const x0 = PL2.x, y0 = PL2.y, edge = COL.edge; PL2.step(dt, curveHelp(PL2, cs, clamp(thr, -1, 1), st, hb || tb, dt), clamp(st, -1, 1), hb); COL.edge = edge;
   let imp = PL2.hitParked();
   for (const t of TRAF) if (t.on && Math.abs(t.x - PL2.x) < 7 && Math.abs(t.y - PL2.y) < 7) {
     if (t.fly) { imp = Math.max(imp, carCar(PL2, t) * .6); continue; }
@@ -8338,7 +8351,7 @@ const CARS = {
   muscle: { n: 'Muscle-Coupé', price: 2600, acc: 15.5, vmax: 35, grip: 6.4, turn: 2.6, stock: 4, armor: .9, mass: 1.15, de: 1.7, col: 0x1d2a4a, pitch: .7, tags: ['Driftmaschine', 'Schnell'], d: 'V8, Heckantrieb, null Vernunft. Driftet fast von allein.' },
   stromer: { n: 'Stromer', price: 3400, acc: 19, vmax: 33, grip: 8.2, turn: 2.8, stock: 6, armor: 1, mass: 1.2, col: 0xd8dbe2, pitch: 2.2, vol: .25, att: .55, tags: ['Flüsterleise', 'Brutaler Antritt'], d: 'Elektro-Limousine. Brutaler Antritt, flüsterleise: Streifen werden später misstrauisch.' },
   schlitten: { n: 'Schlitten vom Weihnachtsmann', price: 0, quest: true, sleigh: true, acc: 14.5, vmax: 32.5, grip: 8.6, turn: 3.0, stock: 10, armor: 1.1, mass: 1.0, offroad: true, att: 1.4, col: 0xc8202a, pitch: 1.5, vol: .45, tags: ['Großer Geschenkesack', 'Gleitet durch den Park', 'Fällt auf'], d: 'Rot und gold, zwei Rentiere vorne dran, Rudolph mit Nase. Gewonnen, nicht gekauft.' },
-  super: { n: 'Supersportler', price: 9000, acc: 22, vmax: 42, grip: 9.6, turn: 3.1, stock: 2, armor: 1.6, mass: .65, att: 1.5, de: 1.2, col: 0xd11a1a, pitch: 1.35, tags: ['Schnellster im Kiez', 'Fällt sofort auf', 'Federleicht: rammt schlecht'], d: 'Italienisch, zwölf Zylinder, flach wie eine Flunder. Jede Streife dreht sich nach dir um. Wer damit rammt, verliert.' },
+  super: { n: 'Supersportler', price: 9000, acc: 25, vmax: 35.3, grip: 11, turn: 3.1, brk: 1.5, stock: 2, armor: 1.6, mass: .65, att: 1.5, de: 1.2, col: 0xd11a1a, pitch: 1.35, tags: ['Schnellster im Kiez', 'Fällt sofort auf', 'Federleicht: rammt schlecht'], d: 'Italienisch, zwölf Zylinder, flach wie eine Flunder. Bremst und klebt wie kein anderer. Jede Streife dreht sich nach dir um. Wer damit rammt, verliert.' },
 };
 const CAR_ORDER = ['taxi', 'roller', 'pappe', 'benz', 'suv', 'kasten', 'hatch', 'pickup', 'muscle', 'stromer', 'super'];
 /* Body shapes, x forward. Every car is a side profile pushed through its width, so hoods, windscreens and tails slope.
@@ -8759,7 +8772,7 @@ function readCode(code) {
 }
 function carStats(t, lv) {
   t = t || GAR.cur; const c = CARS[t], l = lv || GAR.lv[t];
-  return { acc: c.acc * (1 + .1 * l.motor), vmax: c.vmax * (1 + .06 * l.motor), grip: c.grip * (1 + .12 * l.fahrwerk), turn: c.turn * (1 + .06 * l.fahrwerk), armor: c.armor * (1 - .2 * l.panzer), stock: c.stock + 2 * l.fach, hide: l.fach >= 3, att: c.att || 1, de: c.de || 1, pitch: c.pitch || 1, vol: c.vol == null ? 1 : c.vol, mass: c.mass * (1 + .1 * l.panzer), offroad: !!c.offroad, L: SHAPE[t].L };
+  return { acc: c.acc * (1 + .1 * l.motor), vmax: c.vmax * (1 + .06 * l.motor), grip: c.grip * (1 + .12 * l.fahrwerk), turn: c.turn * (1 + .06 * l.fahrwerk), armor: c.armor * (1 - .2 * l.panzer), stock: c.stock + 2 * l.fach, hide: l.fach >= 3, att: c.att || 1, de: c.de || 1, brk: c.brk || 1, pitch: c.pitch || 1, vol: c.vol == null ? 1 : c.vol, mass: c.mass * (1 + .1 * l.panzer), offroad: !!c.offroad, L: SHAPE[t].L };
 }
 function applyCar(paint) {
   G.cs = carStats(); G.maxStock = G.cs.stock; G.stock = Math.min(G.stock, G.maxStock); G.up.funk = GAR.funk; G.up.radar = GAR.blitz; G.mateMax = 2 + GAR.cup + (P.sp && P.sp.lars ? 1 : 0); G.kitMax = 2 + GAR.tool; PL.de = G.cs.de;
@@ -11553,7 +11566,7 @@ const HELP = [
   { u: 'taxi', t: 'Taxi', l: () => ['Gelbe Säule: Fahrgast. Reinfahren, dann geht das Fenster auf.', 'Die gelbe Linie führt zum Ziel. Wer schnell und ohne Kratzer ankommt, bekommt Trinkgeld.', 'Am Ende jeder Nacht zeigt der Bon, was übrig bleibt.'] },
   { u: 'taxi', t: 'Päckchen und Mischa', l: () => ['Ware gibt es an den Tickern (lila Säulen). Bestellungen kommen aufs Handy, ' + hint('yes') + ' nimmt an.', 'Blaue Säule: Kunde. Reinfahren, übergeben. Zu spät zahlt weniger.', 'Auf K kaufen geht, aber Mischa will sein Geld bis zur genannten Uhrzeit. Sonst schickt er sein Inkasso.'] },
   { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Je schneller dein Auto, desto schneller ihre Wagen. Ab drei Sternen kommen dir auch welche entgegen.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
-  { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
+  { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Schnelle Autos bremsen in scharfen Kurven von selbst: einfach auf dem Gas bleiben und lenken.', 'Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
   { u: 'ziele', t: 'Ziele und Respekt', l: () => NEWS.ziele.l },
   { u: 'lauf', t: 'VIPs', l: () => NEWS.lauf.l },
   { u: 'rennen', t: 'Rennen', l: () => NEWS.rennen.l },
