@@ -132,4 +132,6 @@ if os.path.exists(REPO + '/kiez.json'):
     if mp: out['mp'] = mp
     pk = json.load(open(REPO + '/kiez.json')).get('pk')            # Parks und Plätze (../parks/parks.py)
     if pk: out['pk'] = pk
+    fg = json.load(open(REPO + '/kiez.json')).get('fugen')         # Spalten zwischen Häusern (../haeuser/fugen.py)
+    if fg: out['fugen'] = fg
 s = json.dumps(out, separators=(',', ':')); open(REPO + '/kiez.json', 'w').write(s); print('kiez.json', len(s) // 1000, 'kB')
