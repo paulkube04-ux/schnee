@@ -23,8 +23,7 @@ s = s[:j] + """<div id="ft" style="position:fixed;z-index:99999;left:50%;transfo
   const knopf = f => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'font:600 13px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.5);border-radius:14px;padding:9px 13px;white-space:nowrap'; b.onclick = e => { e.stopPropagation(); f(); zeig(); }; box.append(b); return b; };
   const auto = () => { const k = AUTOS[a]; GAR.cur = k; GAR.lv[k] = Object.assign({}, GAR.lv[k], { motor: 3, fahrwerk: 3, panzer: 3 }); applyCar(); };
   const los = knopf(() => { startShift(true); ADM.open = false; renderAdmin(); a = st = 0; auto(); mate(); });
-  // zum Ausprobieren: ein Platz im Becherhalter frei und eine Mate gleich in der Nähe
-  const mate = () => { G.mate = G.mateMax - 1; const d = i => Math.hypot(MF.x[i] - PL.x, MF.y[i] - PL.y); for (let k = 0; k < 4000; k++) { const s = W.spotSegs[Math.random() * W.spotSegs.length | 0], o = Math.min(s.st.w * .4, 4.4); if (s.st.c > 3) continue; MF.x[0] = (s.ax + s.bx) / 2 - s.dy * o; MF.y[0] = (s.ay + s.by) / 2 + s.dx * o; if (d(0) > 40 && d(0) < 130) break; } MF.h[0] = terrH(MF.x[0], MF.y[0]); mfSet(0, 1); };
+  const mate = () => { G.mate = 1; };      // zum Ausprobieren: Platz im Becherhalter, damit Pfandflaschen welche geben
   const wagen = knopf(() => { a = (a + 1) % AUTOS.length; auto(); }), sterne = knopf(() => { st = (st + 1) % STERNE.length; adminAct('heat' + STERNE[st]); });
   const zeig = () => { const da = window.READY === 1, f = da && G.mode === 'play' && G.admin; los.textContent = 'Probefahrt starten'; los.style.display = da && G.mode === 'title' ? '' : 'none'; wagen.style.display = sterne.style.display = f ? '' : 'none'; if (f) { wagen.textContent = 'Auto: ' + CARS[GAR.cur].n; sterne.textContent = 'Sterne: ' + G.heat; } };
   zeig(); setInterval(zeig, 300);
