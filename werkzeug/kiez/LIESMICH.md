@@ -18,7 +18,7 @@ Koordinaten in Dezimetern. Erzeugen:
 
 Geschätzt, nicht gemessen: Das Baualter gibt es nur je Block. Welches Haus im Block welches ist, folgt aus der Geschosshöhe
 (Gründerzeit rund 3,8 m, Nachkrieg um 3 m). In Mitte fehlen die Eingänge in den Daten, dort setzt das Spiel eine Tür in die Hausmitte.
-Tore, Erker, Balkone, Ecktürme und Giebel sind per `hsh` verteilt; Farben, Bauart und Wandbilder kommen aus `../farben/` (`farbe`, `stil`, `hof`, `brand`, `bild`). Fehlt `kiez.json`, sieht das Spiel aus wie vorher.
+Tore sind per `hsh` verteilt; Farben, Bauart, Erker, Balkone, Giebel, Ecktürme und Wandbilder kommen aus `../farben/` (`farbe`, `stil`, `hof`, `schmuck`, `turm`, `brand`, `bild`). Fehlt `kiez.json`, sieht das Spiel aus wie vorher.
 
 ## Zäune, Mauern, Hecken (2026-12-23)
 
