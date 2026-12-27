@@ -28,7 +28,27 @@ const rvkKasse = k => k && k.o && k.k ? Math.max(0, Math.floor(Math.min((rvkNow(
 const rvkGuards = r => r && r.sv && r.sv.o ? clamp(r.sv.st || 1, 1, 3) : 3;          // so many come after you there: a clan's Revier by its level, a gang's as ever
 const RVK_RANGE = [150, 400, 1e7];
 /* do I see him on the maps? My clan always, the others only as far as my radar reaches; a jammer on his car brings that down to the bare eye */
-function rvkSees(p) { if (!G.rvk || rvkMate(p.n)) return true; return hyp(p.x - PL.x, p.y - PL.y) <= (p.j ? RVK_RANGE[0] : RVK_RANGE[clamp(GAR.ortung | 0, 0, 2)]); }
+/* in a Revier where I am the boss I see everybody who is in it too, as long as I am there myself: no radar needed. A jammer still hides him beyond the short range. */
+function rvkHome(p) { const r = revAt(PL.x, PL.y); return !!(r && r.sv && RVK.st && r.sv.o === RVK.st.ich && revAt(p.x, p.y) === r); }
+/* he is at work in a Revier of my clan and still in it, or its Ticker are on him: they are my eyes, wherever I am myself */
+function rvkWatch(p) { if (!p.h || !G.rvk) return false; const e = ECKEN.find(x => x.id === p.h); return !!(e && e.sv && e.sv.o && rvkMate(e.sv.o) && !rvkMate(p.n)); }
+/* what I send along about myself: the Revier whose owner may see me right now. After a hit there as long as I stay in it; and while its Ticker have me in view, wherever that is. A jammer: only when a Ticker is right behind me. */
+function rvkHunt() {
+  if (!G.rvk || !G.live) return 0; const C = G.rev && G.rev.chase, see = GAR.stoer ? 60 : 140, L = RVK.last;
+  if (C && C.rid) { const e = ECKEN.find(x => x.id === C.rid); if (e && e.sv && e.sv.o && C.cars.some(c => c.on && !c.leave && hyp(c.x - PL.x, c.y - PL.y) < see)) return e.id; }
+  if (L && !GAR.stoer && performance.now() - L.t < 240000) { const r = revAt(PL.x, PL.y); if (r && r.id === L.id && r.sv && r.sv.o) return r.id; }
+  return 0;
+}
+/* the line under the clock while somebody is at it in one of our Reviere: who, where, how far, and how many Ticker are on him */
+function rvkWatchTick() {
+  const now = performance.now(); if (now < (RVK.wT || 0)) return; RVK.wT = now + 400; const el = $('rvk-alarm'); let w = null;
+  { const T = RVK.onT || (RVK.onT = {}); for (const p of NET.peers.values()) if (p.n) T[p.n] = now; }          // a short drop of the line is no new arrival
+  if (G.rvk && G.live && G.mode === 'play') for (const p of NET.peers.values()) if (p.g && p.g.visible && rvkWatch(p)) { w = p; break; }
+  if (!w) { if (!el.hidden) el.hidden = true; return; }
+  const e = ECKEN.find(x => x.id === w.h), n = (w.ct || []).filter(t => t[3] === 2).length;
+  el.textContent = 'Alarm · ' + w.n + ' ' + e.in + ' · ' + m10(hyp(w.x - PL.x, w.y - PL.y)) + (n ? ' · ' + (n === 1 ? 'ein Ticker' : n + ' Ticker') + ' an ihm dran' : ''); el.hidden = false;
+}
+function rvkSees(p) { if (!G.rvk || rvkMate(p.n) || rvkWatch(p)) return true; const d = hyp(p.x - PL.x, p.y - PL.y); return d <= RVK_RANGE[0] || (!p.j && (d <= RVK_RANGE[clamp(GAR.ortung | 0, 0, 2)] || rvkHome(p))); }
 function rvkWhen(sec) {
   const d = new Date((sec - RVK.dt) * 1000), n = new Date(), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
   return (days === 0 ? 'heute ' : days === 1 ? 'morgen ' : d.toLocaleDateString('de-DE', { weekday: 'long' }) + ' ') + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
@@ -92,7 +112,7 @@ function rvkPosts() {
     if (p || !key) continue;
     const s = e.post || (e.post = spotNear(e.x, e.y)), M = rvkPostMat(col), R = 5.2; p = RVK.posts[e.id] = { key };
     let g; if (boss) { p.mk = mkMarker('posten', s, e, R); g = p.mk.g; if (hyp(s.x - PL.x, s.y - PL.y) <= R + 1) p.mk.cool = true; }          // the night begins right here: it opens with the action key, not by itself
-    else { g = p.g = new THREE.Group(); const beam = new THREE.Mesh(BEAM_GEO, M[1]); beam.scale.set(R * .3, 1, R * .3); beam.renderOrder = 5; g.add(beam); g.position.set(s.x, .3, -s.y); scene.add(g); }
+    else { g = p.g = new THREE.Group(); const beam = new THREE.Mesh(BEAM_GEO, M[1]); beam.scale.set(R * .3, 1, R * .3); beam.renderOrder = 5; g.add(beam); g.position.set(s.x, .3, -s.y); scene.add(g); g.visible = !duelOn(); }
     for (let i = 0; i < lv; i++) { const ring = new THREE.Mesh(RING_GEO, M[0]); ring.scale.set(R * (boss ? .62 : .5), 1, R * (boss ? .62 : .5)); ring.position.y = 2.6 + i * 2.4; ring.renderOrder = 5; g.add(ring); }
   }
 }
@@ -102,11 +122,11 @@ function rvkPost(e) {
   const call = async (fn, done) => { const r = await rvkCall(fn, { p_ecke: e.id }); if (!G.rvk) return; if (r.err) { toast(RVK_ERR[r.err] || CLERR[r.err] || 'Das hat nicht geklappt.', 'bad'); RVK.t = 0; return; } rvkApply(r); rvkRunners(); done(r); saveGame(); };
   dialog({ kind: 'lager', tag: 'Dein Posten', title: e.n,
     text: 'Du bist hier Boss. Das Revier wirft ' + eur0(rvkRule('kasse_h')) + ' pro Stunde ab, mehr als ' + eur0(rvkRule('kasse_max_h') * rvkRule('kasse_h')) + ' passen nicht in die Kasse.',
-    meta: 'Sicherheit Stufe ' + lv + ' von 3 · ' + (lv === 1 ? 'ein Aufpasser hängt' : lv + ' Aufpasser hängen') + ' sich an jeden, der hier abzieht',
+    meta: 'Sicherheit Stufe ' + lv + ' von 3 · ' + (lv === 1 ? 'ein Ticker hängt' : lv + ' Ticker hängen') + ' sich an jeden, der hier abzieht',
     warn: k.w ? ['Wackelt!', 'Verteidige es an der roten Säule, sonst fällt es ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + '.'] : null,
     opts: [
       { label: 'Kasse abholen', sub: ka > 0 ? '+' + eur0(ka) + (full ? ' · voll, mehr passt nicht rein' : '') : 'Noch leer. Komm später wieder', dis: ka < 1, fn: () => call('ck_kasse', r => { const v = Math.max(0, Math.round(+r.eur || 0)); if (v) { G.money += v; G.stats.karEur += v; toast('+' + eur0(v) + ' aus der Kasse ' + e.in + '.', 'good'); sfx('good'); } re(); }) },
-      { label: lv < 3 ? 'Sicherheit ausbauen: Stufe ' + (lv + 1) : 'Sicherheit voll ausgebaut', sub: lv < 3 ? eur0(pr) + ' · ' + (lv + 1) + ' Aufpasser statt ' + lv + (G.money < pr ? ' · dafür fehlt dir Geld' : '') : 'Drei Aufpasser, mehr geht nicht', dis: lv >= 3 || G.money < pr, fn: () => call('ck_ausbau', () => { G.money -= pr; toast(e.n + ': Sicherheit Stufe ' + (lv + 1) + '. Wer hier abzieht, hat ' + (lv + 1) + ' Aufpasser am Heck.', 'good'); sfx('good'); re(); }) },
+      { label: lv < 3 ? 'Sicherheit ausbauen: Stufe ' + (lv + 1) : 'Sicherheit voll ausgebaut', sub: lv < 3 ? eur0(pr) + ' · ' + (lv + 1) + ' Ticker statt ' + lv + (G.money < pr ? ' · dafür fehlt dir Geld' : '') : 'Drei Ticker, mehr geht nicht', dis: lv >= 3 || G.money < pr, fn: () => call('ck_ausbau', () => { G.money -= pr; toast(e.n + ': Sicherheit Stufe ' + (lv + 1) + '. Wer hier abzieht, hat ' + (lv + 1) + ' Ticker am Heck.', 'good'); sfx('good'); re(); }) },
       { label: 'Weiter', esc: 1, fn: () => { } }] });
 }
 /* a delivery or a robbed runner: shown at once, the server has the last word. Whoever of the other clan is out right now hears of it */
@@ -117,14 +137,14 @@ function rvkHit(r, d) {
   const n = RVK.hits[r.id] = (RVK.hits[r.id] || 0) + 1, own = r.sv && r.sv.o, ka = rvkKasse(r.sv);
   if (own && n === 1) toast(r.n + ' gehört ' + own + '. Sicherheit Stufe ' + rvkGuards(r) + (ka >= 20 ? ', in der Kasse liegen ' + eur0(ka) + '. Bringst du es zum Wackeln, gehört dir die Hälfte.' : '.'));
   else toast(r.n + ': ' + CREWS[r.crew].kurz + ' nur noch bei ' + P.rvh[r.id] + ' %.', 'good');
-  if (own && d > 0 && NET.sb && !(GAR.stoer && n < 2)) { const now = performance.now(); if (now > (RVK.hitT[r.id] || 0)) { RVK.hitT[r.id] = now + 6000; netSend({ t: 'e', k: 'hit', e: r.id }); } }
+  if (own && d > 0) { const now = performance.now(); RVK.last = { id: r.id, t: now }; if (NET.sb && now > (RVK.hitT[r.id] || 0)) { RVK.hitT[r.id] = now + 6000; netSend({ t: 'e', k: 'hit', e: r.id }); } }          // the alarm goes off at once, jammer or not
 }
 /* somebody who is out right now is at work in a Revier of my clan */
 function rvkLive(p, id) {
   const e = ECKEN.find(x => x.id === id), now = performance.now(); if (!e || !G.rvk || !G.live || !e.sv || !e.sv.o || !rvkMate(e.sv.o) || rvkMate(p.n)) return;
   RVK.t = Math.min(RVK.t, 3);          // ask the server soon how much is left
   if (now < (RVK.liveT[id] || 0)) return; RVK.liveT[id] = now + 45000;
-  sms(p.n, 'Bin gerade ' + e.in + '. Läuft gut für mich. Komm doch vorbei.', 'bad'); toast(p.n + ' zieht gerade ' + e.in + ' ab! Ramm ihn dort, dann erholt sich das Revier.', 'bad'); sfx('heat'); rumble(.6, .6, 250);
+  sms(p.n, 'Bin gerade ' + e.in + '. Läuft gut für mich. Komm doch vorbei.', 'bad'); toast('ALARM: ' + p.n + ' zieht gerade ' + e.in + ' ab! Auf der Karte siehst du ihn und deine Ticker. Ramm ihn dort, dann erholt sich das Revier.', 'bad'); pop('ALARM', 'minus'); sfx('heat'); setTimeout(() => sfx('heat'), 450); rumble(.8, .8, 400); RVK.wT = 0;
 }
 async function rvkSend() {
   const it = RVK.q.shift(), r = it.r; RVK.busy = true; RVK.sendT = 2.4;
@@ -223,13 +243,53 @@ async function rvkPlay() {
   if (ka >= 30) setTimeout(() => { if (G.rvk && G.live) toast('In deinen Kassen liegen ' + eur0(ka) + '. Abholen an der orangen Säule in deinem Revier.', 'good'); }, 9000);
   if (fresh) saveGame(false);
 }
+/* ---------- messages on the phone (web push): "Paul zieht gerade dein Revier ab", also when the game is closed ----------
+   The service worker sw.js shows them; the server sends them (supabase-clankrieg.sql, Edge Function ck-push). Nothing of this shows
+   until the server has been set up for it (ck_push_key answers with a key). On an iPhone it only works from the home screen. */
+const PUSH = { key: undefined, on: false, busy: false, msg: '', sent: false };
+const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pushKeyBytes = k => { const t = atob(k.replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) o[i] = t.charCodeAt(i); return o; };
+async function pushReg() { return (await navigator.serviceWorker.getRegistration('./')) || null; }
+/* the phone's subscription at its delivery service, as the server stores it; asks for permission, so only ever from a tap */
+async function pushSubscribe() {
+  if ((await Notification.requestPermission()) !== 'granted') return null;
+  const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && sub.options && sub.options.applicationServerKey && btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') !== PUSH.key) { await sub.unsubscribe(); sub = null; }          // the server has new keys: start over
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes(PUSH.key) });
+  return sub.toJSON();
+}
+/* what the menu needs to know: is the server ready for it, and is this device subscribed already */
+async function pushLoad() {
+  if (PUSH.key === undefined) { const r = await cloudCall('ck_push_key', {}); if (r && !r.err) PUSH.key = r.key || null; }
+  if (!PUSH.key || !pushCan()) return;
+  try {
+    const reg = await pushReg(), sub = reg && await reg.pushManager.getSubscription(); PUSH.on = !!sub && Notification.permission === 'granted';
+    if (PUSH.on && !PUSH.sent && rvkAcc()) { PUSH.sent = true; rvkCall('ck_push_an', { p_abo: sub.toJSON() }); }          // once per visit: the address of a phone can change
+  } catch (e) { }
+}
+async function pushOn() {
+  if (PUSH.busy || !PUSH.key) return; PUSH.busy = true; PUSH.msg = '';
+  try {
+    const abo = await pushSubscribe();
+    if (!abo) PUSH.msg = 'Ohne deine Erlaubnis kommen keine Nachrichten. Du kannst sie in den Einstellungen des Browsers für diese Seite wieder erlauben.';
+    else { const r = await rvkCall('ck_push_an', { p_abo: abo }); if (r.err) PUSH.msg = 'Das Anmelden hat nicht geklappt. Versuch es gleich nochmal.'; else { PUSH.on = true; PUSH.sent = true; } }
+  } catch (e) { PUSH.msg = 'Das hat auf diesem Gerät nicht geklappt.'; }
+  PUSH.busy = false; if (!$('rvk').hidden) rvkPanel();
+}
+async function pushOff() {
+  if (PUSH.busy) return; PUSH.busy = true; PUSH.msg = '';
+  try { const reg = await pushReg(), sub = reg && await reg.pushManager.getSubscription(); await rvkCall('ck_push_aus', { p_endpoint: sub ? sub.endpoint : null }); if (sub) await sub.unsubscribe(); } catch (e) { }
+  PUSH.on = false; PUSH.busy = false; if (!$('rvk').hidden) rvkPanel();
+}
 /* ---------- the menu: log in, found a clan or join one, your clan and the city ---------- */
 function rvkMsg(e, ok) { const m = $('rvk-msg'); m.className = 'o-note' + (ok ? ' ok' : e ? ' bad' : ''); m.textContent = !e ? '' : ok ? e : RVK_ERR[e] || CLERR[e] || 'Das hat nicht geklappt (' + e + ').'; }
 function rvkMenu(want) {
   $('rvk').hidden = false; RVK.view = false; RVK.sure = 0; RVK.fail = false; RVK.st = null; if (want) RVK.want = want; rvkMsg(''); rvkPanel();
   if (rvkAcc()) rvkLoad(); else if (RVK.want) rvkMsg('Zum Beitreten erst einloggen oder ein Konto anlegen. Danach geht es direkt zum Clan.', true);
 }
-async function rvkLoad() { const r = await rvkCall('ck_stand', { p_seit: 0 }); if (r.err) { RVK.st = null; RVK.fail = true; rvkMsg(r.err); } else { RVK.fail = false; rvkSet(r); RVK.view = true; } rvkPanel(); }
+async function rvkLoad() { const r = await rvkCall('ck_stand', { p_seit: 0 }); if (r.err) { RVK.st = null; RVK.fail = true; rvkMsg(r.err); } else { RVK.fail = false; rvkSet(r); RVK.view = true; } rvkPanel(); if (!r.err) pushLoad().then(() => { if (!$('rvk').hidden && PUSH.key) rvkPanel(); }); }
 async function rvkFound(name) { const r = await rvkCall('ck_gruenden', { p_clan: name, p_car: rvkCar(P) }); if (r.err) { rvkMsg(r.err); return; } RVK.want = 0; rvkSet(r); rvkMsg(''); rvkPanel(); }
 async function rvkJoin(id) {
   const r = await rvkCall('ck_beitreten', { p_clan: id, p_car: rvkCar(P) });
@@ -304,9 +364,17 @@ function rvkPanel() {
     if (RVK.sure !== 1) { RVK.sure = 1; rvkPanel(); return; }
     const r = await rvkCall('ck_raus', { p_wen: null }); RVK.sure = 0; if (r.err) { rvkMsg(r.err); return; } rvkSet(r); rvkPanel();
   }, '', row);
+  if (PUSH.key) {          // messages on the phone, once the server is ready for them
+    if (pushCan()) {
+      if (PUSH.on) btn('Handy-Nachrichten sind an · ausschalten', pushOff, 'rvk-wide');
+      else if (Notification.permission === 'denied') add('p', 'o-note', 'Handy-Nachrichten sind für diese Seite im Browser gesperrt. Erlaub sie in den Einstellungen des Browsers, dann erscheint hier der Knopf.');
+      else { btn(PUSH.busy ? 'Einen Moment …' : 'Nachricht aufs Handy, wenn jemand euer Revier abzieht', pushOn, 'rvk-wide'); }
+    } else if (pushIos()) add('p', 'o-note', 'Nachrichten aufs iPhone, wenn jemand euer Revier abzieht: in Safari auf „Teilen“ tippen, „Zum Home-Bildschirm“ wählen und das Spiel von dort öffnen. Dann erscheint hier der Knopf.');
+    if (PUSH.msg) add('p', 'o-note bad', PUSH.msg);
+  }
   add('div', 'lab', 'Die Stadt'); rank.forEach((c, i) => crow(c, (i + 1) + '. '));
   const free = st.ecken.filter(k => !k.o).length; if (free) { const r2 = add('div', 'rvk-row'), d2 = add('i', '', null, r2), t2 = add('div', '', null, r2); d2.style.background = '#6b7088'; add('b', '', 'Die Banden', t2); add('span', '', free + (free === 1 ? ' Revier' : ' Reviere') + ' · fallen sofort, wenn ihr sie auf 0 % bringt', t2); }
   add('p', 'o-note', 'So holt ihr ein Revier: dort liefern und die Läufer abziehen, bis es bei 0 % ist. Bei einem anderen Clan wackelt es dann 24 Stunden. Verteidigt keiner an der roten Säule, bist du dort Boss. Ein Boss hält höchstens ' + rvkRule('boss_max') + ' Reviere.');
-  add('p', 'o-note', 'Jedes Revier füllt seinem Boss eine Kasse: ' + eur0(rvkRule('kasse_h')) + ' pro Stunde, höchstens ' + rvkRule('kasse_max_h') + ' Stunden lang. Abholen an der orangen Säule im Revier. Dort baust du auch die Sicherheit aus: Stufe 1 bis 3, so viele Aufpasser jagen jeden, der dort abzieht. In der Garage gibt es Radar und Störsender.');
+  add('p', 'o-note', 'Jedes Revier füllt seinem Boss eine Kasse: ' + eur0(rvkRule('kasse_h')) + ' pro Stunde, höchstens ' + rvkRule('kasse_max_h') + ' Stunden lang. Abholen an der orangen Säule im Revier. Dort baust du auch die Sicherheit aus: Stufe 1 bis 3, so viele Ticker jagen jeden, der dort abzieht. Zieht jemand bei euch ab, geht sofort der Alarm los, und du siehst ihn und deine Ticker auf der Karte, solange er im Revier ist oder ein Ticker an ihm dran bleibt. In einem Revier, in dem du Boss bist, siehst du jeden auf der Karte, solange du selbst dort bist. Für den Rest der Stadt gibt es in der Garage Radar und Störsender.');
 }
 

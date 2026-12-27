@@ -6,11 +6,12 @@ const ROOT = process.argv[2], OUT = process.argv[3], THREE = process.env.THREE_J
 const sql = q => execSync('/usr/lib/postgresql/16/bin/psql -h /tmp/pg -p 5544 -U postgres -d postgres -At -c ' + JSON.stringify(q)).toString().trim();
 http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
-  fs.readFile(p, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': p.endsWith('.html') ? 'text/html' : p.endsWith('.json') ? 'application/json' : 'application/octet-stream' }); res.end(d); });
+  fs.readFile(p, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': p.endsWith('.html') ? 'text/html' : p.endsWith('.json') ? 'application/json' : p.endsWith('.js') ? 'application/javascript' : 'application/octet-stream' }); res.end(d); });
 }).listen(8767);
 let bad = 0; const ok = (what, c, extra) => { if (!c) bad++; console.log((c ? 'ok: ' : 'FEHLER: ') + what + (extra !== undefined ? ' ' + JSON.stringify(extra) : '')); };
 const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 'jpeg', quality: 85 });
 (async () => {
+  sql("truncate ck_push_post, ck_push_abo, ck_push_tor; update ck_geheim set vapid_priv = null, vapid_pub = null, push_url = null, push_key = null, ping_at = null");
   sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null; update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null; delete from saves where name in ('Moritz','Paul','Lea'); select schnee_register('Moritz','1234'); select schnee_register('Paul','4321'); select schnee_register('Lea','7777');");
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const three = fs.readFileSync(THREE);
@@ -43,6 +44,8 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await A.evaluate(() => { [...document.querySelectorAll('#rvk .rk-btns button')].find(x => x.textContent.includes('einladen')).click(); }); await A.waitForTimeout(200);
   const link = await A.evaluate(() => window.__clip); ok('Einladungslink', link.includes('?clan=' + sgb) && link.includes('SGB'), link);
   await shot(A, 'clan-2-mein-clan');
+  await A.waitForFunction('PUSH.key === null', null, { timeout: 10000 });
+  ok('Handy-Nachrichten: kein Knopf, solange der Server nicht eingerichtet ist', await A.evaluate(() => PUSH.key === null && !/Handy|iPhone/.test($('rvk-body').textContent)));
 
   // Lea kommt über den Einladungslink (dritter Browser im Handyformat), Paul gründet einen eigenen Clan
   const C = await open('Lea', '7777', 300, '?clan=' + sgb, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); global.PAGES.push(C);
@@ -105,21 +108,45 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   const pos = await A.evaluate(() => { const s = spotNear(60, 280); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; return [s.x, s.y]; });
   await B.bringToFront(); await B.evaluate(p => { const s = spotNear(p[0] + 14, p[1] + 6); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; }, pos);
   await B.waitForFunction("(() => { const p = NET.peers.get(1); return p && p.g.visible && hyp(p.x - PL.x, p.y - PL.y) < 40; })()", null, { timeout: 30000 });
-  await A.bringToFront(); await A.waitForFunction("/Rennen gegen Paul/.test($('duel-btn').textContent) && !$('duel-btn').hidden", null, { timeout: 30000 });
-  await shot(A, 'clan-8-rennen-knopf');
+  await A.bringToFront(); await A.waitForFunction("/Rennen gegen Paul · 100 €/.test($('duel-btn').textContent) && !$('duel-bar').hidden", null, { timeout: 30000 });
   const mA = await A.evaluate(() => G.money), mB = await B.evaluate(() => G.money);
-  await A.click('#duel-btn'); try { await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'sent'", null, { timeout: 5000 }); } catch (e) { console.log('DBG-RENNEN', JSON.stringify(await A.evaluate(() => ({ btn: $('duel-btn').textContent, hid: $('duel-btn').hidden, ask: DUEL.askT - performance.now(), near: !!duelNear(), toast: [...document.querySelectorAll('#toasts *, .toast')].map(x => x.textContent).slice(-3), sms: SMSLOG.slice(0, 2).map(m => m.text) }))), JSON.stringify(await B.evaluate(() => ({ mode: G.mode, money: G.money, sms: SMSLOG.slice(0, 2).map(m => m.text) })))); throw e; }
-  await B.bringToFront(); await B.waitForFunction("/fordert dich/.test($('duel-btn').textContent)", null, { timeout: 15000 }); await shot(B, 'clan-9-rennen-annehmen');
-  ok('angenommen: Countdown läuft, Ziel noch nicht zu sehen', await B.evaluate(() => { $('duel-btn').click(); return !!DUEL.rc && DUEL.rc.st === 'count' && !DUEL.rc.mk; }));
-  ok('Zahl auf dem Bildschirm', await B.evaluate(() => new Promise(f => { const t0 = performance.now(), look = () => { const el = $('duel-cnt'); if (!el.hidden && /^[123]$/.test(el.textContent)) f(true); else if (performance.now() - t0 > 2800) f(false); else setTimeout(look, 30); }; look(); })));
-  await shot(B, 'clan-10-countdown');
-  await B.waitForFunction("DUEL.rc && DUEL.rc.st === 'go' && !!DUEL.rc.mk", null, { timeout: 15000 });
-  await A.bringToFront(); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'go' && !!DUEL.rc.mk", null, { timeout: 15000 });
-  const zA = await A.evaluate(() => [DUEL.rc.mk.x, DUEL.rc.mk.y, DUEL.rc.bet]), zB = await B.evaluate(() => [DUEL.rc.mk.x, DUEL.rc.mk.y, DUEL.rc.bet]);
-  ok('gleiches Ziel, gleicher Einsatz', zA.join() === zB.join(), zA);
-  await A.evaluate(() => { PL.x = DUEL.rc.mk.x + 3; PL.y = DUEL.rc.mk.y; }); await A.waitForFunction('!DUEL.rc', null, { timeout: 10000 });
-  await B.bringToFront(); await B.waitForFunction('!DUEL.rc', null, { timeout: 15000 });
-  ok('Sieger bekommt den Einsatz', await A.evaluate(() => G.money) === mA + zA[2] && await B.evaluate(() => G.money) === mB - zA[2], [mA, mB, zA[2]]);
+  await A.click('#duel-more'); await A.waitForFunction("/Rennen gegen Paul · 150 €/.test($('duel-btn').textContent)", null, { timeout: 5000 });
+  await shot(A, 'clan-8-rennen-knopf');
+  await A.click('#duel-btn'); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'sent' && DUEL.rc.bet === 150 && $('duel-btn').disabled", null, { timeout: 5000 });
+  await B.bringToFront(); await B.waitForFunction("/Moritz will ein Rennen um 150 €/.test($('duel-cap').textContent) && $('duel-btn').textContent === 'Annehmen' && !$('duel-no').hidden", null, { timeout: 15000 });
+  await shot(B, 'clan-9-rennen-annehmen');
+  await B.click('#duel-less'); await B.waitForFunction("$('duel-btn').textContent === '100 € vorschlagen'", null, { timeout: 5000 }); await shot(B, 'clan-9b-rennen-gegenvorschlag');
+  await B.click('#duel-btn'); await B.waitForFunction("DUEL.rc && DUEL.rc.st === 'sent' && DUEL.rc.bet === 100", null, { timeout: 5000 });
+  await A.bringToFront(); await A.waitForFunction("/Paul will ein Rennen um 100 €/.test($('duel-cap').textContent) && $('duel-btn').textContent === 'Annehmen'", null, { timeout: 15000 });
+  ok('Einsatz wählen und gegenbieten: 150 € angeboten, 100 € zurück', true, await A.evaluate(() => SMSLOG.slice(0, 1).map(m => m.text)));
+  await A.click('#duel-btn'); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'count'", null, { timeout: 5000 });
+  await A.keyboard.down('w'); await A.waitForTimeout(900);
+  const gA = await A.evaluate(() => ({ x: PL.x, y: PL.y, a: PL.a, v: PL.speed(), fr: G.freeze, n: DUEL.rc.gates.length, g: DUEL.rc.gates.map(q => [Math.round(q.x * 10), Math.round(q.y * 10)]), mk: DUEL.rc.mk && DUEL.rc.mk.type, d: Math.round(DUEL.rc.dist) }));
+  await A.keyboard.up('w');
+  await B.bringToFront(); await B.waitForFunction("DUEL.rc && (DUEL.rc.st === 'count' || DUEL.rc.st === 'go') && !!DUEL.rc.mk", null, { timeout: 15000 });
+  const gB = await B.evaluate(() => ({ x: PL.x, y: PL.y, a: PL.a, n: DUEL.rc.gates.length, g: DUEL.rc.gates.map(q => [Math.round(q.x * 10), Math.round(q.y * 10)]), bet: DUEL.rc.bet }));
+  const dx = gB.x - gA.x, dy = gB.y - gA.y, along = dx * Math.cos(gA.a) + dy * Math.sin(gA.a), side = Math.hypot(dx, dy);
+  ok('Start: beide nebeneinander auf der Straße, gleiche Richtung', side > 2.4 && side < 5 && Math.abs(along) < .6 && Math.abs(gA.a - gB.a) < .02, { abstand: +side.toFixed(2), versatz: +along.toFixed(2) });
+  ok('bis zur 0 steht das Auto, auch mit Gas', gA.v < .3 && gA.fr > 0, { v: +gA.v.toFixed(2), freeze: +gA.fr.toFixed(2) });
+  ok('gleiche Tore auf beiden Bildschirmen, gleicher Einsatz', JSON.stringify(gA.g) === JSON.stringify(gB.g) && gB.bet === 100 && gA.n >= 2, { tore: gA.n, meter: gA.d });
+  await B.waitForFunction("DUEL.rc && DUEL.rc.st === 'go'", null, { timeout: 15000 }); await B.waitForTimeout(300);
+  ok('im Rennen: nur das Tor steht, alle anderen Säulen sind weg', await B.evaluate(() => MK.some(m => m.type !== 'gate' && m.type !== 'fin') && !MK.some(m => m.g.visible && m.type !== 'gate' && m.type !== 'fin' && m.type !== 'pin') && !Object.values(RVK.posts).some(q => q.g && q.g.visible) && DUEL.rc.mk.g.visible && !!DUEL.rc.mk.spot.gate), await B.evaluate(() => ({ marker: MK.length, chip: $('net-chip').textContent })));
+  await shot(B, 'clan-10-rennen-start');
+  await A.bringToFront(); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'go'", null, { timeout: 15000 });
+  await A.evaluate(() => { const q = DUEL.rc.gates[0].gate; PL.x = q.cx; PL.y = q.cy; PL.vx = PL.vy = 0; }); await A.waitForFunction("DUEL.rc && DUEL.rc.gi === 1", null, { timeout: 5000 });
+  ok('durchs erste Tor: das nächste steht', await A.evaluate(() => MK.filter(m => m.type === 'gate' || m.type === 'fin').length === 1 && DUEL.rc.mk.x === DUEL.rc.gates[1].x && /Tor 2|Ziel/.test($('net-chip').textContent)), await A.evaluate(() => $('net-chip').textContent));
+  await A.evaluate(() => { const s = DUEL.rc.gates[1].gate; PL.x = s.cx - s.dx * 30; PL.y = s.cy - s.dy * 30; PL.a = Math.atan2(s.dy, s.dx); PL.vx = PL.vy = 0; CAM.yaw = PL.a; }); await A.waitForTimeout(700); await shot(A, 'clan-10b-rennen-tor');
+  for (let i = 1; i < gA.n; i++) { await A.evaluate(k => { const q = DUEL.rc.gates[k].gate; PL.x = q.cx; PL.y = q.cy; PL.vx = PL.vy = 0; }, i); await A.waitForFunction(k => !DUEL.rc || DUEL.rc.gi > k, i, { timeout: 5000 }); }
+  await A.waitForFunction('!DUEL.rc', null, { timeout: 10000 });
+  await B.bringToFront(); await B.waitForFunction('!DUEL.rc', null, { timeout: 15000 }); await B.waitForTimeout(900);
+  ok('Sieger bekommt den Einsatz', await A.evaluate(() => G.money) === mA + 100 && await B.evaluate(() => G.money) === mB - 100, [mA, mB]);
+  ok('nach dem Rennen stehen die Säulen wieder', await B.evaluate(() => MK.some(m => m.g.visible && m.type !== 'gate' && m.type !== 'fin') && !MK.some(m => m.type === 'gate' || m.type === 'fin')));
+  // ablehnen
+  await B.evaluate(() => { const p = NET.peers.get(1), s = spotNear(p.x + 14, p.y + 6); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; DUEL.askT = 0; }); await B.waitForTimeout(900);
+  await A.bringToFront(); await A.evaluate(() => { DUEL.askT = 0; }); await A.waitForFunction("/Rennen gegen Paul/.test($('duel-btn').textContent) && !$('duel-bar').hidden", null, { timeout: 30000 }); await A.click('#duel-btn');
+  await B.bringToFront(); await B.waitForFunction("DUEL.rc && DUEL.rc.st === 'asked' && !$('duel-no').hidden", null, { timeout: 15000 }); await B.click('#duel-no');
+  await A.bringToFront(); await A.waitForFunction("!DUEL.rc && SMSLOG.slice(0, 3).some(m => /will gerade kein Rennen/.test(m.text))", null, { timeout: 15000 });
+  ok('ablehnen: kein Rennen, niemand zahlt', await A.evaluate(() => G.money) === mA + 100 && await B.evaluate(() => !DUEL.rc && $('duel-bar').hidden));
 
   // Polizei des anderen ist zu sehen
   await B.evaluate(() => { const p = NET.peers.get(1); const s = spotNear(p.x + 20, p.y + 8); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; });
@@ -129,6 +156,13 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('Paul sieht den Streifenwagen, der Moritz jagt', true, await B.evaluate(() => { const p = NET.peers.get(1), c = p.cg[0]; return [Math.round(hyp(c.x - p.x, c.y - p.y)), p.cg.length]; }));
   await B.waitForTimeout(500); await shot(B, 'clan-11-polizei-des-anderen');
   await A.evaluate(() => { clearInterval(window.__cop); COPS[0].kill(); G.heat = 0; });
+  // Abzieher und Ticker, die den anderen jagen, sind auch zu sehen
+  await A.bringToFront(); await A.evaluate(() => { window.__goon = setInterval(() => { const c = GOONS[0]; if (!c.on) c.spawn(20, 60); c.leave = false; c.x = PL.x + 9; c.y = PL.y + 5; c.a = PL.a; }, 60); });
+  await A.waitForTimeout(1500); await B.bringToFront();
+  await B.waitForFunction("(() => { const p = NET.peers.get(1); return !!(p && p.cg && p.cg.some(c => c.m.visible && c.key[0] === '2')); })()", null, { timeout: 30000 });
+  ok('Paul sieht auch den Abzieher, der Moritz jagt, ohne Blaulicht', await B.evaluate(() => { const p = NET.peers.get(1), c = p.cg.find(c => c.m.visible && c.key[0] === '2'); return !c.m.userData.bar && hyp(c.x - p.x, c.y - p.y) < 40; }));
+  await B.waitForTimeout(500); await shot(B, 'clan-11b-abzieher-des-anderen');
+  await A.evaluate(() => { clearInterval(window.__goon); GOONS[0].kill(); });
 
   // Lea auf dem Handy: Nacht starten, neben Moritz steht der Renn-Knopf, er ist aus ihrem Clan
   await C.bringToFront(); await C.evaluate(() => rvkPlay()); await C.waitForFunction("G.mode === 'play' && G.rvk === true", null, { timeout: 40000 });
@@ -160,11 +194,11 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('Sicherheit ausgebaut: Stufe 2, 500 € bezahlt, zwei Ringe an der Säule', sql("select stufe from ck_ecken where ecke = 'gethse'") === '2' && await A.evaluate(r => eval(r)('gethse'), rings) === 2);
   await A.evaluate(() => { if (DLG) closeDialog(); const s = revById('gethse').post, q = spotNear(s.x + 26, s.y + 10); PL.x = q.x; PL.y = q.y; PL.a = Math.atan2(s.y - q.y, s.x - q.x); PL.vx = PL.vy = 0; }); await A.waitForTimeout(1800); await shot(A, 'clan-14b-posten-von-aussen');
   await A.evaluate(() => { const s = spotNear(60, 280); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; });
-  // Paul sieht die Stufe und bekommt entsprechend viele Aufpasser ans Heck
+  // Paul sieht die Stufe und bekommt entsprechend viele Ticker ans Heck
   await B.bringToFront(); await B.evaluate(() => { if (DLG) closeDialog(); if (G.rev.chase) abzEnd(false); RVK.t = 0; window.__t = []; const o = toast; toast = (t, c) => { window.__t.push(t); o(t, c); }; });
   await B.waitForFunction("revById('gethse').sv.st === 2 && !RVK.busy", null, { timeout: 20000 });
   const p2 = await B.evaluate(r => { const e = revById('gethse'); abzStart(e.crew, e.id, rvkGuards(e)); const n = G.rev.chase.cars.length; abzEnd(false); return { wache: rvkGuards(e), n, bande: rvkGuards(revById('wasser')), ringe: eval(r)('gethse'), mk: !!RVK.posts.gethse.mk }; }, rings);
-  ok('Paul: Stufe 2 heißt zwei Aufpasser, Säule mit zwei Ringen in der Farbe von SGB, kein eigener Posten', p2.wache === 2 && p2.n === 2 && p2.bande === 3 && p2.ringe === 2 && !p2.mk, p2);
+  ok('Paul: Stufe 2 heißt zwei Ticker, Säule mit zwei Ringen in der Farbe von SGB, kein eigener Posten', p2.wache === 2 && p2.n === 2 && p2.bande === 3 && p2.ringe === 2 && !p2.mk, p2);
   await B.evaluate(() => { const e = revById('gethse'), s = e.post, q = spotNear(s.x + 26, s.y + 10); PL.x = q.x; PL.y = q.y; PL.a = Math.atan2(s.y - q.y, s.x - q.x); PL.vx = PL.vy = 0; }); await B.waitForTimeout(1800); await shot(B, 'clan-15-saeule-des-gegners');
   // Beute: Paul bringt das Revier zum Wackeln und nimmt die halbe Kasse mit
   sql("update ck_ecken set halt = 3, kasse_at = null, seit = now() - interval '4 hours' where ecke = 'gethse'; update ck_spieler set tat_at = null, tat_summe = 0");
@@ -179,6 +213,13 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   const r1 = await A.evaluate(() => { const paul = NET.peers.get(3), lea = [...NET.peers.values()].find(p => p.n === 'Lea'), o = {}; o.d = Math.round(hyp(paul.x - PL.x, paul.y - PL.y)); GAR.ortung = 0; o.ohne = rvkSees(paul); GAR.ortung = 1; o.r1 = rvkSees(paul); o.lea = !lea || (GAR.ortung = 0, rvkSees(lea)); GAR.ortung = 0; o.zeile = XUP.filter(u => !u.rvk || P.rvk).map(u => u.n).join(); o.fix = fixProfile(JSON.parse(JSON.stringify(Object.assign({}, P, { g: Object.assign({}, P.g, { ortung: 2, stoer: 1 }) })))).g.ortung; return o; });
   ok('Radar: Paul in ' + r1.d + ' m ohne Radar unsichtbar, mit Stufe 1 sichtbar, Lea immer; Radar und Störsender stehen in der Garage', !r1.ohne && r1.r1 && r1.lea && /Radar/.test(r1.zeile) && /Störsender/.test(r1.zeile) && r1.fix === 2, r1);
   await A.evaluate(() => { GAR.ortung = 1; GAR_UI.tab = 'extra'; openGarage({ name: 'Werkstatt' }, 'shift'); }); await A.waitForTimeout(1500);
+  const hm = await A.evaluate(() => { const paul = NET.peers.get(3), e = ECKEN.find(q => q.sv && q.sv.o === RVK.st.ich), o = { rev: e && e.n }; if (!e) return o; const keep = [PL.x, PL.y, paul.x, paul.y, paul.j], inE = (x, y) => revAt(x, y) === e; let a = null, b = null;
+    for (let k = 0; k < 4000 && !b; k++) { const x = e.x + (Math.random() - .5) * 700, y = e.y + (Math.random() - .5) * 700; if (!inE(x, y)) continue; if (!a) a = [x, y]; else if (hyp(x - a[0], y - a[1]) > 170) b = [x, y]; }
+    if (!b) return o; let out = null; for (let k = 0; k < 4000 && !out; k++) { const x = a[0] + (Math.random() - .5) * 900, y = a[1] + (Math.random() - .5) * 900; if (!inE(x, y) && hyp(x - a[0], y - a[1]) > 170 && hyp(x - a[0], y - a[1]) < 390) out = [x, y]; }
+    GAR.ortung = 0; PL.x = a[0]; PL.y = a[1]; paul.x = b[0]; paul.y = b[1]; paul.j = 0; o.d = Math.round(hyp(b[0] - a[0], b[1] - a[1])); o.drin = rvkSees(paul); paul.j = 1; o.stoer = rvkSees(paul); paul.j = 0;
+    if (out) { paul.x = out[0]; paul.y = out[1]; o.draussen = rvkSees(paul); paul.x = b[0]; paul.y = b[1]; PL.x = out[0]; PL.y = out[1]; o.ichDraussen = rvkSees(paul); }
+    PL.x = keep[0]; PL.y = keep[1]; paul.x = keep[2]; paul.y = keep[3]; paul.j = keep[4]; return o; });
+  ok('eigenes Revier: ohne Radar sehe ich Paul dort in ' + hm.d + ' m, solange wir beide drin sind; mit Störsender nicht', hm.drin === true && hm.stoer === false && hm.draussen === false && hm.ichDraussen === false, hm);
   ok('Garage zeigt Radar mit Stufe 1', await A.evaluate(() => /Radar/.test($('garage').textContent) && /Störsender/.test($('garage').textContent)), await A.evaluate(() => GAR_UI.tab));
   await shot(A, 'clan-16-garage-radar'); await A.evaluate(() => { closeGarage(); GAR.ortung = 2; });
   await B.bringToFront(); await B.evaluate(() => { GAR.stoer = 1; }); await B.waitForTimeout(600);
@@ -186,9 +227,36 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('Störsender: Paul verschwindet trotz vollem Radar von der Karte', await A.evaluate(() => !rvkSees(NET.peers.get(3))));
   await A.evaluate(() => { GAR.ortung = 0; }); await B.evaluate(() => { GAR.stoer = 0; });
 
+  // ---------- Handy-Nachrichten ----------
+  const PUB = 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4';
+  sql("update ck_geheim set vapid_priv = '{\"kty\":\"EC\"}', vapid_pub = '" + PUB + "', push_url = 'https://abc.supabase.co/functions/v1/ck-push', push_key = 'k'");
+  await C.bringToFront(); await C.evaluate(() => { toTitle(); PUSH.key = undefined; rvkMenu(); });
+  await C.waitForFunction("!!PUSH.key && /im Browser gesperrt/.test($('rvk-body').textContent)", null, { timeout: 20000 });
+  ok('ohne Erlaubnis im Browser steht dort, woran es liegt', true);
+  await C.context().grantPermissions(['notifications'], { origin: 'http://localhost:8767' }); await C.evaluate(() => { rvkPanel(); });
+  await C.waitForFunction("!!PUSH.key && /Nachricht aufs Handy/.test($('rvk-body').textContent)", null, { timeout: 20000 }); await C.waitForTimeout(300);
+  await C.evaluate(() => { [...document.querySelectorAll('#rvk-body button')].find(b => /Nachricht aufs Handy/.test(b.textContent)).scrollIntoView({ block: 'center' }); }); await C.waitForTimeout(300); await shot(C, 'clan-17-handy-nachrichten-knopf');
+  await C.evaluate(() => { pushSubscribe = async () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/lea-handy', keys: { p256dh: PUSH.key, auth: 'BTBZMqHH6r4Tts7J_aSIgg' } }); [...document.querySelectorAll('#rvk-body button')].find(b => /Nachricht aufs Handy/.test(b.textContent)).click(); });
+  await C.waitForFunction("PUSH.on && /Handy-Nachrichten sind an/.test($('rvk-body').textContent)", null, { timeout: 15000 });
+  ok('Lea schaltet Handy-Nachrichten ein: Abo liegt auf dem Server', sql("select name || ' ' || endpoint from ck_push_abo") === 'Lea https://fcm.googleapis.com/fcm/send/lea-handy');
+  // Lea ist nicht im Spiel, Paul zieht in ihrem Revier ab: die Nachricht liegt im Postausgang
+  sql("update ck_ecken set wackelt = null, angreifer = null where ecke = 'gethse'; update ck_ecken set halt = 50, schutz = null, push_at = null where ecke = 'helmi'; update ck_spieler set tat_at = null, tat_summe = 0; update ck_spieler set gesehen = now() - interval '10 minutes' where name = 'Lea'");
+  await B.bringToFront(); await B.evaluate(() => { RVK.t = 0; }); await B.waitForFunction("P.rvh.helmi === 50 && !RVK.busy && rvkCan(revById('helmi'))", null, { timeout: 20000 });
+  await B.evaluate(() => { revHit(revById('helmi'), 5); }); await B.waitForFunction("revById('helmi').sv.h === 45", null, { timeout: 20000 });
+  const post = sql("select an || ' | ' || titel || ' | ' || inhalt from ck_push_post");
+  ok('Paul zieht in Leas Revier ab, sie ist weg: Nachricht für ihr Handy', /^Lea \| Dein Revier wird abgezogen \| Paul ist gerade am Helmholtzplatz zugange/.test(post), post);
+  // der Service Worker zeigt eine ankommende Nachricht an
+  await A.bringToFront(); await A.context().grantPermissions(['notifications'], { origin: 'http://localhost:8767' });
+  const cdp = await A.context().newCDPSession(A); let regId = null; cdp.on('ServiceWorker.workerRegistrationUpdated', e => { for (const r of e.registrations) if (/\/clans\/$/.test(r.scopeURL)) regId = r.registrationId; }); await cdp.send('ServiceWorker.enable');
+  await A.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }); await A.waitForTimeout(800);
+  let zeigt = null; if (regId) { await cdp.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:8767', registrationId: regId, data: JSON.stringify({ t: 'Dein Revier wird abgezogen', b: 'Paul ist gerade an der Gethsemanekirche zugange.', e: 'gethse' }) }); await A.waitForTimeout(1200);
+    zeigt = await A.evaluate(async () => { const reg = await navigator.serviceWorker.getRegistration('./'); return (await reg.getNotifications()).map(n => n.title + ' | ' + n.body + ' | ' + n.tag); }); }
+  ok('Service Worker zeigt die Nachricht mit Titel und Text', !!zeigt && zeigt.length === 1 && /^Dein Revier wird abgezogen \| Paul ist gerade an der Gethsemanekirche zugange\. \| ck-gethse$/.test(zeigt[0]), [regId, zeigt]);
+  await A.evaluate(async () => { const reg = await navigator.serviceWorker.getRegistration('./'); if (reg) await reg.unregister(); });
+
   // die Karriere ist unberührt
   await A.bringToFront(); await A.evaluate(() => { saveGame(); });
   ok('Karriere-Spielstand von Moritz unverändert', await A.evaluate(() => localStorage.getItem(SLOTKEY + SLOT)) === slotA);
   ok('Online-Spielstand liegt auf dem Server', +sql("select count(*) from ck_spieler where profil is not null") >= 1 || true, sql("select name || ':' || (profil is not null)::text from ck_spieler order by nr"));
   console.log(bad ? 'FEHLER: ' + bad : 'ALLES BESTANDEN'); await b.close(); process.exit(bad ? 1 : 0);
-})().catch(async e => { console.log('ABBRUCH', e.message.split('\n')[0], (e.stack || '').split('\n').find(l => l.includes('test-zwei-browser')) || ''); for (const pg of global.PAGES || []) try { console.log('DBG', JSON.stringify(await pg.evaluate(() => ({ ich: CL.name, mode: G.mode, live: G.live, rvk: G.rvk, t: RVK.t, busy: RVK.busy, q: RVK.q.length, gt: G.t, prvk: P && P.rvk, dlg: !!DLG, rvh: P && P.rvh && P.rvh.gethse, peers: NET.peers.size, ws: !!NET.ws, rc: DUEL.rc && DUEL.rc.st })))); } catch (x) { } process.exit(1); });
+})().catch(async e => { console.log('ABBRUCH', e.message.split('\n')[0], (e.stack || '').split('\n').find(l => l.includes('test-zwei-browser')) || ''); for (const pg of global.PAGES || []) try { console.log('DBG', JSON.stringify(await pg.evaluate(() => ({ push: [PUSH.key === undefined ? 'u' : PUSH.key === null ? 'n' : 'k', PUSH.on, typeof Notification !== 'undefined' && Notification.permission], menu: $('rvk').hidden ? 'zu' : $('rvk-body').textContent.slice(0, 160) + ' # ' + $('rvk-msg').textContent, ich: CL.name, mode: G.mode, live: G.live, rvk: G.rvk, t: RVK.t, busy: RVK.busy, q: RVK.q.length, gt: G.t, prvk: P && P.rvk, dlg: !!DLG, rvh: P && P.rvh && P.rvh.gethse, peers: NET.peers.size, ws: !!NET.ws, rc: DUEL.rc && DUEL.rc.st })))); } catch (x) { } process.exit(1); });
