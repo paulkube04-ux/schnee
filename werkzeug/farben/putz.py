@@ -4,8 +4,7 @@ import json, math, os, collections
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..')
 H = json.load(open(REPO + '/haeuser.json')); K = json.load(open(REPO + '/kiez.json')); M = json.load(open(REPO + '/map.json')); F = json.load(open(HERE + '/farbe.json')); AL = K['alter']
-MT = json.load(open(HERE + '/material.json'))['material']                 # ein Zeichen je Haus: b Ziegel, s Putz … (BMAT, siehe material.js)
-assert len(F) == len(H) == len(AL) == len(MT)
+assert len(F) == len(H) == len(AL)
 KRAFT, HELL = 2.3, 1.3                              # wie stark der Unterschied zur typischen Fassade verstärkt wird, Kontrast hell/dunkel
 BUNT = [(-10, .075), (25, .145), (60, .155), (105, .13), (130, .085), (165, .065), (230, .065), (280, .055), (320, .05), (350, .075)]      # größte Buntheit je Farbton (Grad): Sand, Ocker und Ziegel dürfen kräftig sein, Türkis, Blau und Lila streicht hier fast niemand
 
@@ -72,40 +71,13 @@ def kraft(q):
     return np.array([min(.95, max(np.interp(w, *zip(*DUNKEL)), BASE[0] + d[0] * HELL)), a * f, b * f])
 G = {ids[j]: kraft(Q[a]) for a, j in enumerate(mj)}; echt = set(G)
 
-# ---- wer stößt an wen
+# ---- 3. Fronten ohne Messung: eine Farbe, die es in der Nachbarschaft gibt, und zwar die von dreien, die sich am besten von den Häusern daneben abhebt
 adj = collections.defaultdict(set)
 EP = np.array([(*FR[i][3][0], *FR[i][3][1]) for i in ids])
 for j, i in enumerate(ids):
     a, b, c, d = EP[j]; q = np.minimum.reduce([np.hypot(EP[:, u] - x, EP[:, u + 1] - y) for x, y in ((a, b), (c, d)) for u in (0, 2)])
     for m in np.nonzero(q < 3.2)[0]:
         if m != j and H[ids[m]][0] != H[i][0]: adj[i].add(ids[m]); adj[ids[m]].add(i)
-
-# ---- Ziegel: welche Häuser wirklich gemauert sind, sagt BMAT. Zusammenhängende Ziegelhäuser (Schule, Brauerei) bekommen eine gemeinsame Farbe: den mittleren
-#      Messwert, auf Ziegelrot bis Ockergelb begrenzt und dunkler als Putz. Ist er grau oder grünlich (Schatten, Gegenlicht), gilt der nächste brauchbare Ziegelbau
-ZIE = [i for i in ids if MT[i] == 'b']; kopf = {i: i for i in ZIE}; IQ = {ids[j]: a for a, j in enumerate(mj)}
-def oben(i):
-    while kopf[i] != i: i = kopf[i]
-    return i
-for i in ZIE:
-    for n in ZIE:
-        if n < i and (n in adj[i] or H[n][0] == H[i][0]): kopf[oben(n)] = oben(i)
-bau = collections.defaultdict(list)
-for i in ZIE: bau[oben(i)].append(i)
-gut, mitte = {}, {k: np.mean([FR[i][0] for i in v], 0) for k, v in bau.items()}
-for k, v in bau.items():
-    q = [Q[IQ[i]] for i in v if i in IQ]
-    if not q: continue
-    z = np.median(q, 0); c = math.hypot(z[1], z[2]); w = math.degrees(math.atan2(z[2], z[1]))
-    if 18 < w < 95 and c > .02:
-        w = min(80, max(30, w))
-        if c < .06 and w < 72: w += (72 - w) * min(1, max(0, (z[0] - .72) / .12))           # hell und blass: so sieht gelber Ziegel aus, roter ist nie hell
-        gut[k] = (min(np.interp(w, [30, 45, 60, 72, 80], [.60, .64, .71, .81, .82]), max(np.interp(w, *zip(*DUNKEL)), z[0] - .05)), min(.125, max(np.interp(w, [60, 72], [.07, .09]), c * 1.6)), math.radians(w))
-for k, v in bau.items():
-    l, c, w = gut.get(k) or gut[min(gut, key=lambda g: np.hypot(*(mitte[g] - mitte[k])))]
-    for i in v: G[i] = np.array([l + (hsh(i, 5) - .5) * .03, c * math.cos(w), c * math.sin(w)])
-print('Ziegel', len(ZIE), 'Fronten,', len(bau), 'Bauten, davon', len(gut), 'mit brauchbarer Farbe'); ZIE = set(ZIE)
-
-# ---- 3. Fronten ohne Messung: eine Farbe, die es in der Nachbarschaft gibt, und zwar die von dreien, die sich am besten von den Häusern daneben abhebt
 dist = lambda u, v: math.sqrt(((u[0] - v[0]) * 1.0) ** 2 + ((u[1] - v[1]) * 2.2) ** 2 + ((u[2] - v[2]) * 2.2) ** 2)
 def osm(i): return np.array([min(.95, max(.5, x[0])), *(x[1:] * min(1, .13 / (math.hypot(*x[1:]) + 1e-9)))]) if len(H[i]) > 11 and H[i][11] and (x := lab(int(H[i][11], 16))) is not None else None
 KL = lambda i: 0 if AL[i] in '05' else int(AL[i]) if AL[i] in '123' else 9
@@ -116,9 +88,7 @@ for j, i in enumerate(ids):
     if o is not None: G[i] = o; continue
     d = np.hypot(*(P[gm] - P[j]).T) + (gk != KL(i)) * 400; near60 = np.argsort(d)[:60]; c0, c1 = FR[i][0]; best = None
     for t in range(3):
-        k = int(hsh(c0 * .37 + t * 7.1, c1 * .53) * 60)
-        while ids[gm[near60[k]]] in ZIE: k = (k + 1) % 60                 # ein Putzhaus leiht sich keine Ziegelfarbe
-        c = G[ids[gm[near60[k]]]] + np.array([(hsh(c1, c0 + t) - .5) * .05, 0, 0]); s = min([dist(c, G[n]) for n in adj[i] if n in G] or [1])
+        c = G[ids[gm[near60[int(hsh(c0 * .37 + t * 7.1, c1 * .53) * 60)]]]] + np.array([(hsh(c1, c0 + t) - .5) * .05, 0, 0]); s = min([dist(c, G[n]) for n in adj[i] if n in G] or [1])
         if best is None or s > best[0]: best = (s, c)
     G[i] = best[1]; est += 1
 print('Farbe aus Fotos', len(echt), 'aus der Nachbarschaft geschätzt', est)
@@ -132,8 +102,7 @@ for _ in range(30):
             d = dist(G[i], G[n])
             if d >= MIN: continue
             v = G[i] - G[n]; s = 1 if v[0] > 0 or (v[0] == 0 and hsh(i, n) < .5) else -1; e = (MIN - d) * .3
-            for k, sg in ((i, s), (n, -s)):
-                if k not in ZIE: G[k] = np.array([min(.95, max(min(G[k][0], .62), G[k][0] + sg * e)), G[k][1] * (1 - sg * e * .8), G[k][2] * (1 - sg * e * .8)])
+            for k, sg in ((i, s), (n, -s)): G[k] = np.array([min(.95, max(min(G[k][0], .62), G[k][0] + sg * e)), G[k][1] * (1 - sg * e * .8), G[k][2] * (1 - sg * e * .8)])
     for i in ids: G[i] = G[i] * .93 + A0[i] * .07                         # nicht weiter weg vom Messwert als nötig
 z = [dist(G[i], G[n]) for i in ids for n in adj[i] if n > i]; print('Abstand zum Nachbarn: Median %.3f, unter .05: %.0f %%' % (np.median(z), 100 * np.mean(np.array(z) < .05)))
 
@@ -151,7 +120,7 @@ def stil(i):
     if a == '3': return 6
     if a == '2': return 5
     if a == '1': return 4
-    if i in ZIE or (MT[i] == '.' and i in G and ziegel(G[i])): return 2       # was BMAT als Putz erkennt, ist nur rötlich gestrichen
+    if i in G and ziegel(G[i]): return 2
     c0, c1 = FR[i][0] if i in FR else ring(H[i][7][0]).mean(0); q = hsh(c0 * .713, c1 * .291); g = G.get(i)
     if a == '5': return 0 if q < .62 else 1
     grau = g is not None and math.hypot(g[1], g[2]) < .035 and g[0] < .8
