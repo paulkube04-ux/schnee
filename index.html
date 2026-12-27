@@ -6218,7 +6218,7 @@ class Goon extends Car {
   update(dt) {
     if (!this.on) return;
     const dP = hyp(PL.x - this.x, PL.y - this.y), sp = this.speed(); this.near = dP;
-    const up = this.up !== undefined ? this.up : this.loot || this.leave ? 0 : .5; this.vmax = 25 + pace(up, 'vmax'); this.acc = 10.5 + pace(up, 'acc');      // only while hunting: the getaway car with your things stays catchable
+    const up = this.leave ? 0 : this.up != null ? this.up : this.loot ? 0 : .5; this.vmax = 25 + pace(up, 'vmax'); this.acc = 10.5 + pace(up, 'acc');      // only while hunting: the getaway car with your things stays catchable
     if (this.loot ? dP > 420 : this.leave && dP > 160 || dP > 600) { this.kill(); return; }
     this.re -= dt; this.vlim = 99;
     if (!this.loot && !this.leave && navChase(this, dP, dt)) this.re = 0;
