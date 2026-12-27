@@ -1618,7 +1618,8 @@ class FB {
   build() {
     const P = this.p, n = this.c.length / 3, m = n * 4, o = new Int8Array(m * 4), c = new Uint8Array(m * 4), t = new Uint8Array(m * 4), ix = m < 65536 ? new Uint16Array(n * 6) : new Uint32Array(n * 6), q = new THREE.BufferGeometry(), set = (k, a) => q.setAttribute(k, a);
     for (let i = 0; i < n; i++) {
-      const a = i * 12, x = P[a + 6] - P[a + 3], y = P[a + 7] - P[a + 4], z = P[a + 8] - P[a + 5], u = P[a] - P[a + 3], v = P[a + 1] - P[a + 4], w = P[a + 2] - P[a + 5], nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u, l = 127 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+      // the normal from the two diagonals: a wall that runs out to a point has two corners in one place, and measured at that corner it came out black
+      const a = i * 12, x = P[a + 9] - P[a + 3], y = P[a + 10] - P[a + 4], z = P[a + 11] - P[a + 5], u = P[a] - P[a + 6], v = P[a + 1] - P[a + 7], w = P[a + 2] - P[a + 8], nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u, l = 127 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
       for (let k = 0; k < 4; k++) {
         const j = (i * 4 + k) * 4; o[j] = Math.round(nx * l); o[j + 1] = Math.round(ny * l); o[j + 2] = Math.round(nz * l);
         for (let h = 0; h < 3; h++) { c[j + h] = Math.round(clamp(this.c[i * 3 + h], 0, 1) * 255); t[j + h] = this.f[i * 6 + h]; } t[j + 3] = this.f[i * 6 + 3]; c[j + 3] = this.f[i * 6 + (k === 0 || k === 3 ? 4 : 5)];
@@ -2416,12 +2417,13 @@ function fasBay(gb, cx, cy, inx, iny, ang, w, d, h0, h1, L) {
 }
 function altbauTrim(gb, x0, y0, x1, y1, h1, inx, iny, street, fl, bays, joint, gf, fh, den, w) {
   const FB = k => k ? gf + fh * (k - 1) : 0;                                            // where storey k starts
-  const L = hyp(x1 - x0, y1 - y0); if (L < 2 || h1 < 6) return;
+  const L = hyp(x1 - x0, y1 - y0); if (L < .5 || h1 < 6) return;
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ang = Math.atan2(y1 - y0, x1 - x0), dx = (x1 - x0) / L, dy = (y1 - y0) / L, K = w.kind, glatt = K === 3;
   const band = (h, th, d, c, ext) => I.stuck.add(mx - inx * d / 2, my - iny * d / 2, h, ang, L + (ext || 0), th, d, c);
   if (glatt) band(h1 - .3, .3, .4, hx3(mix3(w.cw, [1, 1, 1], .18)), .4); else band(h1 - .5, .5, street ? .72 : .5, w.th, .6);      // cornice under the eaves; the rest of the stucco is in the picture
   if (!street) return;
   if (!glatt) band(gf - .16, .32, .36, w.th, .34);                                      // string course over the shop floor
+  if (L < 2) return;
   if (joint) I.stuck.add(x0 - inx * .12, y0 - iny * .12, .8, ang, .55, h1 - 1.4, .24, hx3(mix3(w.cw, [0, 0, 0], .14)));      // every stretch is its own house: a pilaster strip where two houses meet
   const hv = hsh(mx * 1.7, my * .9), hp = hsh(my * .77, mx * 1.31), at = j => (j + .5) / bays;
   if (fl >= 4 && L >= 10 && bays >= 4 && hv > (den ? .4 : glatt ? .9 : .58)) {                          // bay windows over the floors above the shops: left, right or on both sides
@@ -2759,17 +2761,28 @@ function buildHouses() {
     const sts = [], hof = hofC.get(hi); ei = 0;                  // hof: walls towards the yard in a colour of their own (Carl Legien)
     rings.forEach((r, ri) => {
       const n = r.length / 2, inl = (ringArea(r) > 0) === (ri === 0);         // the house lies to the left of the edge
+      // a round front is made of many short walls: its windows run on from one to the next, instead of one squeezed into each
+      const run = [], el = k => hyp(r[2 * ((k + 1) % n)] - r[2 * k], r[2 * ((k + 1) % n) + 1] - r[2 * k + 1]), kurz = k => !party.has(ei + k) && el(k) < 4.6 && !(dl0 && durchOf(dl0, ei + k).length), dir = k => Math.atan2(r[2 * ((k + 1) % n) + 1] - r[2 * k + 1], r[2 * ((k + 1) % n)] - r[2 * k]);
+      if (!kir && !low) for (let k = 0; k < n;) {
+        if (!kurz(k)) { k++; continue; } let j = k + 1, L = el(k); while (j < n && kurz(j) && Math.abs(angDiff(dir(j), dir(j - 1))) < .55) L += el(j++);
+        if (j - k > 1) { const b = Math.max(1, Math.round(L / bw)) / L; let o = 0; for (let i = k; i < j; i++) { run[i] = [o * b, (o + el(i)) * b]; o += el(i); } } k = j;
+      }
       for (let k = 0; k < n; k++, ei++) {
         const ax = r[2 * k], ay = r[2 * k + 1], bx = r[2 * ((k + 1) % n)], by = r[2 * ((k + 1) % n) + 1], len = hyp(bx - ax, by - ay);
         if (len < .25) continue;
         const dx = (bx - ax) / len, dy = (by - ay) / len, inx = inl ? -dy : dy, iny = inl ? dx : -dx, pw = party.get(ei);
         if (pw) {                                     // a party wall: only what stands above the neighbour shows, as a plain fire wall
           if (bild.has(hi * 512 + ei)) W.bild.push([ax, ay, bx, by, -inx, -iny, pw[1] + .3, E, bild.get(hi * 512 + ei)]);
+          let up = pw[1], lo = pw[0];
+          if (!kir && !low && len > 1 && E - up > 4 && !bild.has(hi * 512 + ei)) {          // it stands high above a low house in front and looks at the street: a front with windows, not a bare wall
+            const x = (ax + bx) / 2, y = (ay + by) / 2, q = nearestSeg(x - inx * 8, y - iny * 8, true, 1);
+            if (q && q.d < 40 && (len < 4.6 || Math.abs(inx * q.seg.dx + iny * q.seg.dy) < .5) && (q.seg.ax + q.seg.dx * q.t - x) * inx + (q.seg.ay + q.seg.dy * q.t - y) * iny < 0) { let u = 0; for (let i = 0; i < k; i++) u += el(i); u = u / bw % 8; fasWall(cgb('fas', ax, ay, true), ax, ay, bx, by, 0, 1, Math.min(lo, E), E, Object.assign({}, look, { rows: rowsS, u0: len > 7 ? u | 0 : u, u1: len > 7 ? (u | 0) + Math.round(len / bw) : u + len / bw, la: .3, lb: .3 })); lo = up = E; }
+          }
           const cuts = D && len > 2 * D ? [0, D / len, 1 - D / len, 1] : [0, 1];
           for (let j = 0; j + 1 < cuts.length; j++) {
             const x0 = lerp(ax, bx, cuts[j]), y0 = lerp(ay, by, cuts[j]), x1 = lerp(ax, bx, cuts[j + 1]), y1 = lerp(ay, by, cuts[j + 1]);
-            const h0 = hAt(x0, y0), h1 = hAt(x1, y1); if (Math.max(h0, h1) <= pw[1] + .05) continue;
-            const b = Math.min(pw[0], h0, h1);
+            const h0 = hAt(x0, y0), h1 = hAt(x1, y1); if (Math.max(h0, h1) <= up + .05) continue;
+            const b = Math.min(lo, h0, h1);
             if (kir) pg.quad(x0, y0, b, x1, y1, b, x1, y1, h1, x0, y0, h0, shade(col, .74)); else fasPlain(cgb('fas', ax, ay, true), x0, y0, b, x1, y1, b, x1, y1, h1, x0, y0, h0, mix3(look.cw, [.36, .34, .32], .35));
           }
           // where the neighbour ends earlier than this wall, the rest of it stands open to the street or the yard: a wall of its own
@@ -2793,7 +2806,7 @@ function buildHouses() {
         }
         const face = low || len < 6 ? null : nearestSeg(lerp(ax, bx, .5) - inx * 4, lerp(ay, by, .5) - iny * 4, false, 1), front = !!face && face.d < face.seg.st.w + 9, street = front && street0;
         const bays = Math.max(1, Math.round(len / bw)), hk = hsh(ax * .37 + bx, ay * .41 + by), alt = alt0, gb = cgb('fas', ax, ay, true), mx = (ax + bx) / 2, my = (ay + by) / 2, ang = Math.atan2(dy, dx), u0 = (hk * 8) | 0;
-        const w = Object.assign({}, look, { rows: front ? rowsS : rowsY, u0, u1: u0 + bays, la: front ? lampAt(ax - inx * 2.5 + dx * 2, ay - iny * 2.5 + dy * 2) : .2, lb: front ? lampAt(bx - inx * 2.5 - dx * 2, by - iny * 2.5 - dy * 2) : .2 });
+        const w = Object.assign({}, look, { rows: front ? rowsS : rowsY, u0: run[k] ? run[k][0] : u0, u1: run[k] ? run[k][1] : u0 + bays, la: front ? lampAt(ax - inx * 2.5 + dx * 2, ay - iny * 2.5 + dy * 2) : .2, lb: front ? lampAt(bx - inx * 2.5 - dx * 2, by - iny * 2.5 - dy * 2) : .2 });
         if (hof && hof.indexOf(ei, 2) > 0) w.cw = w.cg = C(hof[1]);
         if (sol) {                                    // a passage in this wall: solid beside it, open below, wall again above
           for (const [s, t] of sol) fasWall(gb, ax, ay, bx, by, s, t, 0, E, w); for (const [s, t] of op) { fasWall(gb, ax, ay, bx, by, s, t, hg, E, w); durchFrame(lerp(ax, bx, s), lerp(ay, by, s), lerp(ax, bx, t), lerp(ay, by, t), inx, iny, hg, col, pg); }
