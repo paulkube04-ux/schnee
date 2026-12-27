@@ -89,11 +89,11 @@ function rvkApply(st) {
 function rvkCan(e) {
   const k = e.sv; if (!k) return true; if (k.w || (k.s && k.s > rvkNow())) return false;
   const me = rvkMe(); if (!me) return false; if (k.o && me.naechte < rvkRule('welpen')) return false;
-  return rvkHeld() < rvkRule('boss_max');
+  return true;          // a boss who holds as many as he may still helps his clan: the server leaves the last blow to somebody with room
 }
 function rvkWhy(e) {
   const k = e.sv || {}, me = rvkMe(), w = rvkRule('welpen');
-  return k.w ? 'wackelt' + (rvkMate(k.a) ? ', fällt ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) : '') : k.s && k.s > rvkNow() ? 'geschützt bis ' + rvkWhen(k.s) : k.o && me && me.naechte < w ? 'für dich ab deiner ' + (w + 1) + '. Nacht' : rvkHeld() >= rvkRule('boss_max') ? 'du hältst schon ' + rvkRule('boss_max') : '';
+  return k.w ? 'wackelt' + (rvkMate(k.a) ? ', fällt ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) : '') : k.s && k.s > rvkNow() ? 'geschützt bis ' + rvkWhen(k.s) : k.o && me && me.naechte < w ? 'für dich ab deiner ' + (w + 1) + '. Nacht' : '';
 }
 const rvkTag = e => CREWS[e.crew].kurz + (e.sv && e.sv.o ? ' · ' + e.sv.o : '') + ' · ' + (rvkWhy(e) || revHold(e) + ' %');
 const rvkMineTxt = e => { const k = e.sv || {}; return (k.o === (RVK.st && RVK.st.ich) ? 'Du bist Boss' : 'Boss: ' + k.o) + (k.w ? ' · wackelt!' : k.h < 100 ? ' · ' + k.h + ' %' : ''); };

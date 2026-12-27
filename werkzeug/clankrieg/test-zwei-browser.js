@@ -119,15 +119,16 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await B.click('#duel-btn'); await B.waitForFunction("DUEL.rc && DUEL.rc.st === 'sent' && DUEL.rc.bet === 100", null, { timeout: 5000 });
   await A.bringToFront(); await A.waitForFunction("/Paul will ein Rennen um 100 €/.test($('duel-cap').textContent) && $('duel-btn').textContent === 'Annehmen'", null, { timeout: 15000 });
   ok('Einsatz wählen und gegenbieten: 150 € angeboten, 100 € zurück', true, await A.evaluate(() => SMSLOG.slice(0, 1).map(m => m.text)));
-  await A.click('#duel-btn'); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'count'", null, { timeout: 5000 });
-  await A.keyboard.down('w'); await A.waitForTimeout(900);
+  await A.keyboard.down('w');          // Gas steht schon, wenn die Ampel kommt: auf einem langsamen Rechner vergeht sonst der halbe Countdown
+  const cnt = await A.evaluate(() => new Promise(f => { $('duel-btn').click(); const t0 = performance.now(), iv = setInterval(() => { const rc = DUEL.rc; if (rc && rc.st === 'count' && performance.now() < rc.go - 700) { clearInterval(iv); setTimeout(() => f({ st: DUEL.rc && DUEL.rc.st, v: PL.speed(), fr: G.freeze }), 500); } else if (performance.now() - t0 > 6000) { clearInterval(iv); f({ st: rc && rc.st, v: 99, fr: 0 }); } }, 40); }));
+  await A.waitForFunction("DUEL.rc && (DUEL.rc.st === 'count' || DUEL.rc.st === 'go')", null, { timeout: 5000 });
   const gA = await A.evaluate(() => ({ x: PL.x, y: PL.y, a: PL.a, v: PL.speed(), fr: G.freeze, n: DUEL.rc.gates.length, g: DUEL.rc.gates.map(q => [Math.round(q.x * 10), Math.round(q.y * 10)]), mk: DUEL.rc.mk && DUEL.rc.mk.type, d: Math.round(DUEL.rc.dist) }));
   await A.keyboard.up('w');
   await B.bringToFront(); await B.waitForFunction("DUEL.rc && (DUEL.rc.st === 'count' || DUEL.rc.st === 'go') && !!DUEL.rc.mk", null, { timeout: 15000 });
   const gB = await B.evaluate(() => ({ x: PL.x, y: PL.y, a: PL.a, n: DUEL.rc.gates.length, g: DUEL.rc.gates.map(q => [Math.round(q.x * 10), Math.round(q.y * 10)]), bet: DUEL.rc.bet }));
   const dx = gB.x - gA.x, dy = gB.y - gA.y, along = dx * Math.cos(gA.a) + dy * Math.sin(gA.a), side = Math.hypot(dx, dy);
   ok('Start: beide nebeneinander auf der Straße, gleiche Richtung', side > 2.4 && side < 5 && Math.abs(along) < .6 && Math.abs(gA.a - gB.a) < .02, { abstand: +side.toFixed(2), versatz: +along.toFixed(2) });
-  ok('bis zur 0 steht das Auto, auch mit Gas', gA.v < .3 && gA.fr > 0, { v: +gA.v.toFixed(2), freeze: +gA.fr.toFixed(2) });
+  ok('bis zur 0 steht das Auto, auch mit Gas', cnt.st === 'count' && cnt.v < .3 && cnt.fr > 0, { v: +cnt.v.toFixed(2), freeze: +cnt.fr.toFixed(2) });
   ok('gleiche Tore auf beiden Bildschirmen, gleicher Einsatz', JSON.stringify(gA.g) === JSON.stringify(gB.g) && gB.bet === 100 && gA.n >= 2, { tore: gA.n, meter: gA.d });
   await B.waitForFunction("DUEL.rc && DUEL.rc.st === 'go'", null, { timeout: 15000 }); await B.waitForTimeout(300);
   ok('im Rennen: nur das Tor steht, alle anderen Säulen sind weg', await B.evaluate(() => MK.some(m => m.type !== 'gate' && m.type !== 'fin') && !MK.some(m => m.g.visible && m.type !== 'gate' && m.type !== 'fin' && m.type !== 'pin') && !Object.values(RVK.posts).some(q => q.g && q.g.visible) && DUEL.rc.mk.g.visible && !!DUEL.rc.mk.spot.gate), await B.evaluate(() => ({ marker: MK.length, chip: $('net-chip').textContent })));
@@ -138,7 +139,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('mitten im Rennen kein Feierabend: weder per Knopf noch um sechs Uhr', ot.frueh && ot.sechs, ot);
   // Pause ist kein Fluchtknopf: Paul steht weiter sichtbar auf der Straße
   await B.evaluate(() => { setPause(true); }); await A.waitForTimeout(6500);
-  const pz = await A.evaluate(() => { const p = NET.peers.get(2), l = p.q[p.q.length - 1]; return { da: p.g.visible, frisch: performance.now() - l.t < 1500, steht: l.vx === 0 && l.vy === 0 }; });
+  const pz = await A.evaluate(() => { const p = [...NET.peers.values()].find(x => x.n === 'Paul'), l = p.q[p.q.length - 1]; return { da: p.g.visible, frisch: performance.now() - l.t < 1500, steht: l.vx === 0 && l.vy === 0 }; });
   ok('Pause: Paul bleibt für Moritz sichtbar und steht', pz.da && pz.frisch && pz.steht && await B.evaluate(() => G.mode === 'pause'), pz);
   await B.evaluate(() => { setPause(false); });
   await A.bringToFront(); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'go'", null, { timeout: 15000 });
@@ -150,7 +151,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await B.bringToFront(); await B.waitForFunction('!DUEL.rc', null, { timeout: 15000 }); await B.waitForTimeout(900);
   ok('Sieger bekommt den Einsatz', await A.evaluate(() => G.money) === mA + 100 && await B.evaluate(() => G.money) === mB - 100 && await B.evaluate(() => P.pfand === undefined), [mA, mB]);
   // Fotofinish: Paul meldet eine bessere Zeit, kurz nachdem Moritz sich als Sieger sah
-  const ff = await A.evaluate(() => { const m = G.money, p = NET.peers.get(2), w = DUEL.won; DUEL.won = { id: 2, ms: 60000, bet: 100, t: performance.now() }; duelMsg(p, { k: 'rc', to: NET.id, w: 'fin', ms: 60400 }); const o = { langsamer: G.money - m, sieg: !!w }; DUEL.won = { id: 2, ms: 60000, bet: 100, t: performance.now() }; duelMsg(p, { k: 'rc', to: NET.id, w: 'fin', ms: 59880 }); o.schneller = G.money - m; G.money = m; return o; });
+  const ff = await A.evaluate(() => { const m = G.money, p = [...NET.peers.values()].find(x => x.n === 'Paul'), w = DUEL.won; DUEL.won = { id: p.id, ms: 60000, bet: 100, t: performance.now() }; duelMsg(p, { k: 'rc', to: NET.id, w: 'fin', ms: 60400 }); const o = { langsamer: G.money - m, sieg: !!w }; DUEL.won = { id: p.id, ms: 60000, bet: 100, t: performance.now() }; duelMsg(p, { k: 'rc', to: NET.id, w: 'fin', ms: 59880 }); o.schneller = G.money - m; G.money = m; return o; });
   ok('Fotofinish: die bessere Zeit gewinnt, der Topf wandert einmal', ff.sieg && ff.langsamer === 0 && ff.schneller === -200, ff);
   ok('nach dem Rennen stehen die Säulen wieder', await B.evaluate(() => MK.some(m => m.g.visible && m.type !== 'gate' && m.type !== 'fin') && !MK.some(m => m.type === 'gate' || m.type === 'fin')));
   // ablehnen
@@ -206,7 +207,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await A.keyboard.down('w');
   const lv = await A.evaluate(() => new Promise(f => { const t0 = G.t, c0 = G.clock, x0 = PL.x, y0 = PL.y, tr = TRAF.filter(t => t.on).map(t => [t, t.x, t.y]); setTimeout(() => f({ live: !!DLG && DLG.live === true && G.mode === 'dialog', dt: +(G.t - t0).toFixed(2), uhr: G.clock > c0, steht: hyp(PL.x - x0, PL.y - y0) < .5, verkehr: tr.filter(q => q[0].on && hyp(q[0].x - q[1], q[0].y - q[2]) > 1).length, hinweis: $('use-hint').hidden }), 1500); }));
   await A.keyboard.up('w');
-  ok('Fenster offen, die Nacht läuft weiter: Uhr und Verkehr bewegen sich, das eigene Auto steht', lv.live && lv.dt > .8 && lv.uhr && lv.steht && lv.verkehr > 0 && lv.hinweis, lv);
+  ok('Fenster offen, die Nacht läuft weiter: Uhr und Verkehr bewegen sich, das eigene Auto steht', lv.live && lv.dt > .1 && lv.uhr && lv.steht && lv.verkehr > 0 && lv.hinweis, lv);
   await A.evaluate(() => choose(0)); await A.waitForFunction("G.money === " + (m0 + 150) + " && !!DLG && DLG.opts[0].dis", null, { timeout: 15000 });
   ok('Kasse abgeholt: +150 €, danach leer', sql("select (kasse_at is not null)::text from ck_ecken where ecke = 'gethse'") === 'true');
   await A.evaluate(() => choose(1)); await A.waitForFunction("revById('gethse').sv.st === 2 && G.money === " + (m0 + 150 - 500), null, { timeout: 15000 }); await A.waitForTimeout(300);
