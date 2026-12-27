@@ -10290,9 +10290,19 @@ function kdStreet() {
     I.glow.add(x + ox, y + oy, .36, 0, 9, 1, 9, 0x4a5a6a); addEdge(x - ox * .6 - dx * L / 2, y - oy * .6 - dy * L / 2, x - ox * .6 + dx * L / 2, y - oy * .6 + dy * L / 2);
   });
 }
-/* ---------- street name signs at the corners: white plate, black letters, one blade along each street. Bigger than in life, so you can read them from the car ---------- */
+/* the street signs of Berlin, in their real size: a round post of 8 cm, and on it two frames of galvanised steel, 27 cm high and as long as the name needs,
+   one above the other. Each is held at one end and points along its own street, so they never cross. Below hangs the little empty frame for the house numbers */
 function streetSigns() {
-  const SW = 512, SH = 64, COLS = 4, names = [], idx = new Map(), quads = [], poles = [], key = n => { let i = idx.get(n); if (i === undefined) { idx.set(n, i = names.length); names.push(n); } return i; };
+  const LO = 2.5, HI = 2.8, TOP = 3.13, FH = .27, RIM = .024, U0 = .078, names = [], idx = new Map(), arms = [], poles = [];
+  // how long the frame is comes from the letters, not from the font, which arrives late: steps of 10 cm
+  const key = n => { let i = idx.get(n); if (i === undefined) { let w = 0; for (const c of n) w += /[iljtfrI. -]/.test(c) ? .31 : /[mwMW]/.test(c) ? .82 : .56; idx.set(n, i = names.length); names.push({ n, L: clamp(.73 + Math.ceil((w * .127 + .13 - .73) * 10) / 10, .73, 1.33) }); } return i; };
+  // is there room for a frame of length L from here in direction a? Not through a house, a tree or a lamp post
+  const free = (x, y, a, L) => {
+    const dx = Math.cos(a), dy = Math.sin(a); for (const u of [.6, L]) { CIRC.x = x + dx * u; CIRC.y = y + dy * u; if (collide(CIRC, .15)) return false; }
+    const S = I.post.S, c = I.post.ch.get(Math.floor((x - W.box.x0) / S) + ',' + Math.floor((y - W.box.y0) / S)), m = c ? c.m : [];
+    for (let i = 0; i < m.length; i += 7) { const X = m[i] - x, Y = m[i + 1] - y; if (X * X + Y * Y < 5 && m[i + 5] > 2.3 && hyp(X - dx * clamp(X * dx + Y * dy, 0, L), Y - dy * clamp(X * dx + Y * dy, 0, L)) < .15 * m[i + 4] + .06) return false; }
+    return true;
+  };
   for (let n = 0; n < W.nx.length; n++) {
     if (W.deg[n] < 3) continue;
     const E = (W.adj[n] || []).filter(e => e.seg.st.c < 4 && e.seg.st.name).map(e => ({ st: e.seg.st, x: e.seg.dx * e.dir, y: e.seg.dy * e.dir })).map(e => (e.a = Math.atan2(e.y, e.x), e)).sort((a, b) => a.a - b.a);
@@ -10304,31 +10314,58 @@ function streetSigns() {
       if (!inPlay(x, y) || hyp(x - W.nx[n], y - W.ny[n]) > 32 || poles.some(o => { const t = hyp(o.x - x, o.y - y); return t < 7 || (o.pair === pair && t < (done ? 14 : 24)); })) continue;
       const f = surfaceAt(x, y); if (f.seg && f.d < f.seg.st.w + .6) continue; CIRC.x = x; CIRC.y = y; if (collide(CIRC, .5)) continue;
       poles.push({ x, y, pair, n }); done += p.st.w > 7 || q.st.w > 7 ? 1 : 2;
-      I.post.add(x, y, 0, 0, .9, 4.35, .9, 0x7a7f8a);
-      [[p, 3], [q, 3.68]].forEach(([e, h]) => { let a = e.a; if (Math.cos(a) < 0) a += Math.PI; quads.push([x, y, h, a, key(e.st.name)]); });
+      for (const [e, h] of [[p, LO], [q, HI]]) { const k = key(e.st.name), L = names[k].L + U0; arms.push([x, y, h, free(x, y, e.a, L) || !free(x, y, e.a + Math.PI, L) ? e.a : e.a + Math.PI, k]); }
     }
   }
-  W.schilder = poles; if (!quads.length) return;
-  const rows = Math.ceil(names.length / COLS), cv = document.createElement('canvas'); cv.width = SW * COLS; cv.height = SH * rows; const g = cv.getContext('2d');
+  W.schilder = poles; if (!arms.length) return;
+  {
+    const m = new Melt(), M = (r, h, y, open) => m.add(new THREE.CylinderGeometry(r, r, h, 8, 1, open), new THREE.Matrix4().makeTranslation(0, y + h / 2, 0), _col.set(0xffffff));
+    M(.038, TOP, 0, false); for (const h of [LO, HI]) for (const k of [.035, FH - .065]) M(.046, .03, h + k, false);
+    I.pschild = new Inst(m.geo(), MAT.ibox, false); for (const o of poles) I.pschild.add(o.x, o.y, 0, 0, 1, 1, 1, 0x8d939b);
+  }
+  // the names, black on white, packed line by line into one picture. White is tinted by the corners of the mesh, so the frames share the picture
+  const PX = 340, CW = 2048, SH = Math.round((FH - 2 * RIM) * PX); let cx = 8, cy = 0;
+  for (const o of names) { o.w = Math.round((o.L - 2 * RIM) * PX); if (cx + o.w > CW) { cx = 0; cy += SH; } o.x = cx; o.y = cy; cx += o.w; }
+  const CHH = cy + SH, F = 48, cv = document.createElement('canvas'); cv.width = CW; cv.height = CHH; const g = cv.getContext('2d');
+  // the Berlin ß: a long s and a z with a tail, grown together
+  const sz = (x, y) => { const e = F, P = (a, b) => [x + a * e, y - b * e]; g.beginPath(); g.moveTo(...P(.13, -.01)); g.lineTo(...P(.13, .53)); g.bezierCurveTo(...P(.13, .7), ...P(.24, .74), ...P(.38, .69)); g.moveTo(...P(.13, .46)); g.lineTo(...P(.52, .46)); g.lineTo(...P(.31, .22)); g.bezierCurveTo(...P(.62, .24), ...P(.62, -.2), ...P(.25, -.17)); g.stroke(); };
   const draw = () => {
-    g.fillStyle = '#d9dce2'; g.fillRect(0, 0, cv.width, cv.height); g.textAlign = 'center'; g.textBaseline = 'middle';
-    names.forEach((n, i) => { const x = (i % COLS) * SW, y = Math.floor(i / COLS) * SH; g.strokeStyle = '#14161c'; g.lineWidth = 3; g.strokeRect(x + 5, y + 5, SW - 10, SH - 10); g.fillStyle = '#0c0e14'; g.font = '600 46px "Barlow Condensed", "Arial Narrow", sans-serif'; g.fillText(n, x + SW / 2, y + SH / 2 + 2, SW - 34); });
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, CW, CHH); g.fillStyle = g.strokeStyle = '#14151a'; g.lineWidth = F * .105; g.lineJoin = 'miter'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = '600 ' + F + 'px "Barlow", "Arial Narrow", sans-serif';
+    for (const o of names) {
+      const T = o.n.split('ß'), w = T.map(t => g.measureText(t).width), full = w.reduce((a, b) => a + b, 0) + (T.length - 1) * F * .6, k = Math.min(.88, (o.w - 20) / full); let x = 0;
+      g.setTransform(k, 0, 0, 1, o.x + (o.w - full * k) / 2, o.y + SH / 2 + F * .33); T.forEach((t, i) => { if (i) { sz(x, 0); x += F * .6; } g.fillText(t, x, 0); x += w[i]; });
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
   };
   // black on white needs one byte per pixel, not four, and the canvas can go
-  const grey = () => { draw(); const w = cv.width, h = cv.height, o = new Uint8Array(w * h); for (let r = 0; r < rows; r++) { const d = g.getImageData(0, r * SH, w, SH).data; for (let y = 0; y < SH; y++) for (let x = 0, a = y * w * 4, b = (h - 1 - r * SH - y) * w; x < w; x++) o[b + x] = Math.min(255, d[a + x * 4] * 1.175); } return o; };
-  const t = new THREE.DataTexture(grey(), cv.width, cv.height, THREE.LuminanceFormat); t.needsUpdate = true; t.unpackAlignment = 1; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = renderer.capabilities.isWebGL2; if (!t.generateMipmaps) t.minFilter = THREE.LinearFilter; if (MAXANISO) t.anisotropy = Math.min(8, MAXANISO);
-  if (document.fonts && document.fonts.load) document.fonts.load('600 46px "Barlow Condensed"').then(() => { t.image.data.set(grey()); t.needsUpdate = true; }).catch(() => 0).then(() => { cv.width = cv.height = 1; });
+  const grey = () => { draw(); const o = new Uint8Array(CW * CHH); for (let r = 0; r < CHH; r += SH) { const d = g.getImageData(0, r, CW, SH).data; for (let y = 0; y < SH; y++) for (let x = 0, a = y * CW * 4, b = (CHH - 1 - r - y) * CW; x < CW; x++) o[b + x] = d[a + x * 4]; } return o; };
+  const t = new THREE.DataTexture(grey(), CW, CHH, THREE.LuminanceFormat); t.needsUpdate = true; t.unpackAlignment = 1; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = renderer.capabilities.isWebGL2; if (!t.generateMipmaps) t.minFilter = THREE.LinearFilter; if (MAXANISO) t.anisotropy = Math.min(8, MAXANISO);
+  if (document.fonts && document.fonts.load) document.fonts.load('600 ' + F + 'px "Barlow"').then(() => { t.image.data.set(grey()); t.needsUpdate = true; }).catch(() => 0).then(() => { cv.width = cv.height = 1; });
   else cv.width = cv.height = 1;
-  const pos = [], uv = [], w = 2.15, H = .54;
-  for (const [x, y, h, a, i] of quads) {
-    const dx = Math.cos(a), dy = Math.sin(a), z = terrH(x, y) + h, u0 = (i % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(i / COLS) / rows, v0 = v1 - 1 / rows;
-    for (const s of [1, -1]) {                        // a face to each side, both readable
-      const ox = dy * .17 * s, oy = -dx * .17 * s, A = [x - dx * w * s + ox, y - dy * w * s + oy], B = [x + dx * w * s + ox, y + dy * w * s + oy], V = [[A, z, u0, v0], [B, z, u1, v0], [B, z + H, u1, v1], [A, z + H, u0, v1]];
-      for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(V[k][0][0], V[k][1], -V[k][0][1]); uv.push(V[k][2], V[k][3]); }
-    }
+  const FR = [.4, .4, .39], IN = [.24, .24, .24], PA = [1, .95, .78], W0 = 2 / CW, W1 = 1 - 2 / CHH, WUV = [W0, W1, W0, W1, W0, W1, W0, W1], sq = new Map();
+  for (const [x, y, h, a, i] of arms) {
+    const S = CH, k = Math.floor((x - W.box.x0) / S) + ',' + Math.floor((y - W.box.y0) / S); let gb = sq.get(k); if (!gb) sq.set(k, gb = new GB(true));
+    const dx = Math.cos(a), dy = Math.sin(a), z = terrH(x, y) + h, o = names[i], L = o.L;
+    const Q = (A, B, C, D, c, uv) => { const f = p => [x + dx * p[0] + dy * p[2], y + dy * p[0] - dx * p[2], z + p[1]]; gb.quad(...f(A), ...f(B), ...f(C), ...f(D), c, uv || WUV); };          // corners: along the arm, up, out of the face
+    // a frame with its plate set in on both faces; r: how round the corners are, m: how wide the rim
+    const frame = (u0, u1, v0, v1, T, m, r, uv) => {
+      const ring = (d, r) => { const P = []; for (const [cx, cy, s] of [[u1 - d - r, v0 + d + r, -1], [u1 - d - r, v1 - d - r, 0], [u0 + d + r, v1 - d - r, 1], [u0 + d + r, v0 + d + r, 2]]) for (let j = 0; j < (r ? 3 : 1); j++) { const w = (s + j / 2) * Math.PI / 2; P.push([cx + Math.cos(w) * r, cy + Math.sin(w) * r]); } return P; };
+      const O = ring(0, SPAR ? 0 : r), J = ring(m, SPAR ? 0 : r * .3), n = O.length;
+      for (let j = 0; j < n; j++) { const A = O[j], B = O[(j + 1) % n]; Q([A[0], A[1], T], [A[0], A[1], -T], [B[0], B[1], -T], [B[0], B[1], T], FR); }
+      for (const s of [1, -1]) {
+        const q = (A, B, C, D, t, c, uv) => { const e = [A, B, C, D].map(p => [p[0], p[1], t * s]); Q(e[0], e[1], e[2], e[3], c, uv); }, l = s > 0 ? u0 + m : u1 - m, w = s > 0 ? u1 - m : u0 + m;
+        if (SPAR) q([l - s * m, v0], [w + s * m, v0], [w + s * m, v1], [l - s * m, v1], T, FR);
+        else for (let j = 0; j < n; j++) { const e = (j + 1) % n, A = O[j], B = O[e], C = J[e], D = J[j]; if (s > 0) { q(A, B, C, D, T, FR); } else q(B, A, D, C, T, FR); if (uv) { const g = T * .55; if (s > 0) Q([D[0], D[1], T], [C[0], C[1], T], [C[0], C[1], g], [D[0], D[1], g], IN); else Q([C[0], C[1], -T], [D[0], D[1], -T], [D[0], D[1], -g], [C[0], C[1], -g], IN); } }
+        q([l, v0 + m], [w, v0 + m], [w, v1 - m], [l, v1 - m], SPAR ? T + .004 : T * .55, PA, uv);
+      }
+    };
+    const a0 = o.x / CW, a1 = (o.x + o.w) / CW, b1 = 1 - o.y / CHH, b0 = b1 - SH / CHH;
+    frame(U0, U0 + L, 0, FH, .017, RIM, .03, [a0, b0, a1, b0, a1, b1, a0, b1]);
+    frame(U0 + L * .3, U0 + L * .3 + .27, -.082, -.001, .011, .012, 0, null);
+    for (const v of [.035, FH - .065]) for (const s of [1, -1]) { const e = s * .02; if (s > 0) Q([.03, v, e], [U0 + .03, v, e], [U0 + .03, v + .03, e], [.03, v + .03, e], IN); else Q([U0 + .03, v, e], [.03, v, e], [.03, v + .03, e], [U0 + .03, v + .03, e], IN); }
   }
-  const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gm.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const m = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ map: t, color: 0xd9dce2 })); m.frustumCulled = false; m.matrixAutoUpdate = false; scene.add(m);
+  const mat = new THREE.MeshLambertMaterial({ map: t, vertexColors: true, emissive: 0x3a362a, emissiveMap: t });      // a little light of its own: the plates throw back the light of the lamps
+  for (const gb of sq.values()) { const m = new THREE.Mesh(gb.build(), mat), c = m.geometry.boundingSphere.center; sqAdd(m, c.x, -c.z, CH, SPAR && { m, min: 0, max: 190 }); }
 }
 function buildCity() {
   cityInit(); cityParks(); cityYards(); cityStreets(); cityMall(); cityShops();
