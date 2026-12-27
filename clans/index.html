@@ -603,6 +603,8 @@ body.talking #job, body.talking #prompt, body.talking #speedo, body.talking #rad
 #duel-cnt { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); font: 700 130px var(--f-u); color: #fff; text-shadow: 0 0 34px rgba(0, 0, 0, .85), 0 0 8px rgba(0, 0, 0, .9); pointer-events: none; }
 #t-zz b { font-size: 18px; } html.zz #cl-out { display: none; }
 html.zz #hud > :not(.arrow):not(#bubbles):not(#pops):not(#touch) { zoom: .74; } html.zz #status .gl, html.zz #goals, html.zz #radio { display: none; } html.zz #phone { bottom: auto; top: 180px; } html.zz #speedo { left: auto; right: 22px; bottom: 26px; }          /* half a screen: laid out like the split screen on one account */
+.rvk-row.ef-row { margin: 0 0 6px; padding: 9px 12px; border: 1px solid rgba(255, 210, 61, .45); border-radius: 6px; background: rgba(255, 210, 61, .06); } .rvk-row.ef-v { border-color: rgba(255, 59, 59, .6); background: rgba(255, 59, 59, .1); }
+body.efmode #sign, body.efmode #rvk-alarm, body.efmode #net-chip, body.efmode #t-mate, body.efmode #t-phone { display: none !important; }          /* nothing on the screen that has to wait anyway */
 #fs-chip { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); padding: 4px 14px 5px; font: 600 14px var(--f-u); letter-spacing: .02em; color: var(--ivory); background: rgba(11, 14, 26, .88); border: 1px solid #ff6b6b; border-radius: 16px; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .fs-neu { border-color: var(--mint); color: var(--mint); margin: 0 0 10px; }
 .fs-news { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; margin: 0; padding: 5px 0; border-bottom: 1px solid rgba(235, 226, 189, .08); font: 15px/1.3 var(--f-b); } .fs-news small { color: var(--dim); font-size: 13px; white-space: nowrap; }
@@ -5906,14 +5908,14 @@ function checkMarkers(dt) {
   }
 }
 const USE_N = { hail: 'Fahrgast', dest: 'Absetzen', order: 'Liefern', spaeti: 'Späti', werk: 'Werkstatt', bank: 'Bank', lager: 'Lager', depot: 'Depot', posten: 'Posten', fight: 'Verteidigen' };
-const useName = m => USE_N[m.type] || 'Öffnen';
+const useName = m => m.ref && m.ref.ef ? 'Entscheidungsfahrt' : USE_N[m.type] || 'Öffnen';
 /* keyboard and controller: which button opens the pillar I am standing in (a phone has its own button for that) */
 function useHint() { const el = $('use-hint'), t = G.rvk && G.useCtx && G.mode === 'play' && !CO.on && (!TCH.on || PAD.act) ? hint('use') + ' · ' + G.useCtx : ''; if (el.dataset.l !== t) { el.dataset.l = t; el.textContent = t; el.hidden = !t; } }
 function openMarker(m) {
   if (m.type === 'pin') { rmMarker(m); if (G.gpsPick === m) G.gpsPick = null; G.routeT = 0; toast('Markierung erreicht.'); return; }
   if (m.type === 'hail') dlgHail(m.ref); else if (m.type === 'dest') dlgArrive(); else if (m.type === 'order') dlgDeliver(m.ref);
   else if (m.type === 'depot') dlgDepot(m.ref); else if (m.type === 'spaeti') dlgSpaeti(m.ref); else if (m.type === 'werk') dlgWerk(m.ref);
-  else if (m.type === 'lager') dlgLager(m.ref); else if (m.type === 'gross') dlgGross(m.ref); else if (m.type === 'bank') dlgBank(m.ref); else if (m.type === 'race') dlgRace(m); else if (m.type === 'runner') dlgRunner(m.ref); else if (m.type === 'fight') dlgFight(); else if (m.type === 'posten') rvkPost(m.ref); else if (m.type === 'favor') dlgFavor(); else if (m.type === 'mjob') dlgMJob(); else dlgEvent(m);
+  else if (m.type === 'lager') dlgLager(m.ref); else if (m.type === 'gross') dlgGross(m.ref); else if (m.type === 'bank') dlgBank(m.ref); else if (m.type === 'race') dlgRace(m); else if (m.type === 'runner') dlgRunner(m.ref); else if (m.type === 'fight') { if (m.ref && m.ref.ef) efOffer(m.ref.r); else dlgFight(); } else if (m.type === 'posten') rvkPost(m.ref); else if (m.type === 'favor') dlgFavor(); else if (m.type === 'mjob') dlgMJob(); else dlgEvent(m);
 }
 
 /* ---------- taxi fares ---------- */
@@ -6305,6 +6307,7 @@ function cycleGps() { if (tutBusy()) { toast('In der ersten Nacht stellt Kalle d
 
 /* ---------- cancel whatever you are on ---------- */
 function dlgCancel() {
+  if (EF.on) { efQuit(); return; }
   const opts = [];
   if (G.fare) opts.push({ label: G.fare.flee ? 'Typ mit Sporttasche rauswerfen' : 'Fahrgast rauswerfen', sub: 'kein Geld', fn: () => {
     const f = G.fare; rmMarker(f.mk); G.fare = null; G.routeT = 0; laufEnd('Fahrgast rausgeworfen.');
@@ -6368,7 +6371,7 @@ function dlgEvent(m) { const e = m.ev(); rmMarker(m); e.kind = 'kiez'; dialog(e)
 
 /* ---------- police ---------- */
 function addHeat(n, why) {
-  if (G.race) return;                                  // during a race the police leave you alone
+  if (G.race || EF.on) return;                                  // during a race the police leave you alone
   if (G.t < G.heatCd) return; G.heatCd = G.t + 2.5;
   const was = G.heat; G.heat = Math.min(5, G.heat + n); G.escape = 0; G.chaseMax = Math.max(G.chaseMax, G.heat);
   toast((why || 'Fahndung!') + (was === 0 ? ' Die Bullen suchen dich.' : ''), 'cop'); sfx('heat');
@@ -6730,7 +6733,7 @@ function updSkid(dt) {
 }
 function endDrift(failed) {
   const t = G.dTime, sc = G.dScore; G.dTime = 0; G.dScore = 0; G.dOff = 0;
-  if (failed) { if (t > .8) toast('Drift versaut.', 'bad'); return; }
+  if (EF.on) return; if (failed) { if (t > .8) toast('Drift versaut.', 'bad'); return; }
   G.stats.longDrift = Math.max(G.stats.longDrift, t);
   if (sc < 40) return;
   const cash = Math.min(20, Math.round(sc / 30) / 2); G.stats.driftEur += cash; earn(cash); addXp(2);
@@ -6894,8 +6897,8 @@ function calcRoutes() {
     if (tg) {
       const r = routeBetween(PL.x, PL.y, tg.x, tg.y);
       R = { pts: r ? [[PL.x, PL.y]].concat(r.pts, [[tg.x, tg.y]]) : [[PL.x, PL.y], [tg.x, tg.y]], d: r ? r.dist : hyp(tg.x - PL.x, tg.y - PL.y), tg, col: G.race ? 0xffffff : k === 'taxi' ? MKCOL.dest : k === 'snow' ? MKCOL.order : MKCOL[tg.type] };
-      if (k === 'nav' && G.race && G.race.gates && G.race.gi < G.race.gates.length - 1) {          // in a race the line runs on past the gate to the next one, so the turn after it is no surprise
-        const nx = G.race.gates[G.race.gi + 1], r2 = routeBetween(tg.x, tg.y, nx.x, nx.y); R.pts = R.pts.concat(r2 ? r2.pts : [], [[nx.x, nx.y]]);
+      const rc = G.race || EF.R; if (k === 'nav' && rc && rc.gates && rc.gi < rc.gates.length - 1) {          // in a race the line runs on past the gate to the next one, so the turn after it is no surprise
+        const nx = rc.gates[rc.gi + 1], r2 = routeBetween(tg.x, tg.y, nx.x, nx.y); R.pts = R.pts.concat(r2 ? r2.pts : [], [[nx.x, nx.y]]);
       }
     }
     G.rt[k] = R; drawRoute(CTX2 ? k + '2' : k, R, both ? (k === 'taxi' ? .85 : k === 'snow' ? -.85 : 0) : 0);
@@ -7246,7 +7249,7 @@ function hud() {
   const w = (G.seenMk || (G.att > .03 && !G.civOnly)) && G.heat === 0; if (G.seenMk) G.civOnly = false; else if (G.seen) G.civOnly = true; $('watch').hidden = !w; if (w) { $('att').style.transform = 'scaleX(' + clamp(G.att, 0, 1) + ')'; $('att').className = G.att > .5 ? 'crit' : ''; }
   // standing in a marker you already used: offer the action key to open it again
   let again = null; if (PL.speed() < 2.5 && !G.race && G.mode === 'play') for (const m of MK) if (m.cool && !m.off && m.type !== 'pin' && m.type !== 'fin' && hyp(m.x - PL.x, m.y - PL.y) <= m.r) { again = m; break; }
-  $('prompt').hidden = !again; if (again) setT($('prompt-t'), mkLabel(again) + ' nochmal öffnen');
+  if (G.rvk && G.useCtx) again = null; $('prompt').hidden = !again; if (again) setT($('prompt-t'), mkLabel(again) + ' nochmal öffnen');
   pipsHud($('mate-c'), G.mate, G.mateMax); pipsHud($('kit-c'), G.kit, G.kitMax); $('kit').hidden = G.kit <= 0; $('mate').hidden = G.mate <= 0 && G.turbo <= 0;      // only what you carry
   const gl = $('goals').children.length > 0; $('goals').hidden = !gl; $('status').querySelector('.gl').hidden = !gl;
   $('turbo-bar').style.transform = 'scaleX(' + clamp(G.turbo / TURBO_T, 0, 1) + ')'; $('mate').classList.toggle('live', G.turbo > 0); if (TCH.on) { setT($('t-mate-n'), G.mate + '/' + G.mateMax); const tb = $('t-mate'); tb.classList.toggle('live', G.turbo > 0); tb.classList.toggle('empty', G.mate <= 0 && G.turbo <= 0); }      // on a phone the Mate button itself shows the bottles
@@ -7257,14 +7260,14 @@ function hud() {
   G.lastStreet = nm; if (ns && nm === ns.seg.st.name) kiezStreet(ns);
   const fresh = KZ.signT > G.t; setT($('street'), fresh ? KZ.sign : nm); $('sign').classList.toggle('new', fresh); careerHud(); revHud();      // a street driven for the first time shows on the sign for a moment
   // job panel: one row for the fare (yellow), one for the nearest delivery (blue), one for your own navi target
-  const f = G.race ? null : G.fare, o = G.race ? null : G.actOrd, rt = G.rt, nv = G.tg.nav;
+  const f = G.race || EF.on ? null : G.fare, o = G.race || EF.on ? null : G.actOrd, rt = G.rt, nv = G.tg.nav;
   jobRow('job-taxi', f ? f.p.n + ' → ' + f.dname : '', f ? 'Noch ' + m10(rt.taxi && rt.taxi.d) + (f.wish ? ' · ' + wishLine(f) : '') : '', f ? (f.wish && f.wish.lim && !f.wish.lost ? clamp(1 - f.t / f.wish.lim, 0, 1) : clamp(1 - f.t / (f.par * 1.5), 0, 1)) : -1);
   if (o) {
     const t = Math.max(0, Math.ceil(o.t)), lack = G.stock < o.qty;
     jobRow('job-snow', (G.viaSrc ? 'Erst Ware holen: ' + G.viaSrc.name + ' · dann ' : 'Lieferung: ') + o.spot.name + ' · ' + o.qty + ' ×',
       (o.late ? 'Zu spät, 30 % Abzug' : (t / 60 | 0) + ':' + pad2(t % 60)) + ' · ' + m10(rt.snow && rt.snow.d) + (lack && !G.viaSrc ? ' · zu wenig Ware dabei' : '') + (o.fg ? ' · ⚠ Fremdes Gebiet' : '') + (G.orders.length > 1 ? ' · +' + (G.orders.length - 1) + ' weitere' : ''), o.late ? 0 : clamp(o.t / 90, 0, 1));
   } else jobRow('job-snow', '');
-  if (G.race) jobRow('job-nav', '');                                    // the banner at the top shows the race
+  if (G.race || EF.on) jobRow('job-nav', '');                                    // the banner at the top shows the race
   else jobRow('job-nav', nv ? 'Navi: ' + (G.gpsPick ? mkLabel(nv) : ['', tickOff() ? 'Lager' : 'Ticker', 'Werkstatt', 'Mate'][G.gpsMode]) : '', nv ? m10(rt.nav && rt.nav.d) : '', -1);
   if (nv && !G.race) $('job-nav').style.setProperty('--jc', MKCSS[nv.type] || '#b56bff');      // the stripe takes the colour of where you are headed, like the line on the road
   $('job-nav').classList.toggle('race', !!G.race); $('job-x').hidden = !(f || o || nv || G.race);
@@ -7396,7 +7399,7 @@ function stepWorld(dt, driving) {
   for (const p of HPED) p.update(dt);
   G.pdT -= dt; if (G.pdT <= 0) { G.pdT = .15; coopAround(spawnPed); }
   for (const c of COPS) c.update(dt);
-  for (const tr of TRAINS) { const hide = G.race && tr.kind === 'tram'; if (hide !== !!tr.hid) { tr.hid = hide; for (const g of tr.cars) g.visible = !hide; } if (!hide) tr.update(dt); }      // trams leave the streets during a race
+  for (const tr of TRAINS) { const hide = (G.race || EF.on) && tr.kind === 'tram'; if (hide !== !!tr.hid) { tr.hid = hide; for (const g of tr.cars) g.visible = !hide; } if (!hide) tr.update(dt); }      // trams leave the streets during a race
   updateLights(G.t); updSparks(dt); if (typeof updCity === 'function') updCity(dt);
   for (const a of ALARM) a.m.visible = a.until > G.t && ((G.t * 5 | 0) & 1) === 1;
   for (const b of BUB) if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.el.style.display = 'none'; }
@@ -7440,7 +7443,7 @@ function steerHelp(c, cs, st, off) {
   return clamp(st + add * k, -1, 1);
 }
 function simulate(dt) {
-  G.t += dt; G.clock += dt * (G.rm ? 0 : G.rek ? REK.spd : .75); careerTick(dt); revTick(dt); guideTick(dt);
+  G.t += dt; G.clock += dt * (G.rm ? 0 : G.rek ? REK.spd : .75); careerTick(dt); if (!EF.on) revTick(dt); else fsTick(dt); guideTick(dt);
   if (G.admin) { G.money = 999999; if (ADM.turbo) G.turbo = TURBO_T; }
   let thr = clamp((KEY.up ? 1 : 0) - (KEY.down ? 1 : 0) + PAD.thr + TCH.thr, -1, 1), hb = !!KEY.hb || PAD.hb || TCH.hb, st = clamp((KEY.left ? 1 : 0) - (KEY.right ? 1 : 0) + PAD.st + TCH.st, -1, 1);
   if (G.mode === 'dialog') { thr = 0; st = 0; hb = true; }                // a window is open: the car stands, the night goes on
@@ -7474,7 +7477,7 @@ function simulate(dt) {
       if (Math.random() < .4) say(t.x, t.y, pick(['Bist du irre?!', 'Meine Karre!', 'Ey!!', 'Polizei!!', 'Hast du Tomaten auf den Augen?']));
     } else { imp = Math.max(imp, i); if (i > 1.2 && t.stun <= 0) { t.stun = 2.6; sfx('horn2'); } }
   }
-  if (!G.race && !hi) for (const tr of TRAINS) if (tr.kind === 'tram') for (const p of tr.pos) {
+  if (!G.race && !EF.on && !hi) for (const tr of TRAINS) if (tr.kind === 'tram') for (const p of tr.pos) {
     if (Math.abs(p.x - PL.x) > 9 || Math.abs(p.y - PL.y) > 9) continue;
     const c = Math.cos(p.a), s = Math.sin(p.a); let i = 0; for (const k of [-3.2, 0, 3.2]) i = Math.max(i, PL.pushOut(p.x + c * k, p.y + s * k, 1.35, c * tr.v, s * tr.v));
     if (i > 0) { imp = Math.max(imp, i); if (G.t > G.bellCd) { G.bellCd = G.t + 2; sfx('bell'); } }
@@ -7504,8 +7507,8 @@ function simulate(dt) {
   stepWorld(dt, true); updPolice(dt); if (G.mode !== 'play' && !dlgLive()) return;
   coopStep(dt);
   if (G.rm && G.rm.edit && KEY.use) { KEY.use = false; rmEditAdd(); }      // laying out your own track
-  updJobs(dt); if (G.mode === 'play') checkMarkers(dt); else G.useCtx = ''; KEY.use = false; touchCtx(); useHint();
-  coopErrands(dt); updHeli(dt); updPfand(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); railTick(dt); updBiz(dt); updStory(dt); updEdgeWall();
+  if (EF.on) efNav(dt); else updJobs(dt); if (G.mode === 'play') checkMarkers(dt); else G.useCtx = ''; KEY.use = false; touchCtx(); useHint();
+  coopErrands(dt); updHeli(dt); if (!EF.on) { updPfand(); updBlitz(); } updFog(); if (!EF.on) updGoals(dt); updSkid(dt); if (!EF.on) updMafia(dt); updWater(dt); updParked(dt); updFences(dt); railTick(dt); if (!EF.on) updBiz(dt); updStory(dt); updEdgeWall();
   { const ri = updRival(dt); if (ri > 4.5) crash(ri); }
   if (G.mode !== 'play' && G.mode !== 'dialog') return;
   place(PLG, PL.x, PL.y, PL.a, PL.z); tiltCar(PLG, PL); PLG.userData.tail.material = thr < 0 && PL.vf > 1 || hb ? PLG.userData.tb : PLG.userData.tn;
@@ -7525,6 +7528,7 @@ function renderTitle() {
   $('t-garage').hidden = P.tut < 2; careerTitle();
 }
 function toTitle() {
+  if (G.rvk) efOff();
   titleTop();
   chaseOff(); lootOff(); $('atk-warn').hidden = true;
   coopEnd();
@@ -7600,7 +7604,7 @@ function endShift(why) {
 }
 function nextNight() { if (G.rvk) rvkPlay(); else if (G.rek) rekStart(); else if (G.admin) startShift(true); else startSlot(); }
 function setPause(p) {
-  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; $('p-net').hidden = !NET.url || G.tutor || !!G.rm; $('p-net').textContent = NET.room ? 'Einladungslink kopieren · Raum ' + NET.room : 'Freunde einladen (online)'; if (G.rvk) { const c = rvkMyClan(); $('p-net').hidden = !c || c.n >= rvkRule('clan_max'); $('p-net').textContent = 'Freund in den Clan einladen'; } coopCarLabel(); zzPause(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
+  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = EF.on ? 'Fahrt abbrechen' : 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; $('p-net').hidden = !NET.url || G.tutor || !!G.rm; $('p-net').textContent = NET.room ? 'Einladungslink kopieren · Raum ' + NET.room : 'Freunde einladen (online)'; if (G.rvk) { const c = rvkMyClan(); $('p-net').hidden = !c || c.n >= rvkRule('clan_max'); $('p-net').textContent = 'Freund in den Clan einladen'; } coopCarLabel(); zzPause(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || (!!G.rm && !EF.on); if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
   else if (!p && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; }
 }
 function toggleMap() { if (G.mode === 'play') { G.mode = 'map'; $('bigmap').hidden = false; for (const s of document.querySelectorAll('.legend [data-u]')) s.hidden = !unl(s.dataset.u) || (s.dataset.u === 'rev' && !revOn()); $('maptip').hidden = true; bigFit(); drawBig(); mapSel(); } else if (G.mode === 'map') { G.mode = 'play'; $('bigmap').hidden = true; BIG.ptr.clear(); } }
@@ -7825,7 +7829,7 @@ function initInput() {
   $('p-menu').onclick = () => { if (G.mode !== 'pause') return; G.mode = 'play'; $('pause').hidden = true; if (!G.admin) saveGame(); toTitle(); };
   $('p-coop').onclick = () => coopMenu(); $('p-net').onclick = () => G.rvk ? rvkInvite($('p-net')) : netInvite(); $('use-hint').onclick = () => { KEY.use = true; }; $('duel-btn').onclick = () => duelAsk(); $('duel-less').onclick = () => duelStep(-1); $('duel-more').onclick = () => duelStep(1); $('duel-no').onclick = () => duelNo();
   $('p-coopcar').onclick = () => coopCarNext();
-  let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); } };
+  let pe = 0; $('p-end').onclick = () => { if (EF.on) { G.mode = 'play'; $('pause').hidden = true; efQuit(); return; } if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); } };
   $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); };
   for (const id of ['p-sound', 't-sound']) $(id).onclick = openSound; for (const id of ['p-opts', 't-opts']) $(id).onclick = openOpts; for (const id of ['p-career', 't-career']) $(id).onclick = openCareer; for (const id of ['p-help', 't-help', 'i-help']) $(id).onclick = openHelp; $('h-close').onclick = closeHelp; $('ib-close').onclick = closeInbox; $('ir-prev').onclick = () => { radioPrev(); inboxRadio(); }; $('ir-next').onclick = () => { radioNext(); inboxRadio(); }; $('ir-off').onclick = () => { if (AU.radio) { G.radioLast = AU.radio; radioSet(0); } else radioSet(G.radioLast && radioHas(G.radioLast) ? G.radioLast : 1); inboxRadio(); }; $('phone').addEventListener('click', e => { if (!e.target.closest('#ph-offer')) openInbox(); });
   /* a tap (or click) beside an open window closes it, like its own Zurück button */
@@ -9192,7 +9196,7 @@ function duelRobbed(p) {
   toast(p.n + ' hat dich gerammt und dir ' + eur0(amt) + ' abgezogen.', 'bad'); sfx('bad'); rumble(1, 1, 300);
 }
 const DUEL_BETS = [10, 20, 50, 100, 150, 200, 300, 500, 750, 1000];
-const duelOn = () => !!(DUEL.rc && (DUEL.rc.st === 'count' || DUEL.rc.st === 'go'));          // lined up or racing: nothing but the gates stands in the street
+const duelOn = () => EF.on || !!(DUEL.rc && (DUEL.rc.st === 'count' || DUEL.rc.st === 'go'));          // lined up or racing: nothing but the gates stands in the street
 const duelMax = () => Math.min(1000, Math.floor(G.money / 10) * 10);
 /* one step up or down the list of stakes, never more than I have on me */
 function duelStep(dir) {
@@ -9211,7 +9215,7 @@ function duelMsg(p, m) {
   if (m.w === 'ask') {
     const bet = clamp(Math.round((+m.bet || 0) / 10) * 10, 10, 1000), mine = rc && rc.id === p.id && rc.st === 'sent', again = rc && rc.id === p.id && rc.st === 'asked';
     if (mine && !m.re && String(NET.id) < String(p.id)) return;          // we both asked at the same moment: one offer stands, the other one answers it
-    if ((rc && !mine && !again) || G.mode !== 'play' || duelMax() < 10 || hyp(p.x - PL.x, p.y - PL.y) > 90) { duelSay(p.id, 'no'); return; }
+    if ((rc && !mine && !again) || EF.on || G.mode !== 'play' || duelMax() < 10 || hyp(p.x - PL.x, p.y - PL.y) > 90) { duelSay(p.id, 'no'); return; }
     DUEL.rc = { id: p.id, bet, st: 'asked', until: now + 20000 }; DUEL.bet = Math.max(10, Math.min(bet, duelMax())); DUEL.shown = null; sfx('good');
     toast(m.re ? p.n + ' schlägt ' + eur0(bet) + ' vor. Unten annehmen, anderen Einsatz vorschlagen oder ablehnen.' : p.n + ' fordert dich zum Rennen um ' + eur0(bet) + '. Unten annehmen, anderen Einsatz vorschlagen oder ablehnen.', 'good');
   }
@@ -9264,7 +9268,7 @@ function duelBtn() {
     const mx = duelMax(), bet = Math.min(DUEL.bet, mx);
     if (rc && rc.st === 'asked' && now < rc.until) { const p = NET.peers.get(rc.id); cap = (p ? p.n : 'Jemand') + ' will ein Rennen um ' + eur0(rc.bet) + (mx < rc.bet ? ' · du hast ' + eur0(mx) : ''); txt = bet === rc.bet ? 'Annehmen' : eur0(bet) + ' vorschlagen'; pm = no = true; off = bet < 10; }
     else if (rc && rc.st === 'sent') { const p = NET.peers.get(rc.id); txt = 'Warte auf ' + (p ? p.n : 'Antwort') + ' · ' + eur0(rc.bet); off = true; }
-    else if (!rc && now >= DUEL.askT) { const p = duelNear(); if (p && bet >= 10) { txt = 'Rennen gegen ' + p.n + ' · ' + eur0(bet); pm = true; } }
+    else if (!rc && !EF.on && now >= DUEL.askT) { const p = duelNear(); if (p && bet >= 10) { txt = 'Rennen gegen ' + p.n + ' · ' + eur0(bet); pm = true; } }
   }
   const key = txt + '|' + cap;
   if (DUEL.shown !== key) { DUEL.shown = key; el.textContent = txt; bar.hidden = !txt; el.disabled = off; $('duel-cap').textContent = cap; $('duel-cap').hidden = !cap; $('duel-less').hidden = $('duel-more').hidden = !pm; $('duel-no').hidden = !no; }
@@ -9343,7 +9347,7 @@ function netFrame(dt) {
     else { const k = clamp((rt - a.t) / (b.t - a.t || 1), 0, 1); p.x = a.x + (b.x - a.x) * k; p.y = a.y + (b.y - a.y) * k; p.a = a.a + angDiff(b.a, a.a) * k; p.z = a.z + (b.z - a.z) * k; p.deck = a.dk === 1 && b.dk === 1; p.fall = !p.deck && (a.dk > 0 || b.dk > 0) && p.z > terrH(p.x, p.y) + .05; p.vx = b.vx; p.vy = b.vy; }
     if (!p.deck && !p.fall) p.z = terrH(p.x, p.y);          /* on the street he stands on my ground, hills included; up on the U2 track and while he falls off it, his own height counts */
     if (still) { if (hyp(p.x - PL.x, p.y - PL.y) < 3.6 && hyp(p.vx, p.vy) > 6 && now > (NET.bumpS || 0)) { NET.bumpS = now + 500; sfx('crash', .5); rumble(.5, .5, 160); duelRobbed(p); } }
-    else if (play && !G.ut && Math.abs(p.x - PL.x) < 9 && Math.abs(p.y - PL.y) < 9) {
+    else if (play && !EF.on && !G.ut && Math.abs(p.x - PL.x) < 9 && Math.abs(p.y - PL.y) < 9) {
       const x = p.x, y = p.y, vx = p.vx, vy = p.vy, mine = hyp(PL.vx, PL.vy), imp = carCar(PL, p); p.x = x; p.y = y; p.vx = vx; p.vy = vy;          // I give way on my screen, he does on his: where he really is, only he decides
       if (imp > 4.5 && G.t > NET.bump) { NET.bump = G.t + .4; sparks((PL.x + x) / 2, (PL.y + y) / 2, 6); sfx('crash', clamp(imp / 14, .2, .7)); rumble(.5, .5, 160); if (NET.sb && imp > 6 && hyp(vx, vy) > mine + 2) duelRobbed(p); }
     }
@@ -10769,7 +10773,7 @@ function bigmNote() {
   return 'Der janze Prenzlauer Berg jehört dir. Pass uff, die Banden wollen ihre Kieze zurück.';
 }
 function updStory(dt) {
-  if (G.rm) return rmTick(dt);
+  if (G.rm) return EF.on ? efTick(dt) : rmTick(dt);
   if (G.race) return updRace(dt);
   if (G.heist) return updHeist(dt);
   if (G.tutor && G.tutS < TUT.length) return;
@@ -12271,7 +12275,7 @@ function eckInit() {
    ============================================================ */
 const RVK_COL = [0x4aa8ff, 0xff6fb5, 0x2ed3c6, 0xffe14a, 0xf0f0f0, 0xb08a5a, 0x7f8cff, 0x9fb3c8], RVK_KEY = 'schnee-online-clan-';
 const RVK = { code: 'STADT', st: null, p: null, t: 0, busy: false, log: 0, q: [], sendT: 0, snooze: {}, told: {}, mock: false, view: false, nacht: false, dt: 0, saveT: 0, pushing: false, again: false, starting: false, sure: 0, want: 0, fail: false, hitT: {}, liveT: {}, posts: {}, hits: {} };
-const RVK_ERR = { fremd: 'Du bist in keinem Clan.', nicht_boss: 'Hier bist du nicht mehr Boss.', stufe_max: 'Mehr Sicherheit geht nicht.', clan_name: 'Clanname: 2 bis 14 Zeichen, nur Buchstaben, Ziffern und Leerzeichen.', clan_vergeben: 'Den Clan gibt es schon. Tritt ihm bei oder nimm einen anderen Namen.', clan_voll: 'Der Clan ist schon voll.', clan_weg: 'Diesen Clan gibt es nicht mehr.', im_clan: 'Du bist schon in einem Clan.', stadt_voll: 'Die Stadt ist voll.', zu_viele: 'Zu viele Clans an einem Tag gegründet. Morgen wieder.', zu_gross: 'Der Spielstand ist zu groß.', netz: 'Keine Verbindung zum Server.', falsche_pin: 'Falsche PIN. Bitte in den Einstellungen neu einloggen.' };
+const RVK_ERR = { fahrt: 'Ein Revier wird jetzt in der Entscheidungsfahrt verteidigt. Lade die Seite neu.', versuche: 'Deine drei Versuche sind weg.', zu_knapp: 'Die Frist läuft gleich ab, das reicht nicht mehr für eine Fahrt.', fremd_fahrt: 'Dieser Kampf geht deinen Clan nichts an.', fremd: 'Du bist in keinem Clan.', nicht_boss: 'Hier bist du nicht mehr Boss.', stufe_max: 'Mehr Sicherheit geht nicht.', clan_name: 'Clanname: 2 bis 14 Zeichen, nur Buchstaben, Ziffern und Leerzeichen.', clan_vergeben: 'Den Clan gibt es schon. Tritt ihm bei oder nimm einen anderen Namen.', clan_voll: 'Der Clan ist schon voll.', clan_weg: 'Diesen Clan gibt es nicht mehr.', im_clan: 'Du bist schon in einem Clan.', stadt_voll: 'Die Stadt ist voll.', zu_viele: 'Zu viele Clans an einem Tag gegründet. Morgen wieder.', zu_gross: 'Der Spielstand ist zu groß.', netz: 'Keine Verbindung zum Server.', falsche_pin: 'Falsche PIN. Bitte in den Einstellungen neu einloggen.' };
 const rvkAcc = () => cloudOn() && !!CL.name;
 const rvkNow = () => Date.now() / 1000 + RVK.dt;
 const rvkWho = n => (RVK.st && RVK.st.spieler.find(s => s.name === n)) || null;
@@ -12440,7 +12444,7 @@ async function rvkSend() {
   if (res.err) { RVK.t = 0; return; }                              // refused (protected meanwhile, already wobbling): the next state says why
   rvkApply(res); rvkRunners(); if (!G.live) return;
   if (res.art === 'nimmt') { const v = 100, mate = res.erbe && res.erbe !== res.ich ? res.erbe : ''; G.money += v; G.stats.karEur += v; G.stats.took++; banner('Revier übernommen', r.n, '+' + eur0(v) + ' · ' + (mate ? 'Du hältst schon ' + rvkRule('boss_max') + ', Boss ist hier jetzt ' + mate + ' aus deinem Clan. ' : 'Du bist hier jetzt Boss. ') + rvkRule('schutz_h') + ' Stunden lang kann es euch niemand nehmen', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); saveGame(); }
-  else if (res.art === 'wackelt') { const k = r.sv, b = Math.max(0, Math.round(+res.beute || 0)); if (b) { G.money += b; G.stats.karEur += b; } banner('Revier wackelt', r.n, (b ? '+' + eur0(b) + ' aus der Kasse. ' : '') + (k.o || 'Der Boss') + ' und sein Clan haben bis ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + ' Zeit, es zu verteidigen. Sonst bist du dort Boss.', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); }
+  else if (res.art === 'wackelt') { const k = r.sv, b = Math.max(0, Math.round(+res.beute || 0)); if (b) { G.money += b; G.stats.karEur += b; } banner('Revier wackelt', r.n, (b ? '+' + eur0(b) + ' aus der Kasse. ' : '') + (k.o || 'Der Boss') + ' und sein Clan haben bis ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + ' Zeit, es eure Zeit zu schlagen. Sonst bist du dort Boss.', 'kiez'); sfx('good'); EF.ask = { r, t: 3.5 }; if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); }
   else if (res.art === 'eine_reicht') toast(r.n + ' ist sturmreif. Aber bei diesem Clan wackelt schon ein Revier, und mehr als eins auf einmal geht nicht.');
   else if (res.art === 'voll') toast(r.n + ' ist sturmreif. Aber ' + (res.clan_voll ? 'euer Clan hält schon ' + rvkRule('clan_rev_max') + ' Reviere, mehr geht nicht.' : 'in deinem Clan hat gerade niemand mehr Platz für ein Revier.') + ' Gebt erst eins ab.');
 }
@@ -12453,6 +12457,7 @@ async function rvkPoll() {
 }
 function rvkTick(dt) {
   fsTick(dt);
+  efWatch(dt);
   if (!P || !P.rvk || !G.live) return; RVK.sendT -= dt; RVK.t -= dt;
   if (P.heiss && Date.now() - P.heiss.t > 5000 && !rvkHot()) { delete P.heiss; rvkSave(); }          // got away properly
   if (!RVK.busy) { if (RVK.q.length) { if (RVK.sendT <= 0) rvkSend(); } else if (RVK.t <= 0) rvkPoll(); }
@@ -12460,6 +12465,7 @@ function rvkTick(dt) {
 }
 /* a Revier of your clan wobbles: the red pillar. Be there in time and it stands again */
 function rvkAlarm(r) {
+  RVK.snooze[r.id] = 1e9; return;          // the red pillar of a wobbling Revier is the start line of the deciding run now (fahrt.js)
   const R = G.rev, at = rvkWho(r.sv.a), id = at ? 'f' + at.farbe : r.crew0, cr = CREWS[id]; let s = null;
   for (let i = 0; i < 30 && !s; i++) { const q = spotNear(rnd(r.bb[0] + 40, r.bb[2] - 40), rnd(r.bb[1] + 40, r.bb[3] - 40)); if (revAt(q.x, q.y) === r && hyp(q.x - PL.x, q.y - PL.y) > 120 && !MK.some(m => hyp(m.x - q.x, m.y - q.y) < 40)) s = q; }
   if (!s) { RVK.snooze[r.id] = G.t + 30; return; }
@@ -12483,7 +12489,8 @@ function rvkFeed(log) {
     if (l.id <= RVK.log) continue; RVK.log = l.id; if (RVK.p) RVK.p.rvkLog = l.id; const e = E(l.ecke), n = e.n, mine = l.wer === me, us = rvkMate(l.wer), them = !!l.ziel && rvkMate(l.ziel);
     if (l.art === 'nimmt') { if (us && !mine) sms(l.wer, n + ' gehört jetzt uns. Ich bin dort Boss.', 'good'); }
     else if (l.art === 'wackelt') { if (them) sms(l.wer, n + ' wackelt. Ihr habt 24 Stunden.' + (l.wert > 0 ? ' Die ' + eur0(l.wert) + ' aus eurer Kasse habe ich schon.' : ''), 'bad'); else if (us && !mine) sms(l.wer, n + ' wackelt. ' + l.ziel + ' hat 24 Stunden.', 'good'); }
-    else if (l.art === 'faellt') { if (them) sms(l.wer, n + ' gehört jetzt uns. Von euch war keiner da.', 'bad'); else if (mine) banner('Revier gefallen', n, 'Niemand hat verteidigt. Du bist dort jetzt Boss.', 'kiez'); else if (us) sms(l.wer, n + ' ist gefallen. Ich bin dort jetzt Boss.', 'good'); }
+    else if (l.art === 'faellt') { if (them) sms(l.wer, n + ' gehört jetzt uns. Unsere Zeit hat von euch keiner geschlagen.', 'bad'); else if (mine) banner('Revier gefallen', n, 'Keiner hat eure Zeit geschlagen. Du bist dort jetzt Boss.', 'kiez'); else if (us) sms(l.wer, n + ' ist gefallen. Ich bin dort jetzt Boss.', 'good'); }
+    else if (l.art === 'zeit') { EF.t = 0; if (them) sms(l.wer, efT(l.wert / 100) + ' ' + e.in + '. Schlagt das mal.', 'bad'); else if (us && !mine) sms(l.wer, 'Ich hab ' + e.in + ' ' + efT(l.wert / 100) + ' vorgelegt.', 'good'); }
     else if (l.art === 'haelt') { if (them) sms(l.wer, n + ' bleibt bei uns. Netter Versuch.', 'bad'); else if (us && !mine) sms(l.wer, n + ' verteidigt. ' + l.ziel + ' geht leer aus.', 'good'); }
     else if (l.art === 'erwischt') { if (them) sms('Eure Leute', 'Wir haben ' + l.wer + ' ' + e.in + ' erwischt. Das Revier steht wieder fester.', 'good'); }
     else if (l.art === 'krone') { if (my && my.name === l.wer) banner('Clan der Woche', l.wer, l.wert + ' Punkte. Die Krone gehört euch.', 'rank'); else sms('Kiezfunk', l.wer + ' ist Clan der Woche, ' + l.wert + ' Punkte.'); }
@@ -12523,7 +12530,7 @@ async function rvkPlay() {
   const out = { bet: !again && RVK_QUIT ? clamp(q.pfand | 0, 0, 1000) : 0, hot: !again && RVK_QUIT > 1 && q.heiss && Date.now() - q.heiss.t < 6 * 3600e3 ? String(q.heiss.id) : '' }; delete q.pfand; delete q.heiss;          // last time he shut the page in the middle of a race or of a hit
   if (out.bet) q.money = Math.max(0, (q.money || 0) - out.bet);
   q.rvk = 1; fixProfile(q); G.admin = false; G.rek = false; P = q; GAR = P.g; RVK.p = q; G.rvk = true; REVIERE = ECKEN;
-  RVK.q.length = 0; RVK.snooze = {}; RVK.told = {}; RVK.hitT = {}; RVK.liveT = {}; RVK.hits = {}; RVK.t = 25; RVK.sendT = 0; RVK.busy = false; RVK.log = q.rvkLog || 0;
+  EF.key = ''; EF.ask = null; EF.said = {}; RVK.q.length = 0; RVK.snooze = {}; RVK.told = {}; RVK.hitT = {}; RVK.liveT = {}; RVK.hits = {}; RVK.t = 25; RVK.sendT = 0; RVK.busy = false; RVK.log = q.rvkLog || 0;
   rvkApply(st); $('rvk').hidden = true; startShift(false); G.rvk = true; G.otT = 0; G.otSaid = 0; netSbJoin(RVK.code);
   if (out.bet || out.hot) { const e = ECKEN.find(x => x.id === out.hot); setTimeout(() => { if (!G.rvk) return; toast('Du bist letztes Mal mittendrin ausgestiegen. ' + (out.bet ? 'Dein Renneinsatz von ' + eur0(out.bet) + ' ist weg. ' : '') + (e ? 'Beim Abziehen ' + e.in + ' giltst du als erwischt.' : ''), 'bad'); if (e) rvkCall('ck_erwischt', { p_ecke: e.id }).then(() => { RVK.t = 0; }); if (out.bet) saveGame(false); }, 5000); }
   const news = st.log.filter(l => l.id > RVK.log).slice(-5), last = st.log.length ? st.log[st.log.length - 1].id : RVK.log; RVK.log = Math.max(RVK.log, last - news.length);
@@ -12581,7 +12588,7 @@ function rvkMenu(want) {
   $('rvk').hidden = false; RVK.view = false; RVK.sure = 0; RVK.fail = false; RVK.st = null; if (want) RVK.want = want; rvkMsg(''); rvkPanel();
   if (rvkAcc()) rvkLoad(); else if (RVK.want) rvkMsg('Zum Beitreten erst einloggen oder ein Konto anlegen. Danach geht es direkt zum Clan.', true);
 }
-async function rvkLoad() { const r = await rvkCall('ck_stand', { p_seit: 0 }); if (r.err) { RVK.st = null; RVK.fail = true; rvkMsg(r.err); } else { RVK.fail = false; rvkSet(r); RVK.view = true; } rvkPanel(); if (!r.err) pushLoad().then(() => { if (!$('rvk').hidden && PUSH.key) rvkPanel(); }); }
+async function rvkLoad() { const r = await rvkCall('ck_stand', { p_seit: 0 }); if (r.err) { RVK.st = null; RVK.fail = true; rvkMsg(r.err); } else { RVK.fail = false; rvkSet(r); RVK.view = true; if (r.ecken.some(k => k.w)) efLoad(); else EF.f = {}; } rvkPanel(); if (!r.err) pushLoad().then(() => { if (!$('rvk').hidden && PUSH.key) rvkPanel(); }); }
 async function rvkFound(name) { const r = await rvkCall('ck_gruenden', { p_clan: name, p_car: rvkCar(P) }); if (r.err) { rvkMsg(r.err); return; } RVK.want = 0; rvkSet(r); rvkMsg(''); rvkPanel(); }
 async function rvkJoin(id) {
   const r = await rvkCall('ck_beitreten', { p_clan: id, p_car: rvkCar(P) });
@@ -12642,14 +12649,15 @@ function rvkPanel0() {
   }
   const nR = cnt[mine.id] || 0;
   sub.textContent = mine.name + ' · ' + mine.n + ' von ' + max + ' Leuten · ' + nR + ' von ' + st.ecken.length + ' Revieren · Wertung bis Sonntag 20 Uhr';
+  efPanel(add, btn);
   for (const s of mem[mine.id] || []) {
     const row = add('div', 'rvk-row'), dot = add('i', '', null, row), t = add('div', '', null, row), o = own[s.name] || []; dot.style.background = hex6(HOME_COL);
     add('b', '', s.name + (s.name === me ? ' (du)' : '') + (mine.chef === s.name ? ' · Gründer' : ''), t);
     add('span', '', (o.length ? 'Boss: ' + o.join(', ') : 'noch kein Revier') + ' · ' + Math.round(s.punkte) + ' Punkte' + (s.name === me ? '' : fsSeen(s)), t);
     if (mine.chef === me && s.name !== me) btn(RVK.sure === s.name ? 'Wirklich?' : 'Rauswerfen', async () => { if (RVK.sure !== s.name) { RVK.sure = s.name; rvkPanel(); return; } const r = await rvkCall('ck_raus', { p_wen: s.name }); RVK.sure = 0; if (r.err) { rvkMsg(r.err); return; } rvkSet(r); rvkPanel(); }, '', row);
   }
-  for (const k of st.ecken) if (k.w && k.o && rvkMate(k.o)) add('p', 'o-note bad', E(k.e) + ' wackelt: ' + k.a + ' greift an. Verteidigt es in eurer nächsten Nacht, spätestens ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + '.');
-  for (const k of st.ecken) if (k.w && k.o && !rvkMate(k.o) && rvkMate(k.a)) add('p', 'o-note ok', E(k.e) + ' wackelt und fällt ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + ' an ' + (k.a === me ? 'dich' : k.a) + ', wenn ' + k.o + ' und sein Clan nicht verteidigen.');
+  for (const k of st.ecken) if (k.w && k.o && !EF.f[k.e] && rvkMate(k.o)) add('p', 'o-note bad', E(k.e) + ' wackelt: ' + k.a + ' greift an. Verteidigt es in eurer nächsten Nacht, spätestens ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + '.');
+  for (const k of st.ecken) if (k.w && k.o && !EF.f[k.e] && !rvkMate(k.o) && rvkMate(k.a)) add('p', 'o-note ok', E(k.e) + ' wackelt und fällt ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + ' an ' + (k.a === me ? 'dich' : k.a) + ', wenn ' + k.o + ' und sein Clan nicht verteidigen.');
   btn('Nacht starten', rvkPlay, 'rvk-go');
   const row = add('div', 'rk-btns');
   if (mine.n < max) btn('Freund in den Clan einladen', ev => rvkInvite(ev.target), '', row);
@@ -12667,7 +12675,7 @@ function rvkPanel0() {
   }
   add('div', 'lab', 'Die Stadt'); rank.forEach((c, i) => crow(c, (i + 1) + '. '));
   const free = st.ecken.filter(k => !k.o).length; if (free) { const r2 = add('div', 'rvk-row'), d2 = add('i', '', null, r2), t2 = add('div', '', null, r2); d2.style.background = '#6b7088'; add('b', '', 'Die Banden', t2); add('span', '', free + (free === 1 ? ' Revier' : ' Reviere') + ' · fallen sofort, wenn ihr sie auf 0 % bringt', t2); }
-  add('p', 'o-note', 'So holt ihr ein Revier: dort liefern und die Läufer abziehen, bis es bei 0 % ist. Bei einem anderen Clan wackelt es dann 24 Stunden. Verteidigt keiner an der roten Säule, bist du dort Boss. Ein Boss hält höchstens ' + rvkRule('boss_max') + ' Reviere, ein Clan ' + rvkRule('clan_rev_max') + '. Bist du voll, geht ein gewonnenes Revier an jemanden aus deinem Clan. Ein angekratztes Revier erholt sich von allein, ' + rvkRule('erholung') + ' % pro Stunde ohne Angriff.');
+  add('p', 'o-note', 'So holt ihr ein Revier: dort liefern und die Läufer abziehen, bis es bei 0 % ist. Bei einem anderen Clan wackelt es dann, und die Entscheidungsfahrt beginnt: Ihr legt in einer Runde durch den Kiez eine Zeit vor, der andere Clan hat 24 Stunden, sie zu schlagen. Jeder hat drei Versuche, alle fahren das gleiche Leihauto. Schafft es keiner, bist du dort Boss. Ein Boss hält höchstens ' + rvkRule('boss_max') + ' Reviere, ein Clan ' + rvkRule('clan_rev_max') + '. Bist du voll, geht ein gewonnenes Revier an jemanden aus deinem Clan. Ein angekratztes Revier erholt sich von allein, ' + rvkRule('erholung') + ' % pro Stunde ohne Angriff.');
   add('p', 'o-note', 'Jedes Revier füllt seinem Boss eine Kasse: ' + eur0(rvkRule('kasse_h')) + ' pro Stunde, höchstens ' + rvkRule('kasse_max_h') + ' Stunden lang. Abholen an der orangen Säule im Revier. Dort baust du auch die Sicherheit aus: Stufe 1 bis 3, so viele Ticker jagen jeden, der dort abzieht. Zieht jemand bei euch ab, geht sofort der Alarm los, und du siehst ihn und deine Ticker auf der Karte, solange er im Revier ist oder ein Ticker an ihm dran bleibt. In einem Revier, in dem du Boss bist, siehst du jeden auf der Karte, solange du selbst dort bist. Für den Rest der Stadt gibt es in der Garage Radar und Störsender.');
 }
 
@@ -12708,6 +12716,188 @@ function zzBoot() {
 /* each half belongs to the account it was opened for: its storage carries that name, and the same account in both halves would be one player in two cars */
 function zzOther(name) { return !!ZZ && String(name).trim().toLowerCase() !== ZZ.host.name(ZZ.n).toLowerCase(); }
 
+/* ---------- the deciding run (Entscheidungsfahrt) ----------
+   A wobbling Revier is driven for, not clicked for. Everybody of both clans has three tries at the same lap through exactly this Kiez,
+   all in the same loan car: the attackers set a time, the defenders have to beat it before the 24 hours are up. The best attacker drives along
+   as a ghost car. Counting, comparing and deciding happens on the server (ck_fahrt, ck_fahrt_los, ck_fahrt_fertig in supabase-clankrieg.sql).
+   While it lasts the night stands still for the driver: no police, no traffic, no jobs, no clock. Afterwards his own car stands where it stood. */
+/* the laps: start (also the finish), then the gates in the middle of a block, set so that the shortest way from one to the next is the lap itself.
+   Lengths and the times to beat while nobody has driven are in the SQL (ck_fahrt_strecke). */
+const EF_KURS = {
+  mauer: [[-1157,-109],[-1164,-241],[-1011,-218],[-928,-72],[-1078,-72]], falk: [[-810,715],[-733,880],[-896,908],[-888,726]],
+  jahn: [[-583,694],[-771,721],[-863,633],[-711,598]], arnim: [[-620,1312],[-705,1202],[-675,1038],[-557,1185]],
+  helmi: [[-109,40],[19,226],[-99,286],[-217,106],[-200,-1]], gethse: [[-67,579],[-87,710],[-159,840],[-220,719],[-206,499]],
+  humann: [[206,881],[357,979],[415,1134],[264,1103],[161,945]], sbahn: [[424,468],[358,414],[440,242],[569,338]], kultur: [[-229,-147],[-74,-240],[-36,-38],[-258,-8]],
+  oder: [[-941,-185],[-969,-24],[-1173,-117],[-1164,-241],[-1023,-224]], zion: [[-1125,-591],[-918,-599],[-960,-448],[-1140,-464]],
+  kollwitz: [[181,-422],[186,-285],[9,-248],[-18,-429],[111,-477]], wasser: [[-19,-689],[-47,-858],[149,-849],[140,-726]],
+  teuto: [[-684,-851],[-800,-948],[-709,-1116],[-653,-1016],[-649,-917]], thael: [[1166,567],[1009,495],[985,354],[1142,316],[1241,492]],
+  froebel: [[627,-106],[525,35],[425,-97],[577,-196]], wins: [[433,-340],[374,-390],[586,-500],[580,-410]],
+  arns: [[1041,-599],[1186,-714],[1269,-650],[1062,-497],[992,-502]], fhain: [[1021,-1067],[1100,-1223],[1280,-1183],[1125,-1060]]
+};
+const EF = { on: false, busy: false, R: null, snap: null, f: {}, key: '', t: 0, mk: {}, said: {}, want: '', ask: null };
+const EF_CAR = 'hatch', efT = t => rmTime(t), efD = d => Math.abs(d).toFixed(1).replace('.', ',') + ' s';
+/* on which side my clan is in the fight for a Revier: v = we hold it, a = we want it, '' = not our business */
+function efSide(e) { const k = e && e.sv; return !k || !k.w || !k.o ? '' : rvkMate(k.o) ? 'v' : rvkMate(k.a) ? 'a' : ''; }
+const efFoe = n => { const w = rvkWho(n), c = w && rvkClan(w.clan); return c ? 'Der Clan ' + c.name : n; };
+const efLeft = i => i.rest + (i.rest === 1 ? ' Versuch' : ' Versuche');
+/* may a run begin right now? Not with somebody on my tail, not in the middle of something else */
+function efWhy() {
+  if (CO.on) return 'Die Entscheidungsfahrt fährt jeder allein. Spieler 2 muss dafür aussteigen.';
+  if (G.heat > 0 || (G.rev && (G.rev.chase || G.rev.loot))) return 'Erst die Verfolger abschütteln, dann die Entscheidungsfahrt.';
+  if (G.race || G.heist || duelOn() || G.inkasso || G.ut || (TAILC && TAILC.on)) return 'Erst das andere zu Ende bringen, dann die Entscheidungsfahrt.';
+  return '';
+}
+/* ---------- what is going on: the fights my clan is in, times and tries left ---------- */
+async function efLoad() {
+  if (EF.loading) return; EF.loading = true; EF.t = 40; const r = await rvkCall('ck_fahrt', { p_ecke: null }); EF.loading = false;
+  if (r.err || !Array.isArray(r.f)) return; EF.f = {}; for (const i of r.f) if (EF_KURS[i.e]) EF.f[i.e] = i; efMarks(); if (!$('rvk').hidden) rvkPanel();
+}
+/* the pillar at the start line, as long as there is a try left; red like every other attack */
+function efMarks() {
+  for (const id in EF.mk) { const i = EF.f[id], e = ECKEN.find(x => x.id === id); if (G.rvk && G.live && i && i.rest > 0 && efSide(e) === i.seite && MK.includes(EF.mk[id])) continue; if (G.gpsPick === EF.mk[id]) { G.gpsPick = null; G.routeT = 0; } rmMarker(EF.mk[id]); delete EF.mk[id]; }
+  if (!G.rvk || !G.live || EF.on) return;
+  for (const id in EF.f) {
+    const i = EF.f[id], e = ECKEN.find(x => x.id === id); if (EF.mk[id] || i.rest < 1 || efSide(e) !== i.seite) continue;
+    const s = spotNear(EF_KURS[id][0][0], EF_KURS[id][0][1]); EF.mk[id] = mkMarker('fight', s, { ef: 1, r: e, name: (i.seite === 'v' ? 'Verteidigen: ' : 'Zeit vorlegen: ') + e.n }, 6.2);
+    if (i.seite === 'v' && !EF.said[id + i.bis]) {
+      EF.said[id + i.bis] = 1; sms(e.sv.a, 'In der Runde ' + e.in + ' steht ' + efT(i.zeit) + '. Schlagt das mal.', 'bad'); sfx('heat'); if (!G.gpsPick && !G.gpsMode) { G.gpsPick = EF.mk[id]; G.routeT = 0; }
+      toast(e.n + ' wackelt! An der roten Säule startet die Entscheidungsfahrt. Zu schlagen: ' + efT(i.ziel) + ', Zeit bis ' + rvkWhen(i.bis) + '.', 'bad');
+    }
+  }
+}
+/* every step of a normal night: keep the list fresh, start what was picked in the menu, offer the run right after the Revier began to wobble */
+function efWatch(dt) {
+  const k = ECKEN.map(e => efSide(e) ? e.id + e.sv.w : '').join(''); if (k !== EF.key) { EF.key = k; EF.t = 0; efMarks(); }
+  EF.t -= dt; if (EF.t <= 0 && (k || Object.keys(EF.f).length)) efLoad();
+  if (G.mode !== 'play' || DLG || EF.busy) return;
+  if (EF.want && G.t > 1) { const e = ECKEN.find(x => x.id === EF.want); EF.want = ''; if (e) efGo(e); return; }
+  const A = EF.ask; if (A && (A.t -= dt) <= 0) { if (A.t < -90 || efSide(A.r) !== 'a') EF.ask = null; else if (!efWhy() && EF.f[A.r.id]) { EF.ask = null; efOffer(A.r); } }
+}
+/* the window at the pillar */
+function efOffer(r) {
+  const i = EF.f[r.id], k = r.sv; if (!i || !efSide(r)) { toast('Der Kampf um ' + r.n + ' ist schon entschieden.'); efLoad(); return; }
+  const why = efWhy(); if (why) { toast(why, 'bad'); return; }
+  const me = RVK.st.ich, von = i.von === me ? 'dir' : i.von, v = i.seite === 'v', nr = 'Versuch ' + (i.n + 1) + ' von ' + i.max;
+  dialog({ kind: 'gang', gold: true, tag: 'Entscheidungsfahrt', title: r.n,
+    text: v ? k.a + ' will euer Revier. Fahr die Runde schneller als ' + (i.von ? i.von : 'die Vorgabe') + ', dann bleibt es bei euch.'
+      : 'Leg eine Zeit vor. ' + efFoe(k.o) + ' muss sie bis ' + rvkWhen(i.bis) + ' schlagen. Schafft es keiner, gehört das Revier ' + (k.a === me ? 'dir' : k.a) + '.',
+    warn: [v ? 'Zu schlagen: ' + efT(i.ziel) : 'Bisher: ' + efT(i.zeit), v ? (i.heim > 0 ? (i.von ? i.von + ' fuhr ' : 'Vorgabe ') + efT(i.zeit) + ', dazu ' + efD(i.heim) + ' Heimvorteil' : i.von ? 'gefahren von ' + von : 'die Vorgabe, bis jemand schneller vorlegt') : i.von ? 'von ' + von : 'die Vorgabe, wenn keiner schneller vorlegt'],
+    meta: 'Alle fahren das gleiche Leihauto · Zeit bis ' + rvkWhen(i.bis),
+    opts: [{ label: 'Losfahren', sub: nr, dis: i.rest < 1, fn: () => efGo(r) }, { label: 'Noch nicht', sub: 'Die rote Säule bleibt stehen', esc: 1, fn: () => { } }] });
+}
+/* ---------- the run itself ---------- */
+async function efGo(r) {
+  if (EF.busy) return; const why = EF.on ? '' : efWhy(); if (why) { toast(why, 'bad'); return; }
+  EF.busy = true; G.freeze = Math.max(G.freeze, 3); const res = await rvkCall('ck_fahrt_los', { p_ecke: r.id }); EF.busy = false;
+  if (!G.rvk || !G.live) return;
+  if (res.err || !res.f) { G.freeze = 0; toast(res.err === 'zu_spaet' ? 'Zu spät: Der Kampf um ' + r.n + ' ist schon entschieden.' : RVK_ERR[res.err] || 'Das hat nicht geklappt.', 'bad'); if (EF.on) efStop(); RVK.t = 0; EF.t = 0; return; }
+  EF.f[r.id] = Object.assign({}, res.f, { weg: undefined });
+  if (!efStart(r, res)) { efStop(); toast('Die Strecke lässt sich hier nicht aufbauen. Lade die Seite neu.', 'bad'); }
+}
+function efStart(r, res) {
+  const K = EF_KURS[r.id], i = res.f, gates = K.slice(1).concat([K[0]]).map(duelGate), s = nearestSeg(K[0][0], K[0][1], true, 2); if (gates.some(g => !g) || !s) return false;
+  if (!EF.on) efPark(); else efClear();
+  const sg = s.seg, bx = sg.ax + sg.dx * s.t, by = sg.ay + sg.dy * s.t, legs = []; let px = bx, py = by, pts = [];
+  for (const g of gates) { const q = routeBetween(px, py, g.x, g.y); legs.push(q ? q.dist : hyp(g.x - px, g.y - py)); pts = pts.concat(q ? q.pts : [[px, py], [g.x, g.y]]); px = g.x; py = g.y; }
+  const p1 = pts.find(q => hyp(q[0] - bx, q[1] - by) > 6) || [gates[0].x, gates[0].y], sgn = (p1[0] - bx) * sg.dx + (p1[1] - by) * sg.dy >= 0 ? 1 : -1, ha = Math.atan2(sg.dy * sgn, sg.dx * sgn), off = clamp(sg.st.w * .3, 1.3, 2.4);
+  for (const t of TRAF) t.kill(); for (const p of PEDS) p.kill(); for (const c of COPS) c.kill(); for (const b of RB.slice()) clearBlock(b); G.trT = G.pdT = 1e9;          // an empty street, the same for everybody
+  parkedReset(); fenceReset(); railReset(); resetSkid();
+  Object.assign(PL, { x: bx + Math.sin(ha) * off, y: by - Math.cos(ha) * off, a: ha, vx: 0, vy: 0, vf: 0, vr: 0, drift: 0, deck: false, fall: false }); PL.z = terrH(PL.x, PL.y); CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = ha; SKID.last = null; G.ut = null;
+  const R = EF.R = G.rm = { ef: true, r, id: res.id, i, gates, legs, gi: 0, t: 0, go: false, beep: 4, mk: null, rec: [], ghost: null, dist: legs.reduce((a, b) => a + b, 0) };
+  const path = Array.isArray(i.weg) && i.weg.length > 30 && i.weg.every(q => Array.isArray(q) && q.length === 3 && q.every(isFinite)) ? i.weg : efGuide(pts, i.zeit);
+  R.ghost = { g: ghMesh(EF_CAR), x: bx, y: by, path, t: i.zeit, name: i.von || 'Vorgabe' }; ghPlace(R); R.split = efSplits(path, gates, i.zeit);
+  efMark(R); duelVeil(true); for (const m of MK) if (m !== R.mk) m.g.visible = false; G.rHid = true; G.dmg = 0; G.wet = 0; G.turbo = 0; G.freeze = 3.6; document.body.classList.add('rmode', 'efmode');
+  toast((i.seite === 'v' ? 'Zu schlagen: ' : 'Bisher: ') + efT(i.ziel) + '. ' + gates.length + ' Tore, ' + Math.round(R.dist / 50) * 50 + ' m, einmal rum.', 'good'); return true;
+}
+/* my own car is put aside, with everything on me, and the loan car takes its place. The save game never sees it: nothing is saved during a run */
+function efPark() {
+  saveGame(false); const S = EF.snap = { g: {}, p: {}, stats: JSON.stringify(G.stats), cy: CAM.yaw };
+  for (const k of ['stock', 'mate', 'kit', 'grip2', 'dmg', 'wet', 'turbo', 'gpsPick', 'gpsMode', 'att', 'cleanMin']) S.g[k] = G[k]; for (const k of ['x', 'y', 'a', 'z', 'deck', 'fall']) S.p[k] = PL[k];
+  const g = JSON.parse(JSON.stringify(P.g)), c = rvkMyClan(); g.cur = EF_CAR; g.owned[EF_CAR] = true; g.lv[EF_CAR] = { motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 }; g.paint[EF_CAR] = c ? RVK_COL[c.farbe] || RVK_COL[0] : CARS[EF_CAR].col; if (g.neon) g.neon[EF_CAR] = 0; g.top = '';
+  EF.on = true; GAR = g; G.mate = 0; G.kit = 0; G.grip2 = 0; G.gpsMode = 0; applyCar(); povVis(); PLG.visible = true;
+}
+function efClear() { const R = EF.R; EF.R = null; G.rm = null; if (!R) return; ghDone(R); if (G.gpsPick === R.mk) G.gpsPick = null; rmMarker(R.mk); }
+/* back into the night: my car, my things, the place where I was */
+function efStop() {
+  if (!EF.on) return; const S = EF.snap; efClear(); EF.on = false; EF.snap = null; GAR = P.g; applyCar(); povVis(); PLG.visible = true; Object.assign(G, S.g); G.stats = JSON.parse(S.stats); Object.assign(PL, S.p, { vx: 0, vy: 0, vf: 0, vr: 0, drift: 0 });
+  CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = S.cy; SKID.last = null; G.dTime = 0; G.dScore = 0; G.freeze = 0; G.ut = null; G.trT = G.pdT = 0; G.routeT = 0; duelVeil(false); for (const m of MK) m.g.visible = !m.off; document.body.classList.remove('rmode', 'efmode'); setTask(''); EF.t = 0; efMarks();
+}
+/* the night ends or the page goes back to the menu: nothing of it may stay behind */
+function efOff() { efStop(); EF.f = {}; EF.key = ''; EF.ask = null; EF.said = {}; EF.want = ''; for (const id in EF.mk) rmMarker(EF.mk[id]); EF.mk = {}; }
+function efMark(R) {
+  if (R.mk) { if (G.gpsPick === R.mk) G.gpsPick = null; rmMarker(R.mk); }
+  const n = R.gates.length, last = R.gi >= n - 1; R.mk = mkMarker(last ? 'fin' : 'gate', R.gates[R.gi], { name: last ? 'Ziel' : 'Tor ' + (R.gi + 1) + '/' + n }, 9); G.gpsPick = R.mk; G.routeT = 0;
+}
+/* the only thing the navi has to do during a run: the line to the next gate and on to the one after it */
+function efNav(dt) { G.rHid = true; G.actOrd = null; G.viaSrc = null; G.gps = G.gpsPick; G.tg = { taxi: null, snow: null, nav: G.gpsPick }; G.routeT -= dt; if (G.routeT <= 0) { G.routeT = .5; calcRoutes(); } }
+/* nobody has driven yet: the ghost of the given time takes the lap by itself, slower round the corners, at exactly that time */
+function efGuide(pts, T) {
+  const q = []; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = hyp(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < L; s += 1) q.push([a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L]); } q.push(pts[pts.length - 1]);
+  const n = q.length, w = 5, p = q.map((_, i) => { let x = 0, y = 0, c = 0; for (let k = Math.max(0, i - w); k <= Math.min(n - 1, i + w); k++) { x += q[k][0]; y += q[k][1]; c++; } return [x / c, y / c]; });
+  const ang = i => { const a = p[Math.max(0, i - 3)], b = p[Math.min(n - 1, i + 3)]; return Math.atan2(b[1] - a[1], b[0] - a[0]); }, v = p.map((_, i) => clamp(20 - Math.abs(angDiff(ang(Math.min(n - 1, i + 4)), ang(Math.max(0, i - 4)))) * 13, 6, 20));
+  v[0] = 2; for (let i = 1; i < n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] * v[i - 1] + 9)); for (let i = n - 2; i > 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] * v[i + 1] + 14));
+  const t = [0]; for (let i = 1; i < n; i++) t.push(t[i - 1] + hyp(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) / v[i]); const k = T / t[n - 1], o = []; let j = 0;
+  for (let u = 0; u <= T; u += GH_DT) { while (j < n - 2 && t[j + 1] * k < u) j++; const f = clamp((u / k - t[j]) / (t[j + 1] - t[j] || 1), 0, 1), a = ang(j), x = p[j][0] + (p[j + 1][0] - p[j][0]) * f + Math.sin(a) * 1.5, y = p[j][1] + (p[j + 1][1] - p[j][1]) * f - Math.cos(a) * 1.5; o.push([Math.round(x * 10), Math.round(y * 10), Math.round(a * 100)]); }
+  return o;
+}
+/* when the ghost went through each gate */
+function efSplits(path, gates, T) { const o = []; let i = 0; for (const g of gates) { let j = i; while (j < path.length && !gatePassed({ x: path[j][0] / 10, y: path[j][1] / 10 }, g)) j++; if (j >= path.length) { o.push(null); continue; } o.push(j * GH_DT); i = j; } o[o.length - 1] = T; return o; }
+function efTick(dt) {
+  const R = EF.R; if (!R || R.over) return; G.dmg = 0; if (G.mode !== 'play') return;          // a window is open: the car stands and so does the clock
+  const i = R.i, n = R.gates.length, name = 'Entscheidungsfahrt: ' + R.r.n, goal = i.seite === 'v' ? 'zu schlagen ' : 'bisher ';
+  if (!R.go) {
+    const c = Math.max(1, Math.ceil(G.freeze)); setTask(name, G.freeze > 0 ? 'Start in ' + c + ' …' : 'Los!', 0);
+    if (c < R.beep && G.freeze > 0) { R.beep = c; sfx('click'); pop(String(c), 'plus'); }
+    if (G.freeze <= 0) { R.go = true; pop('LOS!', 'plus'); sfx('good'); rumble(.4, .6, 200); }
+    return;
+  }
+  R.t += dt; ghRecord(R); ghPlace(R);
+  if (gatePassed(PL, R.gates[R.gi])) {
+    const sp = R.split[R.gi]; R.gi++; const left = i.ziel - i.zeit, d = sp == null ? 0 : R.t - sp - left; if (R.gi >= n) return efFinish(R);
+    efMark(R); sfx('click'); pop('TOR ' + R.gi + '/' + n + (sp == null ? '' : ' · ' + (d < 0 ? '−' : '+') + efD(d)), d <= 0 ? 'plus' : 'minus');
+  }
+  setTask(name, (R.gi >= n - 1 ? 'Ziel' : 'Tor ' + (R.gi + 1) + '/' + n) + ' · ' + efT(R.t) + ' · ' + goal + efT(i.ziel), clamp(R.gi / n, 0, 1));
+  if (R.t > Math.max(200, i.ziel * 3)) { toast('Die Zeit ist längst um. Der Versuch ist weg.', 'bad'); efStop(); }
+}
+/* giving up costs the try: said before, not after */
+function efQuit() {
+  const R = EF.R; if (!R || R.over) return; const i = R.i;
+  dialog({ kind: 'gang', tag: 'Entscheidungsfahrt', title: 'Fahrt abbrechen?', text: 'Der Versuch ist dann weg. ' + (i.rest > 0 ? 'Du hast danach noch ' + efLeft(i) + '.' : 'Es war dein letzter.'), opts: [{ label: 'Weiterfahren', sub: 'Die Uhr stand solange', esc: 1, fn: () => { } }, { label: 'Abbrechen', fn: () => efStop() }] });
+}
+async function efFinish(R) {
+  R.over = true; const t = Math.round(R.t * 100) / 100; rmMarker(R.mk); if (G.gpsPick === R.mk) G.gpsPick = null; pop('IM ZIEL ' + efT(t), t < R.i.ziel ? 'plus' : 'minus'); sfx('good'); rumble(.4, .6, 200); G.freeze = 1e9; setTask('Im Ziel: ' + efT(t), 'Die Zeit wird gemeldet …', 1);
+  efSend(R, t);
+}
+/* the arrival has to reach the server: a dead spot costs patience, not the run */
+async function efSend(R, t) {
+  let res; for (let k = 0; k < 4; k++) { res = await rvkCall('ck_fahrt_fertig', { p_id: R.id, p_t: t, p_weg: R.rec }); if (EF.R !== R || !G.live) return; if (res.err !== 'netz') break; setTask('Im Ziel: ' + efT(t), 'Keine Verbindung, ich versuche es weiter …', 1); await new Promise(f => setTimeout(f, 2500)); if (EF.R !== R || !G.live) return; }
+  while (G.mode !== 'play' || DLG) { await new Promise(f => setTimeout(f, 200)); if (EF.R !== R || !G.live) return; }          // somebody paused at the finish
+  G.freeze = 0;
+  if (res.err === 'netz') { setTask(''); dialog({ kind: 'gang', tag: 'Entscheidungsfahrt', title: 'Keine Verbindung', text: 'Deine Zeit von ' + efT(t) + ' ist noch nicht beim Server.', opts: [{ label: 'Nochmal senden', fn: () => { G.freeze = 1e9; setTask('Im Ziel: ' + efT(t), 'Die Zeit wird gemeldet …', 1); efSend(R, t); } }, { label: 'Verwerfen', sub: 'Der Versuch ist dann weg', fn: () => efStop() }] }); return; }
+  if (res.err) { toast('Diese Fahrt konnte der Server nicht werten.', 'bad'); efStop(); return; }
+  rvkApply(res); if (res.f) EF.f[R.r.id] = res.f; else delete EF.f[R.r.id]; efResult(R, res, t);
+}
+function efResult(R, res, t) {
+  const r = R.r, i = R.i, f = res.f, k = r.sv, me = RVK.st.ich, v = i.seite === 'v', more = f && f.rest > 0, d = t - i.ziel, bis = rvkWhen(i.bis), out = () => { efStop(); rvkRunners(); };
+  const again = { label: 'Nochmal fahren', sub: more ? 'noch ' + efLeft(f) : '', fn: () => efGo(r) }, go = l => ({ label: l, esc: 1, fn: out });
+  const show = (title, text, opts, won) => { setTask(''); sfx(won ? 'good' : 'bad'); dialog({ kind: 'gang', gold: true, tag: 'Entscheidungsfahrt · ' + r.n, title, text, warn: ['Deine Zeit: ' + efT(t), (v ? 'zu schlagen waren ' : 'bisher ') + efT(i.ziel)], opts }); };
+  if (res.sieg) { show('Gehalten!', r.n + ' bleibt bei euch und steht wieder bei ' + rvkRule('halten') + ' %. Du warst ' + efD(d) + ' schneller als nötig.', [{ label: 'Zurück in die Nacht', esc: 1, fn: () => { out(); G.stats.def++; saveGame(); } }], true); return; }
+  if (res.vorbei) { show('Schon entschieden', k && k.o && rvkMate(k.o) ? (v ? 'Jemand aus deinem Clan war schneller im Ziel. ' : '') + r.n + ' gehört euch.' : r.n + ' ist nicht mehr zu holen.', [go('Zurück in die Nacht')], !!(k && k.o && rvkMate(k.o))); return; }
+  if (v) { const mine = rvkMyClan(); show((d < .05 ? 'Hauchdünn daneben' : efD(d) + ' zu langsam'), more ? 'Du hast noch ' + efLeft(f) + ', Zeit bis ' + bis + '.' : 'Das war dein letzter Versuch.' + (mine && mine.n > 1 ? ' Jetzt muss jemand aus deinem Clan ran, Zeit bis ' + bis + '.' : ''), more ? [again, go('Später')] : [go('Zurück in die Nacht')], false); return; }
+  if (res.neu) show('Vorgelegt: ' + efT(t), efFoe(k.o) + ' muss das bis ' + bis + ' schlagen. Schafft es keiner, gehört ' + r.n + ' ' + (k.a === me ? 'dir' : k.a) + '.', more ? [go('So stehen lassen'), again] : [go('Zurück in die Nacht')], true);
+  else show('Nicht schneller', 'Es bleibt bei ' + efT(f ? f.zeit : i.zeit) + (f && f.von ? ' von ' + (f.von === me ? 'dir' : f.von) : ', der Vorgabe') + '.', more ? [again, go('Später')] : [go('Zurück in die Nacht')], false);
+}
+/* ---------- in the clan menu: what is at stake, and straight to the start line ---------- */
+function efPanel(add, btn) {
+  for (const id in EF.f) {
+    const i = EF.f[id], e = ECKEN.find(x => x.id === id), k = RVK.st.ecken.find(x => x.e === id); if (!k || !k.w || !k.o) continue;
+    const v = i.seite === 'v', me = RVK.st.ich, row = add('div', 'rvk-row ef-row' + (v ? ' ef-v' : '')), dot = add('i', '', null, row), t = add('div', '', null, row); dot.style.background = v ? '#ff2a2a' : '#ffd23d';
+    add('b', '', e.n + (v ? ' wackelt' : ': ihr greift an'), t);
+    add('span', '', (v ? 'Zu schlagen: ' + efT(i.ziel) + (i.von ? ' von ' + i.von : '') + ' · sonst weg ' : (i.von ? 'Eure Zeit: ' + efT(i.zeit) + ' von ' + (i.von === me ? 'dir' : i.von) : 'Noch nichts vorgelegt, Vorgabe ' + efT(i.zeit)) + ' · fällt ') + rvkWhen(i.bis) + (v ? '' : ' an ' + (k.a === me ? 'dich' : k.a)) + ' · ' + (i.rest > 0 ? 'noch ' + efLeft(i) : 'keine Versuche mehr'), t);
+    if (i.rest > 0) btn(v ? 'Verteidigen' : i.von ? 'Nachlegen' : 'Zeit vorlegen', () => { EF.want = id; rvkPlay().then(() => { if (!G.live) EF.want = ''; }); }, v ? 'rvk-ok' : '', row);
+  }
+}
+
 /* ============================================================
    FEINSCHLIFF: the small things an online game does without being asked. Nothing here changes a rule.
    - the connection: the live channel comes back by itself for as long as the night lasts, at once when the phone wakes up or the
@@ -12718,7 +12908,7 @@ function zzOther(name) { return !!ZZ && String(name).trim().toLowerCase() !== ZZ
    - the name above another car carries his clan; a phone's screen stays on while you drive
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '14602286ac82';
+const FS_BUILD = '550a79b12f0e';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
@@ -12797,7 +12987,8 @@ function fsLine(l) {
   switch (l.art) {
     case 'nimmt': return l.wer + ' holt ' + n + ' von den Banden.';
     case 'wackelt': return l.wer + ' bringt ' + n + ' zum Wackeln' + (l.ziel ? ', Boss dort ist ' + l.ziel : '') + '.';
-    case 'faellt': return n + ' fällt an ' + l.wer + (l.ziel ? ', ' + l.ziel + ' hat nicht verteidigt' : '') + '.';
+    case 'faellt': return n + ' fällt an ' + l.wer + (l.ziel ? ', ' + l.ziel + ' war zu langsam' : '') + '.';
+    case 'zeit': return l.wer + ' legt ' + ((ECKEN.find(x => x.id === l.ecke) || {}).in || 'in ' + n) + ' eine Zeit von ' + efT(l.wert / 100) + ' vor.';
     case 'haelt': return l.wer + ' verteidigt ' + n + (l.ziel ? ' gegen ' + l.ziel : '') + '.';
     case 'erwischt': return l.wer + ' wird in ' + n + ' erwischt.';
     case 'krone': return l.wer + ' ist Clan der Woche.';
@@ -12948,7 +13139,7 @@ function guideStart() {
   for (const k in UNL) if (P.night === UNL[k] && !P.seen['u' + k]) newsCard(k);
 }
 function guideTick(dt) {
-  if (IQ.length && G.mode === 'play' && !DLG && !G.ut && !G.race && G.t > 1.2 && $('info').hidden) { infoShow(IQ.shift()); return; }
+  if (IQ.length && G.mode === 'play' && !DLG && !G.ut && !G.race && !EF.on && G.t > 1.2 && $('info').hidden) { infoShow(IQ.shift()); return; }
   if (!P || G.admin) return;
   if (G.heat > 0) tipOnce('heat'); if (G.offs > 0) tipOnce('flens'); if (G.inkasso) tipOnce('inkasso');
   if (revOn()) {

@@ -693,3 +693,171 @@ grant execute on function public.ck_stand(text, text, bigint), public.ck_gruende
   public.ck_treffer(text, text, text, int), public.ck_halten(text, text, text), public.ck_erwischt(text, text, text), public.ck_sichern(text, text, jsonb, boolean),
   public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_ausbau(text, text, text), public.ck_ticker(text, text, text, text),
   public.ck_push_key(), public.ck_push_an(text, text, jsonb), public.ck_push_aus(text, text, text), public.ck_push_holen(text), public.ck_push_schluessel(text, jsonb, text), public.ck_push_fertig(text, bigint[], text[]) to anon, authenticated;
+
+-- ---------- Die Entscheidungsfahrt: ein wackelndes Revier wird gefahren, nicht geklickt ----------
+-- Wackelt ein Revier, fährt jeder aus beiden Clans bis zu dreimal dieselbe Runde durch genau diesen Kiez, alle im gleichen Leihauto.
+-- Der Clan des Angreifers legt eine Zeit vor, sein Geisterwagen bleibt stehen. Schlägt sie jemand aus dem Clan des Bosses, bevor die
+-- Frist um ist, bleibt das Revier. Schafft es keiner, fällt es wie bisher (ck_abgleich). Hat noch niemand vorgelegt, gilt die Vorgabe.
+-- Alles hängt an ck_ecken.wackelt: Der Zeitpunkt ist zugleich der Name dieses einen Kampfes. Endet er, gelten seine Zeiten und Versuche nicht mehr.
+create table if not exists public.ck_fahrt_zeit (          -- die beste Zeit des Angreifer-Clans, mit der Fahrspur für den Geisterwagen
+  ecke    text primary key references public.ck_ecken(ecke) on delete cascade,
+  wackelt timestamptz not null,
+  name    text not null references public.saves(name) on delete cascade,
+  t       numeric(6,2) not null,
+  weg     jsonb not null,
+  at      timestamptz not null default now()
+);
+create table if not exists public.ck_fahrt_versuch (       -- jeder Versuch zählt vom Start an, auch wenn er abgebrochen wird
+  id      bigserial primary key,
+  ecke    text not null references public.ck_ecken(ecke) on delete cascade,
+  wackelt timestamptz not null,
+  name    text not null references public.saves(name) on delete cascade,
+  seite   text not null check (seite in ('a', 'v')),       -- a = greift an und legt vor, v = verteidigt
+  ziel    numeric(6,2) not null,                           -- die Zeit, die beim Start zu schlagen war: wird danach eine bessere vorgelegt, gilt für diesen Versuch noch die alte
+  t       numeric(6,2),
+  zaehlt  boolean not null default false,                   -- hat etwas bewirkt: das Revier gehalten oder eine neue Zeit vorgelegt
+  at      timestamptz not null default now()
+);
+create index if not exists ck_fahrt_versuch_wer on public.ck_fahrt_versuch (ecke, wackelt, name);
+alter table public.ck_fahrt_zeit enable row level security;
+alter table public.ck_fahrt_versuch enable row level security;
+revoke all on public.ck_fahrt_zeit, public.ck_fahrt_versuch from anon, authenticated;
+
+-- Die Zahlen dazu. Wie die anderen lassen sie sich in ck_stadt.regeln ändern.
+create or replace function public.ck_fahrt_zahl(j jsonb, k text)
+returns numeric language sql immutable as $$
+  select case when jsonb_typeof(j->k) = 'number' then (j->>k)::numeric else (jsonb_build_object(
+    'fahrt_max', 3,          -- so viele Versuche hat jeder
+    'fahrt_heim2', 1.5,      -- so viele Sekunden Vorteil hat der Verteidiger bei Sicherheitsstufe 2
+    'fahrt_heim3', 3,        -- und bei Stufe 3
+    'fahrt_rest_min', 3      -- so viele Minuten vor Ablauf der Frist beginnt keine Fahrt mehr, sie käme nicht rechtzeitig an
+  )->>k)::numeric end
+$$;
+-- Die Runden: Länge in Metern und die Vorgabe in Sekunden. Der Verlauf steht im Spiel (EF_KURS in werkzeug/clankrieg/fahrt.js).
+-- Vorgabe = ein vorsichtiger Testfahrer (höchstens 60 km/h) plus acht Prozent. Zügig gefahren sind 45 bis 50 Sekunden drin.
+create or replace function public.ck_fahrt_strecke(p_ecke text, out laenge numeric, out vorgabe numeric)
+language sql immutable as $$
+  select v.l, v.s from (values
+    ('mauer', 918, 66), ('falk', 760, 54), ('jahn', 839, 60), ('arnim', 847, 60), ('helmi', 921, 65), ('gethse', 999, 72), ('humann', 937, 66),
+    ('sbahn', 961, 69), ('kultur', 872, 62), ('oder', 918, 66), ('zion', 873, 64), ('kollwitz', 876, 62), ('wasser', 884, 65), ('teuto', 891, 65),
+    ('thael', 960, 67), ('froebel', 806, 57), ('wins', 790, 56), ('arns', 936, 66), ('fhain', 792, 58)) v (id, l, s)
+  where v.id = p_ecke
+$$;
+-- Der Heimvorteil: Ein gut gesichertes Revier schenkt dem Verteidiger ein paar Sekunden. Hängt nur hier an der Sicherheitsstufe.
+create or replace function public.ck_fahrt_heim(e public.ck_ecken, r public.ck_stadt)
+returns numeric language sql stable as $$
+  select case when e.stufe >= 3 then public.ck_fahrt_zahl(r.regeln, 'fahrt_heim3') when e.stufe = 2 then public.ck_fahrt_zahl(r.regeln, 'fahrt_heim2') else 0 end
+$$;
+-- Auf welcher Seite ein Clan in diesem Kampf steht: a, v oder keiner
+create or replace function public.ck_fahrt_seite(e public.ck_ecken, p_clan bigint)
+returns text language sql stable security definer set search_path = public as $$
+  select case when e.wackelt is null or p_clan is null then null
+    when exists (select 1 from public.ck_spieler where name = e.wem and clan = p_clan) then 'v'
+    when exists (select 1 from public.ck_spieler where name = e.angreifer and clan = p_clan) then 'a' end
+$$;
+-- Ein Kampf aus der Sicht eines Spielers: was zu schlagen ist, von wem, wie viele Versuche er noch hat und bis wann
+create or replace function public.ck_fahrt_info(e public.ck_ecken, r public.ck_stadt, p_nm text, p_seite text, p_weg boolean)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('e', e.ecke, 'seite', p_seite, 'zeit', q.zeit, 'von', q.von, 'heim', q.heim, 'ziel', q.zeit + case when p_seite = 'v' then q.heim else 0 end,
+    'rest', greatest(0, q.mx - q.n), 'max', q.mx, 'n', q.n,
+    'bis', public.ck_sek(e.wackelt + make_interval(hours => public.ck_zahl(r.regeln, 'fall_h')::int)))
+    || case when p_weg then jsonb_build_object('weg', q.weg) else '{}'::jsonb end
+  from (select least(s.vorgabe, z.t) as zeit, case when z.t < s.vorgabe then z.name end as von, case when z.t < s.vorgabe then z.weg end as weg,
+      public.ck_fahrt_heim(e, r) as heim, public.ck_fahrt_zahl(r.regeln, 'fahrt_max')::int as mx,
+      (select count(*) from public.ck_fahrt_versuch v where v.ecke = e.ecke and v.wackelt = e.wackelt and v.name = p_nm)::int as n
+    from public.ck_fahrt_strecke(e.ecke) s left join public.ck_fahrt_zeit z on z.ecke = e.ecke and z.wackelt = e.wackelt) q
+$$;
+
+-- Die Kämpfe, an denen mein Clan beteiligt ist. Mit p_ecke nur dieser eine, dann samt Fahrspur des Geisterwagens.
+create or replace function public.ck_fahrt(p_name text, p_pin text, p_ecke text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record; r public.ck_stadt; s public.ck_spieler;
+begin
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  select * into s from public.ck_spieler where name = w.nm;
+  if not found or s.clan is null then return jsonb_build_object('err', 'fremd'); end if;
+  perform public.ck_abgleich();
+  select * into r from public.ck_stadt where id = 1;
+  return jsonb_build_object('ok', true, 'f', coalesce((select jsonb_agg(public.ck_fahrt_info(k, r, w.nm, public.ck_fahrt_seite(k, s.clan), p_ecke is not null) order by k.wackelt)
+    from public.ck_ecken k where k.wackelt is not null and (p_ecke is null or k.ecke = p_ecke) and public.ck_fahrt_seite(k, s.clan) is not null), '[]'::jsonb));
+end $$;
+
+-- Losfahren: kostet einen Versuch. Zurück kommt die Nummer der Fahrt und was zu schlagen ist.
+create or replace function public.ck_fahrt_los(p_name text, p_pin text, p_ecke text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record; r public.ck_stadt; s public.ck_spieler; e public.ck_ecken; si text; j jsonb; v_id bigint;
+begin
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  update public.ck_spieler set gesehen = now() where name = w.nm and clan is not null returning * into s;
+  if not found then return jsonb_build_object('err', 'fremd'); end if;
+  perform public.ck_abgleich();
+  select * into r from public.ck_stadt where id = 1;
+  select * into e from public.ck_ecken where ecke = p_ecke and wackelt is not null for update;
+  if not found then return jsonb_build_object('err', 'zu_spaet'); end if;
+  si := public.ck_fahrt_seite(e, s.clan);
+  if si is null then return jsonb_build_object('err', 'fremd_fahrt'); end if;
+  if e.wackelt + make_interval(hours => public.ck_zahl(r.regeln, 'fall_h')::int) < now() + make_interval(mins => public.ck_fahrt_zahl(r.regeln, 'fahrt_rest_min')::int) then return jsonb_build_object('err', 'zu_knapp'); end if;
+  j := public.ck_fahrt_info(e, r, w.nm, si, true);
+  if (j->>'rest')::int < 1 then return jsonb_build_object('err', 'versuche'); end if;
+  delete from public.ck_fahrt_versuch where at < now() - interval '7 days';
+  insert into public.ck_fahrt_versuch (ecke, wackelt, name, seite, ziel) values (e.ecke, e.wackelt, w.nm, si, (j->>'ziel')::numeric) returning id into v_id;
+  return jsonb_build_object('ok', true, 'id', v_id, 'f', j || jsonb_build_object('rest', (j->>'rest')::int - 1, 'n', (j->>'n')::int + 1));
+end $$;
+
+-- Im Ziel. Geprüft wird, was sich prüfen lässt: Die Zeit kann nicht kürzer sein, als die Strecke hergibt, nicht länger, als seit dem Start
+-- vergangen ist, und die Fahrspur muss zur Strecke passen.
+create or replace function public.ck_fahrt_fertig(p_name text, p_pin text, p_id bigint, p_t numeric, p_weg jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record; r public.ck_stadt; v public.ck_fahrt_versuch; e public.ck_ecken; s public.ck_spieler; st record; j jsonb; t numeric(6,2); m numeric; sieg boolean := false; neu boolean := false; offen boolean;
+begin
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  perform public.ck_abgleich();
+  select * into v from public.ck_fahrt_versuch where id = p_id and name = w.nm for update;
+  if not found then return jsonb_build_object('err', 'fahrt_weg'); end if;
+  select * into s from public.ck_spieler where name = w.nm;
+  select * into r from public.ck_stadt where id = 1;
+  select * into st from public.ck_fahrt_strecke(v.ecke);
+  select * into e from public.ck_ecken where ecke = v.ecke for update;
+  offen := e.wackelt is not distinct from v.wackelt and public.ck_fahrt_seite(e, s.clan) is not distinct from v.seite;
+  if v.t is null then          -- kommt dieselbe Ankunft noch einmal (Funkloch), zählt sie nicht doppelt
+    if p_t is null or p_t < st.laenge / 28 or p_t > 900 or v.at + make_interval(secs => p_t::double precision) > now() + interval '1500 milliseconds' then return jsonb_build_object('err', 'zeit'); end if;
+    if p_weg is null or jsonb_typeof(p_weg) <> 'array' or octet_length(p_weg::text) > 180000 or jsonb_array_length(p_weg) < p_t * 3 then return jsonb_build_object('err', 'format'); end if;
+    if exists (select 1 from jsonb_array_elements(p_weg) q where case when jsonb_typeof(q) = 'array' then jsonb_array_length(q) <> 3 or jsonb_typeof(q->0) <> 'number' or jsonb_typeof(q->1) <> 'number' or jsonb_typeof(q->2) <> 'number' else true end) then return jsonb_build_object('err', 'format'); end if;
+    select sum(sqrt((x - lx) ^ 2 + (y - ly) ^ 2)) / 10 into m from (select x, y, lag(x) over (order by i) lx, lag(y) over (order by i) ly from (select (q->>0)::numeric x, (q->>1)::numeric y, i from jsonb_array_elements(p_weg) with ordinality z (q, i)) a) b;
+    if coalesce(m, 0) < st.laenge * .75 then return jsonb_build_object('err', 'format'); end if;
+    t := round(p_t, 2);
+    update public.ck_fahrt_versuch set t = round(p_t, 2) where id = v.id;
+    if offen and v.seite = 'v' and t < v.ziel then
+      sieg := true;
+      update public.ck_ecken set halt = public.ck_zahl(r.regeln, 'halten')::int, wackelt = null, angreifer = null where ecke = e.ecke;
+      insert into public.ck_log (wer, art, ecke, ziel, wert) values (w.nm, 'haelt', e.ecke, e.angreifer, round((v.ziel - t) * 100)::int);
+      perform public.ck_push(e.angreifer, 'Verteidigt', (public.ck_ecke_text(e.ecke)).n || ' bleibt bei ' || e.wem || '. ' || w.nm || ' war in der Entscheidungsfahrt schneller.', e.ecke, 43200);
+    elsif offen and v.seite = 'a' and t < ((public.ck_fahrt_info(e, r, w.nm, 'a', false))->>'zeit')::numeric then
+      neu := true;
+      insert into public.ck_fahrt_zeit (ecke, wackelt, name, t, weg) values (e.ecke, e.wackelt, w.nm, t, p_weg)
+        on conflict (ecke) do update set wackelt = excluded.wackelt, name = excluded.name, t = excluded.t, weg = excluded.weg, at = now();
+      insert into public.ck_log (wer, art, ecke, ziel, wert) values (w.nm, 'zeit', e.ecke, e.wem, round(t * 100)::int);
+    end if;
+    if sieg or neu then update public.ck_fahrt_versuch set zaehlt = true where id = v.id; end if;
+  else t := v.t; sieg := v.zaehlt and v.seite = 'v'; neu := v.zaehlt and v.seite = 'a'; end if;
+  perform public.ck_push_los();
+  j := case when offen and not sieg then public.ck_fahrt_info(e, r, w.nm, v.seite, false) end;
+  return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false, 't', t, 'sieg', sieg, 'neu', neu, 'vorbei', not offen and not sieg, 'zu', v.ziel, 'f', j);
+end $$;
+
+-- Hinfahren allein hält kein Revier mehr. Wer noch eine alte Seite offen hat, bekommt das gesagt; gehalten wird in ck_fahrt_fertig.
+create or replace function public.ck_halten(p_name text, p_pin text, p_ecke text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record;
+begin
+  select * into w from public.ck_wer(p_name, p_pin);
+  return jsonb_build_object('err', case when w.st <> 'ok' then w.st else 'fahrt' end);
+end $$;
+
+revoke all on function public.ck_fahrt_zahl(jsonb, text), public.ck_fahrt_strecke(text), public.ck_fahrt_heim(public.ck_ecken, public.ck_stadt), public.ck_fahrt_seite(public.ck_ecken, bigint),
+  public.ck_fahrt_info(public.ck_ecken, public.ck_stadt, text, text, boolean) from public, anon, authenticated;
+revoke all on function public.ck_fahrt(text, text, text), public.ck_fahrt_los(text, text, text), public.ck_fahrt_fertig(text, text, bigint, numeric, jsonb) from public;
+grant execute on function public.ck_fahrt(text, text, text), public.ck_fahrt_los(text, text, text), public.ck_fahrt_fertig(text, text, bigint, numeric, jsonb) to anon, authenticated;

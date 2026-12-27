@@ -2,7 +2,13 @@
 
 Eine gemeinsame Stadt mit 19 Revieren. Clans aus höchstens drei Leuten holen sie sich von den Banden und voneinander.
 Wer ein Revier holt, ist dort Boss. Reviere anderer Clans wackeln bei 0 % erst 24 Stunden, in denen der Boss oder sein
-Clan an der roten Säule verteidigen kann.
+Clan in der Entscheidungsfahrt verteidigen kann.
+
+Entscheidungsfahrt: Wackelt ein Revier, wird darum gefahren. Eine feste Runde durch den Kiez, rund eine Minute, alle im gleichen
+Leihauto. Wer angreift, legt eine Zeit vor; wer verteidigt, muss sie in 24 Stunden schlagen, dann steht das Revier wieder bei 50 %.
+Sonst fällt es. Jeder aus beiden Clans hat drei Versuche, die beste Zeit fährt als Geisterwagen mit. Hat noch keiner vorgelegt,
+gilt eine Vorgabe. Je Sicherheitsstufe über 1 bekommt der Verteidiger 1,5 Sekunden dazu. Start an der roten Säule oder direkt aus
+dem Clan-Menü. Solange einer fährt, steht für ihn die Nacht: keine Polizei, kein Verkehr, das eigene Auto wartet, wo es stand.
 
 Dazu: Jedes Revier füllt seinem Boss eine Kasse (30 € pro Stunde, höchstens 12 Stunden), abzuholen an seiner Säule im
 Revier. Dort baut er auch seine Ticker aus: bis zu drei (zu sehen an den Ringen der Säule), schneller (nie ganz so schnell
@@ -37,6 +43,13 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   dasselbe Konto auf einem zweiten Gerät in die Nacht, endet sie auf dem ersten. `clans/version.txt` trägt den Stempel des Baus: steht dort
   ein anderer als in der offenen Seite, bietet das Menü „Neue Version laden“ an. Im Clan-Menü: Neuigkeiten, „zuletzt da“, erste Schritte,
   Regeln eingeklappt. Über fremden Autos steht der Clan. Beim Fahren bleibt der Handy-Bildschirm an.
+- `fahrt.js` und `fahrt.py`: die Entscheidungsfahrt; `bauen.py` führt sie vor dem Feinschliff aus. `EF_KURS` hat je Revier Start (auch
+  Ziel) und Tore, Längen und Vorgaben stehen in `ck_fahrt_strecke()` im SQL. Beides gehört zusammen: Wer ein Tor verschiebt, misst die
+  Länge neu. Zeiten, Versuche und Fristen zählt der Server (`ck_fahrt`, `ck_fahrt_los`, `ck_fahrt_fertig`), die Seite meldet nur die
+  Zeit und den gefahrenen Weg. `ck_halten` verteidigt nichts mehr. Beim Freischalten zuerst das SQL, dann die Seite.
+- `test-fahrt.sql`: prüft die Regeln dazu (leert die Tabellen, nie in Supabase ausführen). `test-fahrt.js`: zwei Browser, vorlegen,
+  verteidigen, abbrechen, Funkloch im Ziel. Mit `runden` am Ende fährt es alle 19 Runden ab und vergleicht die Längen mit dem SQL;
+  nach Änderungen an Straßen einmal laufen lassen.
 - `test-feinschliff.js`: prüft das mit vier Browsern (einer im Handyformat), Aufbau wie `test-zwei-browser.js`.
 - Zu zweit an einem Rechner, jeder mit eigenem Konto: `clans/zu-zweit.html` (gebaut aus `zuzweit.html`) zeigt `clans/index.html` zweimal
   nebeneinander (`?sp=1`, `?sp=2`). `zuzweit-kopf.js` trennt die Hälften (Speicher, Controller, Fokus, Tastatur, Vollbild), `zuzweit.js` hat die

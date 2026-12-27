@@ -86,7 +86,8 @@ function fsLine(l) {
   switch (l.art) {
     case 'nimmt': return l.wer + ' holt ' + n + ' von den Banden.';
     case 'wackelt': return l.wer + ' bringt ' + n + ' zum Wackeln' + (l.ziel ? ', Boss dort ist ' + l.ziel : '') + '.';
-    case 'faellt': return n + ' fällt an ' + l.wer + (l.ziel ? ', ' + l.ziel + ' hat nicht verteidigt' : '') + '.';
+    case 'faellt': return n + ' fällt an ' + l.wer + (l.ziel ? ', ' + l.ziel + ' war zu langsam' : '') + '.';
+    case 'zeit': return l.wer + ' legt ' + ((ECKEN.find(x => x.id === l.ecke) || {}).in || 'in ' + n) + ' eine Zeit von ' + efT(l.wert / 100) + ' vor.';
     case 'haelt': return l.wer + ' verteidigt ' + n + (l.ziel ? ' gegen ' + l.ziel : '') + '.';
     case 'erwischt': return l.wer + ' wird in ' + n + ' erwischt.';
     case 'krone': return l.wer + ' ist Clan der Woche.';
