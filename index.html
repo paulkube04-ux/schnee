@@ -7174,6 +7174,15 @@ function curveHelp(c, cs, thr, st, off, dt) {
   const over = c.vf - 25; if (over <= 0) return thr;
   return Math.min(thr, thr + (-ASSI.brake / cs.brk - thr) * k * clamp(over / 4, 0, 1) * smooth(.6, 1, a) * in_);
 }
+/* top gear: after four seconds flat out on a main road with only small corrections at the wheel, a fast car finds up to 20 km/h more.
+   A real bend or lifting off ends it. Not in races, where the rivals are matched to your car */
+function topGear(c, cs, thr, st, dt) {
+  const k = G.race || G.rm || c.deck || c.fall ? 0 : fastCar(cs), a = Math.abs(st);
+  if (k) { const q = nearestSeg(c.x, c.y, true, 1); c.offMain = q && q.seg.st.c <= 2 && q.d < q.seg.st.w + 2 ? 0 : (c.offMain || 0) + dt; }      // crossing a side street does not count as leaving
+  if (!k || thr < .8 || c.offMain > .6 || c.vf < cs.vmax * .75 || c.held > .25) c.flat = 0; else if (a < .4) c.flat = (c.flat || 0) + dt;
+  const to = c.flat > 4 ? 5.6 * k : 0, e = c.extra || 0; c.extra = to > e ? Math.min(to, e + 3 * dt) : Math.max(to, e - 5 * dt);
+  return c.extra;
+}
 const ASSI = { brake: .5, side: .8, lane: .22, slide: .6, turn: 1 };
 /* a light hand on the wheel of fast cars: away from parked cars, traffic and walls the car is about to touch, and along the street while you are not steering.
    It adds to your steering and never takes it over; whoever is chasing you, or you are chasing, can still be rammed */
@@ -7197,7 +7206,7 @@ function simulate(dt) {
   if (G.freeze > 0) { G.freeze -= dt; thr = Math.min(thr, 0); hb = true; }                // waiting for the start signal
   const tb = G.turbo > 0 ? 1 : 0, lame = G.dmg > 75 ? .8 : 1; if (tb) G.turbo -= dt;
   // turbo: the car leaps forward, brakes like an anchor, and the tyres bite so hard that it stays on line through corners
-  const cs = G.cs; PL.acc = cs.acc * (1 + tb * 2.6) * lame; PL.vmax = cs.vmax * (1 + tb * .42) * lame; PL.mass = cs.mass * (tb ? 8 : 1); PL.brk = tb ? 2.8 : cs.brk;
+  const cs = G.cs; PL.acc = cs.acc * (1 + tb * 2.6) * lame; PL.vmax = (cs.vmax * (1 + tb * .42) + topGear(PL, cs, thr, st, dt)) * lame; PL.mass = cs.mass * (tb ? 8 : 1); PL.brk = tb ? 2.8 : cs.brk;
   thr = curveHelp(PL, cs, thr, st, hb || tb, dt);
   if (G.wet > 0) G.wet -= dt;
   PL.grip = tb ? (cs.grip + G.grip2) * 3.2 : (cs.grip + G.grip2) * (G.wet > 0 ? .45 : 1); PL.turn = tb ? cs.turn * 1.25 : calmTurn(cs, PL.vf);
@@ -7752,7 +7761,7 @@ function coopStep(dt) {
   if (hit(2)) asP2(() => useKit());
   if (G.freeze > 0) { thr = Math.min(thr, 0); hb = true; }
   const cs = P2S.cs, tb = P2S.turbo > 0 ? 1 : 0, lame = P2S.dmg > 75 ? .8 : 1; if (tb) P2S.turbo -= dt;
-  Object.assign(PL2, { acc: cs.acc * (1 + tb * 2.6) * lame, vmax: cs.vmax * (1 + tb * .42) * lame, mass: cs.mass * (tb ? 8 : 1), brk: tb ? 2.8 : cs.brk, grip: tb ? (cs.grip + G.grip2) * 3.2 : cs.grip + G.grip2, turn: tb ? cs.turn * 1.25 : calmTurn(cs, PL2.vf), canDrift: !(tb && !hb) });
+  Object.assign(PL2, { acc: cs.acc * (1 + tb * 2.6) * lame, vmax: (cs.vmax * (1 + tb * .42) + topGear(PL2, cs, thr, st, dt)) * lame, mass: cs.mass * (tb ? 8 : 1), brk: tb ? 2.8 : cs.brk, grip: tb ? (cs.grip + G.grip2) * 3.2 : cs.grip + G.grip2, turn: tb ? cs.turn * 1.25 : calmTurn(cs, PL2.vf), canDrift: !(tb && !hb) });
   if (tb && !hb) PL2.drift = 0;
   const x0 = PL2.x, y0 = PL2.y, edge = COL.edge; PL2.step(dt, curveHelp(PL2, cs, clamp(thr, -1, 1), st, hb || tb, dt), steerHelp(PL2, cs, clamp(st, -1, 1), hb), hb); COL.edge = edge;
   let imp = PL2.hitParked();
