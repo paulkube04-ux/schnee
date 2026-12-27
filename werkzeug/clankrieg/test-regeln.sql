@@ -5,7 +5,7 @@
 \pset format unaligned
 create or replace function t_ok(what text, cond boolean) returns void language plpgsql as $$ begin if cond is not true then raise exception 'FEHLER: %', what; else raise notice 'ok: %', what; end if; end $$;
 truncate ck_log, ck_push_post, ck_push_abo, ck_push_tor; update ck_geheim set vapid_priv = null, vapid_pub = null, push_url = null, push_key = null, ping_at = null; delete from ck_spieler; delete from ck_clans; delete from saves;
-update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, ruhe_at = null;
+update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0, ruhe_at = null;
 update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null, krone_bis = null;
 select schnee_register('Moritz','1234'), schnee_register('Paul','4321'), schnee_register('Kim','5555'), schnee_register('Lea','7777'), schnee_register('Max','1111'), schnee_register('Ida','2222');
 create temp table v (k text primary key, j jsonb);
@@ -149,12 +149,39 @@ select t_ok('Ticker schlauer: Stufe 1', (ck_ticker('Paul','4321','helmi','kopf')
 select t_ok('Bild zeigt Tempo 2 und Köpfchen 1', (select (x->>'tp')::int = 2 and (x->>'kp')::int = 1 from jsonb_array_elements(ck_bild(null)->'ecken') x where x->>'e' = 'helmi'));
 select t_ok('Preise für den Ticker-Ausbau stehen in den Regeln', (ck_bild(null)->'runde'->'regeln'->>'tempo2_eur')::int = 900 and (ck_bild(null)->'runde'->'regeln'->>'kopf1_eur')::int = 400);
 select t_ok('Stufe steht im Stand, Meldung an den Clan', (select (x->>'st')::int = 3 from jsonb_array_elements(ck_stand('Kim','5555',0)->'ecken') x where x->>'e'='helmi') and (select count(*) from ck_log where art='ausbau' and wer='Paul') = 2);
+-- Läufer: jeder weitere bringt 10 € pro Stunde dazu, und was sie Erwischten abnehmen, liegt in der Kasse
+update ck_ecken set seit = now() - interval '2 hours', kasse_at = null, fang = 0 where ecke='helmi'; update ck_spieler set fang_at = null;
+select t_ok('drei Läufer: 2 Stunden = 80 €', (ck_kasse('Paul','4321','helmi')->>'eur')::int = 80);
+select t_ok('Clankollege kann nichts heimbringen lassen', ck_fang('Lea','7777','helmi',100)->>'err' = 'ecke');
+select t_ok('Bandenrevier: das Geld ist einfach weg', (ck_fang('Max','1111','wasser',100)->>'eur')::int = 0);
+insert into v values ('fang', ck_fang('Max','1111','helmi',150));
+select t_ok('Läufer bringen 150 € vom Erwischten heim', (j->>'eur')::int = 150 and (select fang from ck_ecken where ecke='helmi') = 150 and (select count(*) from ck_log where art='fang' and wer='Max' and ziel='Paul' and wert=150) = 1) from v where k='fang';
+insert into v values ('fang2', ck_fang('Max','1111','helmi',150));
+select t_ok('gleich noch einmal zählt nicht', (j->>'eur')::int = 0 and (select fang from ck_ecken where ecke='helmi') = 150) from v where k='fang2';
+update ck_spieler set fang_at = null;
+select t_ok('höchstens 400 € auf einmal', (ck_fang('Max','1111','helmi',99999)->>'eur')::int = 400);
+select t_ok('Bild zeigt, was die Läufer heimgebracht haben', (select (x->>'f')::int = 550 from jsonb_array_elements(ck_bild(null)->'ecken') x where x->>'e' = 'helmi'));
+update ck_ecken set fang = 1450 where ecke='helmi'; update ck_spieler set fang_at = null;
+select t_ok('mehr als 1.500 € davon liegen nie in der Kasse', (ck_fang('Max','1111','helmi',300)->>'eur')::int = 50);
+update ck_ecken set fang = 550, seit = now() - interval '1 hours', kasse_at = null where ecke='helmi';
+insert into v values ('fangk', ck_kasse('Paul','4321','helmi'));
+select t_ok('der Boss holt beides ab: 40 € verdient und 550 € heimgebracht', (j->>'eur')::int = 590 and (select fang from ck_ecken where ecke='helmi') = 0) from v where k='fangk';
+update ck_ecken set seit = now() - interval '4 hours', kasse_at = now() - interval '1 seconds' where ecke='helmi'; update ck_spieler set fang_at = null;
+-- der Boss stellt den Angreifer selbst: das Revier erholt sich um das, was der gerade weggenommen hat
+update ck_ecken set halt = 40, wackelt = null, angreifer = null, schutz = null where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 30, tat_start = now() where name = 'Max';
+select t_ok('gestellt: der eigene Clan zählt nicht', ck_gestellt('Lea','7777','helmi',30)->>'err' = 'ecke');
+insert into v values ('gest', ck_gestellt('Max','1111','helmi',30));
+select t_ok('gestellt: 30 % genommen, 30 % zurück', (j->>'ok')::boolean and (select halt from ck_ecken where ecke='helmi') = 70 and (select count(*) from ck_log where art='gestellt' and wer='Max' and ziel='Paul') = 1) from v where k='gest';
+update ck_spieler set tat_at = null, tat_summe = 5, tat_start = now() where name = 'Max';
+insert into v values ('gest2', ck_gestellt('Max','1111','helmi',90));
+select t_ok('gestellt: nie mehr, als er wirklich getroffen hat, aber mindestens 25', (select halt from ck_ecken where ecke='helmi') = 95) from v where k='gest2';
+update ck_ecken set halt = 100 where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0 where name = 'Max';
 -- Beute: wer ein Revier zum Wackeln bringt, nimmt die halbe Kasse mit
-update ck_ecken set seit = now() - interval '4 hours', kasse_at = null, halt = 3, schutz = null where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0;
+update ck_ecken set seit = now() - interval '4 hours', kasse_at = null, halt = 3, schutz = null, stufe = 2 where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0;
 insert into v values ('beute', ck_treffer('Max','1111','helmi',5));
-select t_ok('wackelt, die halbe Kasse ist Beute', j->>'art' = 'wackelt' and (j->>'beute')::int = 40) from v where k='beute';
-select t_ok('Meldung nennt den Betrag', (select wert = 40 from ck_log where art='wackelt' and ecke='helmi' order by id desc limit 1));
-select t_ok('die andere Hälfte bleibt dem Boss', (ck_kasse('Paul','4321','helmi')->>'eur')::int between 39 and 40);
+select t_ok('wackelt, die halbe Kasse ist Beute, mit zwei Läufern 30 € die Stunde', j->>'art' = 'wackelt' and (j->>'beute')::int = 60) from v where k='beute';
+select t_ok('Meldung nennt den Betrag', (select wert = 60 from ck_log where art='wackelt' and ecke='helmi' order by id desc limit 1));
+select t_ok('die andere Hälfte bleibt dem Boss', (ck_kasse('Paul','4321','helmi')->>'eur')::int between 59 and 60);
 -- fällt das Revier, beginnt der neue Boss bei Stufe 1
 update ck_ecken set wackelt = now() - interval '25 hours' where ecke='helmi';
 select t_ok('gefallen: neuer Boss, Stufe 1', (select (x->>'o') = 'Max' and (x->>'st')::int = 1 from jsonb_array_elements(ck_stand('Max','1111',0)->'ecken') x where x->>'e'='helmi'));
