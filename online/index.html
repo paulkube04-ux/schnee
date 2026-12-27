@@ -1616,7 +1616,7 @@ const inBox = (x, y) => x > W.box.x0 + 2 && x < W.box.x1 - 2 && y > W.box.y0 + 2
 
 class GB {                                       // geometry builder, map coords (x east, y north, h up)
   constructor(useUV, useE) { this.p = []; this.c = []; this.u = useUV ? [] : null; this.e = useE ? [] : null; }          // e: painted lines only, see paint()
-  v(x, y, h, col, u, v) { this.p.push(x, h, -y); this.c.push(col[0], col[1], col[2]); if (this.u) this.u.push(u || 0, v || 0); }
+  v(x, y, h, col, u, v) { this.p.push(x, STU.on ? stu(x, y, h) : h, -y); this.c.push(col[0], col[1], col[2]); if (this.u) this.u.push(u || 0, v || 0); }
   quad(ax, ay, ah, bx, by, bh, cx, cy, ch, dx, dy, dh, col, uv) {
     const u = uv || QUV;
     this.v(ax, ay, ah, col, u[0], u[1]); this.v(bx, by, bh, col, u[2], u[3]); this.v(cx, cy, ch, col, u[4], u[5]);
@@ -1653,7 +1653,7 @@ function packGeo(g) {
   const src = new Uint32Array(n), ix = new Uint32Array(n); let m = 0, top = 0;
   for (let i = 0; i < n; i += 3) {
     if (i % 6 === 0 && i + 5 < n && same(i, i + 3) && same(i + 2, i + 4)) { for (const k of [0, 1, 2, 5]) src[m + (k === 5 ? 3 : k)] = i + k; ix.set([m, m + 1, m + 2, m, m + 2, m + 3], i); m += 4; i += 3; }
-    else for (let k = 0; k < 3; k++) { src[m] = i + k; ix[i + k] = m++; }
+    else for (let k = 0; k < 3; k++) { let j = m - 1; const e = Math.max(0, m - 20); while (j >= e && !same(src[j], i + k)) j--; if (j < e) { src[m] = i + k; j = m++; } ix[i + k] = j; }          // a corner that one of the last triangles had already
   }
   for (let i = 0; i < K.length; i++) if (K[i] > top) top = K[i];
   const p = new Float32Array(m * 3), o = new Int8Array(m * 4), c = top > 1 ? new Float32Array(m * 4) : new Uint8Array(m * 4), u = U && new Float32Array(m * 2), x = E && new Float32Array(m * 3);
@@ -1670,6 +1670,8 @@ function packGeo(g) {
 class FB {
   constructor() { this.p = []; this.c = []; this.u = []; this.f = []; }
   quad(ax, ay, ah, bx, by, bh, cx, cy, ch, dx, dy, dh, col, uv, tr, tg, tb, sd, la, lb) {
+    if (GEF.on) { if (ah <= 0) ah = -.25; if (bh <= 0) bh = -.25; }          // a straight wall over bent ground: no light under it
+    if (STU.on) { ah = stu(ax, ay, ah); bh = stu(bx, by, bh); ch = stu(cx, cy, ch); dh = stu(dx, dy, dh); }
     this.p.push(ax, ah, -ay, bx, bh, -by, cx, ch, -cy, dx, dh, -dy); this.c.push(col[0], col[1], col[2]); this.u.push(uv[0], uv[1], uv[2], uv[3], uv[4], uv[5], uv[6], uv[7]); this.f.push(tr, tg, tb, sd, la, lb);
   }
   build() {
@@ -1825,10 +1827,10 @@ class Inst {                                     // instanced props, split into 
   constructor(geo, mat, cast) { this.geo = geo; this.mat = mat; this.cast = cast; this.ch = new Map(); this.n = 0; this.S = CH; }        // S: the size of the squares, see SQSIZE
   add(x, y, h, rot, sx, sy, sz, color) {
     if (MUTE) return { c: { m: [], col: [] }, i: 0 };
-    if (TERR.length && !NOLIFT) h += terrH(x, y);
+    let kipp = null; if (STU.on && h > 3.8) { kipp = Math.max(sx, sz) > 1 ? stuKipp(x, y, h, rot, sx) : null; h = stu(x, y, h); } if (TERR.length && !NOLIFT) h += terrH(x, y);
     const S = this.S, qx = Math.floor((x - W.box.x0) / S), qy = Math.floor((y - W.box.y0) / S), k = qx + ',' + qy;
     let c = this.ch.get(k); if (!c) this.ch.set(k, c = { m: [], col: [], cx: (qx + .5) * S + W.box.x0, cy: (qy + .5) * S + W.box.y0 });
-    c.m.push(x, y, h, rot, sx, sy, sz); c.col.push(color === undefined ? 0xffffff : color); this.n++;
+    if (kipp) (c.k || (c.k = new Map())).set(c.col.length, kipp); c.m.push(x, y, h, rot, sx, sy, sz); c.col.push(color === undefined ? 0xffffff : color); this.n++;
     return { c, i: c.col.length - 1 };
   }
   build(lod) {                                     // lod: how far away it is still drawn (saver mode)
@@ -1838,11 +1840,11 @@ class Inst {                                     // instanced props, split into 
       for (let i = 0; i < n; i++) {
         const o = i * 7, r = er * Math.max(c.m[o + 4], c.m[o + 6]) + mg; _mv.set(c.m[o] - r, c.m[o + 2] + e.min.y * c.m[o + 5] - 1, -c.m[o + 1] - r); box.expandByPoint(_mv); _mv.set(c.m[o] + r, c.m[o + 2] + e.max.y * c.m[o + 5] + 1, -c.m[o + 1] + r); box.expandByPoint(_mv);
         _dummy.position.set(c.m[o], c.m[o + 2], -c.m[o + 1]); _dummy.rotation.set(0, c.m[o + 3], 0); _dummy.scale.set(c.m[o + 4], c.m[o + 5], c.m[o + 6]);
-        _dummy.updateMatrix(); mesh.setMatrixAt(i, _dummy.matrix); _col.set(c.col[i]); mesh.setColorAt(i, _col);
+        _dummy.updateMatrix(); const kp = c.k && c.k.get(i); if (kp) { const M = _dummy.matrix.elements; M[1] += kp[0] * c.m[o + 4]; M[9] += kp[1] * c.m[o + 6]; } mesh.setMatrixAt(i, _dummy.matrix); _col.set(c.col[i]); mesh.setColorAt(i, _col);
       }
       mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-      mesh.castShadow = !!this.cast && !(SPAR && this.small); mesh.receiveShadow = false; mesh.frustumCulled = true; c.mesh = mesh; c.m = c.col = null;
+      mesh.castShadow = !!this.cast && !(SPAR && this.small); mesh.receiveShadow = false; mesh.frustumCulled = true; c.mesh = mesh; c.m = c.col = c.k = null;
       sqAdd(mesh, c.cx, c.cy, this.S, lod && { m: mesh, min: 0, max: lod }, box);
     }
   }
@@ -2027,7 +2029,7 @@ function facadePic() {
 function fasMat(m, stuck) {
   m.extensions = { derivatives: true };
   m.onBeforeCompile = sh => {
-    sh.uniforms.nachtE = NACHT.e; sh.uniforms.nachtL = NACHT.l;
+    sh.uniforms.gefT = GEF.T; sh.uniforms.nachtE = NACHT.e; sh.uniforms.nachtL = NACHT.l;
     sh.vertexShader = (stuck ? 'varying float vHo, vUp;\n' : 'attribute vec4 trim; varying vec4 vTrim; varying float vHo;\n') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (stuck ? 'vUp = step(.5, normal.y);\n#ifdef USE_INSTANCING\nvHo = (instanceMatrix * vec4(transformed, 1.)).y;\n#else\nvHo = transformed.y;\n#endif' : 'vHo = transformed.y; vTrim = trim;'));
     let f = 'uniform float nachtE; uniform vec3 nachtL; varying float vHo;\n' + (stuck ? 'varying float vUp;\n' : 'varying vec4 vTrim;\n') + sh.fragmentShader;
     if (!stuck) f = f.replace('#include <map_fragment>', `vec3 fa = texture2D(map, vUv).rgb; vec2 fw = vUv * vec2(8., 64.), fc = floor(fw); float fs = floor(vTrim.a * 255. + .5);
@@ -2051,13 +2053,13 @@ const MARK = { px: { value: new THREE.Vector2(400, 200) } };          // half th
 function markMat(m) {
   m.extensions = { derivatives: true };
   m.onBeforeCompile = sh => {
-    sh.uniforms.markPx = MARK.px;
+    sh.uniforms.gefT = GEF.T; sh.uniforms.markPx = MARK.px; const up = GEF.on ? ' + vec3(0., gefH((modelMatrix * vec4(mC, 1.)).xz), 0.)' : '';          // up: how wide a line looks is measured where it lies on the slope
     sh.vertexShader = 'attribute vec3 ext; uniform vec2 markPx; varying vec2 vMk;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
       vec3 mA = vec3(ext.x, 0., -ext.y), mL = ext.z > 0. ? vec3(-ext.y, 0., -ext.x) * (ext.z / max(length(ext.xy), 1e-4)) : vec3(0.), mC = position - mA * uv.x - mL * uv.y;
-      vec4 m0 = projectionMatrix * modelViewMatrix * vec4(mC, 1.); float mKa = 1., mKl = 1.;
+      vec3 mU = mC${up}; vec4 m0 = projectionMatrix * modelViewMatrix * vec4(mU, 1.); float mKa = 1., mKl = 1.;
       if (m0.w > 1.) {                                       // how many pixels wide and long the line is right here: never drawn thinner than a pixel and a half
-        vec4 m1 = projectionMatrix * modelViewMatrix * vec4(mC + mA, 1.); mKa = min(1. + .75 / max(length((m1.xy / max(m1.w, .1) - m0.xy / m0.w) * markPx), .02), 40.);
-        if (ext.z > 0.) { vec4 m2 = projectionMatrix * modelViewMatrix * vec4(mC + mL, 1.); mKl = min(1. + .75 / max(length((m2.xy / max(m2.w, .1) - m0.xy / m0.w) * markPx), .02), 40.); }
+        vec4 m1 = projectionMatrix * modelViewMatrix * vec4(mU + mA, 1.); mKa = min(1. + .75 / max(length((m1.xy / max(m1.w, .1) - m0.xy / m0.w) * markPx), .02), 40.);
+        if (ext.z > 0.) { vec4 m2 = projectionMatrix * modelViewMatrix * vec4(mU + mL, 1.); mKl = min(1. + .75 / max(length((m2.xy / max(m2.w, .1) - m0.xy / m0.w) * markPx), .02), 40.); }
       }
       vMk = vec2(uv.x * mKa, ext.z > 0. ? uv.y * mKl : 0.);
       vec3 transformed = mC + mA * vMk.x + mL * (uv.y * mKl);`);
@@ -2103,7 +2105,7 @@ function initScene(canvas) {
   const sc = moon.shadow.camera; sc.left = -180; sc.right = 180; sc.top = 180; sc.bottom = -180; moon.shadow.radius = 3.2; sc.near = 20; sc.far = 520;
   if (SPAR) { sc.left = sc.bottom = -120; sc.right = sc.top = 120; }
   moon.shadow.bias = -.0005; moon.shadow.normalBias = .5;
-  scene.add(moon); scene.add(moon.target); fastInst();
+  scene.add(moon); scene.add(moon.target); fastInst(); gefInit();
 }
 
 /* ---------- streets ---------- */
@@ -2822,12 +2824,13 @@ function buildHouses() {
   const byShop = (x, y) => { const a = Math.floor(x / 8), b = Math.floor(y / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const o of SG.get(hkey(i, j)) || []) if (hyp(o[1] / 10 - x, o[2] / 10 - y) < o[4] / 20 + 1.6) return true; return false; };
   // the Segenskirche: its tower record is only a slice of the front, the real tower stands south of it and is built by hand in kSegen
   for (const h of W.d.hs) if (h[0] === 1847 && h[1] === 5) { h[1] = 4; h[3] = h[4] = 140; h[5] = 0; }
-  const turm = pkOn();
+  const turm = pkOn(), mitte = new Map(); if (GEF.on) for (const h of W.d.hs) { const c = centroid(hsRing(h[7][0])), m = mitte.get(h[0]); if (m) { m[0] += c[0]; m[1] += c[1]; m[2]++; } else mitte.set(h[0], [c[0], c[1], 1]); }      // the parts of one building stand level with each other
   for (const h of W.d.hs) {                             // kd.farbe: the real colour of the front, measured in street photos (werkzeug/farben)
     hi++; const al = kd ? +kd.alter[hi] : 0, neu = kd && h[1] === 0 && al >= 1 && al <= 3, den = al === 5;
     if (turm && (h[0] === 2566 || h[0] === 1666 || h[0] === 1669)) continue;      // the round Wasserturm and two stair towers of the Bartholomäuskirche: pkWasserturm, pkKirche
     const [id, t, fl0, e10, r10, d10, rc] = h, E = e10 / 10, R = r10 / 10, D = d10 / 10, rings = h[7].map(hsRing), party = new Map();
     for (let i = 0; i < h[8].length; i += 3) party.set(h[8][i], [h[8][i + 1] / 10, h[8][i + 2] / 10]);
+    if (GEF.on && t < 4) { const m = mitte.get(id); stuOn(m[0] / m[2], m[1] / m[2], rings); } else STU.on = false;
     const c = centroid(rings[0]), q = hsh(id * .713, id * .291), q2 = hsh(id * 1.37, id * .53);
     const kir = t >= 4, low = !kir && (t === 3 || E < 5), pal = kir ? CHURCHB : low ? YARDC : t === 1 ? PLATTE : neu ? NEUC[al] : kd && kd.stil ? HOFC : FAC, foto = kd && kd.farbe && !kir ? kd.farbe[hi] : 0, col = foto ? C(foto) : shade(h[11] && !kir ? osmFac(h[11], pal[(q * pal.length) | 0]) : pal[(q * pal.length) | 0], .92 + q2 * .14);
     const kind = kd && kd.stil ? +kd.stil[hi] : low ? 3 : t === 1 ? 7 : neu ? 3 + al : q < .5 ? 0 : q < .8 ? 1 : 3, look = kir ? null : houseLook(kind, col, id);      // which kind of front, see facadePic
@@ -2868,11 +2871,12 @@ function buildHouses() {
             const x = (ax + bx) / 2, y = (ay + by) / 2, q = nearestSeg(x - inx * 8, y - iny * 8, true, 1);
             if (q && q.d < 40 && (len < 4.6 || Math.abs(inx * q.seg.dx + iny * q.seg.dy) < (len < 7 ? .92 : .75)) && (q.seg.ax + q.seg.dx * q.t - x) * inx + (q.seg.ay + q.seg.dy * q.t - y) * iny < 0) { let u = 0; for (let i = 0; i < k; i++) u += el(i); u = u / bw % 8; for (const [s, t] of solidOf(fr)) fasWall(cgb('fas', ax, ay, true), ax, ay, bx, by, s, t, Math.min(lo, E), E, Object.assign({}, look, { rows: rowsS, u0: len > 7 ? u | 0 : u, u1: len > 7 ? (u | 0) + Math.round(len / bw) : u + len / bw, la: .3, lb: .3 })); lo = up = E; }
           }
+          const tief = kir ? 0 : Math.max(0, stuD(ax, ay), stuD(bx, by)), ab = tief > .04 ? tief * 2 + .3 : 0;      // on a slope the lower neighbour stands a step down: the wall reaches down to its roof
           const cuts = D && len > 2 * D ? [0, D / len, 1 - D / len, 1] : [0, 1]; if (fr.length) { for (const q of fr) cuts.push(q[0], q[1]); cuts.sort((a, b) => a - b); }
           for (let j = 0; j + 1 < cuts.length; j++) {
             if ((cuts[j + 1] - cuts[j]) * len < .02) continue; const x0 = lerp(ax, bx, cuts[j]), y0 = lerp(ay, by, cuts[j]), x1 = lerp(ax, bx, cuts[j + 1]), y1 = lerp(ay, by, cuts[j + 1]), frei = inFr((cuts[j] + cuts[j + 1]) / 2);
-            const h0 = hAt(x0, y0), h1 = hAt(x1, y1); if (Math.max(h0, h1) <= (frei ? E : up) + .05) continue;
-            const b = frei ? E : Math.min(lo, h0, h1);
+            const h0 = hAt(x0, y0), h1 = hAt(x1, y1); if (Math.max(h0, h1) <= (frei ? E : up - ab) + .05) continue;
+            const b = frei ? E : Math.min(lo, h0, h1) - ab;
             if (kir) pg.quad(x0, y0, b, x1, y1, b, x1, y1, h1, x0, y0, h0, shade(col, .74)); else fasPlain(cgb('fas', ax, ay, true), x0, y0, b, x1, y1, b, x1, y1, h1, x0, y0, h0, mix3(look.cw, [.36, .34, .32], .35));
           }
           // where the neighbour ends earlier than this wall, the rest of it stands open to the street or the yard: a wall of its own
@@ -2932,6 +2936,7 @@ function buildHouses() {
       for (const f of T.faces) for (let k = 0; k < 3; k++) { const i = f[k], x = T.vx[i], y = T.vy[i]; rg.v(x, y, hAt(x, y), slope, x / 13, y / 13); }
     }
   }
+  STU.on = false;
   if (kd && kd.fugen) for (const [i, e, r, o] of kd.fugen) {            // slits between two houses, too narrow to walk through: closed in the plaster of the lower one
     const ring = hsRing(r), E = e / 10 - .12, c = kd.farbe && kd.farbe[i] ? C(kd.farbe[i]) : HOFC[(hsh(i * .71, i * .29) * HOFC.length) | 0], cw = mix3(c, [.36, .34, .32], .25); polyFlat(cgb('roof', ring[0], ring[1], true), [ring], E, C('#5a5e66'), 13);
     for (let k = 0; k < o.length; k += 4) { const [ax, ay, bx, by] = o.slice(k, k + 4).map(v => v / 10); fasPlain(cgb('fas', ax, ay, true), ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, cw); addEdge(ax, ay, bx, by); }
@@ -4040,12 +4045,12 @@ function kiezMarks() {
 function buildRail() {
   const d = W.d, rails = d.rail.map(dec), bx = W.box, m = 500;
   const outer = [bx.x0 - m, bx.y0 - m, bx.x1 + m, bx.y0 - m, bx.x1 + m, bx.y1 + m, bx.x0 - m, bx.y1 + m];
-  polyFlat(GND.base, [outer, ...rails], 0, C('#3f4356'), 6.4);
-  GND.flat.flat(bx.x0 - m, bx.y0 - m, bx.x1 + m, bx.y0 - m, bx.x1 + m, bx.y1 + m, bx.x0 - m, bx.y1 + m, -7, C('#1b1c22'));
+  polyFlat(GND.base, [outer, ...rails], GEF.on ? -.08 : 0, C('#3f4356'), 6.4);
+  GND.flat.flat(bx.x0 - m, bx.y0 - m, bx.x1 + m, bx.y0 - m, bx.x1 + m, bx.y1 + m, bx.x0 - m, bx.y1 + m, GEF.on ? -7.4 : -7, C('#1b1c22'));
   const cw = C('#5a4038');
   for (const r of rails) {
     addColRing(r);
-    for (let i = 0, n = r.length, j = n - 2; i < n; j = i, i += 2) GND.flat.quad(r[j], r[j + 1], -7, r[i], r[i + 1], -7, r[i], r[i + 1], 0, r[j], r[j + 1], 0, cw);
+    for (let i = 0, n = r.length, j = n - 2; i < n; j = i, i += 2) GND.flat.quad(r[j], r[j + 1], -7.9, r[i], r[i + 1], -7.9, r[i], r[i + 1], 0, r[j], r[j + 1], 0, cw);
   }
   const tp = []; for (let i = 0; i < d.train.length; i += 2) tp.push([d.train[i] / 10, d.train[i + 1] / 10]);
   if (tp.length > 1) {
@@ -4248,6 +4253,53 @@ function xmasAsk() {                                       // once: would you li
   if (!XMAS_SEASON || OPT.xq || G.mode !== 'title' || !$('opts').hidden) return;
   $('xask').hidden = false;
 }
+/* ---------- the lie of the land: Prenzlauer Berg slopes, down to Rosenthaler Platz, down from Prenzlauer Allee to Greifswalder. The heights of the
+   streets (kiez.json gef, werkzeug/gelaende/gefaelle.py) are not known to the game: cars, police, races, the other players and every height in this file are
+   measured from the street, as if the city were flat. Only the graphics chip lifts each corner by the height of the land below it, so everything
+   stands on the slope by itself. The camera and the test for what is in view are lifted the same way. GEF.k: how much steeper than in reality, so that it shows at all */
+const GEF = { on: false, k: 2, T: { value: null }, h: null }, STU = { on: false, z: 0, k: 1 };
+function gefInit() {
+  const g = W.d.kd && W.d.kd.gef; if (!g || GEF.on || !renderer.capabilities.isWebGL2 || renderer.capabilities.maxVertexTextures < 1) return;
+  const [x0, y0, st, nx, ny, , d] = g, h = new Float32Array(nx * ny), S = THREE.ShaderChunk; let s = 0, mid = 0;
+  for (let i = 0; i < h.length; i++) { s = i % nx ? s + d[i] : d[i]; h[i] = s / 100 * GEF.k; mid += h[i]; } mid /= h.length; for (let i = 0; i < h.length; i++) h[i] -= mid;
+  // one pixel per square of the grid with the heights of its four corners: a single look-up per corner, exact on every chip
+  const p = new Float32Array(nx * ny * 4); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const I1 = Math.min(nx - 1, i + 1), J1 = Math.min(ny - 1, j + 1); p.set([h[j * nx + i], h[j * nx + I1], h[J1 * nx + i], h[J1 * nx + I1]], (j * nx + i) * 4); }
+  const t = GEF.T.value = new THREE.DataTexture(p, nx, ny, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  Object.assign(GEF, { on: true, h, x0, y0, st, nx, ny }); const f = v => v.toFixed(1);
+  S.clipping_planes_pars_vertex += `\nuniform highp sampler2D gefT;\nfloat gefH(vec2 p) { vec2 n = vec2(${f(nx)}, ${f(ny)}), q = clamp(vec2(p.x - (${f(x0)}), -p.y - (${f(y0)})) / ${f(st)}, vec2(0.), n - 1.001), i = floor(q); q -= i; vec4 c = texture2D(gefT, (i + .5) / n); return mix(mix(c.x, c.y, q.x), mix(c.z, c.w, q.x), q.y); }\n`;
+  S.project_vertex = 'vec4 gefP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\ngefP = instanceMatrix * gefP;\n#endif\n#ifdef GEFMV\nvec4 mvPosition = modelViewMatrix * gefP; gefP = modelMatrix * gefP; mvPosition.xyz += mat3(modelViewMatrix) * (inverse(mat3(modelMatrix))[1] * gefH(gefP.xz));\n#else\ngefP = modelMatrix * gefP; gefP.y += gefH(gefP.xz);\nvec4 mvPosition = viewMatrix * gefP;\n#endif\ngl_Position = projectionMatrix * mvPosition;';          // GEFMV: for shadows and points the library does not hand over viewMatrix
+  S.worldpos_vertex = '#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP )\nvec4 worldPosition = gefP;\n#endif';
+  THREE.Material.prototype.onBeforeCompile = function (sh) { sh.uniforms.gefT = GEF.T; if (this.isMeshDepthMaterial || this.isPointsMaterial) sh.vertexShader = '#define GEFMV\n' + sh.vertexShader; };
+  const C = THREE.Camera.prototype, F = THREE.Frustum.prototype, up = C.updateMatrixWorld, fs = F.intersectsSphere, fb = F.intersectsBox, sp = new THREE.Sphere(), bx = new THREE.Box3();
+  C.updateMatrixWorld = function (f) { const y = this.position.y; this.position.y += gefAt(this.position.x, -this.position.z); up.call(this, f); this.position.y = y; };
+  F.intersectsSphere = function (s) { const c = s.center; sp.center.set(c.x, c.y + gefAt(c.x, -c.z), c.z); sp.radius = s.radius + Math.min(24, s.radius * .13); return fs.call(this, sp); };
+  F.intersectsBox = function (b) { const g = gefAt((b.min.x + b.max.x) / 2, -(b.min.z + b.max.z) / 2), e = Math.min(24, (b.max.x - b.min.x + b.max.z - b.min.z) * .065); bx.copy(b); bx.min.y += g - e; bx.max.y += g + e; return fb.call(this, bx); };
+}
+/* the height of the land at a spot, 0 on average; and how it rises in one direction */
+function gefAt(x, y) {
+  if (!GEF.on) return 0; const G = GEF, fx = clamp((x - G.x0) / G.st, 0, G.nx - 1.001), fy = clamp((y - G.y0) / G.st, 0, G.ny - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * G.nx + i, H = G.h;
+  return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + G.nx] * (1 - u) + H[k + G.nx + 1] * u) * v;
+}
+const gefUp = (x, y, dx, dy) => GEF.on ? (gefAt(x + dx * 2, y + dy * 2) - gefAt(x - dx * 2, y - dy * 2)) / 4 : 0;
+/* houses do not lean with the street, they stand level and step down one by one: the shop floor takes up the slope, from the first floor on every corner
+   of a house gets the height at its middle. A very long house would sink in at one end, so it leans a little after all */
+function stuOn(x, y, rings) { if (!GEF.on) return; const z = gefAt(x, y); let m = 0; for (const r of rings) for (let i = 0; i < r.length; i += 2) m = Math.max(m, Math.abs(z - gefAt(r[i], r[i + 1]))); STU.on = m > .02; STU.z = z; STU.k = Math.min(1, 1.1 / m); }
+const stuD = (x, y) => STU.on ? (STU.z - gefAt(x, y)) * STU.k : 0;
+const stu = (x, y, h) => h > 3.8 ? h + stuD(x, y) * Math.min(1, (h - 3.8) / 2) : h;
+/* ledges and balconies are boxes that the chip would lean with the street: how much they have to be turned back, along the box and across */
+function stuKipp(x, y, h, a, sx) { const w = Math.min(1, (h - 3.8) / 2), c = Math.cos(a), s = Math.sin(a), e = Math.max(1, sx / 2); return [(stuD(x + c * e, y + s * e) - stuD(x - c * e, y - s * e)) / (2 * e) * w, (stuD(x + s, y - c) - stuD(x - s, y + c)) / 2 * w]; }
+/* the ground is laid in big pieces; they are cut where the land bends, so no layer dips through another */
+function gefFein(gb, tol) {
+  if (!GEF.on || !gb.p.length) return; const P = gb.p, K = gb.c, U = gb.u, E = gb.e, np = [], nc = [], nu = U ? [] : null, ne = E ? [] : null, w = E ? 11 : U ? 8 : 6;
+  const fine = (a, b) => { const l = Math.abs(a[0] - b[0]) + Math.abs(a[2] - b[2]); if (l < 4) return true; if (l > 90) return false; const h0 = gefAt(a[0], -a[2]), h1 = gefAt(b[0], -b[2]); for (const t of l < 24 ? [.5] : [.25, .5, .75]) if (Math.abs(gefAt(a[0] + (b[0] - a[0]) * t, -(a[2] + (b[2] - a[2]) * t)) - h0 - (h1 - h0) * t) > tol) return false; return true; };
+  const mid = (a, b) => { const o = new Array(w); for (let i = 0; i < w; i++) o[i] = (a[i] + b[i]) / 2; return o; }, d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2, out = v => { np.push(v[0], v[1], v[2]); nc.push(v[3], v[4], v[5]); if (nu) nu.push(v[6], v[7]); if (ne) ne.push(v[8], v[9], v[10]); };
+  const rec = (a, b, c, n) => {          // only the edge itself decides whether it is cut, so neighbours cut it alike
+    const x = fine(a, b) ? 0 : d2(a, b), y = fine(b, c) ? 0 : d2(b, c), z = fine(c, a) ? 0 : d2(c, a), m = Math.max(x, y, z); if (!m || n > 22) { out(a); out(b); out(c); return; }
+    if (m === x) { const q = mid(a, b); rec(a, q, c, n + 1); rec(q, b, c, n + 1); } else if (m === y) { const q = mid(b, c); rec(a, b, q, n + 1); rec(a, q, c, n + 1); } else { const q = mid(c, a); rec(a, b, q, n + 1); rec(q, b, c, n + 1); }
+  };
+  const V = i => { const o = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2], K[i * 3], K[i * 3 + 1], K[i * 3 + 2]]; if (U) o.push(U[i * 2], U[i * 2 + 1]); if (E) o.push(E[i * 3], E[i * 3 + 1], E[i * 3 + 2]); return o; };
+  const t0 = tol; for (let i = 0; i < P.length / 3; i += 3) { const a = V(i); tol = a[1] === -7.4 ? .35 : t0; rec(a, V(i + 1), V(i + 2), 0); } gb.p = np; gb.c = nc; if (U) gb.u = nu; if (E) gb.e = ne;
+}
 /* ---------- hills: the Windmühlenberg under the water tower and the hill in the Mauerpark, where the wall stands on top.
    Height grids in map metres; the car, people, trees and lamps stand on them. Built before anything else, so every prop
    added later lands on the ground it stands on. No random numbers are used here. */
@@ -4437,7 +4489,7 @@ function buildWorld() {
   for (const k of ['curb', 'flat', 'emis']) GND[k] = new GB(false); GND.mark = PHONE ? new GB(true, true) : new GB(false);
   const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, .5, 0);
   const post = new THREE.CylinderGeometry(.11, .15, 1, 4, 1, true); post.translate(0, .5, 0);
-  const plane = new THREE.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2);
+  const plane = GEF.on ? new THREE.PlaneGeometry(1, 1, 2, 2) : new THREE.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2);
   I.box = new Inst(unit, MAT.ibox, true); I.deco = new Inst(unit, MAT.ibox, false); I.stuck = new Inst(unit, MAT.stuck, false); I.ebox = new Inst(unit, MAT.iebox, false);
   I.post = new Inst(post, MAT.ibox, false); Object.defineProperty(I, 'trunk', { configurable: true, value: { add: (x, y, h, r, sx, sy, sz, c) => I.post.add(x, y, h, r, sx * 2, sy, sz * 2, c) } });          // a tree trunk is a post twice as thick: drawn together
   I.crown = new Inst(new THREE.IcosahedronGeometry(1, 0), MAT.crown, true); I.bush = new Inst(new THREE.IcosahedronGeometry(1, 0), MAT.crown, false);
@@ -4448,6 +4500,7 @@ function buildWorld() {
   for (const k in I) I[k].S = SQSIZE[k] || (SPAR && SQSMALL.test(k) ? CH / 2 : CH);
   initTerrain(); initDurch(); buildRail(); buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); kiezMarks(); buildCity(); if (W.d.kd) kdStreet(); buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
   terrMeshes();
+  for (const k in GND) gefFein(GND[k], k === 'base' ? .09 : k === 'grass' ? .025 : .015);
   const add = (gb, mat, recv, order) => { const S = gb === GND.grass ? 420 : 840; if (gb.p.length) for (const q of gb.p.length > 270000 ? splitGB(gb, S) : [gb]) { const m = new THREE.Mesh(q.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.renderOrder = order || 0; const c = m.geometry.boundingSphere.center; if (c && gb !== q) sqAdd(m, c.x, -c.z, S); else scene.add(m); } };
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); snowify(GND.pk, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.pk, MAT.pk, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
@@ -4542,7 +4595,7 @@ function lightsGeo(front) {
 }
 function coneGeo() {
   if (_geo.cone) return _geo.cone;
-  const g = new THREE.PlaneGeometry(26, 14); g.rotateX(-Math.PI / 2); g.translate(15, .42, 0); return _geo.cone = g;
+  const g = new THREE.PlaneGeometry(26, 14, 4, 1); g.rotateX(-Math.PI / 2); g.translate(15, .42, 0); return _geo.cone = g;
 }
 const M_HEAD = new THREE.MeshBasicMaterial({ color: 0xfff4d6, side: THREE.DoubleSide }), M_TAIL = new THREE.MeshBasicMaterial({ color: 0xc81e1e }), M_TAILB = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
 let M_CONE, M_CONE2, M_BLOB;
@@ -4600,6 +4653,7 @@ class Car {
     const rl = roll * dt; vf = Math.abs(vf) < rl ? (thr ? vf : 0) : vf - Math.sign(vf) * rl;
     vf -= vf * .03 * dt;
     if (this.z > .3 && !this.deck) { const e = 1.5; vf -= (terrH(this.x + fx * e, this.y + fy * e) - terrH(this.x - fx * e, this.y - fy * e)) / (2 * e) * 8 * dt; }      // uphill costs speed, downhill gives some
+    if (!this.deck) vf -= gefUp(this.x, this.y, fx, fy) * 6 * dt;                                       // the same on a sloping street
     const vr0 = vr; vr *= Math.exp(-grip * dt); if (this.tame && !this.man && vf > 8) vr = clamp(vr, -vf * .36, vf * .36);      // never sideways further than about 20 degrees
     // a slide swings into forward speed instead of dying, but never adds speed: no more than the car had before, and not past its top speed
     if (this.canDrift && this.drift > .2 && vf > 0) vf = Math.min(Math.max(vf, Math.min(s0, vmax * 1.02)), vf + Math.abs(vr0 - vr) * .6 * this.drift);
@@ -5608,7 +5662,7 @@ function sms(from, text, cls) {
   $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz'); sfx('ring');
 }
 const _v3 = new THREE.Vector3();
-function toScreen(x, y, h) { _v3.set(x, h, -y).project(camera); return _v3; }
+function toScreen(x, y, h) { _v3.set(x, h + gefAt(x, y), -y).project(camera); return _v3; }
 
 /* ---------- dialogs ("Aktionsfenster") ---------- */
 function dialog(o) {
@@ -10644,7 +10698,7 @@ const AWN = [0x8a2f2c, 0x2f5a3c, 0x2f4a6b, 0xb8862c, 0x5a2f5a, 0xd8d2c0, 0xc8302
 /* shop signs: some pulse, a few flicker. Which one is which stands in the mesh (kind), how bright the three sorts are right now in CITY.pulse */
 function signMat(m) {
   m.onBeforeCompile = s => {
-    s.uniforms.pulse = CITY.pulse; s.vertexShader = 'attribute float kind;\nuniform vec3 pulse;\nvarying float vPulse;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n\tvPulse = kind < .5 ? pulse.x : kind < 1.5 ? pulse.y : pulse.z;');
+    s.uniforms.gefT = GEF.T; s.uniforms.pulse = CITY.pulse; s.vertexShader = 'attribute float kind;\nuniform vec3 pulse;\nvarying float vPulse;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n\tvPulse = kind < .5 ? pulse.x : kind < 1.5 ? pulse.y : pulse.z;');
     s.fragmentShader = 'varying float vPulse;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vPulse;');
   };
   return m;
