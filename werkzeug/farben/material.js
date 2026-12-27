@@ -1,5 +1,5 @@
 /* Material der Straßenfronten (Ziegel, Putz, …) aus BMAT für material.json.
-   Aufruf: die Seite https://doi.org/10.6084/m9.figshare.31569370 öffnen, dieses Skript in die Konsole einfügen, das Ergebnis kommt nach etwa 20 Sekunden.
+   Aufruf: die Seite https://doi.org/10.6084/m9.figshare.31569370 öffnen, dieses Skript in die Konsole einfügen, das Ergebnis kommt nach etwa einer Minute (auch in window.material).
    Die Berliner Datei ist 295 MB groß. Das Skript liest über ihr räumliches Verzeichnis nur unseren Kiez, gut 8 MB, und speichert nichts auf dem Rechner. */
 (async () => {
   const DATEI = 'https://ndownloader.figshare.com/files/62538952', SPIEL = 'https://raw.githubusercontent.com/paulkube04-ux/schnee/main/', SEITE = 4096, STUECK = 65536;
