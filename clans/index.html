@@ -5561,9 +5561,9 @@ function choose(i) {
 function closeDialog() { if (!DLG) return false; const i = DLG.opts.findIndex(o => o.esc && !o.dis); if (i < 0) return false; choose(i); return true; }
 
 /* ---------- markers ---------- */
-const MKCOL = { gate: 0x18e0ff, hail: 0xffd23d, dest: 0xffb01f, order: 0x7fe3ff, depot: 0xb56bff, spaeti: 0x3dffa0, werk: 0xff8a3d, event: 0xd6d6e6, pin: 0xff4fa0, lager: 0x6b8cff, gross: 0xff6bf0, bank: 0xe6c86a, race: 0x111216, fin: 0x111216, runner: 0xff3b5c, fight: 0xff2a2a }, _mkmat = {};
+const MKCOL = { gate: 0x18e0ff, hail: 0xffd23d, dest: 0xffb01f, order: 0x7fe3ff, depot: 0xb56bff, spaeti: 0x3dffa0, werk: 0xff8a3d, event: 0xd6d6e6, pin: 0xff4fa0, lager: 0x6b8cff, gross: 0xff6bf0, bank: 0xe6c86a, race: 0x111216, fin: 0x111216, runner: 0xff3b5c, fight: 0xff2a2a, posten: 0xff9f43 }, _mkmat = {};
 const MKCSS = {}; for (const k in MKCOL) MKCSS[k] = '#' + MKCOL[k].toString(16).padStart(6, '0');
-const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1 };          // drawn as squares on the maps: places that stay where they are
+const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1, posten: 1 };          // drawn as squares on the maps: places that stay where they are
 function mkLabel(m) {
   if (!m) return '';
   if (m.type === 'hail') return (m.ref.vip ? 'VIP: ' : 'Fahrgast: ') + m.ref.p.n;
@@ -5571,7 +5571,7 @@ function mkLabel(m) {
   if (m.type === 'dest') return G.fare ? 'Ziel: ' + G.fare.dname : 'Ziel';
   if (m.type === 'favor') return 'Gefallen: ' + m.ref.f.who;
   if (m.type === 'mjob') return 'Für Mischa: ' + MJOBS[m.ref.kind].t;
-  if (m.type === 'runner') return 'Läufer ' + CREWS[m.ref.crew].gen + ': ' + m.ref.name; if (m.type === 'fight') return m.ref.name;
+  if (m.type === 'runner') return 'Läufer ' + CREWS[m.ref.crew].gen + ': ' + m.ref.name; if (m.type === 'fight') return m.ref.name; if (m.type === 'posten') return 'Dein Posten: ' + m.ref.n;
   if (m.type === 'order') return 'Lieferung: ' + m.ref.spot.name + ', ' + m.ref.qty + ' Päckchen';
   if (m.type === 'event') return 'Kiez-Begegnung';
   if (m.type === 'pin') return 'Markierung: ' + m.ref.name;
@@ -5688,7 +5688,7 @@ function openMarker(m) {
   if (m.type === 'pin') { rmMarker(m); if (G.gpsPick === m) G.gpsPick = null; G.routeT = 0; toast('Markierung erreicht.'); return; }
   if (m.type === 'hail') dlgHail(m.ref); else if (m.type === 'dest') dlgArrive(); else if (m.type === 'order') dlgDeliver(m.ref);
   else if (m.type === 'depot') dlgDepot(m.ref); else if (m.type === 'spaeti') dlgSpaeti(m.ref); else if (m.type === 'werk') dlgWerk(m.ref);
-  else if (m.type === 'lager') dlgLager(m.ref); else if (m.type === 'gross') dlgGross(m.ref); else if (m.type === 'bank') dlgBank(m.ref); else if (m.type === 'race') dlgRace(m); else if (m.type === 'runner') dlgRunner(m.ref); else if (m.type === 'fight') dlgFight(); else if (m.type === 'favor') dlgFavor(); else if (m.type === 'mjob') dlgMJob(); else dlgEvent(m);
+  else if (m.type === 'lager') dlgLager(m.ref); else if (m.type === 'gross') dlgGross(m.ref); else if (m.type === 'bank') dlgBank(m.ref); else if (m.type === 'race') dlgRace(m); else if (m.type === 'runner') dlgRunner(m.ref); else if (m.type === 'fight') dlgFight(); else if (m.type === 'posten') rvkPost(m.ref); else if (m.type === 'favor') dlgFavor(); else if (m.type === 'mjob') dlgMJob(); else dlgEvent(m);
 }
 
 /* ---------- taxi fares ---------- */
@@ -8468,6 +8468,8 @@ const XUP = [
   { k: 'blitz', n: 'Blitzerabwehr', d: ['Blitzer auf der Karte, Warnton beim Anfahren', 'Reflektierendes Kennzeichen I: Rotlicht-Blitzer erwischen dich nicht mehr', 'Reflektierendes Kennzeichen II: kein Blitzer erwischt dich mehr'], p: [160, 450, 950] },
   { k: 'cup', n: 'Becherhalter', d: ['Platz für 3 Mate', 'Platz für 4 Mate', 'Platz für 5 Mate'], p: [80, 200, 450] },
   { k: 'tool', n: 'Werkzeugfach', d: ['Platz für 3 Werkzeugkoffer', 'Platz für 4 Werkzeugkoffer', 'Platz für 5 Werkzeugkoffer'], p: [100, 250, 500] },
+  { k: 'ortung', rvk: 1, n: 'Radar', e: 'dein Clan ist immer zu sehen', d: ['Andere Clans auf der Karte bis 400 m statt 150 m', 'Andere Clans in der ganzen Stadt'], p: [350, 900] },
+  { k: 'stoer', rvk: 1, n: 'Störsender', d: ['Fremdes Radar sieht dich erst ab 150 m, der Alarm in fremden Revieren geht erst beim zweiten Mal los'], p: [700] },
 ];
 const PAINTS = [[0xe9dfb7, 'Taxibeige'], [0xc8302a, 'Feuerrot'], [0x1d2a4a, 'Nachtblau'], [0x26282e, 'Mattschwarz'], [0xd8dbe2, 'Perlweiß'], [0x2f6a4a, 'Britisch Grün'], [0xff4fa0, 'Pink'], [0xf2b324, 'Senfgelb'], [0x6a3fbf, 'Lila'], [0x7fb0a8, 'Mint'], [0xff6a1f, 'Orange'], [0x5a6e5a, 'Olivgrau']];
 const NEONS = [[0xff4fa0, 'Pink'], [0x3dffb5, 'Mint'], [0x3f7dff, 'Blau'], [0xff9f43, 'Orange'], [0xb56bff, 'Lila']];
@@ -8494,7 +8496,7 @@ const HORNS = [
 const SLOTKEY = 'schnee-online-s', OLDKEY = 'schnee-online-karriere';
 let GAR = null, P = null, SLOT = 1;
 function newGarage() {
-  const g = { owned: {}, cur: 'miles', lv: {}, paint: {}, paints: {}, neon: {}, funk: 0, blitz: 0, cup: 0, tool: 0, radio: {}, anwalt: 0, tops: {}, top: '', horns: {}, horn: '' };
+  const g = { owned: {}, cur: 'miles', lv: {}, paint: {}, paints: {}, neon: {}, funk: 0, blitz: 0, cup: 0, tool: 0, ortung: 0, stoer: 0, radio: {}, anwalt: 0, tops: {}, top: '', horns: {}, horn: '' };
   for (const k in CARS) { g.lv[k] = { motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 }; g.paint[k] = CARS[k].col; g.paints[k] = [CARS[k].col]; g.neon[k] = 0; }
   return g;
 }
@@ -8625,7 +8627,7 @@ function netSbMsg(ev, id, b) {
     if (!p.told) { p.told = true; const c = rvkClan(s.clan); sms('Kiez-Funk', rvkMate(s.name) ? s.name + ' aus deinem Clan ist gerade auch unterwegs. Seid ihr nah beieinander, erscheint unten der Knopf „Rennen“.' : s.name + (c ? ' von ' + c.name : '') + ' ist gerade auch unterwegs. Rammst du ihn, ziehst du ihm 10 % vom Bargeld ab. Nah dran erscheint unten der Knopf „Rennen“.'); }      // and I say who I am again, for him
   }
   p.heard = performance.now();
-  if (ev === 's') netMsg({ t: 's', id, d: b.d, c: b.c });
+  if (ev === 's') netMsg({ t: 's', id, d: b.d, c: b.c, j: b.j });
   else if (ev === 'me') netPeer({ id, n: p.n, c: b.c, p: b.p }, true);
   else if (ev === 'e') { if (b.k === 'horn') netMsg({ t: 'e', id, k: 'horn' }); else if (b.k === 'hit') rvkLive(p, String(b.e)); else duelMsg(p, b); }
 }
@@ -8639,7 +8641,7 @@ function netMsg(m) {
   if (m.t === 'hi') { NET.id = m.id | 0; for (const p of Array.isArray(m.peers) ? m.peers : []) netPeer(p, true); toast('Online im Raum ' + NET.room + (NET.peers.size ? ' · ' + (NET.peers.size + 1) + ' Fahrer' : ' · du bist der Erste'), 'good'); netChip(); }
   else if (m.t === 'in') netPeer(m, false);
   else if (m.t === 'out') { const p = NET.peers.get(m.id); if (p) { toast(p.n + ' ist raus.'); netDrop(m.id); netChip(); } }
-  else if (m.t === 's') { const p = NET.peers.get(m.id), d = m.d; if (p && Array.isArray(d) && d.length >= 6) { p.q.push({ t: performance.now(), x: d[0] / 10, y: d[1] / 10, a: d[2] / 100, vx: d[3] / 10, vy: d[4] / 10, z: d[5] / 10, dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); p.ct = Array.isArray(m.c) ? m.c.slice(0, 3).filter(t => Array.isArray(t) && t.length >= 3) : []; p.ctT = performance.now(); } }
+  else if (m.t === 's') { const p = NET.peers.get(m.id), d = m.d; if (p && Array.isArray(d) && d.length >= 6) { p.q.push({ t: performance.now(), x: d[0] / 10, y: d[1] / 10, a: d[2] / 100, vx: d[3] / 10, vy: d[4] / 10, z: d[5] / 10, dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); p.ct = Array.isArray(m.c) ? m.c.slice(0, 3).filter(t => Array.isArray(t) && t.length >= 3) : []; p.ctT = performance.now(); p.j = m.j ? 1 : 0; } }
   else if (m.t === 'e') { const p = NET.peers.get(m.id); if (p && m.k === 'horn' && p.g.visible && hyp(p.x - PL.x, p.y - PL.y) < 90) sfx('horn', clamp(1 - hyp(p.x - PL.x, p.y - PL.y) / 90, .15, 1)); }
   else if (m.t === 'full') { NET.full = true; toast('Der Raum ' + NET.room + ' ist voll.', 'bad'); }
 }
@@ -8758,7 +8760,7 @@ function netFrame(dt) {
   if (!NET.ws) { if (DUEL.shown) duelBtn(); return; } if (NET.sb) { duelTick(); duelBtn(); }
   const play = G.mode === 'play' && G.live, show = G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end', now = performance.now();
   if (play) {
-    NET.acc += dt; if (NET.sb ? now - NET.lastT >= 1000 / netSbHz() : NET.acc >= 1 / NET_HZ) { NET.acc = 0; NET.lastT = now;          /* in a round by the clock, so a slow phone still gives its sign of life */ const pk = { t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }; if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; } netSend(pk); }
+    NET.acc += dt; if (NET.sb ? now - NET.lastT >= 1000 / netSbHz() : NET.acc >= 1 / NET_HZ) { NET.acc = 0; NET.lastT = now;          /* in a round by the clock, so a slow phone still gives its sign of life */ const pk = { t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }; if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; if (GAR && GAR.stoer) pk.j = 1; } netSend(pk); }
     NET.meT -= dt; if (NET.meT <= 0 && GAR) { NET.meT = 1; const t = GAR.cur, paint = GAR.paint && GAR.paint[t] != null ? GAR.paint[t] : CARS[t].col, n = (CL.name || rekName()), key = n + '|' + t + '|' + paint; if (key !== NET.me) { NET.me = key; netSend({ t: 'me', n, c: t, p: paint }); } }
   }
   for (const p of NET.peers.values()) {
@@ -8789,7 +8791,7 @@ function netCopsShow(p, dt, on) {
 }
 /* the others on the minimap, pinned to the rim when they are further away */
 function netMini(g, tx) {
-  for (const p of NET.peers.values()) { if (!p.g || !p.g.visible) continue; const q = tx(p.x, p.y, true); if (!q) continue; g.fillStyle = '#' + netCol(p.id).toString(16).padStart(6, '0'); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); }
+  for (const p of NET.peers.values()) { if (!p.g || !p.g.visible || !rvkSees(p)) continue; const q = tx(p.x, p.y, true); if (!q) continue; g.fillStyle = '#' + netCol(p.id).toString(16).padStart(6, '0'); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke(); }
 }
 /* pause menu: open a room if there is none yet, and put the link for the others on the clipboard */
 function netInvite() {
@@ -8992,7 +8994,7 @@ function cleanProfile(p) {
     g.neon[k] = int(G0.neon && G0.neon[k], 0, NEONS.length - 1, 0);
   }
   g.cur = typeof G0.cur === 'string' && g.owned[G0.cur] ? G0.cur : Object.keys(g.owned)[0] || 'miles';
-  g.funk = int(G0.funk, 0, 2, 0); g.blitz = int(G0.blitz, 0, 3, 0); g.cup = int(G0.cup, 0, 3, 0); g.tool = int(G0.tool, 0, 3, 0); g.anwalt = int(G0.anwalt, 0, 2, 0);
+  g.funk = int(G0.funk, 0, 2, 0); g.blitz = int(G0.blitz, 0, 3, 0); g.cup = int(G0.cup, 0, 3, 0); g.tool = int(G0.tool, 0, 3, 0); g.anwalt = int(G0.anwalt, 0, 2, 0); g.ortung = int(G0.ortung, 0, 2, 0); g.stoer = int(G0.stoer, 0, 1, 0);
   for (const t of TOPS) if (G0.tops && G0.tops[t.id]) g.tops[t.id] = 1; g.top = g.tops[G0.top] ? G0.top : ''; for (const h of HORNS) if (G0.horns && G0.horns[h.id]) g.horns[h.id] = 1; g.horn = g.horns[G0.horn] ? G0.horn : '';
   if (G0.radio && typeof G0.radio === 'object') for (const st of STATIONS) if (st && !st.free && G0.radio[st.id]) g.radio[st.id] = 1;
   // the second player's bag and car (couch co-op)
@@ -9246,7 +9248,7 @@ function renderGarage() {
         (cur ? '' : '<button type="button" class="' + (look && !own ? 'arm' : own ? '' : 'look') + '" data-car="' + k + '"' + (lock ? ' disabled' : '') + '>' + (own ? 'Einsteigen' : lock && intro === 0 ? 'Erst Rudi zuhören' : look ? 'Jetzt kaufen · ' + price : 'Ansehen · ' + price) + '</button>') + '</div>';
     }).join('');
   } else {
-    h = LOOKHINT + XUP.map(u => upRow(u, GAR[u.k], 'ex')).join('') + '<div class="lab g-sub">Hupe · erst anhören, dann kaufen</div>' + HORNS.map(hn => shopRow(hn, 'horn', GAR.horns[hn.id], GAR.horn === hn.id, U.arm === 'horn:' + hn.id, ['Einbauen', 'Ausbauen', 'ist eingebaut', 'Anhören'])).join('') + '<div class="lab g-sub">Radiosender · ' + ((G.admin ? 'gratis statt ' : '') + eur0(RADIO_PRICE)) + ' pro Sender</div>' +
+    h = LOOKHINT + XUP.filter(u => !u.rvk || (P && P.rvk)).map(u => upRow(u, GAR[u.k] | 0, 'ex')).join('') + '<div class="lab g-sub">Hupe · erst anhören, dann kaufen</div>' + HORNS.map(hn => shopRow(hn, 'horn', GAR.horns[hn.id], GAR.horn === hn.id, U.arm === 'horn:' + hn.id, ['Einbauen', 'Ausbauen', 'ist eingebaut', 'Anhören'])).join('') + '<div class="lab g-sub">Radiosender · ' + ((G.admin ? 'gratis statt ' : '') + eur0(RADIO_PRICE)) + ' pro Sender</div>' +
       STATIONS.map((s, i) => { if (!s || s.miss || (s.xmas && !XMAS && !radioHas(i))) return ''; const on = radioHas(i); return '<div class="g-row"><div class="g-rl"><b>' + s.n + '</b><small>' + (s.free ? 'ab Werk im Radio' : s.quest ? (on ? 'beim Rennen gewonnen' : 'gibt es nicht zu kaufen: Den Sender musst du dir verdienen') : s.d) + '</small></div><button type="button" class="' + (U.arm === 'radio:' + s.id ? 'arm' : 'look') + '" data-radio="' + s.id + '"' + (on || s.quest ? ' disabled' : '') + '>' + (on ? 'Im Radio' : s.quest ? 'Sondermission' : U.arm === 'radio:' + s.id ? 'Jetzt kaufen · ' + ((G.admin ? 'gratis statt ' : '') + eur0(RADIO_PRICE)) : ((G.admin ? 'gratis statt ' : '') + eur0(RADIO_PRICE))) + '</button></div>'; }).join('');
   }
   body.innerHTML = h + h2; body.scrollTop = sc;
@@ -11445,7 +11447,7 @@ function revDeliver(o) {
   if (!revOn() || !o.rv) return; const r = revById(o.rv); if (!r || revMine(r)) return; const R = G.rev, c = r.crew;
   if (G.rvk && !rvkCan(r)) { rvkHit(r, 0); return; }          // a protected corner: nothing to win, and nobody comes after you
   revHit(r, o.big ? 6 : 4); if (revMine(r)) return;
-  R.aggro[c] = (R.aggro[c] || 0) + 1; if (!R.chase && Math.random() < Math.min(.6, .12 + .12 * R.aggro[c])) abzStart(c, r.id, R.aggro[c] > 2 ? 2 : 1);
+  R.aggro[c] = (R.aggro[c] || 0) + 1; if (!R.chase && Math.random() < Math.min(.6, .12 + .12 * R.aggro[c])) abzStart(c, r.id, Math.min(G.rvk ? rvkGuards(r) : 3, R.aggro[c] > 2 ? 2 : 1));
 }
 
 /* ---------- Abzieher: a crew's cars that chase you until they have boxed you in or lost you ---------- */
@@ -11522,7 +11524,7 @@ function dlgRunner(ref) {
       { label: 'Abziehen', sub: (n ? n + ' Päckchen und ' : '') + eur0(ref.cash) + ' · die Bande kommt sofort', fn: () => {
         G.stock += n; G.stats.rob++; G.stats.robEur += ref.cash; earn(ref.cash); rmMarker(ref.mk); revFigOff(ref.fig); ref.gone = true; ref.back = ref.n < 2 ? 150 : 1e9; say(PL.x, PL.y, pick(['Das gibt Ärger!', 'Ich sag’s der Chefin!', 'Ey! Das ist Diebstahl!', 'Das wirst du bereuen!']));
         if (G.seen) addHeat(1, 'Überfall vor den Augen der Streife.');
-        addXp(12); G.rev.aggro[r.crew] = (G.rev.aggro[r.crew] || 0) + 2; revHit(r, 5); if (!revMine(r)) abzStart(r.crew, r.id, 3);
+        addXp(12); G.rev.aggro[r.crew] = (G.rev.aggro[r.crew] || 0) + 2; revHit(r, 5); if (!revMine(r)) abzStart(r.crew, r.id, G.rvk ? rvkGuards(r) : 3);
       } },
       { label: 'Weiterfahren', esc: 1, fn: () => { } },
     ]
@@ -11677,8 +11679,8 @@ function eckInit() {
    Online has its own save game (P.rvk); the career is not touched. G.rvk is set while such a night runs.
    ============================================================ */
 const RVK_COL = [0x4aa8ff, 0xff6fb5, 0x2ed3c6, 0xffe14a, 0xf0f0f0, 0xb08a5a, 0x7f8cff, 0x9fb3c8], RVK_KEY = 'schnee-online-clan-';
-const RVK = { code: 'STADT', st: null, p: null, t: 0, busy: false, log: 0, q: [], sendT: 0, snooze: {}, told: {}, mock: false, view: false, nacht: false, dt: 0, saveT: 0, pushing: false, again: false, starting: false, sure: 0, want: 0, fail: false, hitT: {}, liveT: {} };
-const RVK_ERR = { fremd: 'Du bist in keinem Clan.', clan_name: 'Clanname: 2 bis 14 Zeichen, nur Buchstaben, Ziffern und Leerzeichen.', clan_vergeben: 'Den Clan gibt es schon. Tritt ihm bei oder nimm einen anderen Namen.', clan_voll: 'Der Clan ist schon voll.', clan_weg: 'Diesen Clan gibt es nicht mehr.', im_clan: 'Du bist schon in einem Clan.', stadt_voll: 'Die Stadt ist voll.', zu_viele: 'Zu viele Clans an einem Tag gegründet. Morgen wieder.', zu_gross: 'Der Spielstand ist zu groß.', netz: 'Keine Verbindung zum Server.', falsche_pin: 'Falsche PIN. Bitte in den Einstellungen neu einloggen.' };
+const RVK = { code: 'STADT', st: null, p: null, t: 0, busy: false, log: 0, q: [], sendT: 0, snooze: {}, told: {}, mock: false, view: false, nacht: false, dt: 0, saveT: 0, pushing: false, again: false, starting: false, sure: 0, want: 0, fail: false, hitT: {}, liveT: {}, posts: {}, hits: {} };
+const RVK_ERR = { fremd: 'Du bist in keinem Clan.', nicht_boss: 'Hier bist du nicht mehr Boss.', stufe_max: 'Mehr Sicherheit geht nicht.', clan_name: 'Clanname: 2 bis 14 Zeichen, nur Buchstaben, Ziffern und Leerzeichen.', clan_vergeben: 'Den Clan gibt es schon. Tritt ihm bei oder nimm einen anderen Namen.', clan_voll: 'Der Clan ist schon voll.', clan_weg: 'Diesen Clan gibt es nicht mehr.', im_clan: 'Du bist schon in einem Clan.', stadt_voll: 'Die Stadt ist voll.', zu_viele: 'Zu viele Clans an einem Tag gegründet. Morgen wieder.', zu_gross: 'Der Spielstand ist zu groß.', netz: 'Keine Verbindung zum Server.', falsche_pin: 'Falsche PIN. Bitte in den Einstellungen neu einloggen.' };
 const rvkAcc = () => cloudOn() && !!CL.name;
 const rvkNow = () => Date.now() / 1000 + RVK.dt;
 const rvkWho = n => (RVK.st && RVK.st.spieler.find(s => s.name === n)) || null;
@@ -11687,11 +11689,17 @@ const rvkClan = id => (RVK.st && id != null && RVK.st.clans.find(c => c.id === i
 const rvkMyClan = () => { const me = rvkMe(); return me ? rvkClan(me.clan) : null; };
 const rvkSame = (a, b) => { const x = rvkWho(a), y = rvkWho(b); return !!(x && y && x.clan != null && x.clan === y.clan); };
 const rvkMate = n => !!RVK.st && (n === RVK.st.ich || rvkSame(n, RVK.st.ich));          // somebody of my clan, me included
-const rvkRule = k => { const r = RVK.st && RVK.st.runde && RVK.st.runde.regeln; return r && typeof r[k] === 'number' ? r[k] : { fall_h: 24, schutz_h: 24, welpen: 1, halten: 50, erwischt: 25, clan_max: 3, boss_max: 3 }[k]; };
+const rvkRule = k => { const r = RVK.st && RVK.st.runde && RVK.st.runde.regeln; return r && typeof r[k] === 'number' ? r[k] : { fall_h: 24, schutz_h: 24, welpen: 1, halten: 50, erwischt: 25, clan_max: 3, boss_max: 3, kasse_h: 30, kasse_max_h: 12, beute: 50, stufe2_eur: 500, stufe3_eur: 1200 }[k]; };
 const rvkGen = n => /[sxzß]$/i.test(n) ? n + '’' : n + 's';
 const rvkKey = () => RVK_KEY + CL.name.toLowerCase();
 const rvkHeld = () => { const me = RVK.st && RVK.st.ich; return RVK.st ? RVK.st.ecken.filter(k => k.o === me || (k.w && k.a === me)).length : 0; };          // what I am boss of, and what is about to fall to me
 const rvkPeerCol = id => { const s = RVK.st && RVK.st.spieler.find(x => x.farbe === id - 1), c = s && rvkClan(s.clan); return s && rvkMate(s.name) ? HOME_COL : RVK_COL[c ? c.farbe : 7] || RVK_COL[0]; };
+/* second step: the till, the guards, the radar */
+const rvkKasse = k => k && k.o && k.k ? Math.max(0, Math.floor(Math.min((rvkNow() - k.k) / 3600, rvkRule('kasse_max_h')) * rvkRule('kasse_h'))) : 0;          // what lies in the till of a Revier right now
+const rvkGuards = r => r && r.sv && r.sv.o ? clamp(r.sv.st || 1, 1, 3) : 3;          // so many come after you there: a clan's Revier by its level, a gang's as ever
+const RVK_RANGE = [150, 400, 1e7];
+/* do I see him on the maps? My clan always, the others only as far as my radar reaches; a jammer on his car brings that down to the bare eye */
+function rvkSees(p) { if (!G.rvk || rvkMate(p.n)) return true; return hyp(p.x - PL.x, p.y - PL.y) <= (p.j ? RVK_RANGE[0] : RVK_RANGE[clamp(GAR.ortung | 0, 0, 2)]); }
 function rvkWhen(sec) {
   const d = new Date((sec - RVK.dt) * 1000), n = new Date(), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
   return (days === 0 ? 'heute ' : days === 1 ? 'morgen ' : d.toLocaleDateString('de-DE', { weekday: 'long' }) + ' ') + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
@@ -11739,14 +11747,48 @@ function rvkRunners() {
     e.shown = want; if (!want) return;
     const pool = e.sv && e.sv.o ? GENERIC : (REV4.find(r => r.crew === e.crew0) || {}).runs || GENERIC; e.runs = [pool[i % pool.length]]; revRunner(e, null, 0);
   });
+  rvkPosts();
+}
+/* every Revier a player holds shows a pillar of light in the colour of his clan, one ring per security level, so everybody sees how well it is guarded.
+   Where I am the boss the pillar is my post: drive in to empty the till or to add a guard */
+const RVK_PM = {};
+function rvkPostMat(col) { return RVK_PM[col] || (RVK_PM[col] = [new THREE.MeshBasicMaterial({ color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .9 }), new THREE.MeshBasicMaterial({ color: col, map: TEX.beam, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .38 })]); }
+function rvkPostOff(id) { const o = RVK.posts[id]; if (!o) return; if (o.mk) rmMarker(o.mk); if (o.g) scene.remove(o.g); delete RVK.posts[id]; }
+function rvkPosts() {
+  if (!G.rvk || !G.live || !RVK.st) { for (const id in RVK.posts) rvkPostOff(id); return; }
+  const me = RVK.st.ich;
+  for (const e of ECKEN) {
+    const k = e.sv || {}, o = k.o ? rvkWho(k.o) : null, c = o && rvkClan(o.clan), col = !o ? 0 : rvkMate(o.name) ? HOME_COL : RVK_COL[c ? c.farbe : 7] || RVK_COL[0], lv = clamp(k.st || 1, 1, 3), boss = !!o && k.o === me, key = o ? (boss ? 'b' : 'x') + col + ':' + lv : '';
+    let p = RVK.posts[e.id]; if (p && (p.key !== key || (p.mk && !MK.includes(p.mk)))) { rvkPostOff(e.id); p = null; }
+    if (p || !key) continue;
+    const s = e.post || (e.post = spotNear(e.x, e.y)), M = rvkPostMat(col), R = 5.2; p = RVK.posts[e.id] = { key };
+    let g; if (boss) { p.mk = mkMarker('posten', s, e, R); g = p.mk.g; if (hyp(s.x - PL.x, s.y - PL.y) <= R + 1) p.mk.cool = true; }          // the night begins right here: it opens with the action key, not by itself
+    else { g = p.g = new THREE.Group(); const beam = new THREE.Mesh(BEAM_GEO, M[1]); beam.scale.set(R * .3, 1, R * .3); beam.renderOrder = 5; g.add(beam); g.position.set(s.x, .3, -s.y); scene.add(g); }
+    for (let i = 0; i < lv; i++) { const ring = new THREE.Mesh(RING_GEO, M[0]); ring.scale.set(R * (boss ? .62 : .5), 1, R * (boss ? .62 : .5)); ring.position.y = 2.6 + i * 2.4; ring.renderOrder = 5; g.add(ring); }
+  }
+}
+/* my post: the till and the guards */
+function rvkPost(e) {
+  const k = e.sv || {}, lv = clamp(k.st || 1, 1, 3), ka = rvkKasse(k), full = ka >= rvkRule('kasse_max_h') * rvkRule('kasse_h'), pr = lv < 3 ? rvkRule('stufe' + (lv + 1) + '_eur') : 0, re = () => { if (!DLG && G.mode === 'play' && e.sv && RVK.st && e.sv.o === RVK.st.ich) rvkPost(e); };
+  const call = async (fn, done) => { const r = await rvkCall(fn, { p_ecke: e.id }); if (!G.rvk) return; if (r.err) { toast(RVK_ERR[r.err] || CLERR[r.err] || 'Das hat nicht geklappt.', 'bad'); RVK.t = 0; return; } rvkApply(r); rvkRunners(); done(r); saveGame(); };
+  dialog({ kind: 'lager', tag: 'Dein Posten', title: e.n,
+    text: 'Du bist hier Boss. Das Revier wirft ' + eur0(rvkRule('kasse_h')) + ' pro Stunde ab, mehr als ' + eur0(rvkRule('kasse_max_h') * rvkRule('kasse_h')) + ' passen nicht in die Kasse.',
+    meta: 'Sicherheit Stufe ' + lv + ' von 3 · ' + (lv === 1 ? 'ein Aufpasser hängt' : lv + ' Aufpasser hängen') + ' sich an jeden, der hier abzieht',
+    warn: k.w ? ['Wackelt!', 'Verteidige es an der roten Säule, sonst fällt es ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + '.'] : null,
+    opts: [
+      { label: 'Kasse abholen', sub: ka > 0 ? '+' + eur0(ka) + (full ? ' · voll, mehr passt nicht rein' : '') : 'Noch leer. Komm später wieder', dis: ka < 1, fn: () => call('ck_kasse', r => { const v = Math.max(0, Math.round(+r.eur || 0)); if (v) { G.money += v; G.stats.karEur += v; toast('+' + eur0(v) + ' aus der Kasse ' + e.in + '.', 'good'); sfx('good'); } re(); }) },
+      { label: lv < 3 ? 'Sicherheit ausbauen: Stufe ' + (lv + 1) : 'Sicherheit voll ausgebaut', sub: lv < 3 ? eur0(pr) + ' · ' + (lv + 1) + ' Aufpasser statt ' + lv + (G.money < pr ? ' · dafür fehlt dir Geld' : '') : 'Drei Aufpasser, mehr geht nicht', dis: lv >= 3 || G.money < pr, fn: () => call('ck_ausbau', () => { G.money -= pr; toast(e.n + ': Sicherheit Stufe ' + (lv + 1) + '. Wer hier abzieht, hat ' + (lv + 1) + ' Aufpasser am Heck.', 'good'); sfx('good'); re(); }) },
+      { label: 'Weiter', esc: 1, fn: () => { } }] });
 }
 /* a delivery or a robbed runner: shown at once, the server has the last word. Whoever of the other clan is out right now hears of it */
 function rvkHit(r, d) {
   if (!rvkCan(r)) { if (!RVK.told[r.id]) { RVK.told[r.id] = 1; toast(r.n + ' (' + CREWS[r.crew].kurz + '): ' + rvkWhy(r) + '. Hier ist gerade nichts zu holen.'); } return; }
   P.rvh[r.id] = Math.max(1, revHold(r) - d);
   const last = RVK.q[RVK.q.length - 1]; if (last && last.r === r && last.d + d <= 8) last.d += d; else RVK.q.push({ r, d });
-  toast(r.n + ': ' + CREWS[r.crew].kurz + ' nur noch bei ' + P.rvh[r.id] + ' %.', 'good');
-  if (r.sv && r.sv.o && d > 0 && NET.sb) { const now = performance.now(); if (now > (RVK.hitT[r.id] || 0)) { RVK.hitT[r.id] = now + 6000; netSend({ t: 'e', k: 'hit', e: r.id }); } }
+  const n = RVK.hits[r.id] = (RVK.hits[r.id] || 0) + 1, own = r.sv && r.sv.o, ka = rvkKasse(r.sv);
+  if (own && n === 1) toast(r.n + ' gehört ' + own + '. Sicherheit Stufe ' + rvkGuards(r) + (ka >= 20 ? ', in der Kasse liegen ' + eur0(ka) + '. Bringst du es zum Wackeln, gehört dir die Hälfte.' : '.'));
+  else toast(r.n + ': ' + CREWS[r.crew].kurz + ' nur noch bei ' + P.rvh[r.id] + ' %.', 'good');
+  if (own && d > 0 && NET.sb && !(GAR.stoer && n < 2)) { const now = performance.now(); if (now > (RVK.hitT[r.id] || 0)) { RVK.hitT[r.id] = now + 6000; netSend({ t: 'e', k: 'hit', e: r.id }); } }
 }
 /* somebody who is out right now is at work in a Revier of my clan */
 function rvkLive(p, id) {
@@ -11763,7 +11805,7 @@ async function rvkSend() {
   if (res.err) { RVK.t = 0; return; }                              // refused (protected meanwhile, already wobbling): the next state says why
   rvkApply(res); rvkRunners(); if (!G.live) return;
   if (res.art === 'nimmt') { const v = 100; G.money += v; G.stats.karEur += v; G.stats.took++; banner('Revier übernommen', r.n, '+' + eur0(v) + ' · Du bist hier jetzt Boss. ' + rvkRule('schutz_h') + ' Stunden lang kann es euch niemand nehmen', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); saveGame(); }
-  else if (res.art === 'wackelt') { const k = r.sv; banner('Revier wackelt', r.n, (k.o || 'Der Boss') + ' und sein Clan haben bis ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + ' Zeit, es zu verteidigen. Sonst bist du dort Boss.', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); }
+  else if (res.art === 'wackelt') { const k = r.sv, b = Math.max(0, Math.round(+res.beute || 0)); if (b) { G.money += b; G.stats.karEur += b; } banner('Revier wackelt', r.n, (b ? '+' + eur0(b) + ' aus der Kasse. ' : '') + (k.o || 'Der Boss') + ' und sein Clan haben bis ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + ' Zeit, es zu verteidigen. Sonst bist du dort Boss.', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); }
   else if (res.art === 'eine_reicht') toast(r.n + ' ist sturmreif. Aber bei diesem Clan wackelt schon ein Revier, und mehr als eins auf einmal geht nicht.');
   else if (res.art === 'voll') toast(r.n + ' ist sturmreif. Aber du hältst schon ' + rvkRule('boss_max') + ' Reviere. Den letzten Schlag muss jemand aus deinem Clan machen.');
 }
@@ -11803,7 +11845,7 @@ function rvkFeed(log) {
   for (const l of log) {
     if (l.id <= RVK.log) continue; RVK.log = l.id; if (RVK.p) RVK.p.rvkLog = l.id; const e = E(l.ecke), n = e.n, mine = l.wer === me, us = rvkMate(l.wer), them = !!l.ziel && rvkMate(l.ziel);
     if (l.art === 'nimmt') { if (us && !mine) sms(l.wer, n + ' gehört jetzt uns. Ich bin dort Boss.', 'good'); }
-    else if (l.art === 'wackelt') { if (them) sms(l.wer, n + ' wackelt. Ihr habt 24 Stunden.', 'bad'); else if (us && !mine) sms(l.wer, n + ' wackelt. ' + l.ziel + ' hat 24 Stunden.', 'good'); }
+    else if (l.art === 'wackelt') { if (them) sms(l.wer, n + ' wackelt. Ihr habt 24 Stunden.' + (l.wert > 0 ? ' Die ' + eur0(l.wert) + ' aus eurer Kasse habe ich schon.' : ''), 'bad'); else if (us && !mine) sms(l.wer, n + ' wackelt. ' + l.ziel + ' hat 24 Stunden.', 'good'); }
     else if (l.art === 'faellt') { if (them) sms(l.wer, n + ' gehört jetzt uns. Von euch war keiner da.', 'bad'); else if (mine) banner('Revier gefallen', n, 'Niemand hat verteidigt. Du bist dort jetzt Boss.', 'kiez'); else if (us) sms(l.wer, n + ' ist gefallen. Ich bin dort jetzt Boss.', 'good'); }
     else if (l.art === 'haelt') { if (them) sms(l.wer, n + ' bleibt bei uns. Netter Versuch.', 'bad'); else if (us && !mine) sms(l.wer, n + ' verteidigt. ' + l.ziel + ' geht leer aus.', 'good'); }
     else if (l.art === 'erwischt') { if (them) sms('Eure Leute', 'Wir haben ' + l.wer + ' ' + e.in + ' erwischt. Das Revier steht wieder fester.', 'good'); }
@@ -11811,6 +11853,7 @@ function rvkFeed(log) {
     else if (l.art === 'clan_bei') { if (us && !mine) sms(l.wer, 'Bin jetzt bei ' + l.ziel + ' dabei.', 'good'); }
     else if (l.art === 'clan_neu') { if (!mine) sms('Kiezfunk', 'Neuer Clan in der Stadt: ' + l.ziel + ', gegründet von ' + l.wer + '.'); }
     else if (l.art === 'clan_raus') { if (!mine && my && my.name === l.ziel) sms(l.wer, 'Ich bin raus aus dem Clan.'); }
+    else if (l.art === 'ausbau') { if (us && !mine) sms(l.wer, n + ' hat jetzt Sicherheit Stufe ' + l.wert + '.', 'good'); }
     else if (l.art === 'verfall') { if (us) sms('Kiezfunk', (mine ? 'Du warst' : l.wer + ' war') + ' zu lange weg: ' + n + ' gehört wieder der Bande.'); }
   }
 }
@@ -11832,7 +11875,7 @@ async function rvkPush() {
   RVK.pushing = true; const n = RVK.nacht; RVK.nacht = false; const r = await rvkCall('ck_sichern', { p_profil: JSON.parse(JSON.stringify(q)), p_nacht: n }); RVK.pushing = false;
   if (r.err === 'netz' && n) RVK.nacht = true; if (RVK.again) { RVK.again = false; rvkSave(); }
 }
-function rvkOff() { if (NET.sb) netLeave(); G.rvk = false; REVIERE = REV4; RVK.q.length = 0; RVK.p = null; if (typeof BIG !== 'undefined') BIG.dirty = true; }
+function rvkOff() { if (NET.sb) netLeave(); G.rvk = false; for (const id in RVK.posts) rvkPostOff(id); REVIERE = REV4; RVK.q.length = 0; RVK.p = null; if (typeof BIG !== 'undefined') BIG.dirty = true; }
 async function rvkPlay() {
   if (RVK.starting) return; RVK.starting = true; rvkMsg('');
   const again = G.rvk && RVK.p && RVK.p === P, r = again ? { profil: P } : await rvkCall('ck_laden', {}), st = r.err ? r : await rvkCall('ck_stand', { p_seit: 0 }); RVK.starting = false;
@@ -11841,12 +11884,14 @@ async function rvkPlay() {
   if (loc && loc.g && loc.rvk && (!q || !q.g || (loc.at || 0) > (q.at || 0))) q = loc;
   const fresh = !q || !q.g; if (fresh) q = rvkProfile(P);
   q.rvk = 1; fixProfile(q); G.admin = false; G.rek = false; P = q; GAR = P.g; RVK.p = q; G.rvk = true; REVIERE = ECKEN;
-  RVK.q.length = 0; RVK.snooze = {}; RVK.told = {}; RVK.hitT = {}; RVK.liveT = {}; RVK.t = 25; RVK.sendT = 0; RVK.busy = false; RVK.log = q.rvkLog || 0;
+  RVK.q.length = 0; RVK.snooze = {}; RVK.told = {}; RVK.hitT = {}; RVK.liveT = {}; RVK.hits = {}; RVK.t = 25; RVK.sendT = 0; RVK.busy = false; RVK.log = q.rvkLog || 0;
   rvkApply(st); $('rvk').hidden = true; startShift(false); G.rvk = true; netSbJoin(RVK.code);
   const news = st.log.filter(l => l.id > RVK.log).slice(-5), last = st.log.length ? st.log[st.log.length - 1].id : RVK.log; RVK.log = Math.max(RVK.log, last - news.length);
   if (news.length) setTimeout(() => { if (G.rvk && G.live) { RVK.log = Math.min(RVK.log, news[0].id - 1); rvkFeed(news); RVK.log = Math.max(RVK.log, last); q.rvkLog = RVK.log; } }, 6000); else q.rvkLog = RVK.log = Math.max(RVK.log, last);
   const me = rvkMe(), c = rvkMyClan(), w = rvkRule('welpen'), n = ECKEN.filter(revMine).length;
   toast((c ? c.name : 'Dein Clan') + ' hält ' + n + (n === 1 ? ' Revier' : ' Reviere') + '. ' + (me && me.naechte < w ? 'Heute Nacht holst du dir Reviere von den Banden: dort liefern und ihre Läufer abziehen. Ab der nächsten Nacht geht das auch bei anderen Clans.' : 'Liefer in fremden Revieren und zieh ihre Läufer ab.'), 'good');
+  const ka = ECKEN.reduce((a, e) => a + (e.sv && e.sv.o === st.ich ? rvkKasse(e.sv) : 0), 0);
+  if (ka >= 30) setTimeout(() => { if (G.rvk && G.live) toast('In deinen Kassen liegen ' + eur0(ka) + '. Abholen an der orangen Säule in deinem Revier.', 'good'); }, 9000);
   if (fresh) saveGame(false);
 }
 /* ---------- the menu: log in, found a clan or join one, your clan and the city ---------- */
@@ -11933,6 +11978,7 @@ function rvkPanel() {
   add('div', 'lab', 'Die Stadt'); rank.forEach((c, i) => crow(c, (i + 1) + '. '));
   const free = st.ecken.filter(k => !k.o).length; if (free) { const r2 = add('div', 'rvk-row'), d2 = add('i', '', null, r2), t2 = add('div', '', null, r2); d2.style.background = '#6b7088'; add('b', '', 'Die Banden', t2); add('span', '', free + (free === 1 ? ' Revier' : ' Reviere') + ' · fallen sofort, wenn ihr sie auf 0 % bringt', t2); }
   add('p', 'o-note', 'So holt ihr ein Revier: dort liefern und die Läufer abziehen, bis es bei 0 % ist. Bei einem anderen Clan wackelt es dann 24 Stunden. Verteidigt keiner an der roten Säule, bist du dort Boss. Ein Boss hält höchstens ' + rvkRule('boss_max') + ' Reviere.');
+  add('p', 'o-note', 'Jedes Revier füllt seinem Boss eine Kasse: ' + eur0(rvkRule('kasse_h')) + ' pro Stunde, höchstens ' + rvkRule('kasse_max_h') + ' Stunden lang. Abholen an der orangen Säule im Revier. Dort baust du auch die Sicherheit aus: Stufe 1 bis 3, so viele Aufpasser jagen jeden, der dort abzieht. In der Garage gibt es Radar und Störsender.');
 }
 
 /* the career page: every territory, who holds it, and what your rank lets you take on */

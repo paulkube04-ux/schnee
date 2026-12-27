@@ -11,7 +11,7 @@ http.createServer((req, res) => {
 let bad = 0; const ok = (what, c, extra) => { if (!c) bad++; console.log((c ? 'ok: ' : 'FEHLER: ') + what + (extra !== undefined ? ' ' + JSON.stringify(extra) : '')); };
 const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 'jpeg', quality: 85 });
 (async () => {
-  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(); update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null; delete from saves where name in ('Moritz','Paul','Lea'); select schnee_register('Moritz','1234'); select schnee_register('Paul','4321'); select schnee_register('Lea','7777');");
+  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null; update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null; delete from saves where name in ('Moritz','Paul','Lea'); select schnee_register('Moritz','1234'); select schnee_register('Paul','4321'); select schnee_register('Lea','7777');");
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const three = fs.readFileSync(THREE);
   const open = async (name, pin, money, q, vp) => {
@@ -142,6 +142,49 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await B.evaluate(() => { const e = revById('gethse'), s = spotNear(e.x, e.y); PL.x = s.x; PL.y = s.y; DUEL.robT = 0; duelRobbed(NET.peers.get(1)); });
   await B.waitForTimeout(1500);
   ok('erwischt: das Revier erholt sich um 25', sql("select halt from ck_ecken where ecke = 'gethse'") === '65' && await B.evaluate(() => P.rvh.gethse) === 65);
+
+  // ---------- zweiter Schritt: Posten, Kasse, Sicherheitsstufen, Radar ----------
+  const rings = "(id => { const o = RVK.posts[id]; if (!o) return -1; const g = o.mk ? o.mk.g : o.g; return g.children.filter(c => c.geometry === RING_GEO).length - (o.mk ? 1 : 0); })";
+  sql("update ck_ecken set wackelt = null, angreifer = null, schutz = null, halt = 65, stufe = 1, kasse_at = null, seit = now() - interval '5 hours' where ecke = 'gethse'");
+  await A.bringToFront(); await A.evaluate(() => { if (DLG) closeDialog(); if (G.rev.chase) abzEnd(false); if (G.rev.atk) revAtkOff(); RVK.t = 0; });
+  await A.waitForFunction("revById('gethse').sv.k > 0 && rvkKasse(revById('gethse').sv) === 150 && !!RVK.posts.gethse", null, { timeout: 20000 });
+  const p1 = await A.evaluate(r => ({ mk: !!RVK.posts.gethse.mk && MK.includes(RVK.posts.gethse.mk) && RVK.posts.gethse.mk.type === 'posten', ringe: eval(r)('gethse'), lea: !!RVK.posts.helmi && !RVK.posts.helmi.mk && !!RVK.posts.helmi.g, bande: !RVK.posts.wasser }), rings);
+  ok('Posten: Säule im eigenen Boss-Revier zum Hineinfahren, bei Lea nur zum Ansehen, bei Banden keine', p1.mk && p1.ringe === 1 && p1.lea && p1.bande, p1);
+  const m0 = await A.evaluate(() => { const m = RVK.posts.gethse.mk; PL.x = m.x; PL.y = m.y; PL.vx = PL.vy = 0; m.cool = false; return G.money; });
+  await A.waitForFunction("!!DLG && $('d-title').textContent === 'Gethsemanekirche'", null, { timeout: 10000 }); await A.waitForTimeout(300);
+  ok('Hineinfahren öffnet den Posten: Kasse 150 €, Ausbau Stufe 2 für 500 €', await A.evaluate(() => /150/.test(DLG.opts[0].sub) && /Stufe 2/.test(DLG.opts[1].label) && /500/.test(DLG.opts[1].sub) && !DLG.opts[1].dis), await A.evaluate(() => DLG.opts.map(o => o.label + ' | ' + o.sub)));
+  await shot(A, 'clan-14-posten');
+  await A.evaluate(() => choose(0)); await A.waitForFunction("G.money === " + (m0 + 150) + " && !!DLG && DLG.opts[0].dis", null, { timeout: 15000 });
+  ok('Kasse abgeholt: +150 €, danach leer', sql("select (kasse_at is not null)::text from ck_ecken where ecke = 'gethse'") === 'true');
+  await A.evaluate(() => choose(1)); await A.waitForFunction("revById('gethse').sv.st === 2 && G.money === " + (m0 + 150 - 500), null, { timeout: 15000 }); await A.waitForTimeout(300);
+  ok('Sicherheit ausgebaut: Stufe 2, 500 € bezahlt, zwei Ringe an der Säule', sql("select stufe from ck_ecken where ecke = 'gethse'") === '2' && await A.evaluate(r => eval(r)('gethse'), rings) === 2);
+  await A.evaluate(() => { if (DLG) closeDialog(); const s = revById('gethse').post, q = spotNear(s.x + 26, s.y + 10); PL.x = q.x; PL.y = q.y; PL.a = Math.atan2(s.y - q.y, s.x - q.x); PL.vx = PL.vy = 0; }); await A.waitForTimeout(1800); await shot(A, 'clan-14b-posten-von-aussen');
+  await A.evaluate(() => { const s = spotNear(60, 280); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; });
+  // Paul sieht die Stufe und bekommt entsprechend viele Aufpasser ans Heck
+  await B.bringToFront(); await B.evaluate(() => { if (DLG) closeDialog(); if (G.rev.chase) abzEnd(false); RVK.t = 0; window.__t = []; const o = toast; toast = (t, c) => { window.__t.push(t); o(t, c); }; });
+  await B.waitForFunction("revById('gethse').sv.st === 2 && !RVK.busy", null, { timeout: 20000 });
+  const p2 = await B.evaluate(r => { const e = revById('gethse'); abzStart(e.crew, e.id, rvkGuards(e)); const n = G.rev.chase.cars.length; abzEnd(false); return { wache: rvkGuards(e), n, bande: rvkGuards(revById('wasser')), ringe: eval(r)('gethse'), mk: !!RVK.posts.gethse.mk }; }, rings);
+  ok('Paul: Stufe 2 heißt zwei Aufpasser, Säule mit zwei Ringen in der Farbe von SGB, kein eigener Posten', p2.wache === 2 && p2.n === 2 && p2.bande === 3 && p2.ringe === 2 && !p2.mk, p2);
+  await B.evaluate(() => { const e = revById('gethse'), s = e.post, q = spotNear(s.x + 26, s.y + 10); PL.x = q.x; PL.y = q.y; PL.a = Math.atan2(s.y - q.y, s.x - q.x); PL.vx = PL.vy = 0; }); await B.waitForTimeout(1800); await shot(B, 'clan-15-saeule-des-gegners');
+  // Beute: Paul bringt das Revier zum Wackeln und nimmt die halbe Kasse mit
+  sql("update ck_ecken set halt = 3, kasse_at = null, seit = now() - interval '4 hours' where ecke = 'gethse'; update ck_spieler set tat_at = null, tat_summe = 0");
+  await B.evaluate(() => { RVK.t = 0; RVK.hits = {}; }); await B.waitForFunction("P.rvh.gethse === 3 && !RVK.busy && rvkKasse(revById('gethse').sv) === 120", null, { timeout: 20000 });
+  const mB2 = await B.evaluate(() => { const m = G.money; revHit(revById('gethse'), 5); return m; });
+  await B.waitForFunction("revById('gethse').sv.w > 0", null, { timeout: 30000 });
+  ok('wackelt: halbe Kasse (60 €) als Beute, vorher die Ansage zu Sicherheit und Kasse', await B.evaluate(() => G.money) === mB2 + 60 && (await B.evaluate(() => window.__t)).some(t => /Sicherheit Stufe 2/.test(t) && /120/.test(t)), await B.evaluate(() => window.__t.slice(-3)));
+  // Radar: ohne sieht man andere Clans nur aus der Nähe, den eigenen Clan immer
+  await B.evaluate(() => { const s = spotNear(360, 280); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; });
+  await A.bringToFront(); await A.evaluate(() => { if (DLG) closeDialog(); if (G.rev.atk) revAtkOff(); const s = spotNear(60, 280); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; });
+  await A.waitForFunction("(() => { const p = NET.peers.get(3), d = p ? hyp(p.x - PL.x, p.y - PL.y) : 0; return d > 200 && d < 390; })()", null, { timeout: 30000 });
+  const r1 = await A.evaluate(() => { const paul = NET.peers.get(3), lea = [...NET.peers.values()].find(p => p.n === 'Lea'), o = {}; o.d = Math.round(hyp(paul.x - PL.x, paul.y - PL.y)); GAR.ortung = 0; o.ohne = rvkSees(paul); GAR.ortung = 1; o.r1 = rvkSees(paul); o.lea = !lea || (GAR.ortung = 0, rvkSees(lea)); GAR.ortung = 0; o.zeile = XUP.filter(u => !u.rvk || P.rvk).map(u => u.n).join(); o.fix = fixProfile(JSON.parse(JSON.stringify(Object.assign({}, P, { g: Object.assign({}, P.g, { ortung: 2, stoer: 1 }) })))).g.ortung; return o; });
+  ok('Radar: Paul in ' + r1.d + ' m ohne Radar unsichtbar, mit Stufe 1 sichtbar, Lea immer; Radar und Störsender stehen in der Garage', !r1.ohne && r1.r1 && r1.lea && /Radar/.test(r1.zeile) && /Störsender/.test(r1.zeile) && r1.fix === 2, r1);
+  await A.evaluate(() => { GAR.ortung = 1; GAR_UI.tab = 'extra'; openGarage({ name: 'Werkstatt' }, 'shift'); }); await A.waitForTimeout(1500);
+  ok('Garage zeigt Radar mit Stufe 1', await A.evaluate(() => /Radar/.test($('garage').textContent) && /Störsender/.test($('garage').textContent)), await A.evaluate(() => GAR_UI.tab));
+  await shot(A, 'clan-16-garage-radar'); await A.evaluate(() => { closeGarage(); GAR.ortung = 2; });
+  await B.bringToFront(); await B.evaluate(() => { GAR.stoer = 1; }); await B.waitForTimeout(600);
+  await A.bringToFront(); await A.waitForFunction("NET.peers.get(3).j === 1", null, { timeout: 20000 });
+  ok('Störsender: Paul verschwindet trotz vollem Radar von der Karte', await A.evaluate(() => !rvkSees(NET.peers.get(3))));
+  await A.evaluate(() => { GAR.ortung = 0; }); await B.evaluate(() => { GAR.stoer = 0; });
 
   // die Karriere ist unberührt
   await A.bringToFront(); await A.evaluate(() => { saveGame(); });

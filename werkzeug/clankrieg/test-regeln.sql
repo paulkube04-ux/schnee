@@ -5,7 +5,7 @@
 \pset format unaligned
 create or replace function t_ok(what text, cond boolean) returns void language plpgsql as $$ begin if cond is not true then raise exception 'FEHLER: %', what; else raise notice 'ok: %', what; end if; end $$;
 truncate ck_log; delete from ck_spieler; delete from ck_clans; delete from saves;
-update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now();
+update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null;
 update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null, krone_bis = null;
 select schnee_register('Moritz','1234'), schnee_register('Paul','4321'), schnee_register('Kim','5555'), schnee_register('Lea','7777'), schnee_register('Max','1111'), schnee_register('Ida','2222');
 create temp table v (k text primary key, j jsonb);
@@ -92,6 +92,36 @@ select t_ok('erwischt', (ck_erwischt('Max','1111','helmi')->>'ok')::boolean);
 select t_ok('Revier erholt sich um 25', (select halt = 65 from ck_ecken where ecke='helmi'));
 select t_ok('im eigenen Clan gibt es kein Erwischen', ck_erwischt('Lea','7777','helmi')->>'err' = 'ecke');
 
+-- Kasse: 30 € pro Stunde für den Boss, höchstens 12 Stunden
+update ck_ecken set seit = now() - interval '4 hours', kasse_at = null where ecke='helmi';
+select t_ok('Stand zeigt Stufe und Kassenbeginn', (select (x->>'st')::int = 1 and abs((x->>'k')::bigint - ck_sek(now() - interval '4 hours')) <= 2 from jsonb_array_elements(ck_stand('Paul','4321',0)->'ecken') x where x->>'e'='helmi'));
+select t_ok('Bandenrevier hat keine Kasse', (select x->>'k' is null from jsonb_array_elements(ck_stand('Paul','4321',0)->'ecken') x where x->>'e'='wasser'));
+select t_ok('nur der Boss holt ab, nicht der Clankollege', ck_kasse('Lea','7777','helmi')->>'err' = 'nicht_boss');
+select t_ok('4 Stunden = 120 €', (ck_kasse('Paul','4321','helmi')->>'eur')::int = 120);
+select t_ok('danach ist sie leer', (ck_kasse('Paul','4321','helmi')->>'eur')::int = 0);
+update ck_ecken set seit = now() - interval '30 hours', kasse_at = null where ecke='helmi';
+select t_ok('Deckel: nach 30 Stunden liegen 360 € drin', (ck_kasse('Paul','4321','helmi')->>'eur')::int = 360);
+-- Sicherheitsstufen
+select t_ok('Ausbau nur durch den Boss', ck_ausbau('Lea','7777','helmi')->>'err' = 'nicht_boss');
+select t_ok('Stufe 2', (ck_ausbau('Paul','4321','helmi')->>'stufe')::int = 2);
+select t_ok('Stufe 3', (ck_ausbau('Paul','4321','helmi')->>'stufe')::int = 3);
+select t_ok('mehr als 3 geht nicht', ck_ausbau('Paul','4321','helmi')->>'err' = 'stufe_max');
+select t_ok('Stufe steht im Stand, Meldung an den Clan', (select (x->>'st')::int = 3 from jsonb_array_elements(ck_stand('Kim','5555',0)->'ecken') x where x->>'e'='helmi') and (select count(*) from ck_log where art='ausbau' and wer='Paul') = 2);
+-- Beute: wer ein Revier zum Wackeln bringt, nimmt die halbe Kasse mit
+update ck_ecken set seit = now() - interval '4 hours', kasse_at = null, halt = 3, schutz = null where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0;
+insert into v values ('beute', ck_treffer('Max','1111','helmi',5));
+select t_ok('wackelt, die halbe Kasse ist Beute', j->>'art' = 'wackelt' and (j->>'beute')::int = 60) from v where k='beute';
+select t_ok('Meldung nennt den Betrag', (select wert = 60 from ck_log where art='wackelt' and ecke='helmi' order by id desc limit 1));
+select t_ok('die andere Hälfte bleibt dem Boss', (ck_kasse('Paul','4321','helmi')->>'eur')::int between 59 and 60);
+-- fällt das Revier, beginnt der neue Boss bei Stufe 1
+update ck_ecken set wackelt = now() - interval '25 hours' where ecke='helmi';
+select t_ok('gefallen: neuer Boss, Stufe 1', (select (x->>'o') = 'Max' and (x->>'st')::int = 1 from jsonb_array_elements(ck_stand('Max','1111',0)->'ecken') x where x->>'e'='helmi'));
+select t_ok('seine Kasse zählt ab der Übernahme: 1 Stunde = 30 €', (ck_kasse('Max','1111','helmi')->>'eur')::int = 30);
+select t_ok('Bandentreffer bringt keine Beute', (ck_treffer('Lea','7777','wasser',5)->>'beute')::int = 0);
+-- zurück auf den Stand davor
+update ck_ecken set wem = 'Paul', stufe = 1, kasse_at = null, wackelt = null, angreifer = null, halt = 65, schutz = null where ecke='helmi';
+update ck_ecken set halt = 100 where ecke='wasser'; update ck_spieler set punkte = 0 where name = 'Paul'; update ck_spieler set tat_at = null, tat_summe = 0;
+
 -- Punkte und Krone
 update ck_ecken set seit = now() - interval '10 hours' where wem is not null;
 update ck_stadt set woche = ck_woche(now() - interval '8 days');
@@ -115,6 +145,7 @@ select t_ok('Clan weg, Reviere an die Banden', not exists (select 1 from ck_clan
 set role anon;
 do $$ begin begin perform * from public.ck_spieler; raise exception 'FEHLER: anon liest ck_spieler'; exception when insufficient_privilege then raise notice 'ok: anon liest keine Tabelle'; end; end $$;
 do $$ begin begin perform public.ck_bild(0); raise exception 'FEHLER: anon ruft ck_bild'; exception when insufficient_privilege then raise notice 'ok: anon ruft keine interne Funktion'; end; end $$;
+do $$ declare e public.ck_ecken; r public.ck_stadt; begin begin perform public.ck_kasse_eur(e, r, now()); raise exception 'FEHLER: anon ruft ck_kasse_eur'; exception when insufficient_privilege then raise notice 'ok: anon rechnet keine Kasse selbst'; end; end $$;
 select t_ok('anon ruft ck_stand', (ck_stand('Moritz','1234',0)->>'ok')::boolean);
 reset role;
 select 'ALLE REGELN BESTANDEN';

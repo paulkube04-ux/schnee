@@ -41,12 +41,12 @@ rep("$('p-net').onclick = () => netInvite();", "$('p-net').onclick = () => G.rvk
 rep("const netCol = id => NET.sb ? (RVK_COL[id - 1] || RVK_COL[0]) : NET_COL[(id - 1) % NET_COL.length];", "const netCol = id => NET.sb ? rvkPeerCol(id) : NET_COL[(id - 1) % NET_COL.length];")
 rep("if (id < 1 || id > 8 || id === NET.id) return; netSbMsg(", "if (id < 1 || id > 99 || id === NET.id) return; netSbMsg(")
 rep("if (!DUEL.told) { DUEL.told = true; sms('Kiez-Funk', s.name + ' ist gerade auch unterwegs. Neben ihm hupen: Wettrennen um bis zu 100 €. Ihn rammen: du ziehst ihm 10 % vom Bargeld ab.'); }", "if (!p.told) { p.told = true; const c = rvkClan(s.clan); sms('Kiez-Funk', rvkMate(s.name) ? s.name + ' aus deinem Clan ist gerade auch unterwegs. Seid ihr nah beieinander, erscheint unten der Knopf „Rennen“.' : s.name + (c ? ' von ' + c.name : '') + ' ist gerade auch unterwegs. Rammst du ihn, ziehst du ihm 10 % vom Bargeld ab. Nah dran erscheint unten der Knopf „Rennen“.'); }")
-rep("if (ev === 's') netMsg({ t: 's', id, d: b.d });", "if (ev === 's') netMsg({ t: 's', id, d: b.d, c: b.c });")
+rep("if (ev === 's') netMsg({ t: 's', id, d: b.d });", "if (ev === 's') netMsg({ t: 's', id, d: b.d, c: b.c, j: b.j });")
 rep("else if (ev === 'e') { if (b.k === 'horn') netMsg({ t: 'e', id, k: 'horn' }); else duelMsg(p, b); }", "else if (ev === 'e') { if (b.k === 'horn') netMsg({ t: 'e', id, k: 'horn' }); else if (b.k === 'hit') rvkLive(p, String(b.e)); else duelMsg(p, b); }")
-rep("dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); } }", "dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); p.ct = Array.isArray(m.c) ? m.c.slice(0, 3).filter(t => Array.isArray(t) && t.length >= 3) : []; p.ctT = performance.now(); } }")
+rep("dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); } }", "dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); p.ct = Array.isArray(m.c) ? m.c.slice(0, 3).filter(t => Array.isArray(t) && t.length >= 3) : []; p.ctT = performance.now(); p.j = m.j ? 1 : 0; } }")
 rep("function netDrop(id) { const p = NET.peers.get(id); if (!p) return; if (p.g) {", "function netDrop(id) { const p = NET.peers.get(id); if (!p) return; if (p.cg) for (const c of p.cg) scene.remove(c.m); if (p.g) {")
 rep("netSend({ t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }); }",
-    "const pk = { t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }; if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; } netSend(pk); }")
+    "const pk = { t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }; if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; if (GAR && GAR.stoer) pk.j = 1; } netSend(pk); }")
 rep("if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; continue; }", "if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; netCopsShow(p, dt, false); continue; }")
 rep("    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true;\n", "    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true; netCopsShow(p, dt, true);\n")
 rep("function netFrame(dt) {\n  if (!NET.ws) return; if (NET.sb) duelTick();", "function netFrame(dt) {\n  if (!NET.ws) { if (DUEL.shown) duelBtn(); return; } if (NET.sb) { duelTick(); duelBtn(); }")
@@ -62,6 +62,20 @@ function netCopsShow(p, dt, on) {
   }
 }
 /* the others on the minimap, pinned to the rim when they are further away */""")
+
+# 6b. second step: radar and jammer on the car, a post in every Revier, guards by security level
+rep("  { k: 'tool', n: 'Werkzeugfach', d: ['Platz für 3 Werkzeugkoffer', 'Platz für 4 Werkzeugkoffer', 'Platz für 5 Werkzeugkoffer'], p: [100, 250, 500] },\n];",
+    "  { k: 'tool', n: 'Werkzeugfach', d: ['Platz für 3 Werkzeugkoffer', 'Platz für 4 Werkzeugkoffer', 'Platz für 5 Werkzeugkoffer'], p: [100, 250, 500] },\n  { k: 'ortung', rvk: 1, n: 'Radar', e: 'dein Clan ist immer zu sehen', d: ['Andere Clans auf der Karte bis 400 m statt 150 m', 'Andere Clans in der ganzen Stadt'], p: [350, 900] },\n  { k: 'stoer', rvk: 1, n: 'Störsender', d: ['Fremdes Radar sieht dich erst ab 150 m, der Alarm in fremden Revieren geht erst beim zweiten Mal los'], p: [700] },\n];")
+rep("XUP.map(u => upRow(u, GAR[u.k], 'ex')).join('')", "XUP.filter(u => !u.rvk || (P && P.rvk)).map(u => upRow(u, GAR[u.k] | 0, 'ex')).join('')")
+rep("funk: 0, blitz: 0, cup: 0, tool: 0, radio: {}", "funk: 0, blitz: 0, cup: 0, tool: 0, ortung: 0, stoer: 0, radio: {}")
+rep("g.anwalt = int(G0.anwalt, 0, 2, 0);", "g.anwalt = int(G0.anwalt, 0, 2, 0); g.ortung = int(G0.ortung, 0, 2, 0); g.stoer = int(G0.stoer, 0, 1, 0);")
+rep("runner: 0xff3b5c, fight: 0xff2a2a }, _mkmat = {};", "runner: 0xff3b5c, fight: 0xff2a2a, posten: 0xff9f43 }, _mkmat = {};")
+rep("const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1 };", "const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1, posten: 1 };")
+rep("if (m.type === 'fight') return m.ref.name;", "if (m.type === 'fight') return m.ref.name; if (m.type === 'posten') return 'Dein Posten: ' + m.ref.n;")
+rep("else if (m.type === 'fight') dlgFight(); else if (m.type === 'favor')", "else if (m.type === 'fight') dlgFight(); else if (m.type === 'posten') rvkPost(m.ref); else if (m.type === 'favor')")
+rep("abzStart(c, r.id, R.aggro[c] > 2 ? 2 : 1);", "abzStart(c, r.id, Math.min(G.rvk ? rvkGuards(r) : 3, R.aggro[c] > 2 ? 2 : 1));")
+rep("revHit(r, 5); if (!revMine(r)) abzStart(r.crew, r.id, 3);", "revHit(r, 5); if (!revMine(r)) abzStart(r.crew, r.id, G.rvk ? rvkGuards(r) : 3);")
+rep("for (const p of NET.peers.values()) { if (!p.g || !p.g.visible) continue; const q = tx(p.x, p.y, true);", "for (const p of NET.peers.values()) { if (!p.g || !p.g.visible || !rvkSees(p)) continue; const q = tx(p.x, p.y, true);")
 
 # 7. duels: a button instead of the horn, a countdown, nobody robs his own clan, caught in their Revier
 rep("let n = 0; if (NET.ws && !CTX2) { netSend({ t: 'e', k: 'horn' }); duelHonk(); }", "let n = 0; if (NET.ws && !CTX2) { netSend({ t: 'e', k: 'horn' }); duelHonk(); }")
