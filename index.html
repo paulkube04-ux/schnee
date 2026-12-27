@@ -8416,7 +8416,7 @@ function closeGarage() {
   if (GAR_UI.intro >= 0 && GAR_UI.intro < 2) return;                                   // first buy a car
   if (garReset() | (GAR_UI.prev != null)) { GAR_UI.prev = null; buildPlayerCar(); }
   $('garage').hidden = true; garageScene(false); saveGame();
-  if (GAR_UI.ctx === 'shift') { $('hud').hidden = false; G.mode = 'play'; if (CAM.povWas) { CAM.povWas = false; setCam(0, true); } }
+  if (GAR_UI.ctx === 'shift') { $('hud').hidden = false; G.mode = 'play'; povVis(); if (CAM.povWas) { CAM.povWas = false; setCam(0, true); } }
   else { PLG.visible = false; if (GAR_UI.intro >= 0) { P.tut = 2; saveGame(false); } startShift(false); }
 }
 /* from the garage between two nights back to the main menu, without starting the night */
