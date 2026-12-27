@@ -24,9 +24,9 @@ const efFoe = n => { const w = rvkWho(n), c = w && rvkClan(w.clan); return c ? '
 const efLeft = i => i.rest + (i.rest === 1 ? ' Versuch' : ' Versuche');
 /* may a run begin right now? Not with somebody on my tail, not in the middle of something else */
 function efWhy() {
-  if (CO.on) return 'Die Entscheidungsfahrt fährt jeder allein. Spieler 2 muss dafür aussteigen.';
-  if (G.heat > 0 || (G.rev && (G.rev.chase || G.rev.loot))) return 'Erst die Verfolger abschütteln, dann die Entscheidungsfahrt.';
-  if (G.race || G.heist || duelOn() || G.inkasso || G.ut || (TAILC && TAILC.on)) return 'Erst das andere zu Ende bringen, dann die Entscheidungsfahrt.';
+  if (CO.on) return 'Das fährt jeder allein. Spieler 2 muss dafür aussteigen.';
+  if (G.heat > 0 || (G.rev && (G.rev.chase || G.rev.loot))) return 'Erst die Verfolger abschütteln, dann geht es los.';
+  if (G.race || G.heist || duelOn() || G.inkasso || G.ut || (TAILC && TAILC.on)) return 'Erst das andere zu Ende bringen, dann geht es los.';
   return '';
 }
 /* ---------- what is going on: the fights my clan is in, times and tries left ---------- */
@@ -76,8 +76,9 @@ async function efGo(r) {
   EF.f[r.id] = Object.assign({}, res.f, { weg: undefined });
   if (!efStart(r, res)) { efStop(); toast('Die Strecke lässt sich hier nicht aufbauen. Lade die Seite neu.', 'bad'); }
 }
-function efStart(r, res) {
-  const K = EF_KURS[r.id], i = res.f, gates = K.slice(1).concat([K[0]]).map(duelGate), s = nearestSeg(K[0][0], K[0][1], true, 2); if (gates.some(g => !g) || !s) return false;
+/* x: the same run for something else than a Revier (rekord.js): its name, what to say at the start, where the time goes and what happens then */
+function efStart(r, res, K, x) {
+  K = K || EF_KURS[r.id]; const i = res.f, gates = K.slice(1).concat([K[0]]).map(duelGate), s = nearestSeg(K[0][0], K[0][1], true, 2); if (gates.some(g => !g) || !s) return false;
   if (!EF.on) efPark(); else efClear();
   const sg = s.seg, bx = sg.ax + sg.dx * s.t, by = sg.ay + sg.dy * s.t, legs = []; let px = bx, py = by, pts = [];
   for (const g of gates) { const q = routeBetween(px, py, g.x, g.y); legs.push(q ? q.dist : hyp(g.x - px, g.y - py)); pts = pts.concat(q ? q.pts : [[px, py], [g.x, g.y]]); px = g.x; py = g.y; }
@@ -85,11 +86,11 @@ function efStart(r, res) {
   for (const t of TRAF) t.kill(); for (const p of PEDS) p.kill(); for (const c of COPS) c.kill(); for (const b of RB.slice()) clearBlock(b); G.trT = G.pdT = 1e9;          // an empty street, the same for everybody
   parkedReset(); fenceReset(); railReset(); resetSkid();
   Object.assign(PL, { x: bx + Math.sin(ha) * off, y: by - Math.cos(ha) * off, a: ha, vx: 0, vy: 0, vf: 0, vr: 0, drift: 0, deck: false, fall: false }); PL.z = terrH(PL.x, PL.y); CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = ha; SKID.last = null; G.ut = null;
-  const R = EF.R = G.rm = { ef: true, r, id: res.id, i, gates, legs, gi: 0, t: 0, go: false, beep: 4, mk: null, rec: [], ghost: null, dist: legs.reduce((a, b) => a + b, 0) };
+  const R = EF.R = G.rm = { ef: true, r, x, id: res.id, i, gates, legs, gi: 0, t: 0, go: false, beep: 4, mk: null, rec: [], ghost: null, dist: legs.reduce((a, b) => a + b, 0) };
   const path = Array.isArray(i.weg) && i.weg.length > 30 && i.weg.every(q => Array.isArray(q) && q.length === 3 && q.every(isFinite)) ? i.weg : efGuide(pts, i.zeit);
   R.ghost = { g: ghMesh(EF_CAR), x: bx, y: by, path, t: i.zeit, name: i.von || 'Vorgabe' }; ghPlace(R); R.split = efSplits(path, gates, i.zeit);
   efMark(R); duelVeil(true); for (const m of MK) if (m !== R.mk) m.g.visible = false; G.rHid = true; G.dmg = 0; G.wet = 0; G.turbo = 0; G.freeze = 3.6; document.body.classList.add('rmode', 'efmode');
-  toast((i.seite === 'v' ? 'Zu schlagen: ' : 'Bisher: ') + efT(i.ziel) + '. ' + gates.length + ' Tore, ' + Math.round(R.dist / 50) * 50 + ' m, einmal rum.', 'good'); return true;
+  toast((x ? x.sagt : i.seite === 'v' ? 'Zu schlagen: ' : 'Bisher: ') + efT(i.ziel) + '. ' + gates.length + ' Tore, ' + Math.round(R.dist / 50) * 50 + ' m, einmal rum.', 'good'); return true;
 }
 /* my own car is put aside, with everything on me, and the loan car takes its place. The save game never sees it: nothing is saved during a run */
 function efPark() {
@@ -126,7 +127,7 @@ function efGuide(pts, T) {
 function efSplits(path, gates, T) { const o = []; let i = 0; for (const g of gates) { let j = i; while (j < path.length && !gatePassed({ x: path[j][0] / 10, y: path[j][1] / 10 }, g)) j++; if (j >= path.length) { o.push(null); continue; } o.push(j * GH_DT); i = j; } o[o.length - 1] = T; return o; }
 function efTick(dt) {
   const R = EF.R; if (!R || R.over) return; G.dmg = 0; if (G.mode !== 'play') return;          // a window is open: the car stands and so does the clock
-  const i = R.i, n = R.gates.length, name = 'Entscheidungsfahrt: ' + R.r.n, goal = i.seite === 'v' ? 'zu schlagen ' : 'bisher ';
+  const i = R.i, n = R.gates.length, name = (R.x ? '' : 'Entscheidungsfahrt: ') + R.r.n, goal = R.x ? R.x.ziel : i.seite === 'v' ? 'zu schlagen ' : 'bisher ';
   if (!R.go) {
     const c = Math.max(1, Math.ceil(G.freeze)); setTask(name, G.freeze > 0 ? 'Start in ' + c + ' …' : 'Los!', 0);
     if (c < R.beep && G.freeze > 0) { R.beep = c; sfx('click'); pop(String(c), 'plus'); }
@@ -143,7 +144,7 @@ function efTick(dt) {
 }
 /* giving up costs the try: said before, not after */
 function efQuit() {
-  const R = EF.R; if (!R || R.over) return; const i = R.i;
+  const R = EF.R; if (!R || R.over) return; const i = R.i; if (R.x) return R.x.quit(R);
   dialog({ kind: 'gang', tag: 'Entscheidungsfahrt', title: 'Fahrt abbrechen?', text: 'Der Versuch ist dann weg. ' + (i.rest > 0 ? 'Du hast danach noch ' + efLeft(i) + '.' : 'Es war dein letzter.'), opts: [{ label: 'Weiterfahren', sub: 'Die Uhr stand solange', esc: 1, fn: () => { } }, { label: 'Abbrechen', fn: () => efStop() }] });
 }
 async function efFinish(R) {
@@ -152,11 +153,12 @@ async function efFinish(R) {
 }
 /* the arrival has to reach the server: a dead spot costs patience, not the run */
 async function efSend(R, t) {
-  let res; for (let k = 0; k < 4; k++) { res = await rvkCall('ck_fahrt_fertig', { p_id: R.id, p_t: t, p_weg: R.rec }); if (EF.R !== R || !G.live) return; if (res.err !== 'netz') break; setTask('Im Ziel: ' + efT(t), 'Keine Verbindung, ich versuche es weiter …', 1); await new Promise(f => setTimeout(f, 2500)); if (EF.R !== R || !G.live) return; }
+  let res; for (let k = 0; k < 4; k++) { res = await rvkCall(R.x ? R.x.rpc : 'ck_fahrt_fertig', { p_id: R.id, p_t: t, p_weg: R.rec }); if (EF.R !== R || !G.live) return; if (res.err !== 'netz') break; setTask('Im Ziel: ' + efT(t), 'Keine Verbindung, ich versuche es weiter …', 1); await new Promise(f => setTimeout(f, 2500)); if (EF.R !== R || !G.live) return; }
   while (G.mode !== 'play' || DLG) { await new Promise(f => setTimeout(f, 200)); if (EF.R !== R || !G.live) return; }          // somebody paused at the finish
   G.freeze = 0;
-  if (res.err === 'netz') { setTask(''); dialog({ kind: 'gang', tag: 'Entscheidungsfahrt', title: 'Keine Verbindung', text: 'Deine Zeit von ' + efT(t) + ' ist noch nicht beim Server.', opts: [{ label: 'Nochmal senden', fn: () => { G.freeze = 1e9; setTask('Im Ziel: ' + efT(t), 'Die Zeit wird gemeldet …', 1); efSend(R, t); } }, { label: 'Verwerfen', sub: 'Der Versuch ist dann weg', fn: () => efStop() }] }); return; }
+  if (res.err === 'netz') { setTask(''); dialog({ kind: 'gang', tag: R.x ? R.x.tag : 'Entscheidungsfahrt', title: 'Keine Verbindung', text: 'Deine Zeit von ' + efT(t) + ' ist noch nicht beim Server.', opts: [{ label: 'Nochmal senden', fn: () => { G.freeze = 1e9; setTask('Im Ziel: ' + efT(t), 'Die Zeit wird gemeldet …', 1); efSend(R, t); } }, { label: 'Verwerfen', sub: 'Der Versuch ist dann weg', fn: () => efStop() }] }); return; }
   if (res.err) { toast('Diese Fahrt konnte der Server nicht werten.', 'bad'); efStop(); return; }
+  if (R.x) { R.x.done(R, res, t); return; }
   rvkApply(res); if (res.f) EF.f[R.r.id] = res.f; else delete EF.f[R.r.id]; efResult(R, res, t);
 }
 function efResult(R, res, t) {

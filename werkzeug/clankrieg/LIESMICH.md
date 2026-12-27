@@ -10,6 +10,12 @@ Sonst fällt es. Jeder aus beiden Clans hat drei Versuche, die beste Zeit fährt
 gilt eine Vorgabe. Je Sicherheitsstufe über 1 bekommt der Verteidiger 1,5 Sekunden dazu. Start an der roten Säule oder direkt aus
 dem Clan-Menü. Solange einer fährt, steht für ihn die Nacht: keine Polizei, kein Verkehr, das eigene Auto wartet, wo es stand.
 
+Rekordstrecken: zwei feste Runden (Kastanienrunde, Alleenring), gefahren gegen den Geisterwagen dessen, der gerade den Rekord hält,
+wieder alle im gleichen Leihauto. Wer 50 € setzt und den Rekord schlägt, bekommt den Topf der Strecke. Dort liegen alle verlorenen
+Einsätze und 100 € von der Stadt für jeden Tag seit dem letzten Gewinn (höchstens 700 €, mit Einsätzen 2.000 €). Mehr Geld entsteht
+nicht, deshalb lohnt es sich nicht, sich Rekorde zuzuschieben. Auf den eigenen Rekord setzt keiner, zehn Einsätze am Tag je Strecke.
+Ein Rekord gilt sieben Tage, dann zählt der nächstbeste; die beste Zeit aller Zeiten bleibt daneben stehen.
+
 Dazu: Jedes Revier füllt seinem Boss eine Kasse (30 € pro Stunde, höchstens 12 Stunden), abzuholen an seiner Säule im
 Revier. Dort baut er auch seine Ticker aus: bis zu drei (zu sehen an den Ringen der Säule), schneller (nie ganz so schnell
 wie das Auto des Angreifers) und schlauer (schneiden den Weg ab, bleiben länger dran). Wer ein Revier zum Wackeln bringt,
@@ -50,6 +56,10 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
 - `test-fahrt.sql`: prüft die Regeln dazu (leert die Tabellen, nie in Supabase ausführen). `test-fahrt.js`: zwei Browser, vorlegen,
   verteidigen, abbrechen, Funkloch im Ziel. Mit `runden` am Ende fährt es alle 19 Runden ab und vergleicht die Längen mit dem SQL;
   nach Änderungen an Straßen einmal laufen lassen.
+- `rekord.js` und `rekord.py`: die Rekordstrecken, gefahren mit der Fahrt aus `fahrt.js`; `bauen.py` führt sie direkt danach aus. Die Tore
+  stehen in `RK_KURS` und genauso in `ck_rekord_strecken()` im SQL, das prüft, ob eine gemeldete Fahrspur durch alle Tore geht. Die Zahlen
+  (Einsatz, Topf, Tage) stehen in `ck_fahrt_zahl()` und lassen sich in `ck_stadt.regeln` ändern.
+- `test-rekord.sql` und `test-rekord.js`: Regeln und Ablauf dazu, Aufbau wie bei der Entscheidungsfahrt. `test-fahrer.js` ist der Testfahrer für beide.
 - `test-feinschliff.js`: prüft das mit vier Browsern (einer im Handyformat), Aufbau wie `test-zwei-browser.js`.
 - Zu zweit an einem Rechner, jeder mit eigenem Konto: `clans/zu-zweit.html` (gebaut aus `zuzweit.html`) zeigt `clans/index.html` zweimal
   nebeneinander (`?sp=1`, `?sp=2`). `zuzweit-kopf.js` trennt die Hälften (Speicher, Controller, Fokus, Tastatur, Vollbild), `zuzweit.js` hat die

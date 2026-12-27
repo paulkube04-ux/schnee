@@ -1,0 +1,11 @@
+# Die Rekordstrecken: wird von bauen.py nach fahrt.py ausgeführt (nutzt dessen s, rep, H und die Fahrt aus fahrt.js). Der Code dazu steht in rekord.js.
+rep('/* the career page: every territory, who holds it', open(os.path.join(H, 'rekord.js'), encoding='utf-8').read() + '\n/* the career page: every territory, who holds it')
+rep("  efWatch(dt);\n", "  efWatch(dt); rkWatch(dt);\n")
+rep("else if (m.type === 'fight') { if (m.ref && m.ref.ef)", "else if (m.type === 'rekord') rkOffer(m.ref.s); else if (m.type === 'fight') { if (m.ref && m.ref.ef)")
+rep("if (m.type === 'posten') return 'Dein Posten: ' + m.ref.n;", "if (m.type === 'posten') return 'Dein Posten: ' + m.ref.n; if (m.type === 'rekord') return 'Rekordstrecke: ' + m.ref.name;")
+rep("EF.key = ''; EF.ask = null; EF.said = {}; RVK.q.length = 0;", "RK.t = 0; EF.key = ''; EF.ask = null; EF.said = {}; RVK.q.length = 0;")
+rep("EF.want = ''; for (const id in EF.mk) rmMarker(EF.mk[id]); EF.mk = {}; }", "EF.want = ''; for (const id in EF.mk) rmMarker(EF.mk[id]); EF.mk = {}; RK.want = ''; for (const s in RK.mk) rmMarker(RK.mk[s]); RK.mk = {}; }")
+rep("RVK.fail = false; rvkSet(r); RVK.view = true; if", "RVK.fail = false; rvkSet(r); RVK.view = true; if (rvkMyClan()) rkLoad(); if")
+rep("  add('div', 'lab', 'Die Stadt');", "  rkPanel(add, btn);\n  add('div', 'lab', 'Die Stadt');")
+rep("    else if (l.art === 'zeit') { EF.t = 0;", "    else if (l.art === 'rekord') { RK.t = 0; const k = RK_N[l.ecke]; if (k && l.ziel === me) sms(l.wer, efT(l.wert / 100) + ' ' + k.in + '. Dein Rekord ist Geschichte.', 'bad'); }\n    else if (l.art === 'zeit') { EF.t = 0;")
+rep("const RVK_ERR = {", "const RVK_ERR = { eigener: 'Der Rekord gehört inzwischen dir. Auf den eigenen kannst du nichts setzen.', genug: 'Genug gesetzt für heute. Ohne Einsatz kannst du weiterfahren.', fahrt_weg: 'Diese Fahrt kennt der Server nicht mehr.',")

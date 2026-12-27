@@ -295,6 +295,7 @@ rep("else { const r = routeBetween(this.x, this.y, PL.x + PL.vx, PL.y + PL.vy); 
 
 exec(open(os.path.join(H, 'zuzweit.py'), encoding='utf-8').read())          # zwei Spieler an einem Rechner, jeder mit eigenem Konto
 exec(open(os.path.join(H, 'fahrt.py'), encoding='utf-8').read())          # the deciding run for a wobbling Revier; before the small things, whose stamp has to cover it
+exec(open(os.path.join(H, 'rekord.py'), encoding='utf-8').read())          # the two record laps, driven with the run from fahrt.py
 exec(open(os.path.join(H, 'feinschliff.py'), encoding='utf-8').read())          # the small things: connection, second device, new version, clan menu
 
 os.makedirs(R + 'clans', exist_ok=True)

@@ -5793,7 +5793,7 @@ function mkLabel(m) {
   if (m.type === 'dest') return G.fare ? 'Ziel: ' + G.fare.dname : 'Ziel';
   if (m.type === 'favor') return 'Gefallen: ' + m.ref.f.who;
   if (m.type === 'mjob') return 'Für Mischa: ' + MJOBS[m.ref.kind].t;
-  if (m.type === 'runner') return 'Läufer ' + CREWS[m.ref.crew].gen + ': ' + m.ref.name; if (m.type === 'fight') return m.ref.name; if (m.type === 'posten') return 'Dein Posten: ' + m.ref.n;
+  if (m.type === 'runner') return 'Läufer ' + CREWS[m.ref.crew].gen + ': ' + m.ref.name; if (m.type === 'fight') return m.ref.name; if (m.type === 'posten') return 'Dein Posten: ' + m.ref.n; if (m.type === 'rekord') return 'Rekordstrecke: ' + m.ref.name;
   if (m.type === 'order') return 'Lieferung: ' + m.ref.spot.name + ', ' + m.ref.qty + ' Päckchen';
   if (m.type === 'event') return 'Kiez-Begegnung';
   if (m.type === 'pin') return 'Markierung: ' + m.ref.name;
@@ -5915,7 +5915,7 @@ function openMarker(m) {
   if (m.type === 'pin') { rmMarker(m); if (G.gpsPick === m) G.gpsPick = null; G.routeT = 0; toast('Markierung erreicht.'); return; }
   if (m.type === 'hail') dlgHail(m.ref); else if (m.type === 'dest') dlgArrive(); else if (m.type === 'order') dlgDeliver(m.ref);
   else if (m.type === 'depot') dlgDepot(m.ref); else if (m.type === 'spaeti') dlgSpaeti(m.ref); else if (m.type === 'werk') dlgWerk(m.ref);
-  else if (m.type === 'lager') dlgLager(m.ref); else if (m.type === 'gross') dlgGross(m.ref); else if (m.type === 'bank') dlgBank(m.ref); else if (m.type === 'race') dlgRace(m); else if (m.type === 'runner') dlgRunner(m.ref); else if (m.type === 'fight') { if (m.ref && m.ref.ef) efOffer(m.ref.r); else dlgFight(); } else if (m.type === 'posten') rvkPost(m.ref); else if (m.type === 'favor') dlgFavor(); else if (m.type === 'mjob') dlgMJob(); else dlgEvent(m);
+  else if (m.type === 'lager') dlgLager(m.ref); else if (m.type === 'gross') dlgGross(m.ref); else if (m.type === 'bank') dlgBank(m.ref); else if (m.type === 'race') dlgRace(m); else if (m.type === 'runner') dlgRunner(m.ref); else if (m.type === 'rekord') rkOffer(m.ref.s); else if (m.type === 'fight') { if (m.ref && m.ref.ef) efOffer(m.ref.r); else dlgFight(); } else if (m.type === 'posten') rvkPost(m.ref); else if (m.type === 'favor') dlgFavor(); else if (m.type === 'mjob') dlgMJob(); else dlgEvent(m);
 }
 
 /* ---------- taxi fares ---------- */
@@ -12275,7 +12275,7 @@ function eckInit() {
    ============================================================ */
 const RVK_COL = [0x4aa8ff, 0xff6fb5, 0x2ed3c6, 0xffe14a, 0xf0f0f0, 0xb08a5a, 0x7f8cff, 0x9fb3c8], RVK_KEY = 'schnee-online-clan-';
 const RVK = { code: 'STADT', st: null, p: null, t: 0, busy: false, log: 0, q: [], sendT: 0, snooze: {}, told: {}, mock: false, view: false, nacht: false, dt: 0, saveT: 0, pushing: false, again: false, starting: false, sure: 0, want: 0, fail: false, hitT: {}, liveT: {}, posts: {}, hits: {} };
-const RVK_ERR = { fahrt: 'Ein Revier wird jetzt in der Entscheidungsfahrt verteidigt. Lade die Seite neu.', versuche: 'Deine drei Versuche sind weg.', zu_knapp: 'Die Frist läuft gleich ab, das reicht nicht mehr für eine Fahrt.', fremd_fahrt: 'Dieser Kampf geht deinen Clan nichts an.', fremd: 'Du bist in keinem Clan.', nicht_boss: 'Hier bist du nicht mehr Boss.', stufe_max: 'Mehr Sicherheit geht nicht.', clan_name: 'Clanname: 2 bis 14 Zeichen, nur Buchstaben, Ziffern und Leerzeichen.', clan_vergeben: 'Den Clan gibt es schon. Tritt ihm bei oder nimm einen anderen Namen.', clan_voll: 'Der Clan ist schon voll.', clan_weg: 'Diesen Clan gibt es nicht mehr.', im_clan: 'Du bist schon in einem Clan.', stadt_voll: 'Die Stadt ist voll.', zu_viele: 'Zu viele Clans an einem Tag gegründet. Morgen wieder.', zu_gross: 'Der Spielstand ist zu groß.', netz: 'Keine Verbindung zum Server.', falsche_pin: 'Falsche PIN. Bitte in den Einstellungen neu einloggen.' };
+const RVK_ERR = { eigener: 'Der Rekord gehört inzwischen dir. Auf den eigenen kannst du nichts setzen.', genug: 'Genug gesetzt für heute. Ohne Einsatz kannst du weiterfahren.', fahrt_weg: 'Diese Fahrt kennt der Server nicht mehr.', fahrt: 'Ein Revier wird jetzt in der Entscheidungsfahrt verteidigt. Lade die Seite neu.', versuche: 'Deine drei Versuche sind weg.', zu_knapp: 'Die Frist läuft gleich ab, das reicht nicht mehr für eine Fahrt.', fremd_fahrt: 'Dieser Kampf geht deinen Clan nichts an.', fremd: 'Du bist in keinem Clan.', nicht_boss: 'Hier bist du nicht mehr Boss.', stufe_max: 'Mehr Sicherheit geht nicht.', clan_name: 'Clanname: 2 bis 14 Zeichen, nur Buchstaben, Ziffern und Leerzeichen.', clan_vergeben: 'Den Clan gibt es schon. Tritt ihm bei oder nimm einen anderen Namen.', clan_voll: 'Der Clan ist schon voll.', clan_weg: 'Diesen Clan gibt es nicht mehr.', im_clan: 'Du bist schon in einem Clan.', stadt_voll: 'Die Stadt ist voll.', zu_viele: 'Zu viele Clans an einem Tag gegründet. Morgen wieder.', zu_gross: 'Der Spielstand ist zu groß.', netz: 'Keine Verbindung zum Server.', falsche_pin: 'Falsche PIN. Bitte in den Einstellungen neu einloggen.' };
 const rvkAcc = () => cloudOn() && !!CL.name;
 const rvkNow = () => Date.now() / 1000 + RVK.dt;
 const rvkWho = n => (RVK.st && RVK.st.spieler.find(s => s.name === n)) || null;
@@ -12455,7 +12455,7 @@ async function rvkPoll() {
 }
 function rvkTick(dt) {
   fsTick(dt);
-  efWatch(dt);
+  efWatch(dt); rkWatch(dt);
   if (!P || !P.rvk || !G.live) return; RVK.sendT -= dt; RVK.t -= dt;
   if (P.heiss && Date.now() - P.heiss.t > 5000 && !rvkHot()) { delete P.heiss; rvkSave(); }          // got away properly
   if (!RVK.busy) { if (RVK.q.length) { if (RVK.sendT <= 0) rvkSend(); } else if (RVK.t <= 0) rvkPoll(); }
@@ -12488,6 +12488,7 @@ function rvkFeed(log) {
     if (l.art === 'nimmt') { if (us && !mine) sms(l.wer, n + ' gehört jetzt uns. Ich bin dort Boss.', 'good'); }
     else if (l.art === 'wackelt') { if (them) sms(l.wer, n + ' wackelt. Ihr habt 24 Stunden.' + (l.wert > 0 ? ' Die ' + eur0(l.wert) + ' aus eurer Kasse habe ich schon.' : ''), 'bad'); else if (us && !mine) sms(l.wer, n + ' wackelt. ' + l.ziel + ' hat 24 Stunden.', 'good'); }
     else if (l.art === 'faellt') { if (them) sms(l.wer, n + ' gehört jetzt uns. Unsere Zeit hat von euch keiner geschlagen.', 'bad'); else if (mine) banner('Revier gefallen', n, 'Keiner hat eure Zeit geschlagen. Du bist dort jetzt Boss.', 'kiez'); else if (us) sms(l.wer, n + ' ist gefallen. Ich bin dort jetzt Boss.', 'good'); }
+    else if (l.art === 'rekord') { RK.t = 0; const k = RK_N[l.ecke]; if (k && l.ziel === me) sms(l.wer, efT(l.wert / 100) + ' ' + k.in + '. Dein Rekord ist Geschichte.', 'bad'); }
     else if (l.art === 'zeit') { EF.t = 0; if (them) sms(l.wer, efT(l.wert / 100) + ' ' + e.in + '. Schlagt das mal.', 'bad'); else if (us && !mine) sms(l.wer, 'Ich hab ' + e.in + ' ' + efT(l.wert / 100) + ' vorgelegt.', 'good'); }
     else if (l.art === 'haelt') { if (them) sms(l.wer, n + ' bleibt bei uns. Netter Versuch.', 'bad'); else if (us && !mine) sms(l.wer, n + ' verteidigt. ' + l.ziel + ' geht leer aus.', 'good'); }
     else if (l.art === 'erwischt') { if (them) sms('Eure Leute', 'Wir haben ' + l.wer + ' ' + e.in + ' erwischt. Das Revier steht wieder fester.', 'good'); }
@@ -12528,7 +12529,7 @@ async function rvkPlay() {
   const out = { bet: !again && RVK_QUIT ? clamp(q.pfand | 0, 0, 1000) : 0, hot: !again && RVK_QUIT > 1 && q.heiss && Date.now() - q.heiss.t < 6 * 3600e3 ? String(q.heiss.id) : '' }; delete q.pfand; delete q.heiss;          // last time he shut the page in the middle of a race or of a hit
   if (out.bet) q.money = Math.max(0, (q.money || 0) - out.bet);
   q.rvk = 1; fixProfile(q); G.admin = false; G.rek = false; P = q; GAR = P.g; RVK.p = q; G.rvk = true; REVIERE = ECKEN;
-  EF.key = ''; EF.ask = null; EF.said = {}; RVK.q.length = 0; RVK.snooze = {}; RVK.told = {}; RVK.hitT = {}; RVK.liveT = {}; RVK.hits = {}; RVK.t = 25; RVK.sendT = 0; RVK.busy = false; RVK.log = q.rvkLog || 0;
+  RK.t = 0; EF.key = ''; EF.ask = null; EF.said = {}; RVK.q.length = 0; RVK.snooze = {}; RVK.told = {}; RVK.hitT = {}; RVK.liveT = {}; RVK.hits = {}; RVK.t = 25; RVK.sendT = 0; RVK.busy = false; RVK.log = q.rvkLog || 0;
   rvkApply(st); $('rvk').hidden = true; startShift(false); G.rvk = true; G.otT = 0; G.otSaid = 0; netSbJoin(RVK.code);
   if (out.bet || out.hot) { const e = ECKEN.find(x => x.id === out.hot); setTimeout(() => { if (!G.rvk) return; toast('Du bist letztes Mal mittendrin ausgestiegen. ' + (out.bet ? 'Dein Renneinsatz von ' + eur0(out.bet) + ' ist weg. ' : '') + (e ? 'Beim Abziehen ' + e.in + ' giltst du als erwischt.' : ''), 'bad'); if (e) rvkCall('ck_erwischt', { p_ecke: e.id }).then(() => { RVK.t = 0; }); if (out.bet) saveGame(false); }, 5000); }
   const news = st.log.filter(l => l.id > RVK.log).slice(-5), last = st.log.length ? st.log[st.log.length - 1].id : RVK.log; RVK.log = Math.max(RVK.log, last - news.length);
@@ -12586,7 +12587,7 @@ function rvkMenu(want) {
   $('rvk').hidden = false; RVK.view = false; RVK.sure = 0; RVK.fail = false; RVK.st = null; if (want) RVK.want = want; rvkMsg(''); rvkPanel();
   if (rvkAcc()) rvkLoad(); else if (RVK.want) rvkMsg('Zum Beitreten erst einloggen oder ein Konto anlegen. Danach geht es direkt zum Clan.', true);
 }
-async function rvkLoad() { const r = await rvkCall('ck_stand', { p_seit: 0 }); if (r.err) { RVK.st = null; RVK.fail = true; rvkMsg(r.err); } else { RVK.fail = false; rvkSet(r); RVK.view = true; if (r.ecken.some(k => k.w)) efLoad(); else EF.f = {}; } rvkPanel(); if (!r.err) pushLoad().then(() => { if (!$('rvk').hidden && PUSH.key) rvkPanel(); }); }
+async function rvkLoad() { const r = await rvkCall('ck_stand', { p_seit: 0 }); if (r.err) { RVK.st = null; RVK.fail = true; rvkMsg(r.err); } else { RVK.fail = false; rvkSet(r); RVK.view = true; if (rvkMyClan()) rkLoad(); if (r.ecken.some(k => k.w)) efLoad(); else EF.f = {}; } rvkPanel(); if (!r.err) pushLoad().then(() => { if (!$('rvk').hidden && PUSH.key) rvkPanel(); }); }
 async function rvkFound(name) { const r = await rvkCall('ck_gruenden', { p_clan: name, p_car: rvkCar(P) }); if (r.err) { rvkMsg(r.err); return; } RVK.want = 0; rvkSet(r); rvkMsg(''); rvkPanel(); }
 async function rvkJoin(id) {
   const r = await rvkCall('ck_beitreten', { p_clan: id, p_car: rvkCar(P) });
@@ -12671,6 +12672,7 @@ function rvkPanel0() {
     } else if (pushIos()) add('p', 'o-note', 'Nachrichten aufs iPhone, wenn jemand euer Revier abzieht: in Safari auf „Teilen“ tippen, „Zum Home-Bildschirm“ wählen und das Spiel von dort öffnen. Dann erscheint hier der Knopf.');
     if (PUSH.msg) add('p', 'o-note bad', PUSH.msg);
   }
+  rkPanel(add, btn);
   add('div', 'lab', 'Die Stadt'); rank.forEach((c, i) => crow(c, (i + 1) + '. '));
   const free = st.ecken.filter(k => !k.o).length; if (free) { const r2 = add('div', 'rvk-row'), d2 = add('i', '', null, r2), t2 = add('div', '', null, r2); d2.style.background = '#6b7088'; add('b', '', 'Die Banden', t2); add('span', '', free + (free === 1 ? ' Revier' : ' Reviere') + ' · fallen sofort, wenn ihr sie auf 0 % bringt', t2); }
   add('p', 'o-note', 'So holt ihr ein Revier: dort liefern und die Läufer abziehen, bis es bei 0 % ist. Bei einem anderen Clan wackelt es dann, und die Entscheidungsfahrt beginnt: Ihr legt in einer Runde durch den Kiez eine Zeit vor, der andere Clan hat 24 Stunden, sie zu schlagen. Jeder hat drei Versuche, alle fahren das gleiche Leihauto. Schafft es keiner, bist du dort Boss. Ein Boss hält höchstens ' + rvkRule('boss_max') + ' Reviere.');
@@ -12740,9 +12742,9 @@ const efFoe = n => { const w = rvkWho(n), c = w && rvkClan(w.clan); return c ? '
 const efLeft = i => i.rest + (i.rest === 1 ? ' Versuch' : ' Versuche');
 /* may a run begin right now? Not with somebody on my tail, not in the middle of something else */
 function efWhy() {
-  if (CO.on) return 'Die Entscheidungsfahrt fährt jeder allein. Spieler 2 muss dafür aussteigen.';
-  if (G.heat > 0 || (G.rev && (G.rev.chase || G.rev.loot))) return 'Erst die Verfolger abschütteln, dann die Entscheidungsfahrt.';
-  if (G.race || G.heist || duelOn() || G.inkasso || G.ut || (TAILC && TAILC.on)) return 'Erst das andere zu Ende bringen, dann die Entscheidungsfahrt.';
+  if (CO.on) return 'Das fährt jeder allein. Spieler 2 muss dafür aussteigen.';
+  if (G.heat > 0 || (G.rev && (G.rev.chase || G.rev.loot))) return 'Erst die Verfolger abschütteln, dann geht es los.';
+  if (G.race || G.heist || duelOn() || G.inkasso || G.ut || (TAILC && TAILC.on)) return 'Erst das andere zu Ende bringen, dann geht es los.';
   return '';
 }
 /* ---------- what is going on: the fights my clan is in, times and tries left ---------- */
@@ -12792,8 +12794,9 @@ async function efGo(r) {
   EF.f[r.id] = Object.assign({}, res.f, { weg: undefined });
   if (!efStart(r, res)) { efStop(); toast('Die Strecke lässt sich hier nicht aufbauen. Lade die Seite neu.', 'bad'); }
 }
-function efStart(r, res) {
-  const K = EF_KURS[r.id], i = res.f, gates = K.slice(1).concat([K[0]]).map(duelGate), s = nearestSeg(K[0][0], K[0][1], true, 2); if (gates.some(g => !g) || !s) return false;
+/* x: the same run for something else than a Revier (rekord.js): its name, what to say at the start, where the time goes and what happens then */
+function efStart(r, res, K, x) {
+  K = K || EF_KURS[r.id]; const i = res.f, gates = K.slice(1).concat([K[0]]).map(duelGate), s = nearestSeg(K[0][0], K[0][1], true, 2); if (gates.some(g => !g) || !s) return false;
   if (!EF.on) efPark(); else efClear();
   const sg = s.seg, bx = sg.ax + sg.dx * s.t, by = sg.ay + sg.dy * s.t, legs = []; let px = bx, py = by, pts = [];
   for (const g of gates) { const q = routeBetween(px, py, g.x, g.y); legs.push(q ? q.dist : hyp(g.x - px, g.y - py)); pts = pts.concat(q ? q.pts : [[px, py], [g.x, g.y]]); px = g.x; py = g.y; }
@@ -12801,11 +12804,11 @@ function efStart(r, res) {
   for (const t of TRAF) t.kill(); for (const p of PEDS) p.kill(); for (const c of COPS) c.kill(); for (const b of RB.slice()) clearBlock(b); G.trT = G.pdT = 1e9;          // an empty street, the same for everybody
   parkedReset(); fenceReset(); railReset(); resetSkid();
   Object.assign(PL, { x: bx + Math.sin(ha) * off, y: by - Math.cos(ha) * off, a: ha, vx: 0, vy: 0, vf: 0, vr: 0, drift: 0, deck: false, fall: false }); PL.z = terrH(PL.x, PL.y); CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = ha; SKID.last = null; G.ut = null;
-  const R = EF.R = G.rm = { ef: true, r, id: res.id, i, gates, legs, gi: 0, t: 0, go: false, beep: 4, mk: null, rec: [], ghost: null, dist: legs.reduce((a, b) => a + b, 0) };
+  const R = EF.R = G.rm = { ef: true, r, x, id: res.id, i, gates, legs, gi: 0, t: 0, go: false, beep: 4, mk: null, rec: [], ghost: null, dist: legs.reduce((a, b) => a + b, 0) };
   const path = Array.isArray(i.weg) && i.weg.length > 30 && i.weg.every(q => Array.isArray(q) && q.length === 3 && q.every(isFinite)) ? i.weg : efGuide(pts, i.zeit);
   R.ghost = { g: ghMesh(EF_CAR), x: bx, y: by, path, t: i.zeit, name: i.von || 'Vorgabe' }; ghPlace(R); R.split = efSplits(path, gates, i.zeit);
   efMark(R); duelVeil(true); for (const m of MK) if (m !== R.mk) m.g.visible = false; G.rHid = true; G.dmg = 0; G.wet = 0; G.turbo = 0; G.freeze = 3.6; document.body.classList.add('rmode', 'efmode');
-  toast((i.seite === 'v' ? 'Zu schlagen: ' : 'Bisher: ') + efT(i.ziel) + '. ' + gates.length + ' Tore, ' + Math.round(R.dist / 50) * 50 + ' m, einmal rum.', 'good'); return true;
+  toast((x ? x.sagt : i.seite === 'v' ? 'Zu schlagen: ' : 'Bisher: ') + efT(i.ziel) + '. ' + gates.length + ' Tore, ' + Math.round(R.dist / 50) * 50 + ' m, einmal rum.', 'good'); return true;
 }
 /* my own car is put aside, with everything on me, and the loan car takes its place. The save game never sees it: nothing is saved during a run */
 function efPark() {
@@ -12821,7 +12824,7 @@ function efStop() {
   CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = S.cy; SKID.last = null; G.dTime = 0; G.dScore = 0; G.freeze = 0; G.ut = null; G.trT = G.pdT = 0; G.routeT = 0; duelVeil(false); for (const m of MK) m.g.visible = !m.off; document.body.classList.remove('rmode', 'efmode'); setTask(''); EF.t = 0; efMarks();
 }
 /* the night ends or the page goes back to the menu: nothing of it may stay behind */
-function efOff() { efStop(); EF.f = {}; EF.key = ''; EF.ask = null; EF.said = {}; EF.want = ''; for (const id in EF.mk) rmMarker(EF.mk[id]); EF.mk = {}; }
+function efOff() { efStop(); EF.f = {}; EF.key = ''; EF.ask = null; EF.said = {}; EF.want = ''; for (const id in EF.mk) rmMarker(EF.mk[id]); EF.mk = {}; RK.want = ''; for (const s in RK.mk) rmMarker(RK.mk[s]); RK.mk = {}; }
 function efMark(R) {
   if (R.mk) { if (G.gpsPick === R.mk) G.gpsPick = null; rmMarker(R.mk); }
   const n = R.gates.length, last = R.gi >= n - 1; R.mk = mkMarker(last ? 'fin' : 'gate', R.gates[R.gi], { name: last ? 'Ziel' : 'Tor ' + (R.gi + 1) + '/' + n }, 9); G.gpsPick = R.mk; G.routeT = 0;
@@ -12842,7 +12845,7 @@ function efGuide(pts, T) {
 function efSplits(path, gates, T) { const o = []; let i = 0; for (const g of gates) { let j = i; while (j < path.length && !gatePassed({ x: path[j][0] / 10, y: path[j][1] / 10 }, g)) j++; if (j >= path.length) { o.push(null); continue; } o.push(j * GH_DT); i = j; } o[o.length - 1] = T; return o; }
 function efTick(dt) {
   const R = EF.R; if (!R || R.over) return; G.dmg = 0; if (G.mode !== 'play') return;          // a window is open: the car stands and so does the clock
-  const i = R.i, n = R.gates.length, name = 'Entscheidungsfahrt: ' + R.r.n, goal = i.seite === 'v' ? 'zu schlagen ' : 'bisher ';
+  const i = R.i, n = R.gates.length, name = (R.x ? '' : 'Entscheidungsfahrt: ') + R.r.n, goal = R.x ? R.x.ziel : i.seite === 'v' ? 'zu schlagen ' : 'bisher ';
   if (!R.go) {
     const c = Math.max(1, Math.ceil(G.freeze)); setTask(name, G.freeze > 0 ? 'Start in ' + c + ' …' : 'Los!', 0);
     if (c < R.beep && G.freeze > 0) { R.beep = c; sfx('click'); pop(String(c), 'plus'); }
@@ -12859,7 +12862,7 @@ function efTick(dt) {
 }
 /* giving up costs the try: said before, not after */
 function efQuit() {
-  const R = EF.R; if (!R || R.over) return; const i = R.i;
+  const R = EF.R; if (!R || R.over) return; const i = R.i; if (R.x) return R.x.quit(R);
   dialog({ kind: 'gang', tag: 'Entscheidungsfahrt', title: 'Fahrt abbrechen?', text: 'Der Versuch ist dann weg. ' + (i.rest > 0 ? 'Du hast danach noch ' + efLeft(i) + '.' : 'Es war dein letzter.'), opts: [{ label: 'Weiterfahren', sub: 'Die Uhr stand solange', esc: 1, fn: () => { } }, { label: 'Abbrechen', fn: () => efStop() }] });
 }
 async function efFinish(R) {
@@ -12868,11 +12871,12 @@ async function efFinish(R) {
 }
 /* the arrival has to reach the server: a dead spot costs patience, not the run */
 async function efSend(R, t) {
-  let res; for (let k = 0; k < 4; k++) { res = await rvkCall('ck_fahrt_fertig', { p_id: R.id, p_t: t, p_weg: R.rec }); if (EF.R !== R || !G.live) return; if (res.err !== 'netz') break; setTask('Im Ziel: ' + efT(t), 'Keine Verbindung, ich versuche es weiter …', 1); await new Promise(f => setTimeout(f, 2500)); if (EF.R !== R || !G.live) return; }
+  let res; for (let k = 0; k < 4; k++) { res = await rvkCall(R.x ? R.x.rpc : 'ck_fahrt_fertig', { p_id: R.id, p_t: t, p_weg: R.rec }); if (EF.R !== R || !G.live) return; if (res.err !== 'netz') break; setTask('Im Ziel: ' + efT(t), 'Keine Verbindung, ich versuche es weiter …', 1); await new Promise(f => setTimeout(f, 2500)); if (EF.R !== R || !G.live) return; }
   while (G.mode !== 'play' || DLG) { await new Promise(f => setTimeout(f, 200)); if (EF.R !== R || !G.live) return; }          // somebody paused at the finish
   G.freeze = 0;
-  if (res.err === 'netz') { setTask(''); dialog({ kind: 'gang', tag: 'Entscheidungsfahrt', title: 'Keine Verbindung', text: 'Deine Zeit von ' + efT(t) + ' ist noch nicht beim Server.', opts: [{ label: 'Nochmal senden', fn: () => { G.freeze = 1e9; setTask('Im Ziel: ' + efT(t), 'Die Zeit wird gemeldet …', 1); efSend(R, t); } }, { label: 'Verwerfen', sub: 'Der Versuch ist dann weg', fn: () => efStop() }] }); return; }
+  if (res.err === 'netz') { setTask(''); dialog({ kind: 'gang', tag: R.x ? R.x.tag : 'Entscheidungsfahrt', title: 'Keine Verbindung', text: 'Deine Zeit von ' + efT(t) + ' ist noch nicht beim Server.', opts: [{ label: 'Nochmal senden', fn: () => { G.freeze = 1e9; setTask('Im Ziel: ' + efT(t), 'Die Zeit wird gemeldet …', 1); efSend(R, t); } }, { label: 'Verwerfen', sub: 'Der Versuch ist dann weg', fn: () => efStop() }] }); return; }
   if (res.err) { toast('Diese Fahrt konnte der Server nicht werten.', 'bad'); efStop(); return; }
+  if (R.x) { R.x.done(R, res, t); return; }
   rvkApply(res); if (res.f) EF.f[R.r.id] = res.f; else delete EF.f[R.r.id]; efResult(R, res, t);
 }
 function efResult(R, res, t) {
@@ -12896,6 +12900,79 @@ function efPanel(add, btn) {
   }
 }
 
+/* ---------- record laps (Rekordstrecken) ----------
+   Two laps that are always there. The best time drives along as a ghost car, whether its owner is online or not, and everybody drives the same loan car.
+   Whoever likes puts 50 euros into the pot of the lap first and gets the whole pot if the record falls. The city adds a bit every day.
+   The run itself is the one of fahrt.js; times, ghosts and pots are kept by the server (ck_rekord, ck_rekord_los, ck_rekord_fertig in supabase-clankrieg.sql). */
+/* start (also the finish), then the gates; the same gates stand in the SQL (ck_rekord_strecken), which checks that a run went through them */
+const RK_KURS = {
+  kast: [[-553,-504],[-495,-406],[-506,-268],[-669,-381],[-751,-605],[-612,-603]],
+  allee: [[649,-748],[303,-458],[487,-181],[920,-411],[825,-743]]
+};
+const RK_N = { kast: { n: 'Kastanienrunde', in: 'auf der Kastanienrunde', m: '1,2 km, eng' }, allee: { n: 'Alleenring', in: 'auf dem Alleenring', m: '2,1 km, schnell' } };
+const RK = { f: {}, t: 0, mk: {}, want: '', loading: false };
+MKCOL.rekord = 0xc6ff2e; MKCSS.rekord = '#c6ff2e'; MKSQ.rekord = 1; USE_N.rekord = 'Rekordstrecke';
+const rkMine = i => i.von === RVK.st.ich, rkWho = i => !i.von ? 'die Vorgabe' : rkMine(i) ? 'von dir' : 'von ' + i.von;
+/* money that goes into the pot or comes out of it is written down at once: during a run nothing else is saved */
+function rkCash(d) { G.money = Math.max(0, G.money + d); P.money = Math.round(G.money * 100) / 100; rvkSave(); }
+async function rkLoad() {
+  if (RK.loading) return; RK.loading = true; RK.t = 180; const r = await rvkCall('ck_rekord', {}); RK.loading = false;
+  if (r.err || !Array.isArray(r.f)) return; for (const i of r.f) if (RK_KURS[i.s]) RK.f[i.s] = i; rkMarks(); if (!$('rvk').hidden) rvkPanel();
+}
+function rkMarks() {
+  if (!G.rvk || !G.live || EF.on) return;
+  for (const s in RK.f) { if (RK.mk[s] && MK.includes(RK.mk[s])) continue; const q = spotNear(RK_KURS[s][0][0], RK_KURS[s][0][1]); RK.mk[s] = mkMarker('rekord', q, { s, name: RK_N[s].n }, 5.4); if (hyp(q.x - PL.x, q.y - PL.y) < 9) RK.mk[s].cool = true; }
+}
+function rkWatch(dt) {
+  RK.t -= dt; if (RK.t <= 0) rkLoad(); rkMarks();
+  if (RK.want && G.mode === 'play' && !DLG && !EF.busy && !EF.want && G.t > 1 && RK.f[RK.want]) { const s = RK.want; RK.want = ''; rkOffer(s); }
+}
+/* the window at the pillar: record, my best, the pot, and whether to put something in */
+function rkOffer(s) {
+  const i = RK.f[s], why = efWhy(); if (!i) { rkLoad(); return; } if (why) { toast(why, 'bad'); return; }
+  const mine = i.von && rkMine(i), bar = G.money >= i.einsatz, more = i.top.length > 1 ? i.top.map((q, k) => (k + 1) + '. ' + q[0] + ' ' + efT(q[1])).join(' · ') : i.mein && !mine ? 'Deine Bestzeit: ' + efT(i.mein) : '';
+  const opts = mine ? [{ label: 'Losfahren', sub: 'Rekord verbessern', fn: () => rkGo(s, 0) }] : [
+    { label: eur0(i.einsatz) + ' setzen', sub: i.mal < 1 ? 'morgen wieder' : bar ? 'Rekord = ' + eur0(i.topf + i.einsatz) + ' für dich' : 'so viel hast du nicht dabei', dis: !bar || i.mal < 1, fn: () => rkGo(s, i.einsatz) }, { label: 'Ohne Einsatz fahren', sub: 'nur für den Rekord', fn: () => rkGo(s, 0) }];
+  dialog({ kind: 'race', gold: true, tag: 'Rekordstrecke · ' + RK_N[s].m, title: RK_N[s].n,
+    text: mine ? 'Der Rekord gehört dir. Leg die Latte höher, bevor dich jemand schlägt. Im Topf liegen ' + eur0(i.topf) + ' für den, der es schafft.'
+      : 'Fahr gegen ' + (i.von ? 'den Geisterwagen von ' + i.von : 'die Vorgabe, noch hält keiner den Rekord') + '. Alle fahren das gleiche Leihauto. Im Topf liegen ' + eur0(i.topf) + '.',
+    warn: ['Rekord: ' + efT(i.zeit), rkWho(i) + (i.von ? ', gilt bis ' + rkDay(i.bis) : '') + (i.ewig && i.ewig < i.zeit ? ' · beste Zeit aller Zeiten: ' + efT(i.ewig) + ' von ' + i.ewig_von : '')],
+    meta: more, opts: opts.concat([{ label: 'Nicht jetzt', esc: 1, fn: () => { } }]) });
+}
+const rkDay = s => new Date(s * 1000).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' });
+async function rkGo(s, e) {
+  if (EF.busy) return; const why = EF.on ? '' : efWhy(); if (why) { toast(why, 'bad'); return; }
+  EF.busy = true; G.freeze = Math.max(G.freeze, 3); const res = await rvkCall('ck_rekord_los', { p_strecke: s, p_einsatz: e }); EF.busy = false;
+  if (!G.rvk || !G.live) return;
+  if (res.err || !res.f) {          // somebody else's record became mine meanwhile, or the day's stakes are used up: the window says what goes now
+    G.freeze = 0; toast(RVK_ERR[res.err] || 'Das hat nicht geklappt.', 'bad'); if (EF.on) efStop(); RK.t = 0; return;
+  }
+  if (e) rkCash(-e); RK.f[s] = Object.assign({}, res.f, { weg: undefined });
+  const r = { id: s, n: RK_N[s].n }, x = { rpc: 'ck_rekord_fertig', tag: 'Rekordstrecke', ziel: 'Rekord ', sagt: 'Rekord: ', e, quit: rkQuit, done: rkResult };
+  if (!efStart(r, { id: res.id, f: Object.assign({ ziel: res.f.zeit }, res.f) }, RK_KURS[s], x)) { efStop(); toast('Die Strecke lässt sich hier nicht aufbauen. Lade die Seite neu.', 'bad'); }
+}
+function rkQuit(R) {
+  dialog({ kind: 'race', tag: 'Rekordstrecke', title: 'Fahrt abbrechen?', text: R.x.e ? 'Deine ' + eur0(R.x.e) + ' bleiben dann im Topf.' : 'Du hast nichts gesetzt, du verlierst nichts.', opts: [{ label: 'Weiterfahren', sub: 'Die Uhr stand solange', esc: 1, fn: () => { } }, { label: 'Von vorn', sub: R.x.e ? 'ohne Einsatz' : '', fn: () => rkGo(R.r.id, 0) }, { label: 'Abbrechen', fn: () => efStop() }] });
+}
+function rkResult(R, res, t) {
+  const s = R.r.id, i = R.i, f = RK.f[s] = res.f, d = t - i.zeit, best = !res.rekord && f.mein != null && Math.abs(f.mein - t) < .006 && (i.mein == null || t < i.mein), g = +res.gewinn || 0; if (g) rkCash(g);
+  const again = f.von && rkMine(f) ? { label: 'Nochmal', sub: 'Rekord verbessern', fn: () => rkGo(s, 0) } : { label: 'Nochmal ohne Einsatz', fn: () => rkGo(s, 0) }, bet = !(f.von && rkMine(f)) && f.mal > 0 && G.money >= f.einsatz ? [{ label: 'Nochmal, ' + eur0(f.einsatz) + ' setzen', sub: 'Rekord = ' + eur0(f.topf + f.einsatz) + ' für dich', fn: () => rkGo(s, f.einsatz) }] : [];
+  const text = res.rekord ? (g ? 'Der ganze Topf gehört dir: ' + eur0(g) + '. ' : R.x.e || i.von === RVK.st.ich ? '' : 'Du hattest nichts gesetzt, die ' + eur0(f.topf) + ' im Topf bleiben liegen. ') + 'Ab jetzt fahren alle gegen deinen Geisterwagen.'
+    : (best ? 'Aber deine neue Bestzeit. ' : '') + 'Der Rekord bleibt bei ' + efT(f.zeit) + (f.von ? ' ' + rkWho(f) : '') + '.' + (R.x.e ? g ? ' Jemand war während deiner Fahrt schneller, du bekommst deinen Einsatz zurück.' : ' Deine ' + eur0(R.x.e) + ' liegen jetzt im Topf.' : '');
+  setTask(''); sfx(res.rekord ? 'cash' : 'bad'); if (g) pop('+' + eur0(g), 'plus');
+  dialog({ kind: 'race', gold: true, tag: 'Rekordstrecke · ' + R.r.n, title: res.rekord ? (res.ewig && i.ewig ? 'Beste Zeit aller Zeiten!' : 'Neuer Rekord!') : d < .05 ? 'Hauchdünn daneben' : efD(d) + ' zu langsam', text,
+    warn: ['Deine Zeit: ' + efT(t), (res.rekord ? 'vorher ' : 'Rekord ') + efT(i.zeit) + (i.von ? ' ' + rkWho(i) : ', die Vorgabe')], opts: bet.concat([again, { label: 'Zurück in die Nacht', esc: 1, fn: () => { efStop(); rkMarks(); saveGame(); } }]) });
+}
+/* in the clan menu: one row for each lap, with a button that leads straight to its window */
+function rkPanel(add, btn) {
+  const L = Object.keys(RK_KURS).filter(s => RK.f[s]); if (!L.length) return; add('div', 'lab', 'Rekordstrecken');
+  for (const s of L) {
+    const i = RK.f[s], row = add('div', 'rvk-row'), dot = add('i', '', null, row), t = add('div', '', null, row); dot.style.background = MKCSS.rekord;
+    add('b', '', RK_N[s].n + ' · ' + efT(i.zeit) + ' ' + (i.von ? rkWho(i) : 'Vorgabe'), t); add('span', '', eur0(i.topf) + ' im Topf' + (i.mein && !(i.von && rkMine(i)) ? ' · deine Bestzeit ' + efT(i.mein) : ''), t);
+    btn('Fahren', () => { RK.want = s; rvkPlay().then(() => { if (!G.live) RK.want = ''; }); }, '', row);
+  }
+}
+
 /* ============================================================
    FEINSCHLIFF: the small things an online game does without being asked. Nothing here changes a rule.
    - the connection: the live channel comes back by itself for as long as the night lasts, at once when the phone wakes up or the
@@ -12906,7 +12983,7 @@ function efPanel(add, btn) {
    - the name above another car carries his clan; a phone's screen stays on while you drive
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = 'c76dfc9f10f4';
+const FS_BUILD = '08e3ee3d2fd4';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
@@ -12987,6 +13064,7 @@ function fsLine(l) {
     case 'wackelt': return l.wer + ' bringt ' + n + ' zum Wackeln' + (l.ziel ? ', Boss dort ist ' + l.ziel : '') + '.';
     case 'faellt': return n + ' fällt an ' + l.wer + (l.ziel ? ', ' + l.ziel + ' war zu langsam' : '') + '.';
     case 'zeit': return l.wer + ' legt ' + ((ECKEN.find(x => x.id === l.ecke) || {}).in || 'in ' + n) + ' eine Zeit von ' + efT(l.wert / 100) + ' vor.';
+    case 'rekord': return RK_N[l.ecke] ? l.wer + ' fährt Rekord ' + RK_N[l.ecke].in + ': ' + efT(l.wert / 100) + '.' : '';
     case 'haelt': return l.wer + ' verteidigt ' + n + (l.ziel ? ' gegen ' + l.ziel : '') + '.';
     case 'erwischt': return l.wer + ' wird in ' + n + ' erwischt.';
     case 'krone': return l.wer + ' ist Clan der Woche.';

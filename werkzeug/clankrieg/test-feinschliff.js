@@ -66,7 +66,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('nach vielen Fehlversuchen wird weiter versucht', await A.evaluate(() => NET.sb && NET.tries === 12));
   await A.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); await A.waitForFunction('NET.ws && NET.ws.readyState === 1', null, { timeout: 8000 });
   ok('zurück im Spiel: sofort neu verbunden', await A.evaluate(() => NET.tries === 0 && RVK.t <= .5 || NET.tries === 0));
-  await A.evaluate(() => { NET.inT = performance.now() - 80000; }); const w0 = await A.evaluateHandle(() => NET.ws); await A.waitForFunction(w => NET.ws !== w, w0, { timeout: 8000 }); await A.waitForFunction('NET.ws && NET.ws.readyState === 1', null, { timeout: 12000 });
+  await A.evaluate(() => { NET.ws.onmessage = null; NET.inT = performance.now() - 80000; }); const w0 = await A.evaluateHandle(() => NET.ws); await A.waitForFunction(w => NET.ws !== w, w0, { timeout: 8000 }); await A.waitForFunction('NET.ws && NET.ws.readyState === 1', null, { timeout: 12000 });
   ok('tote Leitung wird erkannt und ersetzt', true);
   for (let i = 0; i < 4; i++) { await B.bringToFront(); await B.waitForTimeout(600); await A.bringToFront(); await A.waitForTimeout(600); }
   ok('Paul danach wieder zu sehen', await A.evaluate(() => [...NET.peers.values()].some(p => p.n === 'Paul' && p.g.visible)));
