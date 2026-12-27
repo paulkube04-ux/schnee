@@ -50,9 +50,37 @@ create table if not exists public.ck_ecken (
   schutz    timestamptz,                      -- bis wann es nach einer Übernahme nicht angegriffen werden kann
   seit      timestamptz not null default now()
 );
--- Zweiter Schritt: jedes Revier hat eine Sicherheitsstufe (so viele Aufpasser hängen sich an einen Angreifer) und eine Kasse
+-- Zweiter Schritt: jedes Revier hat eine Sicherheitsstufe (so viele Ticker hängen sich an einen Angreifer) und eine Kasse
 alter table public.ck_ecken add column if not exists stufe int not null default 1 check (stufe between 1 and 3);
+-- Dritter Schritt: die Ticker eines Reviers lassen sich ausbauen. tempo: wie schnell sie sind, kopf: wie schlau (Weg abschneiden, länger dranbleiben). Je 0 bis 2.
+alter table public.ck_ecken add column if not exists tempo int not null default 0 check (tempo between 0 and 2);
+alter table public.ck_ecken add column if not exists kopf int not null default 0 check (kopf between 0 and 2);
 alter table public.ck_ecken add column if not exists kasse_at timestamptz;      -- wann die Kasse zuletzt geleert wurde
+alter table public.ck_ecken add column if not exists push_at timestamptz;       -- wann der Boss zuletzt aufs Handy gemeldet bekam, dass hier jemand abzieht
+-- Handy-Nachrichten (Web-Push): wer sie haben will, was noch hinausgeht, und die Schlüssel dafür
+create table if not exists public.ck_push_abo (
+  endpoint text primary key,
+  name     text not null references public.saves(name) on delete cascade,
+  p256dh   text not null,
+  auth     text not null,
+  at       timestamptz not null default now()
+);
+create index if not exists ck_push_abo_name on public.ck_push_abo (name);
+create table if not exists public.ck_push_post (
+  id bigserial primary key, at timestamptz not null default now(),
+  an text not null, titel text not null, inhalt text not null, ecke text, ttl int not null default 3600
+);
+create table if not exists public.ck_geheim (
+  id         int primary key default 1 check (id = 1),
+  vapid_priv jsonb,                           -- der private Schlüssel, mit dem die Nachrichten unterschrieben werden; erzeugt die Versand-Funktion beim ersten Lauf
+  vapid_pub  text,
+  push_url   text,                            -- Adresse der Versand-Funktion (Edge Function ck-push); leer = es geht nichts hinaus
+  push_key   text,                            -- der öffentliche Schlüssel des Projekts, mit dem sie gerufen wird
+  ping_at    timestamptz                      -- wann die Versand-Funktion zuletzt wegen liegengebliebener Post angestoßen wurde
+);
+alter table public.ck_geheim add column if not exists ping_at timestamptz;
+create table if not exists public.ck_push_tor (tor text primary key, bis timestamptz not null);      -- Einmal-Schlüssel, mit denen sich die Versand-Funktion ausweist
+insert into public.ck_geheim (id) values (1) on conflict (id) do nothing;
 create table if not exists public.ck_log (
   id   bigserial primary key,
   at   timestamptz not null default now(),
@@ -65,7 +93,11 @@ alter table public.ck_clans enable row level security;
 alter table public.ck_spieler enable row level security;
 alter table public.ck_ecken enable row level security;
 alter table public.ck_log enable row level security;
-revoke all on public.ck_stadt, public.ck_clans, public.ck_spieler, public.ck_ecken, public.ck_log from anon, authenticated;
+alter table public.ck_push_abo enable row level security;
+alter table public.ck_push_post enable row level security;
+alter table public.ck_geheim enable row level security;
+alter table public.ck_push_tor enable row level security;
+revoke all on public.ck_stadt, public.ck_clans, public.ck_spieler, public.ck_ecken, public.ck_log, public.ck_push_abo, public.ck_push_post, public.ck_geheim, public.ck_push_tor from anon, authenticated;
 
 -- Die Zahlen. Die Stadt behält ihre, bis man sie in ck_stadt.regeln ändert.
 create or replace function public.ck_regeln()
@@ -85,8 +117,13 @@ returns jsonb language sql immutable as $$
     'kasse_h', 30,        -- so viele Euro wirft ein Revier pro Stunde für seinen Boss ab
     'kasse_max_h', 12,    -- mehr als so viele Stunden passen nicht in die Kasse: wer nicht abholt, verschenkt
     'beute', 50,          -- so viel Prozent der Kasse nimmt mit, wer das Revier zum Wackeln bringt
-    'stufe2_eur', 500,    -- Preis der Sicherheitsstufe 2 (zwei Aufpasser)
-    'stufe3_eur', 1200)   -- und der Stufe 3 (drei Aufpasser)
+    'stufe2_eur', 500,    -- Preis der Sicherheitsstufe 2 (zwei Ticker)
+    'stufe3_eur', 1200)   -- und der Stufe 3 (drei Ticker)
+  || jsonb_build_object(
+    'tempo1_eur', 400,    -- schnellere Ticker, Stufe 1
+    'tempo2_eur', 900,    -- und Stufe 2
+    'kopf1_eur', 400,     -- schlauere Ticker, Stufe 1
+    'kopf2_eur', 900)     -- und Stufe 2
 $$;
 create or replace function public.ck_zahl(j jsonb, k text)
 returns numeric language sql immutable as $$
@@ -135,6 +172,63 @@ returns void language sql security definer set search_path = public as $$
   where e.ecke = p_ecke and r.id = 1 and s.name = e.wem
 $$;
 
+-- ---------- Handy-Nachrichten ----------
+-- Die Namen der Reviere, wie sie in einer Nachricht stehen
+create or replace function public.ck_ecke_text(p_ecke text, out n text, out wo text)
+language sql immutable as $$
+  select v.n, v.wo from (values
+    ('mauer', 'Mauerpark', 'am Mauerpark'), ('falk', 'Falkplatz', 'am Falkplatz'), ('jahn', 'Jahn-Sportpark', 'am Jahn-Sportpark'), ('arnim', 'Arnimplatz', 'am Arnimplatz'),
+    ('helmi', 'Helmholtzplatz', 'am Helmholtzplatz'), ('gethse', 'Gethsemanekirche', 'an der Gethsemanekirche'), ('humann', 'Humannplatz', 'am Humannplatz'), ('sbahn', 'S Prenzlauer Allee', 'am S-Bahnhof Prenzlauer Allee'),
+    ('kultur', 'Kulturbrauerei', 'an der Kulturbrauerei'), ('oder', 'Oderberger Straße', 'in der Oderberger Straße'), ('zion', 'Zionskirche', 'an der Zionskirche'), ('kollwitz', 'Kollwitzplatz', 'am Kollwitzplatz'),
+    ('wasser', 'Wasserturm', 'am Wasserturm'), ('teuto', 'Teutoburger Platz', 'am Teutoburger Platz'), ('thael', 'Thälmann-Park', 'im Thälmann-Park'), ('froebel', 'Fröbelplatz', 'am Fröbelplatz'),
+    ('wins', 'Winsstraße', 'in der Winsstraße'), ('arns', 'Arnswalder Platz', 'am Arnswalder Platz'), ('fhain', 'Volkspark Friedrichshain', 'am Volkspark Friedrichshain')) v (id, n, wo)
+  where v.id = p_ecke
+$$;
+-- Die Versand-Funktion anstoßen: Sie bekommt einen Einmal-Schlüssel mit, mit dem sie den Postausgang abholen darf.
+-- Ohne eingerichtete Adresse oder ohne pg_net passiert nichts. Geht dabei etwas schief, stört das das Spiel nicht.
+create or replace function public.ck_push_ping(p_neu boolean)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare g public.ck_geheim; v_tor text;
+begin
+  select * into g from public.ck_geheim where id = 1;
+  if g.push_url is null or not exists (select 1 from pg_extension where extname = 'pg_net') then return; end if;
+  if not p_neu and g.ping_at is not null and g.ping_at > now() - interval '1 minute' then return; end if;      -- Liegengebliebenes höchstens einmal pro Minute nachschieben
+  update public.ck_geheim set ping_at = now() where id = 1;
+  delete from public.ck_push_tor where bis < now();
+  v_tor := encode(gen_random_bytes(24), 'hex');
+  insert into public.ck_push_tor (tor, bis) values (v_tor, now() + interval '3 minutes');
+  execute 'select net.http_post(url := $1, headers := $2, body := $3)'
+    using g.push_url, jsonb_build_object('Content-Type', 'application/json', 'apikey', g.push_key, 'Authorization', 'Bearer ' || g.push_key), jsonb_build_object('tor', v_tor, 'key', g.push_key);
+exception when others then null;
+end $$;
+-- Eine Nachricht für einen Spieler in den Postausgang legen. Wer gerade spielt, erfährt es im Spiel und bekommt keine.
+create or replace function public.ck_push(p_an text, p_titel text, p_inhalt text, p_ecke text, p_ttl int)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_an is null or not exists (select 1 from public.ck_push_abo where name = p_an) then return; end if;
+  if exists (select 1 from public.ck_spieler where name = p_an and gesehen > now() - interval '60 seconds') then return; end if;
+  insert into public.ck_push_post (an, titel, inhalt, ecke, ttl) values (p_an, left(p_titel, 60), left(p_inhalt, 200), p_ecke, coalesce(p_ttl, 3600));
+  perform set_config('ck.neu', '1', true);
+end $$;
+-- Am Ende eines Aufrufs: Ist neue Post dazugekommen, geht sie sofort hinaus; ist alte liegengeblieben, wird nachgeschoben
+create or replace function public.ck_push_los()
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if current_setting('ck.neu', true) = '1' then perform set_config('ck.neu', '', true); perform public.ck_push_ping(true);
+  elsif exists (select 1 from public.ck_push_post where at < now() - interval '30 seconds') then perform public.ck_push_ping(false);
+  end if;
+end $$;
+-- Dieselbe Nachricht an alle aus dem Clan eines Spielers (ihn selbst eingeschlossen), außer an p_ohne
+create or replace function public.ck_push_clan(p_wer text, p_ohne text, p_titel text, p_inhalt text, p_ecke text, p_ttl int)
+returns void language plpgsql security definer set search_path = public as $$
+declare x record;
+begin
+  for x in select m.name from public.ck_spieler s join public.ck_spieler m on m.name = s.name or (s.clan is not null and m.clan = s.clan)
+           where s.name = p_wer and m.name is distinct from p_ohne loop
+    perform public.ck_push(x.name, p_titel, p_inhalt, p_ecke, p_ttl);
+  end loop;
+end $$;
+
 -- Holt nach, was seit dem letzten Aufruf fällig wurde: gefallene Reviere, Wochenwertung, Verfall bei langer Pause
 create or replace function public.ck_abgleich()
 returns void language plpgsql security definer set search_path = public as $$
@@ -151,9 +245,11 @@ begin
       if exists (select 1 from public.ck_spieler where name = e.angreifer and clan is not null)
          and (select count(*) from public.ck_ecken where wem = e.angreifer) < public.ck_zahl(r.regeln, 'boss_max') then
         perform public.ck_gutschrift(e.ecke, f);
-        update public.ck_ecken set wem = e.angreifer, halt = 100, wackelt = null, angreifer = null, seit = f, stufe = 1, kasse_at = null,
+        update public.ck_ecken set wem = e.angreifer, halt = 100, wackelt = null, angreifer = null, seit = f, stufe = 1, tempo = 0, kopf = 0, kasse_at = null,
           schutz = f + make_interval(hours => public.ck_zahl(r.regeln, 'schutz_h')::int) where ecke = e.ecke;
         insert into public.ck_log (at, wer, art, ecke, ziel) values (f, e.angreifer, 'faellt', e.ecke, e.wem);
+        perform public.ck_push_clan(e.wem, null, 'Revier verloren', (public.ck_ecke_text(e.ecke)).n || ' ist gefallen. ' || e.angreifer || ' ist dort jetzt Boss.', e.ecke, 43200);
+        perform public.ck_push(e.angreifer, 'Revier gehört dir', (public.ck_ecke_text(e.ecke)).n || ' ist gefallen, niemand hat verteidigt. Du bist dort jetzt Boss.', e.ecke, 43200);
       else
         update public.ck_ecken set wackelt = null, angreifer = null, halt = public.ck_zahl(r.regeln, 'halten')::int where ecke = e.ecke;
       end if;
@@ -172,12 +268,14 @@ begin
     select ecke into x from public.ck_ecken where wem = s.name and wackelt is null order by halt, seit limit 1;
     if found then
       perform public.ck_gutschrift(x, t);
-      update public.ck_ecken set wem = null, halt = 100, schutz = null, seit = t, stufe = 1, kasse_at = null where ecke = x;
+      update public.ck_ecken set wem = null, halt = 100, schutz = null, seit = t, stufe = 1, tempo = 0, kopf = 0, kasse_at = null where ecke = x;
       insert into public.ck_log (at, wer, art, ecke) values (t, s.name, 'verfall', x);
     end if;
     update public.ck_spieler set verfall_at = t where name = s.name;
   end loop;
   delete from public.ck_log where id <= (select id from public.ck_log order by id desc offset 300 limit 1);
+  delete from public.ck_push_post where at < t - interval '12 hours';
+  perform public.ck_push_los();
 end $$;
 
 -- Der Stand der Stadt, wie ihn das Spiel abfragt
@@ -191,7 +289,7 @@ returns jsonb language sql stable security definer set search_path = public as $
         'punkte', round(s.punkte + coalesce((select sum(greatest(0, extract(epoch from (now() - greatest(k.seit, r.woche))) / 3600)) from public.ck_ecken k where k.wem = s.name), 0), 1)) order by s.bei)
       from public.ck_spieler s join public.ck_stadt r on r.id = 1), '[]'::jsonb),
     'ecken', coalesce((select jsonb_agg(jsonb_build_object('e', k.ecke, 'o', k.wem, 'h', k.halt, 'w', public.ck_sek(k.wackelt), 'a', k.angreifer, 's', case when k.schutz > now() then public.ck_sek(k.schutz) end,
-        'st', k.stufe, 'k', case when k.wem is not null then public.ck_sek(greatest(k.seit, coalesce(k.kasse_at, k.seit))) end) order by k.ecke)
+        'st', k.stufe, 'tp', k.tempo, 'kp', k.kopf, 'k', case when k.wem is not null then public.ck_sek(greatest(k.seit, coalesce(k.kasse_at, k.seit))) end) order by k.ecke)
       from public.ck_ecken k), '[]'::jsonb),
     'log', coalesce((select jsonb_agg(to_jsonb(l) order by l.id) from (select id, public.ck_sek(at) as at, wer, art, ecke, ziel, wert from public.ck_log where id > coalesce(p_seit, 0) order by id desc limit 40) l), '[]'::jsonb))
 $$;
@@ -310,10 +408,17 @@ begin
     update public.ck_ecken set halt = 0, wackelt = t, angreifer = w.nm,
       kasse_at = t - make_interval(secs => (public.ck_kasse_sek(e, r, t) - sek)::double precision) where ecke = p_ecke;
     insert into public.ck_log (wer, art, ecke, ziel, wert) values (w.nm, 'wackelt', p_ecke, e.wem, beute);
+    perform public.ck_push_clan(e.wem, null, (public.ck_ecke_text(p_ecke)).n || ' wackelt!', w.nm || ' greift an. Ihr habt ' || public.ck_zahl(r.regeln, 'fall_h')::int || ' Stunden, es an der roten Säule zu verteidigen. Sonst ist es weg.', p_ecke, 43200);
     art := 'wackelt';
   else
     update public.ck_ecken set halt = h where ecke = p_ecke;
+    -- jemand zieht im Revier eines Spielers ab: der Boss hört es auf dem Handy, höchstens alle 30 Minuten je Revier
+    if e.wem is not null and (e.push_at is null or e.push_at < t - interval '30 minutes') then
+      update public.ck_ecken set push_at = t where ecke = p_ecke;
+      perform public.ck_push(e.wem, 'Dein Revier wird abgezogen', w.nm || ' ist gerade ' || (public.ck_ecke_text(p_ecke)).wo || ' zugange. Komm vorbei und ramm ihn, dann erholt es sich.', p_ecke, 900);
+    end if;
   end if;
+  perform public.ck_push_los();
   return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false, 'art', art, 'beute', beute);
 end $$;
 
@@ -332,6 +437,8 @@ begin
   if not found then return jsonb_build_object('err', 'zu_spaet'); end if;
   update public.ck_ecken set halt = public.ck_zahl(r.regeln, 'halten')::int, wackelt = null, angreifer = null where ecke = p_ecke;
   insert into public.ck_log (wer, art, ecke, ziel) values (w.nm, 'haelt', p_ecke, e.angreifer);
+  perform public.ck_push(e.angreifer, 'Verteidigt', (public.ck_ecke_text(p_ecke)).n || ' bleibt bei ' || e.wem || '. ' || w.nm || ' war rechtzeitig da.', p_ecke, 43200);
+  perform public.ck_push_los();
   return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false);
 end $$;
 
@@ -389,6 +496,24 @@ begin
   return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false, 'stufe', e.stufe + 1);
 end $$;
 
+-- Ticker ausbauen: p_art 'tempo' (schneller) oder 'kopf' (schlauer), je bis Stufe 2. Nur der Boss. Das Geld zahlt er im Spiel.
+create or replace function public.ck_ticker(p_name text, p_pin text, p_ecke text, p_art text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record; e public.ck_ecken; n int;
+begin
+  if p_art is null or p_art not in ('tempo', 'kopf') then return jsonb_build_object('err', 'art'); end if;
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  if not exists (select 1 from public.ck_spieler where name = w.nm and clan is not null) then return jsonb_build_object('err', 'fremd'); end if;
+  perform public.ck_abgleich();
+  select * into e from public.ck_ecken where ecke = p_ecke and wem = w.nm for update;
+  if not found then return jsonb_build_object('err', 'nicht_boss'); end if;
+  n := case when p_art = 'tempo' then e.tempo else e.kopf end;
+  if n >= 2 then return jsonb_build_object('err', 'stufe_max'); end if;
+  if p_art = 'tempo' then update public.ck_ecken set tempo = n + 1 where ecke = p_ecke; else update public.ck_ecken set kopf = n + 1 where ecke = p_ecke; end if;
+  return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false, 'art', p_art, 'stufe', n + 1);
+end $$;
+
 -- Online-Spielstand sichern (höchstens 60 KB). p_nacht: eine Nacht ist zu Ende gespielt.
 create or replace function public.ck_sichern(p_name text, p_pin text, p_profil jsonb, p_nacht boolean)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
@@ -438,7 +563,7 @@ begin
       order by (select count(*) from public.ck_ecken q where q.wem = o.name), o.bei limit 1;
     perform public.ck_gutschrift(k.ecke, now());
     if erbe is not null then update public.ck_ecken set wem = erbe, seit = now() where ecke = k.ecke;
-    else update public.ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null where ecke = k.ecke;
+    else update public.ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null where ecke = k.ecke;
     end if;
   end loop;
   update public.ck_ecken set wackelt = null, angreifer = null, halt = public.ck_zahl(r.regeln, 'halten')::int where angreifer = x;
@@ -450,12 +575,91 @@ begin
   return public.ck_bild(0) || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', x = w.nm);
 end $$;
 
+-- ---------- Handy-Nachrichten: was das Spiel ruft ----------
+-- Der öffentliche Schlüssel, mit dem sich ein Handy anmeldet. Leer, solange die Versand-Funktion nicht eingerichtet ist.
+create or replace function public.ck_push_key()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('ok', true, 'key', case when g.push_url is not null then g.vapid_pub end) from public.ck_geheim g where g.id = 1
+$$;
+-- Ein Handy für Nachrichten anmelden. Angenommen werden nur die Adressen der bekannten Zustelldienste (Google, Apple, Mozilla, Microsoft).
+create or replace function public.ck_push_an(p_name text, p_pin text, p_abo jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record; ep text := p_abo->>'endpoint'; k1 text := p_abo->'keys'->>'p256dh'; k2 text := p_abo->'keys'->>'auth';
+begin
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  if ep is null or length(ep) > 900 or coalesce(k1, '') !~ '^[A-Za-z0-9_-]{80,100}$' or coalesce(k2, '') !~ '^[A-Za-z0-9_-]{16,40}$'
+     or ep !~ '^https://(fcm\.googleapis\.com|[a-z0-9-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)/[^[:space:]]+$' then
+    return jsonb_build_object('err', 'push_abo');
+  end if;
+  insert into public.ck_push_abo (endpoint, name, p256dh, auth) values (ep, w.nm, k1, k2)
+    on conflict (endpoint) do update set name = excluded.name, p256dh = excluded.p256dh, auth = excluded.auth, at = now();
+  delete from public.ck_push_abo where name = w.nm and endpoint not in (select endpoint from public.ck_push_abo where name = w.nm order by at desc limit 5);
+  return jsonb_build_object('ok', true);
+end $$;
+create or replace function public.ck_push_aus(p_name text, p_pin text, p_endpoint text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record;
+begin
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  delete from public.ck_push_abo where name = w.nm and (p_endpoint is null or endpoint = p_endpoint);
+  return jsonb_build_object('ok', true);
+end $$;
+-- Was die Versand-Funktion ruft. Sie weist sich mit dem Einmal-Schlüssel aus, den ck_push_ping ihr mitgegeben hat.
+create or replace function public.ck_push_holen(p_tor text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare g public.ck_geheim;
+begin
+  if not exists (select 1 from public.ck_push_tor where tor = p_tor and bis > now()) then return jsonb_build_object('err', 'tor'); end if;
+  select * into g from public.ck_geheim where id = 1;
+  return jsonb_build_object('ok', true,
+    'keys', case when g.vapid_priv is not null then jsonb_build_object('priv', g.vapid_priv, 'pub', g.vapid_pub) end,
+    'post', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'titel', q.titel, 'inhalt', q.inhalt, 'ecke', q.ecke, 'ttl', q.ttl,
+        'abos', coalesce((select jsonb_agg(jsonb_build_object('endpoint', a.endpoint, 'p256dh', a.p256dh, 'auth', a.auth)) from public.ck_push_abo a where a.name = q.an), '[]'::jsonb)) order by q.id)
+      from (select * from public.ck_push_post order by id limit 40) q), '[]'::jsonb));
+end $$;
+-- Die Schlüssel legt die Versand-Funktion einmal an; danach bleiben sie, wie sie sind
+create or replace function public.ck_push_schluessel(p_tor text, p_priv jsonb, p_pub text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.ck_push_tor where tor = p_tor and bis > now()) then return jsonb_build_object('err', 'tor'); end if;
+  if p_priv is null or jsonb_typeof(p_priv) <> 'object' or coalesce(p_pub, '') !~ '^[A-Za-z0-9_-]{80,100}$' then return jsonb_build_object('err', 'schluessel'); end if;
+  update public.ck_geheim set vapid_priv = p_priv, vapid_pub = p_pub where id = 1 and vapid_priv is null;
+  return (select jsonb_build_object('ok', true, 'keys', jsonb_build_object('priv', vapid_priv, 'pub', vapid_pub)) from public.ck_geheim where id = 1);
+end $$;
+-- Erledigt: zugestellte Nachrichten und Handys, die es nicht mehr gibt, verschwinden
+create or replace function public.ck_push_fertig(p_tor text, p_ids bigint[], p_tot text[])
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.ck_push_tor where tor = p_tor and bis > now()) then return jsonb_build_object('err', 'tor'); end if;
+  delete from public.ck_push_post where id = any (coalesce(p_ids, '{}'));
+  delete from public.ck_push_abo where endpoint = any (coalesce(p_tot, '{}'));
+  return jsonb_build_object('ok', true);
+end $$;
+-- Einmal von Hand im SQL Editor, wenn die Versand-Funktion steht: select public.ck_push_einrichten('https://<projekt>.supabase.co/functions/v1/ck-push', '<öffentlicher Schlüssel>');
+-- Mit (null, null) geht nichts mehr hinaus. Der erste Aufruf lässt die Funktion ihre Schlüssel anlegen.
+create or replace function public.ck_push_einrichten(p_url text, p_key text)
+returns text language plpgsql security definer set search_path = public as $$
+begin
+  if p_url is not null and p_url !~ '^https://[a-z0-9-]+\.supabase\.co/functions/v1/[a-z0-9_-]+$' then return 'Adresse passt nicht'; end if;
+  update public.ck_geheim set push_url = p_url, push_key = p_key where id = 1;
+  if p_url is null then return 'aus'; end if;
+  if not exists (select 1 from pg_extension where extname = 'pg_net') then return 'pg_net fehlt: erst "create extension if not exists pg_net" ausführen'; end if;
+  perform public.ck_push_ping(true);
+  return 'ein';
+end $$;
+
 revoke all on function public.ck_regeln(), public.ck_zahl(jsonb, text), public.ck_woche(timestamptz), public.ck_sek(timestamptz), public.ck_wer(text, text), public.ck_gutschrift(text, timestamptz),
   public.ck_abgleich(), public.ck_bild(bigint), public.ck_rein(text, text),
-  public.ck_kasse_sek(public.ck_ecken, public.ck_stadt, timestamptz), public.ck_kasse_eur(public.ck_ecken, public.ck_stadt, timestamptz) from public, anon, authenticated;
+  public.ck_kasse_sek(public.ck_ecken, public.ck_stadt, timestamptz), public.ck_kasse_eur(public.ck_ecken, public.ck_stadt, timestamptz),
+  public.ck_ecke_text(text), public.ck_push_ping(boolean), public.ck_push_los(), public.ck_push(text, text, text, text, int), public.ck_push_clan(text, text, text, text, text, int),
+  public.ck_push_einrichten(text, text) from public, anon, authenticated;
 revoke all on function public.ck_stand(text, text, bigint), public.ck_gruenden(text, text, text, text), public.ck_beitreten(text, text, bigint, text),
   public.ck_treffer(text, text, text, int), public.ck_halten(text, text, text), public.ck_erwischt(text, text, text), public.ck_sichern(text, text, jsonb, boolean),
-  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_ausbau(text, text, text) from public;
+  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_ausbau(text, text, text), public.ck_ticker(text, text, text, text),
+  public.ck_push_key(), public.ck_push_an(text, text, jsonb), public.ck_push_aus(text, text, text), public.ck_push_holen(text), public.ck_push_schluessel(text, jsonb, text), public.ck_push_fertig(text, bigint[], text[]) from public;
 grant execute on function public.ck_stand(text, text, bigint), public.ck_gruenden(text, text, text, text), public.ck_beitreten(text, text, bigint, text),
   public.ck_treffer(text, text, text, int), public.ck_halten(text, text, text), public.ck_erwischt(text, text, text), public.ck_sichern(text, text, jsonb, boolean),
-  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_ausbau(text, text, text) to anon, authenticated;
+  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_ausbau(text, text, text), public.ck_ticker(text, text, text, text),
+  public.ck_push_key(), public.ck_push_an(text, text, jsonb), public.ck_push_aus(text, text, text), public.ck_push_holen(text), public.ck_push_schluessel(text, jsonb, text), public.ck_push_fertig(text, bigint[], text[]) to anon, authenticated;

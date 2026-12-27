@@ -4,8 +4,8 @@
 \pset tuples_only on
 \pset format unaligned
 create or replace function t_ok(what text, cond boolean) returns void language plpgsql as $$ begin if cond is not true then raise exception 'FEHLER: %', what; else raise notice 'ok: %', what; end if; end $$;
-truncate ck_log; delete from ck_spieler; delete from ck_clans; delete from saves;
-update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null;
+truncate ck_log, ck_push_post, ck_push_abo, ck_push_tor; update ck_geheim set vapid_priv = null, vapid_pub = null, push_url = null, push_key = null, ping_at = null; delete from ck_spieler; delete from ck_clans; delete from saves;
+update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null;
 update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null, krone_bis = null;
 select schnee_register('Moritz','1234'), schnee_register('Paul','4321'), schnee_register('Kim','5555'), schnee_register('Lea','7777'), schnee_register('Max','1111'), schnee_register('Ida','2222');
 create temp table v (k text primary key, j jsonb);
@@ -106,6 +106,14 @@ select t_ok('Ausbau nur durch den Boss', ck_ausbau('Lea','7777','helmi')->>'err'
 select t_ok('Stufe 2', (ck_ausbau('Paul','4321','helmi')->>'stufe')::int = 2);
 select t_ok('Stufe 3', (ck_ausbau('Paul','4321','helmi')->>'stufe')::int = 3);
 select t_ok('mehr als 3 geht nicht', ck_ausbau('Paul','4321','helmi')->>'err' = 'stufe_max');
+select t_ok('Ticker ausbauen nur durch den Boss', ck_ticker('Lea','7777','helmi','tempo')->>'err' = 'nicht_boss');
+select t_ok('Ticker: unbekannte Art wird abgewiesen', ck_ticker('Paul','4321','helmi','mauer')->>'err' = 'art');
+select t_ok('Ticker schneller: Stufe 1', (ck_ticker('Paul','4321','helmi','tempo')->>'stufe')::int = 1);
+select t_ok('Ticker schneller: Stufe 2', (ck_ticker('Paul','4321','helmi','tempo')->>'stufe')::int = 2);
+select t_ok('Ticker schneller: mehr als 2 geht nicht', ck_ticker('Paul','4321','helmi','tempo')->>'err' = 'stufe_max');
+select t_ok('Ticker schlauer: Stufe 1', (ck_ticker('Paul','4321','helmi','kopf')->>'stufe')::int = 1);
+select t_ok('Bild zeigt Tempo 2 und Köpfchen 1', (select (x->>'tp')::int = 2 and (x->>'kp')::int = 1 from jsonb_array_elements(ck_bild(null)->'ecken') x where x->>'e' = 'helmi'));
+select t_ok('Preise für den Ticker-Ausbau stehen in den Regeln', (ck_bild(null)->'runde'->'regeln'->>'tempo2_eur')::int = 900 and (ck_bild(null)->'runde'->'regeln'->>'kopf1_eur')::int = 400);
 select t_ok('Stufe steht im Stand, Meldung an den Clan', (select (x->>'st')::int = 3 from jsonb_array_elements(ck_stand('Kim','5555',0)->'ecken') x where x->>'e'='helmi') and (select count(*) from ck_log where art='ausbau' and wer='Paul') = 2);
 -- Beute: wer ein Revier zum Wackeln bringt, nimmt die halbe Kasse mit
 update ck_ecken set seit = now() - interval '4 hours', kasse_at = null, halt = 3, schutz = null where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0;
@@ -116,11 +124,56 @@ select t_ok('die andere Hälfte bleibt dem Boss', (ck_kasse('Paul','4321','helmi
 -- fällt das Revier, beginnt der neue Boss bei Stufe 1
 update ck_ecken set wackelt = now() - interval '25 hours' where ecke='helmi';
 select t_ok('gefallen: neuer Boss, Stufe 1', (select (x->>'o') = 'Max' and (x->>'st')::int = 1 from jsonb_array_elements(ck_stand('Max','1111',0)->'ecken') x where x->>'e'='helmi'));
+select t_ok('gefallen: auch der Ticker-Ausbau ist weg', (select tempo = 0 and kopf = 0 from ck_ecken where ecke = 'helmi'));
 select t_ok('seine Kasse zählt ab der Übernahme: 1 Stunde = 30 €', (ck_kasse('Max','1111','helmi')->>'eur')::int = 30);
 select t_ok('Bandentreffer bringt keine Beute', (ck_treffer('Lea','7777','wasser',5)->>'beute')::int = 0);
 -- zurück auf den Stand davor
 update ck_ecken set wem = 'Paul', stufe = 1, kasse_at = null, wackelt = null, angreifer = null, halt = 65, schutz = null where ecke='helmi';
 update ck_ecken set halt = 100 where ecke='wasser'; update ck_spieler set punkte = 0 where name = 'Paul'; update ck_spieler set tat_at = null, tat_summe = 0;
+
+-- Handy-Nachrichten: anmelden, wer was bekommt, was die Versand-Funktion sieht
+select t_ok('ohne Einrichtung gibt es keinen Schlüssel', ck_push_key()->>'key' is null);
+select t_ok('Abo nur für bekannte Zustelldienste', ck_push_an('Paul','4321','{"endpoint":"https://boese.example.com/x","keys":{"p256dh":"BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4","auth":"BTBZMqHH6r4Tts7J_aSIgg"}}')->>'err' = 'push_abo');
+select t_ok('Abo ohne Schlüssel geht nicht', ck_push_an('Paul','4321','{"endpoint":"https://fcm.googleapis.com/fcm/send/abc"}')->>'err' = 'push_abo');
+select t_ok('Abo mit falscher PIN geht nicht', ck_push_an('Paul','0000','{"endpoint":"https://fcm.googleapis.com/fcm/send/abc","keys":{"p256dh":"BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4","auth":"BTBZMqHH6r4Tts7J_aSIgg"}}')->>'err' = 'falsche_pin');
+select t_ok('Paul meldet sein Handy an', (ck_push_an('Paul','4321','{"endpoint":"https://fcm.googleapis.com/fcm/send/paul1","keys":{"p256dh":"BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4","auth":"BTBZMqHH6r4Tts7J_aSIgg"}}')->>'ok')::boolean);
+select t_ok('Lea meldet ihr iPhone an', (ck_push_an('Lea','7777','{"endpoint":"https://web.push.apple.com/QOabc","keys":{"p256dh":"BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4","auth":"BTBZMqHH6r4Tts7J_aSIgg"}}')->>'ok')::boolean);
+select t_ok('dasselbe Handy nochmal', (ck_push_an('Paul','4321','{"endpoint":"https://fcm.googleapis.com/fcm/send/paul1","keys":{"p256dh":"BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4","auth":"BTBZMqHH6r4Tts7J_aSIgg"}}')->>'ok')::boolean);
+select t_ok('bleibt ein Abo je Handy', (select count(*) from ck_push_abo) = 2);
+-- Max zieht in Pauls Revier ab. Paul spielt gerade: keine Nachricht. Paul ist weg: eine Nachricht, und nur eine in 30 Minuten
+update ck_ecken set halt = 60, schutz = null, push_at = null where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0, gesehen = now();
+select t_ok('Treffer', (ck_treffer('Max','1111','helmi',5)->>'ok')::boolean);
+select t_ok('wer gerade spielt, bekommt nichts aufs Handy', (select count(*) from ck_push_post) = 0);
+update ck_ecken set push_at = null where ecke='helmi'; update ck_spieler set tat_at = null, gesehen = now() - interval '10 minutes' where name in ('Paul','Lea','Max');
+select t_ok('Treffer', (ck_treffer('Max','1111','helmi',5)->>'ok')::boolean);
+select t_ok('der Boss bekommt die Nachricht, mit Ort und Namen', (select count(*) = 1 and min(an) = 'Paul' and min(inhalt) like 'Max ist gerade am Helmholtzplatz zugange%' and min(titel) = 'Dein Revier wird abgezogen' from ck_push_post));
+update ck_spieler set tat_at = null where name = 'Max';
+select t_ok('Treffer', (ck_treffer('Max','1111','helmi',5)->>'ok')::boolean);
+select t_ok('nicht bei jedem Treffer: eine in 30 Minuten je Revier', (select count(*) from ck_push_post) = 1);
+-- wackelt: der ganze Clan des Bosses hört es (wer ein Handy angemeldet hat)
+update ck_ecken set halt = 2 where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0 where name = 'Max';
+select t_ok('wackelt', ck_treffer('Max','1111','helmi',5)->>'art' = 'wackelt');
+select t_ok('Boss und Clankollegin bekommen "wackelt"', (select count(*) = 2 and bool_and(titel = 'Helmholtzplatz wackelt!' and inhalt like 'Max greift an. Ihr habt 24 Stunden%') and array_agg(an order by an) = array['Lea','Paul'] from ck_push_post where titel like '%wackelt!'));
+-- die Versand-Funktion: nur mit gültigem Einmal-Schlüssel
+select t_ok('ohne Schlüssel kein Postausgang', ck_push_holen('geraten')->>'err' = 'tor' and ck_push_fertig('geraten', null, null)->>'err' = 'tor' and ck_push_schluessel('geraten', '{}', 'x')->>'err' = 'tor');
+insert into ck_push_tor values ('test-tor', now() + interval '1 minute'), ('alt-tor', now() - interval '1 minute');
+select t_ok('abgelaufener Schlüssel gilt nicht', ck_push_holen('alt-tor')->>'err' = 'tor');
+insert into v values ('post', ck_push_holen('test-tor'));
+select t_ok('Postausgang: 3 Nachrichten mit den Abos der Empfänger, noch keine Schlüssel', jsonb_array_length(j->'post') = 3 and j->'keys' = 'null'::jsonb and j->'post'->0->'abos'->0->>'endpoint' = 'https://fcm.googleapis.com/fcm/send/paul1' and (j->'post'->0->>'ttl')::int = 900) from v where k='post';
+select t_ok('Schlüssel werden einmal angelegt', ck_push_schluessel('test-tor', '{"kty":"EC","d":"a"}', 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4')->'keys'->'priv'->>'d' = 'a');
+select t_ok('und danach nicht mehr überschrieben', ck_push_schluessel('test-tor', '{"kty":"EC","d":"b"}', 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4')->'keys'->'priv'->>'d' = 'a');
+select t_ok('öffentlicher Schlüssel erst, wenn eingerichtet', ck_push_key()->>'key' is null);
+select t_ok('einrichten prüft die Adresse', ck_push_einrichten('https://boese.example.com/x', 'k') = 'Adresse passt nicht');
+select t_ok('einrichten (lokal ohne pg_net)', ck_push_einrichten('https://abc.supabase.co/functions/v1/ck-push', 'k') like 'pg_net fehlt%');
+select t_ok('jetzt gibt es den öffentlichen Schlüssel', ck_push_key()->>'key' like 'BCVxsr7N%');
+select t_ok('erledigt', (ck_push_fertig('test-tor', (select array_agg(id) from ck_push_post), array['https://web.push.apple.com/QOabc'])->>'ok')::boolean);
+select t_ok('Nachrichten weg, totes Handy abgemeldet', (select count(*) from ck_push_post) = 0 and (select count(*) from ck_push_abo) = 1);
+select t_ok('abmelden', (ck_push_aus('Paul','4321',null)->>'ok')::boolean);
+select t_ok('kein Abo mehr', (select count(*) from ck_push_abo) = 0);
+-- zurück auf den Stand davor
+update ck_ecken set wem = 'Paul', stufe = 1, kasse_at = null, wackelt = null, angreifer = null, halt = 65, schutz = null, push_at = null where ecke='helmi';
+update ck_spieler set tat_at = null, tat_summe = 0, gesehen = now(); delete from ck_log where art = 'wackelt' and ecke = 'helmi' and id = (select max(id) from ck_log);
+select ck_push_einrichten(null, null);
 
 -- Punkte und Krone
 update ck_ecken set seit = now() - interval '10 hours' where wem is not null;
@@ -146,6 +199,8 @@ set role anon;
 do $$ begin begin perform * from public.ck_spieler; raise exception 'FEHLER: anon liest ck_spieler'; exception when insufficient_privilege then raise notice 'ok: anon liest keine Tabelle'; end; end $$;
 do $$ begin begin perform public.ck_bild(0); raise exception 'FEHLER: anon ruft ck_bild'; exception when insufficient_privilege then raise notice 'ok: anon ruft keine interne Funktion'; end; end $$;
 do $$ declare e public.ck_ecken; r public.ck_stadt; begin begin perform public.ck_kasse_eur(e, r, now()); raise exception 'FEHLER: anon ruft ck_kasse_eur'; exception when insufficient_privilege then raise notice 'ok: anon rechnet keine Kasse selbst'; end; end $$;
+do $$ begin begin perform public.ck_push('Paul', 'a', 'b', null, 60); raise exception 'FEHLER: anon legt Post an'; exception when insufficient_privilege then raise notice 'ok: anon legt keine Nachricht in den Postausgang'; end; end $$;
+do $$ begin begin perform * from public.ck_geheim; raise exception 'FEHLER: anon liest ck_geheim'; exception when insufficient_privilege then raise notice 'ok: anon liest die Schlüssel nicht'; end; end $$;
 select t_ok('anon ruft ck_stand', (ck_stand('Moritz','1234',0)->>'ok')::boolean);
 reset role;
 select 'ALLE REGELN BESTANDEN';
