@@ -7225,7 +7225,7 @@ function toTitle() {
   chaseOff(); lootOff(); $('atk-warn').hidden = true;
   coopEnd();
   rmQuit(); if (G.admin || G.rek || G.rm0 || !P) { G.admin = false; G.rek = false; G.rm0 = false; useSlot(SLOT); }
-  G.mode = 'title'; G.live = false; G.titleS = 200; $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle();
+  G.mode = 'title'; G.live = false; G.titleS = 200; $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle(); CL.told = false; cloudSync();
   if (CAM.mode !== 2) setCam(2, true);
 }
 function startSlot() { if (P.tut === 1) { loadP(); openGarage(null, 'intro'); } else startShift(false); }
@@ -7509,7 +7509,7 @@ function initInput() {
   $('slots').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.slot) { useSlot(+b.dataset.slot); sfx('click'); renderTitle(); }
-    else if (b.dataset.del) { if (b.dataset.sure) { try { localStorage.removeItem(SLOTKEY + b.dataset.del); } catch (er) { } CL.del[b.dataset.del] = 1; cloudSoon(); if (+b.dataset.del === SLOT) useSlot(SLOT); renderTitle(); } else { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Löschen'; } }, 4000); } }
+    else if (b.dataset.del) { if (b.dataset.sure) { try { localStorage.removeItem(SLOTKEY + b.dataset.del); } catch (er) { } { const m = clMeta(); if (m.s[b.dataset.del]) { m.s[b.dataset.del].del = 1; clMetaSave(m); } } cloudSoon(); if (+b.dataset.del === SLOT) useSlot(SLOT); renderTitle(); } else { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Löschen'; } }, 4000); } }
   });
   $('start').onclick = startSlot; $('t-rek').onclick = rekOpen; $('t-race').onclick = () => rmOpen(); $('rm-back').onclick = () => { $('rmenu').hidden = true; }; $('rm-go').onclick = rmGo; $('rr-menu').onclick = () => { $('rmres').hidden = true; toTitle(); rmOpen(); }; $('rr-title').onclick = () => { $('rmres').hidden = true; toTitle(); }; $('rr-again').onclick = () => { $('rmres').hidden = true; rmLaunch(RMS.last); }; $('pe-undo').onclick = rmEditUndo; $('pe-save').onclick = rmEditSave; $('pe-quit').onclick = () => { setPause(false); toTitle(); rmOpen(); }; $('rk-back').onclick = () => { $('rek').hidden = true; }; $('rk-go').onclick = () => { $('rek').hidden = true; rekStart(); }; $('p-pvp').onclick = () => { setPause(false); coopRace(); }; $('start-admin').onclick = () => startShift(true); $('t-garage').onclick = () => { auInit(); loadP(); openGarage(null, 'home'); };
   $('admin').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) adminAct(b.dataset.a); });
@@ -8514,15 +8514,15 @@ function writeBak(i, a) { try { localStorage.setItem(BAKKEY + i, JSON.stringify(
 function nightBackup() {
   if (G.rek || G.rm || G.admin || !P || !readSlot(SLOT)) return;
   const a = readBak(SLOT); a.unshift({ at: Date.now(), p: JSON.parse(JSON.stringify(P)) }); writeBak(SLOT, a);
-  if (cloudOn() && CL.name) { clearTimeout(CL.t); cloudPush(); }          // the night's backup goes online right away
+  if (cloudOn() && CL.name) { cloudSync(); }          // the night's backup goes online right away
 }
 function bakMerge(a, b) { const seen = {}, out = []; for (const x of a.concat(b)) if (x && x.p && x.at && !seen[x.at]) { seen[x.at] = 1; out.push(x); } return out.sort((x, y) => y.at - x.at).slice(0, 2); }
 function renderBak() {
-  const L = $('bk-list'), a = readBak(SLOT), menu = G.mode === 'title' && !G.admin; L.textContent = '';
+  const L = $('bk-list'), alt = readAlt(SLOT), a = readBak(SLOT), menu = G.mode === 'title' && !G.admin; L.textContent = '';
   $('bk-note').textContent = G.admin ? 'Im Admin-Modus gibt es keine Backups.' : a.length ? 'Nach jeder Nacht wird Spielstand ' + SLOT + ' auf diesem Gerät gesichert, die Sicherung der Nacht davor bleibt auch.' + (cloudOn() && CL.name ? ' Beide liegen auch online.' : '') + (menu ? ' Antippen lädt ein Backup zurück.' : ' Zurückladen geht im Hauptmenü.') : 'Noch kein Backup für Spielstand ' + SLOT + '. Das erste entsteht am Ende der nächsten Nacht.';
-  a.forEach((b, k) => {
+  a.concat(alt).forEach((b, k) => {
     const btn = document.createElement('button'), t = document.createElement('b'), sp = document.createElement('span'), d = new Date(b.at);
-    btn.type = 'button'; t.textContent = (k === 0 ? 'Letzte Nacht' : 'Nacht davor') + ' · ' + d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+    btn.type = 'button'; t.textContent = (k >= a.length ? 'Anderes Gerät' : k === 0 ? 'Letzte Nacht' : 'Nacht davor') + ' · ' + d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
     let p = null; try { p = fixProfile(JSON.parse(JSON.stringify(b.p))); } catch (e) { } sp.textContent = p ? slotLine(p) : 'beschädigt'; btn.append(t, sp); btn.disabled = !menu || !p;
     btn.onclick = () => {
       if (!btn.classList.contains('sure')) { btn.classList.add('sure'); t.textContent = 'Spielstand ' + SLOT + ' damit ersetzen? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); setTimeout(() => { if (btn.isConnected) renderBak(); }, 4000); return; }
@@ -8537,62 +8537,110 @@ function renderBak() {
    The server only answers through three functions that check the PIN (see supabase-setup.sql); the key below is the public one. */
 const CLOUD = { url: 'https://yjducxwjfspsvzignyqu.supabase.co', key: 'sb_publishable_8r6iNdD-_KAI4GcSnrEDzw_6lKjG4Gd' };   // public key: the server only answers through the PIN-checked functions
 const CLKEY = 'schneetreiben-online';
-const CL = { name: '', pin: '', busy: false, t: 0, at: 0, err: '', rs: {}, del: {} };
+const CLED = 'offline', CLMETA = 'schneetreiben-abgleich', ALTKEY = 'schneetreiben-anderer-';          // which edition this is: the normal game and the online edition keep separate careers in the same account
+const CL = { name: '', pin: '', t: 0, at: 0, err: '', run: null, again: false, late: false, told: false };
 const cloudOn = () => !!(CLOUD.url && CLOUD.key);
 const CLERR = { unbekannt: 'Diesen Namen gibt es noch nicht. Mit „Neues Konto“ anlegen.', falsche_pin: 'Falsche PIN.', gesperrt: 'Zu oft die falsche PIN. In 15 Minuten nochmal.', vergeben: 'Den Namen hat schon jemand.', name_format: 'Name: 3 bis 20 Zeichen, Buchstaben, Ziffern, Leerzeichen, - und _.', pin_format: 'PIN: 4 bis 8 Ziffern.', zu_gross: 'Der Spielstand ist zu groß.', netz: 'Keine Verbindung zum Server. Gespeichert wird auf diesem Gerät, online später.' };
 async function cloudCall(fn, args) {
+  const body = JSON.stringify(args);
   try {
-    const r = await fetch(CLOUD.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+    const r = await fetch(CLOUD.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body, keepalive: document.hidden && body.length < 40000 });      // a page being left still gets its save out
     if (!r.ok) return { err: 'netz' };
     return await r.json();
   } catch (e) { return { err: 'netz' }; }
 }
 /* how far a career is, to decide which copy of a slot wins when this device and the server disagree */
 const clScore = p => !p ? -1 : (p.tut || 0) * 1e12 + (p.night || 0) * 1e8 + Math.min(p.xp || 0, 9e7) + Math.min(p.money || 0, 1e7) / 1e8;
-/* the copy saved last wins (so a restored backup stays restored); copies from before save times existed are compared by progress */
-const clNewer = (a, b) => !a ? false : !b ? true : a.at && b.at ? a.at > b.at : clScore(a) > clScore(b);
-/* a slot this device does not have keeps what the server had (unless it was deleted here): an empty device never wipes the online copy */
-function clSlots() { const o = {}; for (let i = 1; i <= 3; i++) { const p = i === SLOT && P && !G.admin && readSlot(i) ? P : readSlot(i); o[i] = p ? JSON.parse(JSON.stringify(p)) : CL.del[i] ? null : CL.rs[i] || null;
-    if (p && i === SLOT && G.live && !G.rek && !G.rm && o[i].life) { o[i].life.eur = Math.max(0, Math.round((o[i].life.eur || 0) + G.money - G.startMoney)); o[i].life.ums = Math.round((o[i].life.ums || 0) + (G.stats.ums || 0)); } }      // the leaderboard counts tonight's profit so far
-  return o; }
-async function cloudPush() {
-  if (!cloudOn() || !CL.name || CL.busy) return; if (G.live && !G.rek && !G.rm && !G.admin) syncP();
-  CL.busy = true; const r = await cloudCall('schnee_save', { p_name: CL.name, p_pin: CL.pin, p_data: { v: 1, slots: clSlots(), bak: { 1: readBak(1), 2: readBak(2), 3: readBak(3) } } }); CL.busy = false;
-  CL.err = r.err || ''; if (!r.err) { CL.at = Date.now(); TOPT = 0; } else if (r.err !== 'netz') { CL.name = ''; CL.pin = ''; try { localStorage.removeItem(CLKEY); } catch (e) { } }
-  cloudShow();
+/* ---------- keeping devices in step ----------
+   Every slot has a running number on the server (rev). This device remembers the number its copy came from, and the server only takes a new
+   copy on top of that very number: a device that fell behind can never overwrite something newer (see supabase-abgleich.sql).
+   If both sides moved on, the career that is further along wins, and the other one stays on this device under "Backups". */
+function clMeta() { let m = null; try { m = JSON.parse(localStorage.getItem(CLMETA) || 'null'); } catch (e) { } return m && m.s ? m : { n: '', s: {} }; }
+function clMetaSave(m) { try { localStorage.setItem(CLMETA, JSON.stringify(m)); } catch (e) { } }
+const clLocal = i => { const s = readSlot(i); return s && i === SLOT && P && !G.admin ? P : s; };
+const clAt = p => (p && p.at) || 0;
+const clAhead = (a, b) => clScore(a) > clScore(b) || (clScore(a) === clScore(b) && clAt(a) >= clAt(b));
+function readAlt(i) { let a = null; try { a = JSON.parse(localStorage.getItem(ALTKEY + i) || 'null'); } catch (e) { } return Array.isArray(a) ? a.filter(b => b && b.p && b.p.g) : []; }
+function clKeep(i, p) { if (!p || !p.g) return; const at = clAt(p) || Date.now(), a = readAlt(i).filter(b => b.at !== at); a.unshift({ at, p: JSON.parse(JSON.stringify(p)) }); try { localStorage.setItem(ALTKEY + i, JSON.stringify(a.slice(0, 2))); } catch (e) { } }
+/* the copy that goes up; the leaderboard counts tonight's profit so far */
+function clOut(i, p) { const o = JSON.parse(JSON.stringify(p)); if (i === SLOT && G.live && !G.rek && !G.rm && !G.admin && o.life) { o.life.eur = Math.max(0, Math.round((o.life.eur || 0) + G.money - G.startMoney)); o.life.ums = Math.round((o.life.ums || 0) + (G.stats.ums || 0)); } return o; }
+/* a newer career only moves in while nobody is playing the old one */
+const clFree = i => i !== SLOT || (G.mode === 'title' && !G.live && !G.admin && !G.rek && !G.rm);
+function clTake(i, p) { try { localStorage.setItem(SLOTKEY + i, JSON.stringify(p)); } catch (e) { return false; } if (i === SLOT) useSlot(SLOT); return true; }
+async function clPass() {
+  const got = []; CL.late = false;
+  for (let n = 0; n < 4; n++) {
+    if (G.live && !G.rek && !G.rm && !G.admin) syncP();
+    const who = CL.name, M0 = clMeta(), mine = M0.n.toLowerCase() === who.toLowerCase(), send = {}, sent = {};
+    for (let i = 1; i <= 3; i++) {
+      const m = mine && M0.s[i], p = clLocal(i); send[i] = { base: m ? m.rev : -1 }; if (!m) continue;
+      if (!p) { if (m.del) send[i].p = null; }
+      else if (clAt(p) !== m.at) { send[i].p = clOut(i, p); send[i].bak = readBak(i); sent[i] = clAt(p); m.sent = (m.sent || []).concat(sent[i]).slice(-20); }
+    }
+    if (mine) clMetaSave(M0);
+    const r = await cloudCall('schnee_sync', { p_name: who, p_pin: CL.pin, p_ed: CLED, p_slots: send });
+    if (CL.name !== who) return got;
+    if (r.err || !r.slots) { CL.err = r.err || 'netz'; if (CL.err === 'unbekannt' || CL.err === 'falsche_pin') { CL.name = ''; CL.pin = ''; try { localStorage.removeItem(CLKEY); } catch (e) { } } return got; }
+    CL.err = ''; CL.name = r.name || who;
+    const M = mine ? clMeta() : { n: '', s: {} }, other = !mine && !!M0.n; M.n = CL.name; let more = false;
+    for (let i = 1; i <= 3; i++) {
+      const a = r.slots[i], m = M.s[i]; if (!a) continue;
+      if (a.ok) { M.s[i] = { rev: a.rev, at: sent[i] || 0 }; continue; }          // taken; anything saved meanwhile is still different from this and goes up next time
+      if (!('p' in a)) continue;                                                       // nothing new there
+      let rp = null, sd = null; try { rp = a.p ? cleanProfile(a.p) : null; sd = !a.p && a.seed ? cleanProfile(a.seed) : null; } catch (e) { }
+      if (a.p && !rp) continue;                                                        // not readable: hands off, on both sides
+      if (Array.isArray(a.bak)) { const clean = a.bak.map(b => { let p = null; try { p = b && cleanProfile(b.p); } catch (e) { } return p && +b.at ? { at: +b.at, p } : null; }).filter(Boolean); writeBak(i, bakMerge(readBak(i), clean)); }
+      const lp = clLocal(i), up = () => { M.s[i] = { rev: a.rev, at: -1 }; more = true; };          // at -1: ours goes up on top of theirs
+      const down = p => { if (!clFree(i)) { CL.late = true; return false; } if (!clTake(i, p)) return false; got.push(i); return true; };
+      if (!rp) {
+        if (sd && (!lp || !clAhead(lp, sd))) { if (lp && clFree(i)) clKeep(i, lp); if (down(sd)) up(); }
+        else if (!lp) M.s[i] = { rev: a.rev, at: 0 };
+        else if (m && !other && clAt(lp) === m.at) { if (clFree(i)) { clKeep(i, lp); try { localStorage.removeItem(SLOTKEY + i); } catch (e) { } if (i === SLOT) useSlot(SLOT); M.s[i] = { rev: a.rev, at: 0 }; } else CL.late = true; }      // deleted on another device
+        else up();
+      }
+      else if (lp && clAt(lp) === clAt(rp) && clAt(rp)) M.s[i] = { rev: a.rev, at: clAt(lp) };
+      else if (lp && m && m.sent && m.sent.includes(clAt(rp))) up();                          // theirs is our own earlier save whose answer got lost
+      else if (!lp || (m && clAt(lp) === m.at)) { if (down(rp)) M.s[i] = { rev: a.rev, at: clAt(rp) }; }
+      else if (other || !clAhead(lp, rp)) { if (clFree(i)) clKeep(i, lp); if (down(rp)) M.s[i] = { rev: a.rev, at: clAt(rp) }; }
+      else { clKeep(i, rp); up(); }
+    }
+    clMetaSave(M); if (!more) { CL.at = Date.now(); TOPT = 0; break; }
+  }
+  if (CL.late && G.live && !CL.told) { CL.told = true; toast('Auf einem anderen Gerät bist du schon weiter. Im Hauptmenü wird dieser Stand geholt.'); }
+  return got;
 }
-function cloudSoon() { if (!cloudOn() || !CL.name) return; clearTimeout(CL.t); CL.t = setTimeout(cloudPush, 3000); }
+/* one at a time; whoever asks in between waits for a further round. Returns the slots that came from the server. */
+function cloudSync() {
+  if (!cloudOn() || !CL.name) return Promise.resolve([]); clearTimeout(CL.t); CL.t = 0; if (CL.run) { CL.again = true; return CL.run; }
+  CL.run = (async () => {
+    const got = []; try { do { CL.again = false; got.push(...await clPass()); } while (CL.again && !CL.err && CL.name); } finally { CL.run = null; }
+    if (got.length && G.mode === 'title') { renderTitle(); if (!$('opts').hidden) renderOpts(); }
+    cloudShow(); return got;
+  })();
+  return CL.run;
+}
+function cloudSoon() { if (!cloudOn() || !CL.name) return; clearTimeout(CL.t); CL.t = setTimeout(cloudSync, 3000); }
 async function cloudLogin(name, pin, fresh, quiet) {
   if (!cloudOn()) return;
   name = String(name || '').trim(); pin = String(pin || '').trim(); const msg = $('cl-msg');
   const say = (t, c) => { msg.className = 'o-note ' + (c || ''); msg.textContent = t; };
   if (!quiet) say(fresh ? 'Lege Konto an …' : 'Logge ein …');
   if (fresh) { const r = await cloudCall('schnee_register', { p_name: name, p_pin: pin }); if (r.err) { if (!quiet) { say(CLERR[r.err] || r.err, 'bad'); sfx('bad'); } return; } }
-  const r = await cloudCall('schnee_load', { p_name: name, p_pin: pin });
-  if (r.err) { if (quiet) { CL.err = r.err; if (r.err !== 'netz') { try { localStorage.removeItem(CLKEY); } catch (e) { } } cloudShow(); } else { say(CLERR[r.err] || r.err, 'bad'); sfx('bad'); } return; }
-  CL.name = r.name; CL.pin = pin; CL.err = ''; try { localStorage.setItem(CLKEY, JSON.stringify({ n: CL.name, p: pin })); } catch (e) { }
-  // each slot: whichever copy is further along wins; a slot only one side has is kept
-  const remote = (r.data && r.data.slots) || {}, got = []; CL.rs = {}; CL.del = {}; for (let i = 1; i <= 3; i++) if (remote[i] && typeof remote[i] === 'object') CL.rs[i] = remote[i];
-  for (let i = 1; i <= 3; i++) {
-    let rp = null; try { rp = remote[i] ? cleanProfile(remote[i]) : null; } catch (e) { }
-    const lp = readSlot(i);
-    if (rp && clNewer(rp, lp) && !(G.live && i === SLOT)) { try { localStorage.setItem(SLOTKEY + i, JSON.stringify(rp)); got.push(i); } catch (e) { } }
-  }
-  const rb = (r.data && r.data.bak) || {};
-  for (let i = 1; i <= 3; i++) if (Array.isArray(rb[i])) { const clean = rb[i].map(b => { let p = null; try { p = b && cleanProfile(b.p); } catch (e) { } return p && +b.at ? { at: +b.at, p } : null; }).filter(Boolean); writeBak(i, bakMerge(readBak(i), clean)); }
-  if (got.includes(SLOT)) useSlot(SLOT);
-  if (G.mode === 'title') renderTitle(); if (!$('opts').hidden) renderOpts();
-  await cloudPush();
+  CL.name = name; CL.pin = pin; CL.err = ''; const got = await cloudSync();
+  if (CL.err && !quiet) { const e = CL.err; CL.name = ''; CL.pin = ''; CL.err = ''; say(CLERR[e] || e, 'bad'); sfx('bad'); cloudShow(); return; }
+  if (!CL.name) return;          // no connection right after starting: stays logged in and tries again
+  try { localStorage.setItem(CLKEY, JSON.stringify({ n: CL.name, p: pin })); } catch (e) { }
+  if (G.mode === 'title') renderTitle(); if (!$('opts').hidden) renderOpts(); cloudShow();
   titleTop(true);
-  if (!quiet) { say('Eingeloggt als ' + CL.name + '.' + (got.length ? ' Vom Server geholt: Spielstand ' + got.join(', ') + '.' : ' Deine Spielstände sind jetzt online.'), 'ok'); sfx('good'); }
+  if (!quiet) { say('Eingeloggt als ' + CL.name + '.' + (got.length ? ' Vom Server geholt: Spielstand ' + [...new Set(got)].join(', ') + '.' : ' Deine Spielstände sind jetzt online.'), 'ok'); sfx('good'); }
 }
 function cloudOut() { clearTimeout(CL.t); CL.name = ''; CL.pin = ''; CL.err = ''; try { localStorage.removeItem(CLKEY); } catch (e) { } $('cl-msg').textContent = 'Ausgeloggt. Die Spielstände bleiben auf diesem Gerät und online.'; $('cl-msg').className = 'o-note'; cloudShow(); }
 function cloudShow() {
   const on = cloudOn(); $('o-cloud').hidden = !on; const t = $('t-cloud'); t.hidden = !on;
   if (!on) return;
   $('cl-form').hidden = !!CL.name; $('cl-in').hidden = !CL.name;
-  t.className = CL.err ? 'bad' : CL.name ? 'ok' : ''; t.textContent = CL.name ? (CL.err === 'netz' ? 'Online als ' + CL.name + ' · gerade keine Verbindung' : 'Online gespeichert als ' + CL.name) : CL.err && CL.err !== 'netz' ? 'Online-Login abgelaufen: ' + (CLERR[CL.err] || CL.err) + ' Neu einloggen in den Einstellungen.' : 'Online speichern: in den Einstellungen mit Name und PIN';
-  if (CL.name) $('cl-note').textContent = 'Eingeloggt als ' + CL.name + '. Jedes Speichern im Spiel landet ein paar Sekunden später auch online.' + (CL.at ? ' Zuletzt online gespeichert um ' + new Date(CL.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '.' : '');
+  t.className = CL.err ? 'bad' : CL.name ? 'ok' : ''; t.textContent = CL.name ? (CL.err === 'netz' ? 'Online als ' + CL.name + ' · gerade keine Verbindung' : CL.err ? 'Nicht online gespeichert: ' + (CLERR[CL.err] || CL.err) : 'Online gespeichert als ' + CL.name) : CL.err && CL.err !== 'netz' ? 'Online-Login abgelaufen: ' + (CLERR[CL.err] || CL.err) + ' Neu einloggen in den Einstellungen.' : 'Online speichern: in den Einstellungen mit Name und PIN';
+  if (CL.name) $('cl-note').textContent = 'Eingeloggt als ' + CL.name + '. Jedes Speichern im Spiel landet ein paar Sekunden später auch online.' + (CL.at ? ' Zuletzt abgeglichen um ' + new Date(CL.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '.' : '');
 }
 /* the leaderboard: the ten best accounts, each with its best slot (computed on the server, no PIN needed) */
 let LB_BY = 'xp';
@@ -8631,8 +8679,14 @@ function cloudInit() {
   $('cl-login').onclick = () => cloudLogin($('cl-name').value, $('cl-pin').value, false);
   $('cl-new').onclick = () => cloudLogin($('cl-name').value, $('cl-pin').value, true);
   $('cl-pin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); $('cl-login').click(); } });
-  $('cl-out').onclick = cloudOut; $('cl-sync').onclick = async () => { await cloudPush(); $('cl-msg').className = 'o-note ' + (CL.err ? 'bad' : 'ok'); $('cl-msg').textContent = CL.err ? CLERR[CL.err] || CL.err : 'Online gespeichert.'; };
-  addEventListener('pagehide', () => { if (CL.name && CL.t) { clearTimeout(CL.t); cloudPush(); } });
+  $('cl-out').onclick = cloudOut; $('cl-sync').onclick = async () => {
+    if (G.live) saveGame(); const got = await cloudSync(), bad = CL.err || CL.late; $('cl-msg').className = 'o-note ' + (bad ? 'bad' : 'ok');
+    $('cl-msg').textContent = CL.err ? CLERR[CL.err] || CL.err : CL.late ? 'Auf einem anderen Gerät bist du schon weiter. Im Hauptmenü wird dieser Stand geholt.' : got.length ? 'Neuerer Stand vom Server geholt.' : 'Online gespeichert.';
+  };
+  addEventListener('pagehide', () => { if (CL.t) cloudSync(); });
+  // coming back to a game that stayed open: fetch what other devices did meanwhile; while the title screen is showing, look now and then
+  document.addEventListener('visibilitychange', () => { if (!document.hidden || CL.t) cloudSync(); });
+  setInterval(() => { if (!document.hidden && G.mode === 'title') cloudSync(); }, 45000);
   let s = null; try { s = JSON.parse(localStorage.getItem(CLKEY) || 'null'); } catch (e) { }
   cloudShow(); if (s && s.n && s.p) cloudLogin(s.n, s.p, false, true);
 }
