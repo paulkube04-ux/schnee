@@ -7,8 +7,8 @@ H = json.load(open(REPO + '/haeuser.json')); K = json.load(open(REPO + '/kiez.js
 MT = json.load(open(HERE + '/material.json'))['material']                 # ein Zeichen je Haus: b Ziegel, s Putz … (BMAT, siehe material.js)
 F += [0] * (len(H) - len(F)); MT = MT.ljust(len(H), '.'); assert len(F) == len(H) == len(AL) == len(MT)      # später angehängte Häuser haben keine Messung
 SM = {int(k): v for k, v in json.load(open(HERE + '/schmuck.json')).items()}      # was auf den Fotos wirklich zu sehen ist: Bauart, l m r Balkone, L M R Erker (links, Mitte, rechts), g Giebel, z grau und unsaniert (LIESMICH.md)
-KRAFT, HELL = 1.8, 1.15                              # wie stark der Unterschied zur typischen Fassade verstärkt wird, Kontrast hell/dunkel
-BUNT = [(-10, .075), (25, .145), (60, .155), (105, .095), (130, .065), (165, .055), (230, .055), (280, .055), (320, .05), (350, .075)]      # größte Buntheit je Farbton (Grad): Sand, Ocker und Ziegel dürfen kräftig sein, Türkis, Blau und Lila streicht hier fast niemand
+KRAFT, HELL = 2.3, 1.3                              # wie stark der Unterschied zur typischen Fassade verstärkt wird, Kontrast hell/dunkel
+BUNT = [(-10, .075), (25, .145), (60, .155), (105, .13), (130, .085), (165, .065), (230, .065), (280, .055), (320, .05), (350, .075)]      # größte Buntheit je Farbton (Grad): Sand, Ocker und Ziegel dürfen kräftig sein, Türkis, Blau und Lila streicht hier fast niemand
 
 # ---- OKLab: gleicher Abstand sieht dort gleich groß aus
 M1 = np.array([[.4122214708, .5363325363, .0514459929], [.2119034982, .6806995451, .1073969566], [.0883024619, .2817188376, .6299787005]])
@@ -67,7 +67,7 @@ for a, j in enumerate(mj):
 med2 = np.median(Q, 0); print('typische Fassade (OKLab)', med2.round(3))
 
 # ---- 2. Kräftiger: der Unterschied zur typischen Fassade wird größer gezogen, Farbton und Reihenfolge bleiben
-BASE = np.array([.77, .003, .034])                  # die typische Fassade im Spiel: Sand, eher grau als cremeweiß
+BASE = np.array([.80, .004, .040])                  # die typische Fassade im Spiel: heller Sand
 def kraft(q):
     d = q - med2; a, b = BASE[1] + d[1] * KRAFT, BASE[2] + d[2] * KRAFT; c = math.hypot(a, b); w = (math.degrees(math.atan2(b, a)) + 10) % 360 - 10; m = np.interp(w, *zip(*BUNT)); f = m * math.tanh(c / m) / c if c else 0
     return np.array([min(.95, max(np.interp(w, *zip(*DUNKEL)), BASE[0] + d[0] * HELL)), a * f, b * f])
@@ -125,7 +125,7 @@ for j, i in enumerate(ids):
 print('Farbe aus Fotos', len(echt), 'aus der Nachbarschaft geschätzt', est)
 
 # ---- 4. Nachbarn auseinanderziehen: zwei Häuser, die aneinanderstoßen und fast gleich aussehen, rücken in der Helligkeit etwas ab
-MIN = .065; A0 = {i: G[i].copy() for i in G}
+MIN = .085; A0 = {i: G[i].copy() for i in G}
 for _ in range(30):
     for i in ids:
         for n in adj[i]:

@@ -28,7 +28,7 @@ Ohne Messung gilt weiter die OSM-Farbe oder die Palette je Haustyp. Ändert sich
 
 1. **Licht herausrechnen.** Schattenseiten sind auf den Fotos dunkler und bläulich oder grünlich, und zwar die ganze Häuserzeile. Der kühle Stich der
    Nachbarschaft (gleiche Straße, gleiche Seite, 150 m) wird abgezogen. Ein warmer Stich bleibt, Sandfarben und Ziegel sind hier die Regel.
-2. **Kräftiger.** Der Unterschied zur typischen Fassade wird in OKLab 1,8-fach gezogen (vorher 2,3: das wirkte zu bunt und zu frisch gestrichen), der Farbton bleibt. Türkis, Blau und Lila bleiben matt.
+2. **Kräftiger.** Der Unterschied zur typischen Fassade wird in OKLab 2,3-fach gezogen, der Farbton bleibt. Türkis, Blau und Lila bleiben matt.
 3. **Ziegelhäuser** (`material.json`, siehe unten): Zusammenhängende Bauten bekommen eine gemeinsame Farbe, nämlich den mittleren Messwert, begrenzt auf
    Ziegelrot bis Ockergelb und dunkler als Putz. Sehr helle, blasse Messwerte werden gelber Ziegel. Ist der Messwert grau oder grünlich (Schatten) oder fehlt
    er, gilt die Farbe des nächsten Ziegelbaus mit brauchbarer Messung (87 von 184 Bauten haben eine).
