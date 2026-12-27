@@ -292,6 +292,8 @@ rep("      this.re = .5;\n      if (this.loot) {", "      this.re = this.quick ?
 rep("else { const r = routeBetween(this.x, this.y, PL.x + PL.vx, PL.y + PL.vy); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }\n    }\n    const diff = angDiff(Math.atan2(this.ty - this.y, this.tx - this.x), this.a); let thr = 1, st = clamp(diff * 2.4, -1, 1);\n    if (Math.abs(diff) > 1.3) thr = .35; if (Math.abs(diff) > 1.1 && sp > 16) thr = -.45;\n    if (!this.leave && dP < 8 && PL.speed() < 3)",
     "else { const ld = 1 + (dP > 45 && this.lead ? this.lead : 0), r = routeBetween(this.x, this.y, PL.x + PL.vx * ld, PL.y + PL.vy * ld); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }          // a Ticker with a head drives to where you are heading\n    }\n    const diff = angDiff(Math.atan2(this.ty - this.y, this.tx - this.x), this.a); let thr = 1, st = clamp(diff * 2.4, -1, 1);\n    if (Math.abs(diff) > 1.3) thr = .35; if (Math.abs(diff) > 1.1 && sp > 16) thr = -.45;\n    if (!this.leave && dP < 8 && PL.speed() < 3)")
 
+exec(open(os.path.join(H, 'feinschliff.py'), encoding='utf-8').read())          # the small things: connection, second device, new version, clan menu
+
 os.makedirs(R + 'clans', exist_ok=True)
 open(R + 'clans/index.html', 'w', encoding='utf-8').write(s)
 m = open(R + 'online/manifest.webmanifest', encoding='utf-8').read().replace('Schneetreiben Online', 'Schneetreiben Clankrieg').replace('Schnee Online', 'Clankrieg')
