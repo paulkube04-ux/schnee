@@ -1602,7 +1602,8 @@ class FB {
   build() {
     const P = this.p, n = this.c.length / 3, m = n * 4, o = new Int8Array(m * 4), c = new Uint8Array(m * 4), t = new Uint8Array(m * 4), ix = m < 65536 ? new Uint16Array(n * 6) : new Uint32Array(n * 6), q = new THREE.BufferGeometry(), set = (k, a) => q.setAttribute(k, a);
     for (let i = 0; i < n; i++) {
-      const a = i * 12, x = P[a + 6] - P[a + 3], y = P[a + 7] - P[a + 4], z = P[a + 8] - P[a + 5], u = P[a] - P[a + 3], v = P[a + 1] - P[a + 4], w = P[a + 2] - P[a + 5], nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u, l = 127 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+      // the normal from the two diagonals: a wall that runs out to a point has two corners in one place, and measured at that corner it came out black
+      const a = i * 12, x = P[a + 9] - P[a + 3], y = P[a + 10] - P[a + 4], z = P[a + 11] - P[a + 5], u = P[a] - P[a + 6], v = P[a + 1] - P[a + 7], w = P[a + 2] - P[a + 8], nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u, l = 127 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
       for (let k = 0; k < 4; k++) {
         const j = (i * 4 + k) * 4; o[j] = Math.round(nx * l); o[j + 1] = Math.round(ny * l); o[j + 2] = Math.round(nz * l);
         for (let h = 0; h < 3; h++) { c[j + h] = Math.round(clamp(this.c[i * 3 + h], 0, 1) * 255); t[j + h] = this.f[i * 6 + h]; } t[j + 3] = this.f[i * 6 + 3]; c[j + 3] = this.f[i * 6 + (k === 0 || k === 3 ? 4 : 5)];
@@ -2400,12 +2401,13 @@ function fasBay(gb, cx, cy, inx, iny, ang, w, d, h0, h1, L) {
 }
 function altbauTrim(gb, x0, y0, x1, y1, h1, inx, iny, street, fl, bays, joint, gf, fh, den, w) {
   const FB = k => k ? gf + fh * (k - 1) : 0;                                            // where storey k starts
-  const L = hyp(x1 - x0, y1 - y0); if (L < 2 || h1 < 6) return;
+  const L = hyp(x1 - x0, y1 - y0); if (L < .5 || h1 < 6) return;
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ang = Math.atan2(y1 - y0, x1 - x0), dx = (x1 - x0) / L, dy = (y1 - y0) / L, K = w.kind, glatt = K === 3;
   const band = (h, th, d, c, ext) => I.stuck.add(mx - inx * d / 2, my - iny * d / 2, h, ang, L + (ext || 0), th, d, c);
   if (glatt) band(h1 - .3, .3, .4, hx3(mix3(w.cw, [1, 1, 1], .18)), .4); else band(h1 - .5, .5, street ? .72 : .5, w.th, .6);      // cornice under the eaves; the rest of the stucco is in the picture
   if (!street) return;
   if (!glatt) band(gf - .16, .32, .36, w.th, .34);                                      // string course over the shop floor
+  if (L < 2) return;
   if (joint) I.stuck.add(x0 - inx * .12, y0 - iny * .12, .8, ang, .55, h1 - 1.4, .24, hx3(mix3(w.cw, [0, 0, 0], .14)));      // every stretch is its own house: a pilaster strip where two houses meet
   const hv = hsh(mx * 1.7, my * .9), hp = hsh(my * .77, mx * 1.31), at = j => (j + .5) / bays;
   if (fl >= 4 && L >= 10 && bays >= 4 && hv > (den ? .4 : glatt ? .9 : .58)) {                          // bay windows over the floors above the shops: left, right or on both sides
@@ -2436,7 +2438,7 @@ function wallRing(gb, r, h0, h1, pal, ex, dl) {
       const col = shade(rpick(pal), rr(.9, 1.08)), bays = Math.max(1, Math.round(len / parts / 3.2));
       const u0 = (RW() * 16 | 0) / 16, vr = (RW() * 8 | 0) / 8, alt = pal === FAC && h0 === 0, v0 = alt ? 0 : vr, u1 = u0 + bays / 16, v1 = v0 + floors / 8;      // Altbau: row 0 of its texture is the ground floor, so each storey gets its own stucco
       const op = dl ? durchOf(dl, i).map(([a, b]) => [clamp((a - f0) * parts, 0, 1), clamp((b - f0) * parts, 0, 1)]).filter(([a, b]) => b - a > .002) : [];
-      const bw = bt && { kind: 2, rows: [[0, h1, 8 - clamp(Math.round(floors), 1, 7), 8]], u0: u0 * 16, u1: u0 * 16 + bays, cw: col, cg: col, tr: bt.map(v => v * 255), sd: 1 + (hsh(x0, y1) * 250 | 0), la: .75, lb: .75 }, fw = bt && cgb('fas', ax, ay, true);
+      const bw = pal.arc ? { kind: 6, rows: fasRows(5, 4.4, (h1 - 4.4) / 4, false), u0: u0 * 16 | 0, u1: (u0 * 16 | 0) + Math.max(1, Math.round(len / parts / 3.6)), cw: col, cg: shade(col, .72), tr: [58, 64, 76], sd: 1 + (hsh(x0, y1) * 250 | 0), la: .4, lb: .4 } : bt && { kind: 2, rows: [[0, h1, 8 - clamp(Math.round(floors), 1, 7), 8]], u0: u0 * 16, u1: u0 * 16 + bays, cw: col, cg: col, tr: bt.map(v => v * 255), sd: 1 + (hsh(x0, y1) * 250 | 0), la: .75, lb: .75 }, fw = bw && cgb('fas', ax, ay, true);
       if (op.length) {                                // the gateway into the Kulturbrauerei
         const hg = dl[0][1] / 10, part = (s, t, hb) => { if (bw) return fasWall(fw, x0, y0, x1, y1, s, t, hb, h1, bw);  const a = lerp(u0, u1, s), b = lerp(u0, u1, t), v = lerp(v0, v1, (hb - h0) / (h1 - h0)); gb.quad(lerp(x0, x1, s), lerp(y0, y1, s), hb, lerp(x0, x1, t), lerp(y0, y1, t), hb, lerp(x0, x1, t), lerp(y0, y1, t), h1, lerp(x0, x1, s), lerp(y0, y1, s), h1, col, [a, v, b, v, b, v1, a, v1]); };
         for (const [s, t] of solidOf(op)) part(s, t, h0); for (const [s, t] of op) { part(s, t, hg); durchFrame(lerp(x0, x1, s), lerp(y0, y1, s), lerp(x0, x1, t), lerp(y0, y1, t), inx, iny, hg, C('#8a4a36'), cgb('plain', ax, ay, true)); }
@@ -2743,18 +2745,41 @@ function buildHouses() {
     const sts = [], hof = hofC.get(hi); ei = 0;                  // hof: walls towards the yard in a colour of their own (Carl Legien)
     rings.forEach((r, ri) => {
       const n = r.length / 2, inl = (ringArea(r) > 0) === (ri === 0);         // the house lies to the left of the edge
+      // a round front is made of many short walls: its windows run on from one to the next, instead of one squeezed into each
+      const run = [], el = k => hyp(r[2 * ((k + 1) % n)] - r[2 * k], r[2 * ((k + 1) % n) + 1] - r[2 * k + 1]), kurz = k => !party.has(ei + k) && el(k) < 4.6 && !(dl0 && durchOf(dl0, ei + k).length), dir = k => Math.atan2(r[2 * ((k + 1) % n) + 1] - r[2 * k + 1], r[2 * ((k + 1) % n)] - r[2 * k]);
+      if (!kir && !low) for (let k = 0; k < n;) {
+        if (!kurz(k)) { k++; continue; } let j = k + 1, L = el(k); while (j < n && kurz(j) && Math.abs(angDiff(dir(j), dir(j - 1))) < .55) L += el(j++);
+        if (j - k > 1) { const b = Math.max(1, Math.round(L / bw)) / L; let o = 0; for (let i = k; i < j; i++) { run[i] = [o * b, (o + el(i)) * b]; o += el(i); } } k = j;
+      }
       for (let k = 0; k < n; k++, ei++) {
         const ax = r[2 * k], ay = r[2 * k + 1], bx = r[2 * ((k + 1) % n)], by = r[2 * ((k + 1) % n) + 1], len = hyp(bx - ax, by - ay);
         if (len < .25) continue;
         const dx = (bx - ax) / len, dy = (by - ay) / len, inx = inl ? -dy : dy, iny = inl ? dx : -dx, pw = party.get(ei);
         if (pw) {                                     // a party wall: only what stands above the neighbour shows, as a plain fire wall
           if (bild.has(hi * 512 + ei)) W.bild.push([ax, ay, bx, by, -inx, -iny, pw[1] + .3, E, bild.get(hi * 512 + ei)]);
-          const cuts = D && len > 2 * D ? [0, D / len, 1 - D / len, 1] : [0, 1];
+          let up = pw[1], lo = pw[0]; const fr = []; if (h[12]) for (let i = 0; i < h[12].length; i += 3) if (h[12][i] === ei) fr.push([h[12][i + 1] / 1000, h[12][i + 2] / 1000]);      // fr: stretches without a neighbour, they get a wall of their own below
+          const inFr = m => fr.some(([a, b]) => a < m && b > m);
+          if (!kir && !low && len > 1 && E - up > 4 && !bild.has(hi * 512 + ei)) {          // it stands high above a low house in front and looks at the street: a front with windows, not a bare wall
+            const x = (ax + bx) / 2, y = (ay + by) / 2, q = nearestSeg(x - inx * 8, y - iny * 8, true, 1);
+            if (q && q.d < 40 && (len < 4.6 || Math.abs(inx * q.seg.dx + iny * q.seg.dy) < (len < 7 ? .92 : .75)) && (q.seg.ax + q.seg.dx * q.t - x) * inx + (q.seg.ay + q.seg.dy * q.t - y) * iny < 0) { let u = 0; for (let i = 0; i < k; i++) u += el(i); u = u / bw % 8; for (const [s, t] of solidOf(fr)) fasWall(cgb('fas', ax, ay, true), ax, ay, bx, by, s, t, Math.min(lo, E), E, Object.assign({}, look, { rows: rowsS, u0: len > 7 ? u | 0 : u, u1: len > 7 ? (u | 0) + Math.round(len / bw) : u + len / bw, la: .3, lb: .3 })); lo = up = E; }
+          }
+          const cuts = D && len > 2 * D ? [0, D / len, 1 - D / len, 1] : [0, 1]; if (fr.length) { for (const q of fr) cuts.push(q[0], q[1]); cuts.sort((a, b) => a - b); }
           for (let j = 0; j + 1 < cuts.length; j++) {
-            const x0 = lerp(ax, bx, cuts[j]), y0 = lerp(ay, by, cuts[j]), x1 = lerp(ax, bx, cuts[j + 1]), y1 = lerp(ay, by, cuts[j + 1]);
-            const h0 = hAt(x0, y0), h1 = hAt(x1, y1); if (Math.max(h0, h1) <= pw[1] + .05) continue;
-            const b = Math.min(pw[0], h0, h1);
+            if ((cuts[j + 1] - cuts[j]) * len < .02) continue; const x0 = lerp(ax, bx, cuts[j]), y0 = lerp(ay, by, cuts[j]), x1 = lerp(ax, bx, cuts[j + 1]), y1 = lerp(ay, by, cuts[j + 1]), frei = inFr((cuts[j] + cuts[j + 1]) / 2);
+            const h0 = hAt(x0, y0), h1 = hAt(x1, y1); if (Math.max(h0, h1) <= (frei ? E : up) + .05) continue;
+            const b = frei ? E : Math.min(lo, h0, h1);
             if (kir) pg.quad(x0, y0, b, x1, y1, b, x1, y1, h1, x0, y0, h0, shade(col, .74)); else fasPlain(cgb('fas', ax, ay, true), x0, y0, b, x1, y1, b, x1, y1, h1, x0, y0, h0, mix3(look.cw, [.36, .34, .32], .35));
+          }
+          // where the neighbour ends earlier than this wall, the rest of it stands open to the street or the yard: a wall of its own
+          if (h[12]) for (let i = 0; i < h[12].length; i += 3) if (h[12][i] === ei) {
+            const f0 = h[12][i + 1] / 1000, f1 = h[12][i + 2] / 1000, auf = dl0 ? durchOf(dl0, ei).filter(([a, b]) => b > f0 && a < f1) : [], F = [f0, f1]; for (const [a, b] of auf) F.push(clamp(a, f0, f1), clamp(b, f0, f1)); F.sort((a, b) => a - b);
+            for (let q = 0; q + 1 < F.length; q++) {
+              const s = F[q], t = F[q + 1], l = len * (t - s); if (l < .02) continue;
+              const x0 = lerp(ax, bx, s), y0 = lerp(ay, by, s), x1 = lerp(ax, bx, t), y1 = lerp(ay, by, t), frei = auf.some(([a, b]) => a < (s + t) / 2 && b > (s + t) / 2), b0 = frei ? hg : 0;      // over a gateway the wall starts above it
+              if (l > .6 && !frei) { addEdge(x0, y0, x1, y1); fe.push(x0, y0, x1, y1, inx, iny); } if (kir) { pg.quad(x0, y0, b0, x1, y1, b0, x1, y1, E, x0, y0, E, col); continue; }
+              const g = cgb('fas', ax, ay, true), cw = mix3(look.cw, [.36, .34, .32], .2); if (l < 1.8) { fasPlain(g, x0, y0, b0, x1, y1, b0, x1, y1, E, x0, y0, E, cw); continue; }
+              const u = (hsh(ax * .37 + bx, ay * .41 + by) * 8) | 0; fasWall(g, x0, y0, x1, y1, 0, 1, b0, E, Object.assign({}, look, { rows: rowsY, u0: u, u1: u + Math.max(1, Math.round(l / bw)), la: lampAt(x0 - inx * 2.5, y0 - iny * 2.5) * .8, lb: lampAt(x1 - inx * 2.5, y1 - iny * 2.5) * .8 }));
+            }
           }
           continue;
         }
@@ -2769,7 +2794,7 @@ function buildHouses() {
         }
         const face = low || len < 6 ? null : nearestSeg(lerp(ax, bx, .5) - inx * 4, lerp(ay, by, .5) - iny * 4, false, 1), front = !!face && face.d < face.seg.st.w + 9, street = front && street0;
         const bays = Math.max(1, Math.round(len / bw)), hk = hsh(ax * .37 + bx, ay * .41 + by), alt = alt0, gb = cgb('fas', ax, ay, true), mx = (ax + bx) / 2, my = (ay + by) / 2, ang = Math.atan2(dy, dx), u0 = (hk * 8) | 0;
-        const w = Object.assign({}, look, { rows: front ? rowsS : rowsY, u0, u1: u0 + bays, la: front ? lampAt(ax - inx * 2.5 + dx * 2, ay - iny * 2.5 + dy * 2) : .2, lb: front ? lampAt(bx - inx * 2.5 - dx * 2, by - iny * 2.5 - dy * 2) : .2 });
+        const w = Object.assign({}, look, { rows: front ? rowsS : rowsY, u0: run[k] ? run[k][0] : u0, u1: run[k] ? run[k][1] : u0 + bays, la: front ? lampAt(ax - inx * 2.5 + dx * 2, ay - iny * 2.5 + dy * 2) : .2, lb: front ? lampAt(bx - inx * 2.5 - dx * 2, by - iny * 2.5 - dy * 2) : .2 });
         if (hof && hof.indexOf(ei, 2) > 0) w.cw = w.cg = C(hof[1]);
         if (sol) {                                    // a passage in this wall: solid beside it, open below, wall again above
           for (const [s, t] of sol) fasWall(gb, ax, ay, bx, by, s, t, 0, E, w); for (const [s, t] of op) { fasWall(gb, ax, ay, bx, by, s, t, hg, E, w); durchFrame(lerp(ax, bx, s), lerp(ay, by, s), lerp(ax, bx, t), lerp(ay, by, t), inx, iny, hg, col, pg); }
@@ -2806,12 +2831,16 @@ function buildHouses() {
     if (t === 5) {                                  // a church tower: the copper spire on top
       const r = Math.sqrt(Math.abs(ringArea(rings[0]))) / 2, sp = new THREE.ConeGeometry(r * 1.3, r * 5.5, 4); sp.rotateY(Math.PI / 4); mesh(sp, 0x4f8a72, c[0], c[1], E + r * 2.75);
     }
-    if (!D || !h[9].length) { polyFlat(rg, rings, E, low ? shade(rpickH(PLTOP, q), .62) : slope, 13); continue; }
+    if (!D || !h[9].length) { for (const t of h[9].length ? h[9].map(t => t.map(hsRing)) : [rings]) polyFlat(rg, t, E, low ? shade(rpickH(PLTOP, q), .62) : slope, 13); continue; }
     for (const t of h[9]) polyFlat(rg, t.map(hsRing), R, top, 13);
     for (const b of h[10]) {
       const T = triangulate(b.map(hsRing));
       for (const f of T.faces) for (let k = 0; k < 3; k++) { const i = f[k], x = T.vx[i], y = T.vy[i]; rg.v(x, y, hAt(x, y), slope, x / 13, y / 13); }
     }
+  }
+  if (kd && kd.fugen) for (const [i, e, r, o] of kd.fugen) {            // slits between two houses, too narrow to walk through: closed in the plaster of the lower one
+    const ring = hsRing(r), E = e / 10 - .12, c = kd.farbe && kd.farbe[i] ? C(kd.farbe[i]) : HOFC[(hsh(i * .71, i * .29) * HOFC.length) | 0], cw = mix3(c, [.36, .34, .32], .25); polyFlat(cgb('roof', ring[0], ring[1], true), [ring], E, C('#5a5e66'), 13);
+    for (let k = 0; k < o.length; k += 4) { const [ax, ay, bx, by] = o.slice(k, k + 4).map(v => v / 10); fasPlain(cgb('fas', ax, ay, true), ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, cw); addEdge(ax, ay, bx, by); }
   }
   snapShops(fe); buildBilder();
   kImmanuel(); kSegen();
@@ -3397,7 +3426,7 @@ function buildLandmarks() {
     const r = dec(sp.r), c = centroid(r), wg = cgb('wall', c[0], c[1], true), rg = cgb('roof', c[0], c[1], true);
     if (sp.k !== 'stadion' && sp.k !== 'halle' && !(sp.k === 'planet' && pkOn())) addColRing(r); W.pois.push({ name: sp.n.replace('Zeiss-Großplanetarium', 'Planetarium').replace('Friedrich-Ludwig-', ''), x: c[0], y: c[1] });
     if (sp.parts) {                 // Schönhauser Allee Arcaden with its true outline: light stone, five floors of windows, flat roofs. The rest is in the city file
-      const ARC = [C('#c6c7c3'), C('#cfcfca'), C('#bcbebb'), C('#c9c6be')];
+      const ARC = [C('#c6c7c3'), C('#cfcfca'), C('#bcbebb'), C('#c9c6be')]; ARC.arc = 1;             // .arc: a modern front, see wallRing
       for (const q of [r, ...sp.parts.map(dec)]) { if (q !== r) addColRing(q); wallRing(wg, q, 0, ARC_H, ARC, { H: ARC_H, Ht: ARC_H, flat: true, shop: false }); polyFlat(rg, [q], ARC_H, C('#555b64'), 19); }
       I.glow.add(c[0], c[1] - 30, .4, 0, 60, 1, 60, 0x4a4a58); continue;
     }
@@ -10187,7 +10216,9 @@ function cityMall() {
     for (let t = 3; t < L; t += 6) I.glow.add(x0 + ca * t, y0 + sa * t, .3, 0, 9, 1, 9, 0x6a5a34);
     for (const [ex, ey, sg] of [[x0, y0, -1], [x1, y1, 1]]) {
       const px = ex + ca * sg * .58, py = ey + sa * sg * .58, fa = a + Math.PI / 2;                      // just outside the end face of the bridge
-      for (let fl = 0; fl < 4; fl++) for (const o of [-1.8, 0, 1.8]) I.ebox.add(px - sa * o, py + ca * o, TH + 1.3 + fl * 3.2, fa, 1.1, 1.6, .06, RC() < .45 ? cpick(WARM) : 0x1f2433);
+      for (let k = 0; k < 12; k++) if (RC() < .45) cpick(WARM);                                          // the old windows' random numbers
+      const qx = ex + ca * sg * .57, qy = ey + sa * sg * .57, hx = -sa * 3.05 * sg, hy = ca * 3.05 * sg;    // the same front as beside it
+      fasWall(cgb('fas', ex, ey, true), qx - hx, qy - hy, qx + hx, qy + hy, 0, 1, TH, H, { kind: 6, rows: fasRows(5, 4.4, (H - 4.4) / 4, false), u0: 0, u1: 2, cw: C('#c6c7c3'), cg: C('#c6c7c3'), tr: [58, 64, 76], sd: 77, la: .4, lb: .4 });
       for (const o of [-2.84, 2.84]) I.deco.add(ex + ca * sg * .3 - sa * o, ey + sa * sg * .3 + ca * o, 0, a, .9, TH, .14, 0x8f9094);
       I.deco.add(px, py, TH - .35, fa, 6.1, .35, .2, 0x8f9094);
     }
