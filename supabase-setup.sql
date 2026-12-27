@@ -1,5 +1,6 @@
 -- Schneetreiben: Spielstände mit Name + PIN zentral speichern
 -- Einmal komplett in Supabase einfügen: SQL Editor → New query → einfügen → Run
+-- Danach supabase-abgleich.sql ausführen: ohne sie speichert das Spiel nicht online.
 
 create extension if not exists pgcrypto;
 
