@@ -9,6 +9,13 @@ update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, sc
 update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null, krone_bis = null;
 select schnee_register('Moritz','1234'), schnee_register('Paul','4321'), schnee_register('Kim','5555'), schnee_register('Lea','7777'), schnee_register('Max','1111'), schnee_register('Ida','2222');
 create temp table v (k text primary key, j jsonb);
+-- eine Entscheidungsfahrt zum Prüfen: losfahren, so tun, als wäre die Zeit vergangen, ankommen (alles Weitere dazu in test-fahrt.sql)
+create or replace function t_fahrt(p_n text, p_pin text, p_ecke text, p_t numeric) returns jsonb language plpgsql as $$
+declare j jsonb := ck_fahrt_los(p_n, p_pin, p_ecke); begin
+  if j->>'err' is not null then return j; end if;
+  update ck_fahrt_versuch set at = now() - make_interval(secs => p_t::double precision + 4) where id = (j->>'id')::bigint;
+  return ck_fahrt_fertig(p_n, p_pin, (j->>'id')::bigint, p_t, (select jsonb_agg(jsonb_build_array(round(i * (ck_fahrt_strecke(p_ecke)).laenge * 10 / (p_t * 10)), 0, 0) order by i) from generate_series(0, (p_t * 10)::int) i));
+end $$;
 
 -- Gast, gründen, beitreten
 select t_ok('falsche PIN', ck_stand('Moritz','0000',0)->>'err' = 'falsche_pin');
@@ -62,8 +69,9 @@ select t_ok('Paul holt Helmholtzplatz', ck_treffer('Paul','4321','helmi',5)->>'a
 update ck_ecken set schutz = null, halt = 2 where ecke='helmi'; update ck_spieler set tat_at = null;
 select t_ok('eins reicht: zweites Revier desselben Clans wackelt nicht', ck_treffer('Max','1111','helmi',5)->>'art' = 'eine_reicht');
 select t_ok('bleibt bei 1', (select halt = 1 and wackelt is null from ck_ecken where ecke='helmi'));
-select t_ok('Angreifer kann nicht verteidigen', ck_halten('Kim','5555','gethse')->>'err' = 'zu_spaet');
-select t_ok('Clankollege verteidigt', (ck_halten('Lea','7777','gethse')->>'ok')::boolean);
+select t_ok('hinfahren allein hält nichts mehr', ck_halten('Lea','7777','gethse')->>'err' = 'fahrt' and (select wackelt is not null from ck_ecken where ecke='gethse'));
+select t_ok('Angreifer legt nur vor', (j->>'neu')::boolean and not (j->>'sieg')::boolean) from (select t_fahrt('Kim','5555','gethse',60) j) q;
+select t_ok('Clankollege verteidigt', (t_fahrt('Lea','7777','gethse',58)->>'sieg')::boolean);
 select t_ok('steht wieder bei 50, Boss bleibt Moritz', (select wem = 'Moritz' and halt = 50 and wackelt is null and angreifer is null from ck_ecken where ecke='gethse'));
 select t_ok('Meldung haelt', (select count(*) from ck_log where art='haelt' and wer='Lea' and ziel='Kim') = 1);
 
@@ -75,7 +83,7 @@ select t_ok('nach 23 Stunden noch nicht', (select (x->>'o') = 'Moritz' from json
 update ck_ecken set wackelt = now() - interval '25 hours' where ecke='gethse';
 select t_ok('nach 25 Stunden gehört es Kim', (select (x->>'o') = 'Kim' and (x->>'h')::int = 100 and x->>'s' is not null from jsonb_array_elements(ck_stand('Kim','5555',0)->'ecken') x where x->>'e'='gethse'));
 select t_ok('Meldung faellt', (select count(*) from ck_log where art='faellt' and wer='Kim' and ziel='Moritz') = 1);
-select t_ok('zu spät verteidigt', ck_halten('Moritz','1234','gethse')->>'err' = 'zu_spaet');
+select t_ok('zu spät verteidigt', ck_fahrt_los('Moritz','1234','gethse')->>'err' = 'zu_spaet');
 
 -- ein Boss hält höchstens drei
 update ck_ecken set schutz = null; update ck_spieler set tat_at = null, tat_summe = 0;

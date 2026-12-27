@@ -95,12 +95,13 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await B.bringToFront(); await B.waitForFunction("P.rvh.gethse === 6 && !RVK.busy && !RVK.q.length", null, { timeout: 20000 }); await B.evaluate(() => { revHit(revById('gethse'), 6); });
   await B.waitForFunction("revById('gethse').sv.w > 0", null, { timeout: 30000 });
   ok('Revier wackelt, Paul greift an', await B.evaluate(() => revById('gethse').sv.a === 'Paul' && /wackelt, fällt/.test(rvkTag(revById('gethse')))), await B.evaluate(() => rvkTag(revById('gethse'))));
-  // Moritz verteidigt an der roten Säule
-  await A.bringToFront(); await A.evaluate(() => { RVK.t = 0; }); await A.waitForFunction("P.rvw.gethse === 1", null, { timeout: 20000 });
-  await A.evaluate(() => { if (!G.rev.atk) rvkAlarm(revById('gethse')); }); await A.waitForFunction("G.rev.atk && G.rev.atk.rvk", null, { timeout: 10000 });
-  await A.evaluate(() => { rvkFight(G.rev.atk); }); await A.waitForTimeout(400); await shot(A, 'clan-7-verteidigen');
-  await A.evaluate(() => { choose(0); });
-  await A.waitForFunction("!revById('gethse').sv.w && revById('gethse').sv.h === 50", null, { timeout: 20000 });
+  // Paul bekommt die Entscheidungsfahrt angeboten und lässt es bei der Vorgabe; Moritz verteidigt an der roten Säule (die Fahrt selbst prüft test-fahrt.js)
+  await B.evaluate(() => { if (G.rev.chase) abzEnd(false); G.heat = 0; if (EF.ask) EF.ask.t = 0; }); await B.waitForFunction("DLG && DLG.tag === 'Entscheidungsfahrt'", null, { timeout: 30000 }); await B.evaluate(() => choose(1));
+  await A.bringToFront(); await A.evaluate(() => { RVK.t = 0; }); await A.waitForFunction("P.rvw.gethse === 1 && EF.mk.gethse", null, { timeout: 20000 });
+  await A.evaluate(() => { openMarker(EF.mk.gethse); }); await A.waitForTimeout(400); await shot(A, 'clan-7-verteidigen');
+  await A.evaluate(() => { choose(0); }); await A.waitForFunction("EF.on && EF.R", null, { timeout: 30000 }); await A.evaluate(() => { G.freeze = 0; }); sql("update ck_fahrt_versuch set at = at - interval '2 minutes'");
+  await A.evaluate(() => { EF.R.t = 60; EF.R.rec = EF.R.ghost.path; efFinish(EF.R); }); await A.waitForFunction("DLG && DLG.title === 'Gehalten!'", null, { timeout: 20000 }); await A.evaluate(() => choose(0));
+  await A.waitForFunction("!revById('gethse').sv.w && revById('gethse').sv.h === 50 && !EF.on", null, { timeout: 20000 });
   ok('verteidigt: steht wieder bei 50 %, Moritz bleibt Boss', sql("select wem || ' ' || halt from ck_ecken where ecke = 'gethse'") === 'Moritz 50');
 
   // Rennen per Knopf mit Countdown
@@ -234,6 +235,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   const mB2 = await B.evaluate(() => { const m = G.money; revHit(revById('gethse'), 5); return m; });
   await B.waitForFunction("revById('gethse').sv.w > 0", null, { timeout: 30000 });
   ok('wackelt: halbe Kasse (60 €) als Beute, vorher die Ansage zu Sicherheit und Kasse', await B.evaluate(() => G.money) === mB2 + 60 && (await B.evaluate(() => window.__t)).some(t => /2 Ticker passen auf \(schnell\)/.test(t) && /120/.test(t)), await B.evaluate(() => window.__t.slice(-3)));
+  await B.evaluate(() => { if (G.rev.chase) abzEnd(false); G.heat = 0; if (EF.ask) EF.ask.t = 0; }); await B.waitForFunction("DLG && DLG.tag === 'Entscheidungsfahrt'", null, { timeout: 30000 }); await B.evaluate(() => choose(1));
   // Alarm: Moritz sieht Paul in seinem Revier und die Ticker, die an ihm dran sind, egal wo er selbst ist
   await B.evaluate(() => { const e = revById('gethse'), s = e.post, q = spotNear(s.x + 20, s.y + 8); PL.x = q.x; PL.y = q.y; PL.vx = PL.vy = 0; GAR.stoer = 0; RVK.last = { id: 'gethse', t: performance.now() }; });
   const hu = await B.evaluate(() => { const o = { frei: rvkHunt() }; GAR.stoer = 1; o.stoer = rvkHunt(); GAR.stoer = 0; o.rev = revAt(PL.x, PL.y).id; return o; });
