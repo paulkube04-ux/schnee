@@ -17,3 +17,6 @@ Karte bis 150 m, 400 m oder überall) und Störsender (fremdes Radar sieht einen
 - `test-regeln.sql`: prüft die Regeln gegen eine lokale Wegwerf-Datenbank (leert die Tabellen, nie in Supabase ausführen).
 - `test-zwei-browser.js`: drei Browser (einer im Handyformat) spielen gegen `../revierkampf/supabase-ersatz.js`:
   gründen, per Link beitreten, Revier holen, Live-Alarm, verteidigen, Rennen mit Countdown, Polizei des anderen, erwischen, Posten mit Kasse und Ausbau, Beute, Radar und Störsender.
+- Zu zweit an einem Rechner, jeder mit eigenem Konto: `clans/zu-zweit.html` (gebaut aus `zuzweit.html`) zeigt `clans/index.html` zweimal
+  nebeneinander (`?sp=1`, `?sp=2`). `zuzweit-kopf.js` trennt die Hälften (Speicher, Controller, Fokus, Tastatur, Vollbild), `zuzweit.js` hat die
+  Knöpfe, `zuzweit.py` setzt beides ein. Spieler 2 speichert auf dem Rechner unter `zz:<name>:…`. Test: `test-zuzweit.js`.
