@@ -5,7 +5,7 @@
 \pset format unaligned
 create or replace function t_ok(what text, cond boolean) returns void language plpgsql as $$ begin if cond is not true then raise exception 'FEHLER: %', what; else raise notice 'ok: %', what; end if; end $$;
 truncate ck_log, ck_push_post, ck_push_abo, ck_push_tor; update ck_geheim set vapid_priv = null, vapid_pub = null, push_url = null, push_key = null, ping_at = null; delete from ck_spieler; delete from ck_clans; delete from saves;
-update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null;
+update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, ruhe_at = null;
 update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null, krone_bis = null;
 select schnee_register('Moritz','1234'), schnee_register('Paul','4321'), schnee_register('Kim','5555'), schnee_register('Lea','7777'), schnee_register('Max','1111'), schnee_register('Ida','2222');
 create temp table v (k text primary key, j jsonb);
@@ -82,9 +82,35 @@ update ck_ecken set schutz = null; update ck_spieler set tat_at = null, tat_summ
 update ck_ecken set halt = 1 where ecke in ('mauer','falk','jahn','arnim');
 select t_ok('Kim holt Nummer 2', ck_treffer('Kim','5555','mauer',5)->>'art' = 'nimmt'); update ck_spieler set tat_at = null;
 select t_ok('Kim holt Nummer 3', ck_treffer('Kim','5555','falk',5)->>'art' = 'nimmt'); update ck_spieler set tat_at = null;
-select t_ok('Nummer 4 geht nicht', ck_treffer('Kim','5555','jahn',5)->>'art' = 'voll');
-select t_ok('bleibt bei der Bande', (select wem is null and halt = 1 from ck_ecken where ecke='jahn'));
-select t_ok('Max aus demselben Clan darf', ck_treffer('Max','1111','jahn',5)->>'art' = 'nimmt');
+insert into v values ('erbe', ck_treffer('Kim','5555','jahn',5)); update ck_spieler set tat_at = null;
+select t_ok('Nummer 4: Kim ist voll, das Revier geht an Max aus ihrem Clan', j->>'art' = 'nimmt' and j->>'erbe' = 'Max') from v where k='erbe';
+select t_ok('Max ist dort Boss, mit Schutz', (select wem = 'Max' and halt = 100 and schutz > now() from ck_ecken where ecke='jahn'));
+select t_ok('Meldung nennt, wer es bekam', (select wer = 'Kim' and ziel = 'Max' from ck_log where art='nimmt' and ecke='jahn'));
+-- ein Clan hält höchstens so viele, wie die Regel sagt (hier für die Probe: 4)
+update ck_stadt set regeln = regeln || '{"clan_rev_max":4}';
+insert into v values ('clanvoll', ck_treffer('Max','1111','arnim',5)); update ck_spieler set tat_at = null;
+select t_ok('Clan voll: das fünfte bleibt bei 1 % stehen', j->>'art' = 'voll' and (j->>'clan_voll')::boolean and (select wem is null and halt = 1 from ck_ecken where ecke='arnim')) from v where k='clanvoll';
+update ck_stadt set regeln = regeln - 'clan_rev_max';
+select t_ok('ohne Sonderregel gilt wieder 5', ck_zahl((select regeln from ck_stadt), 'clan_rev_max') = 5);
+-- Erholung: jede volle Stunde ohne Angriff ein Prozent
+update ck_ecken set halt = 50, ruhe_at = now() - interval '3 hours 10 minutes' where ecke='arnim'; select ck_abgleich();
+select t_ok('nach gut 3 Stunden Ruhe: 53 %, die angebrochene Stunde zählt weiter', (select halt = 53 and ruhe_at between now() - interval '11 minutes' and now() - interval '9 minutes' from ck_ecken where ecke='arnim'));
+select ck_abgleich(); select t_ok('gleich nochmal ändert nichts', (select halt = 53 from ck_ecken where ecke='arnim'));
+update ck_ecken set halt = 99, ruhe_at = now() - interval '9 hours' where ecke='arnim'; select ck_abgleich();
+select t_ok('mehr als 100 % gibt es nicht', (select halt = 100 from ck_ecken where ecke='arnim'));
+update ck_ecken set halt = 60, ruhe_at = now() - interval '50 minutes' where ecke='arnim';
+insert into v values ('ruhe', ck_treffer('Max','1111','arnim',5)); update ck_spieler set tat_at = null;
+select t_ok('ein Treffer stellt die Uhr der Erholung neu', (select j->>'art' = 'treffer' from v where k='ruhe') and (select halt = 55 and ruhe_at > now() - interval '5 seconds' from ck_ecken where ecke='arnim'));
+update ck_ecken set halt = 100, ruhe_at = null where ecke='arnim';
+-- Neue greifen zuerst nur Banden an, aber nur solange die Banden genug Reviere haben
+select k.ecke as fremd from ck_ecken k join ck_spieler o on o.name = k.wem where o.clan <> :wolf limit 1 \gset
+select halt as fremd_h from ck_ecken where ecke = :'fremd' \gset
+update ck_ecken set schutz = null, halt = 100 where ecke = :'fremd'; update ck_spieler set naechte = 0, tat_at = null where name = 'Max';
+select t_ok('Neuling: Clanrevier gesperrt, solange die Banden genug haben', ck_treffer('Max','1111',:'fremd',1)->>'err' = 'selbst_welpe');
+update ck_stadt set regeln = regeln || '{"welpen_banden":99}';
+insert into v values ('welpe', ck_treffer('Max','1111',:'fremd',1)); update ck_spieler set tat_at = null, naechte = 2 where name = 'Max';
+select t_ok('haben die Banden zu wenig, darf auch der Neuling an Clanreviere', j->>'art' = 'treffer') from v where k='welpe';
+update ck_stadt set regeln = regeln - 'welpen_banden'; update ck_ecken set halt = :fremd_h, ruhe_at = null where ecke = :'fremd';
 
 -- erwischt
 update ck_ecken set schutz = null, halt = 40 where ecke='helmi'; update ck_spieler set tat_at = null;
@@ -92,15 +118,15 @@ select t_ok('erwischt', (ck_erwischt('Max','1111','helmi')->>'ok')::boolean);
 select t_ok('Revier erholt sich um 25', (select halt = 65 from ck_ecken where ecke='helmi'));
 select t_ok('im eigenen Clan gibt es kein Erwischen', ck_erwischt('Lea','7777','helmi')->>'err' = 'ecke');
 
--- Kasse: 30 € pro Stunde für den Boss, höchstens 12 Stunden
+-- Kasse: 20 € pro Stunde für den Boss, höchstens 24 Stunden
 update ck_ecken set seit = now() - interval '4 hours', kasse_at = null where ecke='helmi';
 select t_ok('Stand zeigt Stufe und Kassenbeginn', (select (x->>'st')::int = 1 and abs((x->>'k')::bigint - ck_sek(now() - interval '4 hours')) <= 2 from jsonb_array_elements(ck_stand('Paul','4321',0)->'ecken') x where x->>'e'='helmi'));
 select t_ok('Bandenrevier hat keine Kasse', (select x->>'k' is null from jsonb_array_elements(ck_stand('Paul','4321',0)->'ecken') x where x->>'e'='wasser'));
 select t_ok('nur der Boss holt ab, nicht der Clankollege', ck_kasse('Lea','7777','helmi')->>'err' = 'nicht_boss');
-select t_ok('4 Stunden = 120 €', (ck_kasse('Paul','4321','helmi')->>'eur')::int = 120);
+select t_ok('4 Stunden = 80 €', (ck_kasse('Paul','4321','helmi')->>'eur')::int = 80);
 select t_ok('danach ist sie leer', (ck_kasse('Paul','4321','helmi')->>'eur')::int = 0);
 update ck_ecken set seit = now() - interval '30 hours', kasse_at = null where ecke='helmi';
-select t_ok('Deckel: nach 30 Stunden liegen 360 € drin', (ck_kasse('Paul','4321','helmi')->>'eur')::int = 360);
+select t_ok('Deckel: nach 30 Stunden liegen 480 € drin (24 Stunden)', (ck_kasse('Paul','4321','helmi')->>'eur')::int = 480);
 -- Sicherheitsstufen
 select t_ok('Ausbau nur durch den Boss', ck_ausbau('Lea','7777','helmi')->>'err' = 'nicht_boss');
 select t_ok('Stufe 2', (ck_ausbau('Paul','4321','helmi')->>'stufe')::int = 2);
@@ -118,14 +144,14 @@ select t_ok('Stufe steht im Stand, Meldung an den Clan', (select (x->>'st')::int
 -- Beute: wer ein Revier zum Wackeln bringt, nimmt die halbe Kasse mit
 update ck_ecken set seit = now() - interval '4 hours', kasse_at = null, halt = 3, schutz = null where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0;
 insert into v values ('beute', ck_treffer('Max','1111','helmi',5));
-select t_ok('wackelt, die halbe Kasse ist Beute', j->>'art' = 'wackelt' and (j->>'beute')::int = 60) from v where k='beute';
-select t_ok('Meldung nennt den Betrag', (select wert = 60 from ck_log where art='wackelt' and ecke='helmi' order by id desc limit 1));
-select t_ok('die andere Hälfte bleibt dem Boss', (ck_kasse('Paul','4321','helmi')->>'eur')::int between 59 and 60);
+select t_ok('wackelt, die halbe Kasse ist Beute', j->>'art' = 'wackelt' and (j->>'beute')::int = 40) from v where k='beute';
+select t_ok('Meldung nennt den Betrag', (select wert = 40 from ck_log where art='wackelt' and ecke='helmi' order by id desc limit 1));
+select t_ok('die andere Hälfte bleibt dem Boss', (ck_kasse('Paul','4321','helmi')->>'eur')::int between 39 and 40);
 -- fällt das Revier, beginnt der neue Boss bei Stufe 1
 update ck_ecken set wackelt = now() - interval '25 hours' where ecke='helmi';
 select t_ok('gefallen: neuer Boss, Stufe 1', (select (x->>'o') = 'Max' and (x->>'st')::int = 1 from jsonb_array_elements(ck_stand('Max','1111',0)->'ecken') x where x->>'e'='helmi'));
 select t_ok('gefallen: auch der Ticker-Ausbau ist weg', (select tempo = 0 and kopf = 0 from ck_ecken where ecke = 'helmi'));
-select t_ok('seine Kasse zählt ab der Übernahme: 1 Stunde = 30 €', (ck_kasse('Max','1111','helmi')->>'eur')::int = 30);
+select t_ok('seine Kasse zählt ab der Übernahme: 1 Stunde = 20 €', (ck_kasse('Max','1111','helmi')->>'eur')::int = 20);
 select t_ok('Bandentreffer bringt keine Beute', (ck_treffer('Lea','7777','wasser',5)->>'beute')::int = 0);
 -- zurück auf den Stand davor
 update ck_ecken set wem = 'Paul', stufe = 1, kasse_at = null, wackelt = null, angreifer = null, halt = 65, schutz = null where ecke='helmi';
