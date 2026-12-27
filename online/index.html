@@ -1685,13 +1685,14 @@ const _mv = new THREE.Vector3(), _m3 = new THREE.Matrix3();
 /* The first time something is drawn, the graphics chip has to build its program, take in its picture and store its shape. On a phone that is a hitch each
    time, right when you turn into a new street. So one of everything is drawn once, a few pixels small, while the loading screen is still up */
 function warmUp() {
-  const seen = new Set(), all = [];
+  const seen = new Set(), all = [], none = []; crowdDraw(() => false);                    // the crowd sets up its meshes when it is first drawn
   scene.traverse(o => {
     if (o === scene) return; all.push(o, o.visible, o.frustumCulled); if (!o.isMesh && !o.isPoints) { o.visible = true; return; }
-    const g = o.geometry, k = [o.material.uuid, !!o.isInstancedMesh, o.castShadow, Object.keys(g.attributes)].join(), first = !seen.has(k); seen.add(k); o.visible = first && !(o.isInstancedMesh && !o.count); if (first) o.frustumCulled = false;
+    const g = o.geometry, k = [o.material.uuid, !!o.isInstancedMesh, o.castShadow, Object.keys(g.attributes)].join(), empty = o.isInstancedMesh && !o.count; if (empty && !o.instanceMatrix.count) { o.visible = false; return; }
+    const first = !seen.has(k); seen.add(k); o.visible = first; if (first) { o.frustumCulled = false; if (empty) { none.push(o); o.count = 1; } }
   });
   const sz = renderer.getSize(new THREE.Vector2()); camera.updateMatrixWorld(); camera.layers.enableAll(); renderer.setViewport(0, 0, 4, 4); renderer.render(scene, camera); renderer.setViewport(0, 0, sz.x, sz.y);
-  for (let i = 0; i < all.length; i += 3) { all[i].visible = all[i + 1]; all[i].frustumCulled = all[i + 2]; }
+  for (let i = 0; i < all.length; i += 3) { all[i].visible = all[i + 1]; all[i].frustumCulled = all[i + 2]; } for (const o of none) o.count = 0;
 }
 /* What nobody has looked at yet goes to the graphics chip bit by bit, the nearest first, instead of a whole quarter at once when it comes round the corner */
 const FEED = { q: null, now: [], x: 0, y: 0, tex: null, t: 0 };
