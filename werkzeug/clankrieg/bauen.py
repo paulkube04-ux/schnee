@@ -274,7 +274,8 @@ rep("$('duel-btn').onclick = () => duelAsk();", "$('use-hint').onclick = () => {
 
 # 9. the big map lists who is out right now (name and clan, no position: that is what radar and Ticker are for)
 rep('<div id="mapsel"></div>', '<div id="mapsel"></div><div id="map-on" hidden></div>')
-rep("  const kz = KZ.on && careerOn(); $('map-kz').hidden = !kz;", "  rvkOnline();\n  const kz = KZ.on && careerOn(); $('map-kz').hidden = !kz;")
+rep("  const kz = KZ.on && careerOn(); $('map-kz').hidden = !kz;", "  if (G.rvk && NET.peers.size) netMini(g, bigTx);          // the others on the big map as well: whoever my radar, my own Revier or my Ticker show me\n  rvkOnline();\n  const kz = KZ.on && careerOn(); $('map-kz').hidden = !kz;")
+rep("g.strokeText(m.ref.name, q[0], q[1] + s + 14); g.fillText(m.ref.name, q[0], q[1] + s + 14);", "{ const nm = m.ref.name || (m.type === 'posten' ? 'Dein Posten' : ''); g.strokeText(nm, q[0], q[1] + s + 14); g.fillText(nm, q[0], q[1] + s + 14); }")
 rep("function drawBig() {", """function rvkOnline() {
   const el = $('map-on'); if (!G.rvk || !RVK.st || !G.live) { el.hidden = true; return; }
   const L = [[RVK.st.ich + ' (du)', rvkMyClan(), HOME_COL]]; for (const p of NET.peers.values()) if (p.n) L.push([p.n, rvkClan((rvkWho(p.n) || {}).clan), netCol(p.id)]);

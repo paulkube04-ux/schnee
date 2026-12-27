@@ -6852,7 +6852,7 @@ function drawMapOverlay(g, tx, big) {                // tx(x,y) -> [px,py]
     const q = tx(m.x, m.y), s = ((m.type === 'hail' && !(m.ref && m.ref.vip)) || m.type === 'event' ? 3.5 : 5.5) * z; g.fillStyle = m.ref && m.ref.vip ? '#ffffff' : m.ref && m.ref.css ? m.ref.css : MKCSS[m.type]; g.strokeStyle = m.type === 'race' || m.type === 'fin' ? '#ffffff' : '#0b0e1a'; g.lineWidth = 2;
     g.beginPath(); if (MKSQ[m.type]) g.rect(q[0] - s, q[1] - s, s * 2, s * 2); else g.arc(q[0], q[1], s, 0, TAU); g.fill(); g.stroke();
     if (m.type === 'runner') { const rr = s + (big ? 6 : 4 * z) + Math.sin(performance.now() / 260) * (big ? 1.5 : z); g.save(); g.strokeStyle = '#ff2a2a'; g.lineWidth = big ? 3 : 2.2; g.beginPath(); g.arc(q[0], q[1], rr, 0, TAU); g.stroke(); g.restore(); }
-    if (big && MKSQ[m.type] && BIG.k > .42) { g.lineWidth = 3; g.strokeText(m.ref.name, q[0], q[1] + s + 14); g.fillText(m.ref.name, q[0], q[1] + s + 14); }
+    if (big && MKSQ[m.type] && BIG.k > .42) { g.lineWidth = 3; { const nm = m.ref.name || (m.type === 'posten' ? 'Dein Posten' : ''); g.strokeText(nm, q[0], q[1] + s + 14); g.fillText(nm, q[0], q[1] + s + 14); } }
     if (act.includes(m)) { g.strokeStyle = '#fff'; g.lineWidth = 1.5 * z; g.beginPath(); g.arc(q[0], q[1], s + (4 + Math.sin(G.t * 6) * 1.5) * z, 0, TAU); g.stroke(); }
   }
   for (const c of COPS) if (c.on && (!c.civ || c.mode === 'chase' || G.up.funk || G.funkT > 0)) { const q = tx(c.x, c.y); g.fillStyle = c.mode === 'chase' && (G.t * 4 | 0) & 1 ? '#dfe8ff' : '#3f7dff'; g.beginPath(); g.arc(q[0], q[1], 4.5 * z, 0, TAU); g.fill(); }
@@ -6977,6 +6977,7 @@ function drawBig() {
   bigSize(); if (BIG.dirty) drawBigStatic();
   const cv = $('bigc'), g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(BIG.st, 0, 0); g.setTransform(BIG.dpr, 0, 0, BIG.dpr, 0, 0);
   drawMapOverlay(g, bigTx, true);
+  if (G.rvk && NET.peers.size) netMini(g, bigTx);          // the others on the big map as well: whoever my radar, my own Revier or my Ticker show me
   rvkOnline();
   const kz = KZ.on && careerOn(); $('map-kz').hidden = !kz; if (kz) setT($('map-kz'), 'Befahren: ' + kiezN() + ' von ' + KZ.names.length + ' Straßen');
 }
@@ -12188,7 +12189,7 @@ function rvkPanel0() {
    - the name above another car carries his clan; a phone's screen stays on while you drive
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '6fe3d3e0e519';
+const FS_BUILD = '2c3c47075bdc';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
