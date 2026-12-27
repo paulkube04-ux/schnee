@@ -66,6 +66,12 @@ Nach dem Freischneiden der Straßen galten viele Kanten noch als Brandwand, obwo
 
 Danach `../robo/robo.js` (`flut`, `fahrt`) und die Bilder aus `../rundgang/`.
 
+## Zu niedrige Häuser (2026-12-27)
+
+Das amtliche 3D-Modell trägt 3 m ein, wo keine Höhe gemessen wurde (31 Häuser, zum Beispiel die Ecke Paul-Robeson-Straße/Seelower Straße). Weitere 120 waren zu niedrig, weil
+das Modell älter ist als der Dachausbau. `python3 hoehen.py [Ordner mit bDOM-Kacheln]` hebt sie auf die Höhe aus dem Oberflächenmodell (bDOM, April 2026) und passt die
+Brandwände der Nachbarn an. Danach `heilen.py`, `fugen.py`, `../farben/putz.py` und der Prüfroboter.
+
 ## Kirchen (2026-12-27)
 
 * `kirchplatz.py 13539` hängt drei echte Nachbarhäuser an, die neben der Elias- und der Herz-Jesu-Kirche fehlten (dort war früher alles frei gehalten).
