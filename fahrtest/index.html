@@ -6315,7 +6315,7 @@ function updHeli(dt) {
   if (want && hyp(HELI.x - PL.x, HELI.y - PL.y) < 18) G.escape = 0;
 }
 /* ---------- Pfandflaschen: 25 cents each, lying around the whole district ---------- */
-const PF = { n: 160, x: new Float32Array(160), y: new Float32Array(160), on: new Uint8Array(160) };
+const PF = { n: 160, x: new Float32Array(160), y: new Float32Array(160), on: new Uint8Array(160), k: 0, hit: 0, due: false };
 function pfSet(i, s) {
   _dummy.rotation.set(0, 0, 0); _dummy.position.set(PF.x[i], 0, -PF.y[i]); _dummy.scale.setScalar(s || .0001); _dummy.updateMatrix(); PF.mesh.setMatrixAt(i, _dummy.matrix);
   _dummy.position.y = .3; _dummy.scale.set(s ? 5 : .0001, 1, s ? 5 : .0001); _dummy.updateMatrix(); PF.glow.setMatrixAt(i, _dummy.matrix);
@@ -6336,8 +6336,10 @@ function updPfand() {
     if (!PF.on[i]) continue; const dx = PF.x[i] - PL.x, dy = PF.y[i] - PL.y; if (dx * dx + dy * dy > 6.2) continue;
     PF.on[i] = 0; pfSet(i, 0); PF.mesh.instanceMatrix.needsUpdate = PF.glow.instanceMatrix.needsUpdate = true;
     G.money += .25; G.stats.pfand++;
-    // one bottle in four, by chance, is a full Turbo-Mate; not in races and duels (the number of Mate is agreed there) nor before the tutorial has shown it
-    if (Math.random() < .25 && G.mate < G.mateMax && !G.race && !G.rm && !G.tutor) { G.mate++; pop('+1 Turbo-Mate', 'plus'); sfx('good'); }
+    // one bottle in every four is a full Turbo-Mate, which one is chance: so it is a quarter, and never more than six duds in a row.
+    // With the cup holder full, in races and duels (the number of Mate is agreed there) and before the tutorial has shown it, it waits for the next bottle
+    if (PF.k % 4 === 0) PF.hit = Math.random() * 4 | 0; if (PF.k++ % 4 === PF.hit) PF.due = true;
+    if (PF.due && G.mate < G.mateMax && !G.race && !G.rm && !G.tutor) { PF.due = false; G.mate++; pop('+1 Turbo-Mate', 'plus'); sfx('good'); }
     else { pop('+0,25 € Pfand', 'plus'); sfx('pfand'); }
     if (G.stats.pfand % 10 === 0) toast(G.stats.pfand + ' Flaschen gesammelt. Der Flaschensammler in dir erwacht.', 'good');
   }
@@ -12016,13 +12018,15 @@ function padScratch(x, y, dt) {
 <script>
 /* Probefahrt: startet mit dem voll getunten Supersportler; Auto und Sterne wechseln per Knopf */
 (() => {
+  const STAND = '27.12. 23:32';      // hat das Handy noch eine alte Fassung gespeichert, holt sich die Seite einmal die neue
+  fetch('stand.txt?' + Date.now(), { cache: 'no-store' }).then(q => q.ok ? q.text() : STAND).then(t => { t = t.trim(); const v = 'v=' + encodeURIComponent(t); if (t !== STAND && !location.search.includes(v)) location.replace('?' + v); }).catch(() => { });
   const box = document.getElementById('ft'), AUTOS = ['super', 'muscle', 'hatch', 'taxi'], STERNE = [0, 1, 3, 5]; let a = 0, st = 0;
   const knopf = f => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'font:600 13px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.5);border-radius:14px;padding:9px 13px;white-space:nowrap'; b.onclick = e => { e.stopPropagation(); f(); zeig(); }; box.append(b); return b; };
   const auto = () => { const k = AUTOS[a]; GAR.cur = k; GAR.lv[k] = Object.assign({}, GAR.lv[k], { motor: 3, fahrwerk: 3, panzer: 3 }); applyCar(); };
   const los = knopf(() => { startShift(true); ADM.open = false; renderAdmin(); a = st = 0; auto(); mate(); });
   const mate = () => { G.mate = 1; };      // zum Ausprobieren: Platz im Becherhalter, damit Pfandflaschen welche geben
   const wagen = knopf(() => { a = (a + 1) % AUTOS.length; auto(); }), sterne = knopf(() => { st = (st + 1) % STERNE.length; adminAct('heat' + STERNE[st]); });
-  const zeig = () => { const da = window.READY === 1, f = da && G.mode === 'play' && G.admin; los.textContent = 'Probefahrt starten'; los.style.display = da && G.mode === 'title' ? '' : 'none'; wagen.style.display = sterne.style.display = f ? '' : 'none'; if (f) { wagen.textContent = 'Auto: ' + CARS[GAR.cur].n; sterne.textContent = 'Sterne: ' + G.heat; } };
+  const zeig = () => { const da = window.READY === 1, f = da && G.mode === 'play' && G.admin; los.textContent = 'Probefahrt starten (Stand ' + STAND + ')'; los.style.display = da && G.mode === 'title' ? '' : 'none'; wagen.style.display = sterne.style.display = f ? '' : 'none'; if (f) { wagen.textContent = 'Auto: ' + CARS[GAR.cur].n; sterne.textContent = 'Sterne: ' + G.heat; } };
   zeig(); setInterval(zeig, 300);
 })();
 </script>
