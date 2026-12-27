@@ -1151,7 +1151,7 @@ body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
     <div class="o-cam" id="o-cam"></div>
     </section>
     <section class="o-sec" data-ot="grafik">
-    <label class="o-check"><input type="checkbox" id="o-spar"><span><b>Sparmodus</b><small>Weniger Details in der Ferne, keine Kantenglättung. Am Rechner 30 Bilder pro Sekunde, das lässt Luft für anderes, etwa eine Serie nebenher. Auf dem Handy 60, wenn es die ohne Ruckeln schafft, sonst ruhige 30. Auf Handys und schwachen Grafikchips von selbst an. Gilt nach dem Neuladen der Seite.</small></span></label>
+    <label class="o-check"><input type="checkbox" id="o-spar"><span><b>Sparmodus</b><small>Weniger Details in der Ferne, am Rechner keine Kantenglättung. Am Rechner 30 Bilder pro Sekunde, das lässt Luft für anderes, etwa eine Serie nebenher. Auf dem Handy 60, wenn es die ohne Ruckeln schafft, sonst ruhige 30; glatte Kanten und mehr Schärfe kommen dort von selbst dazu, so weit das Handy mithält. Auf Handys und schwachen Grafikchips von selbst an. Gilt nach dem Neuladen der Seite.</small></span></label>
     <label class="o-check" id="o-xmas-row" hidden><input type="checkbox" id="o-xmas"><span><b>Weihnachten</b><small>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt in der Kulturbrauerei und ein Geweih fürs Auto. Die Seite lädt dafür neu.</small></span></label>
     <button type="button" id="o-full" class="o-full">Vollbild</button>
     </section>
@@ -1560,12 +1560,36 @@ function segNear(minD, maxD, carOnly, out) {
   }
   return null;
 }
+/* a street ahead of the taxi, in the direction it is driving; dir is the way along it that leads back towards the taxi */
+function segAhead(minD, maxD) {
+  const fast = PL.speed() > 4, a = fast ? Math.atan2(PL.vy, PL.vx) : PL.a, fx = Math.cos(a), fy = Math.sin(a);
+  for (let k = 0; k < 30; k++) {
+    const s = segNear(minD, maxD, true); if (!s) continue;
+    const dx = s.ax + s.dx * s.len / 2 - PL.x, dy = s.ay + s.dy * s.len / 2 - PL.y, d = hyp(dx, dy); if (d < minD * .9 || d > maxD * 1.1 || dx * fx + dy * fy < .75 * d) continue;      // cars are put in the middle of the street
+    return { s, dir: s.dx * dx + s.dy * dy < 0 ? 1 : -1 };
+  }
+  return null;
+}
 function randomSpot() {
   const s = pick(W.spotSegs);
   return curbSpot(s, rnd(8, s.len - 8), Math.random() < .5 ? 1 : -1);
 }
 
 /* ================= world building (three.js) ================= */
+/* The moon's shadow has a soft edge: for that the library asks the shadow picture 17 times for every single pixel, which is most of what a pixel costs.
+   Three ways to ask less, with the same picture: (1) a side that faces away from the moon gets no moonlight anyway, so it does not ask at all.
+   (2) Nearly every pixel lies fully in the light or fully in the shadow: five questions first (the middle and the four corners of the soft edge), and only
+   if they disagree the other twelve. (3) On a wall the five are enough: its soft edge is hidden among the windows. Same look, about a third of the work per pixel.
+   Phones only (see initScene): a computer keeps the picture it always had */
+function shadowLean() {
+  const C = THREE.ShaderChunk, L = THREE.ShaderLib.lambert, s = C.shadowmap_pars_fragment, i = s.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), a = s.indexOf('shadow = (', i), e = '* ( 1.0 / 17.0 );', z = s.indexOf(e, a);
+  const n = 'vec3 shadowWorldNormal = inverseTransformDirection( transformedNormal, viewMatrix );', m = 'reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * getShadowMask();', u = '#ifdef USE_SHADOWMAP';
+  if (i < 0 || a < 0 || z < 0 || z - a > 2500 || !C.shadowmap_vertex.includes(n) || !L.fragmentShader.includes(m) || C.shadowmap_pars_vertex.indexOf(u) < 0 || s.indexOf(u) < 0) return;          // another version of the library: leave it as it is
+  const t = (x, y) => 'texture2DCompare( shadowMap, shadowCoord.xy + vec2( ' + x + ', ' + y + ' ), shadowCoord.z )', rest = [['0.0', 'dy0'], ['dx2', 'dy2'], ['0.0', 'dy2'], ['dx3', 'dy2'], ['dx0', '0.0'], ['dx2', '0.0'], ['dx3', '0.0'], ['dx1', '0.0'], ['dx2', 'dy3'], ['0.0', 'dy3'], ['dx3', 'dy3'], ['0.0', 'dy1']];
+  C.shadowmap_pars_fragment = (s.slice(0, a) + 'float sh5 = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z ) + ' + [['dx0', 'dy0'], ['dx1', 'dy0'], ['dx0', 'dy1'], ['dx1', 'dy1']].map(q => t(q[0], q[1])).join(' + ') + ';\n\t\t\tif ( sh5 < 0.5 ) shadow = 0.0; else if ( sh5 > 4.5 ) shadow = 1.0; else if ( vShFlat < 0.5 ) shadow = sh5 * 0.2; else shadow = ( sh5 + ' + rest.map(q => t(q[0], q[1])).join(' + ') + ' ) * ( 1.0 / 17.0 );' + s.slice(z + e.length)).replace(u, u + '\n\tvarying float vShFlat;');
+  C.shadowmap_pars_vertex = C.shadowmap_pars_vertex.replace(u, u + '\n\tvarying float vShFlat;'); C.shadowmap_vertex = C.shadowmap_vertex.replace(n, n + '\n\t\tvShFlat = abs( shadowWorldNormal.y );');
+  L.fragmentShader = C.meshlambert_frag = L.fragmentShader.replace(m, 'float shMask = 1.0; if ( reflectedLight.directDiffuse.r + reflectedLight.directDiffuse.g + reflectedLight.directDiffuse.b > 0.003 ) shMask = getShadowMask();\n\treflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * shMask;');
+}
 let scene, renderer, camera, hemi, moon, MAXANISO = 4;
 const MAT = {}, TEX = {}, GND = {}, I = {}, CG = {};
 const CH = 280;
@@ -1575,7 +1599,7 @@ const shade = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
 const inBox = (x, y) => x > W.box.x0 + 2 && x < W.box.x1 - 2 && y > W.box.y0 + 2 && y < W.box.y1 - 2;
 
 class GB {                                       // geometry builder, map coords (x east, y north, h up)
-  constructor(useUV) { this.p = []; this.c = []; this.u = useUV ? [] : null; }
+  constructor(useUV, useE) { this.p = []; this.c = []; this.u = useUV ? [] : null; this.e = useE ? [] : null; }          // e: painted lines only, see paint()
   v(x, y, h, col, u, v) { this.p.push(x, h, -y); this.c.push(col[0], col[1], col[2]); if (this.u) this.u.push(u || 0, v || 0); }
   quad(ax, ay, ah, bx, by, bh, cx, cy, ch, dx, dy, dh, col, uv) {
     const u = uv || QUV;
@@ -1598,8 +1622,9 @@ class GB {                                       // geometry builder, map coords
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     if (this.u) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+    if (this.e) g.setAttribute('ext', new THREE.Float32BufferAttribute(this.e, 3));
     g.computeVertexNormals(); if (this.hang) this.hang(g.attributes.position.array, g.attributes.normal.array); g.computeBoundingSphere();
-    this.p = []; this.c = []; if (this.u) this.u = [];                 // plain number arrays are the biggest thing in memory: gone as soon as the mesh exists
+    this.p = []; this.c = []; if (this.u) this.u = []; if (this.e) this.e = [];                 // plain number arrays are the biggest thing in memory: gone as soon as the mesh exists
     return this.raw ? g : packGeo(g);
   }
 }
@@ -1607,21 +1632,21 @@ class GB {                                       // geometry builder, map coords
    normals as bytes, and the copy in main memory goes once the graphics chip has it. Nothing may read or change the mesh afterwards (raw: untouched) */
 function gone() { this.array = null; }
 function packGeo(g) {
-  const P = g.attributes.position.array, N = g.attributes.normal.array, K = g.attributes.color.array, U = g.attributes.uv && g.attributes.uv.array, n = P.length / 3;
-  const same = (a, b) => { a *= 3; b *= 3; for (let k = 0; k < 3; k++) if (P[a + k] !== P[b + k] || N[a + k] !== N[b + k] || K[a + k] !== K[b + k]) return false; a = a / 3 * 2; b = b / 3 * 2; return !U || (U[a] === U[b] && U[a + 1] === U[b + 1]); };
+  const P = g.attributes.position.array, N = g.attributes.normal.array, K = g.attributes.color.array, U = g.attributes.uv && g.attributes.uv.array, E = g.attributes.ext && g.attributes.ext.array, n = P.length / 3;
+  const same = (a, b) => { a *= 3; b *= 3; for (let k = 0; k < 3; k++) if (P[a + k] !== P[b + k] || N[a + k] !== N[b + k] || K[a + k] !== K[b + k] || (E && E[a + k] !== E[b + k])) return false; a = a / 3 * 2; b = b / 3 * 2; return !U || (U[a] === U[b] && U[a + 1] === U[b + 1]); };
   const src = new Uint32Array(n), ix = new Uint32Array(n); let m = 0, top = 0;
   for (let i = 0; i < n; i += 3) {
     if (i % 6 === 0 && i + 5 < n && same(i, i + 3) && same(i + 2, i + 4)) { for (const k of [0, 1, 2, 5]) src[m + (k === 5 ? 3 : k)] = i + k; ix.set([m, m + 1, m + 2, m, m + 2, m + 3], i); m += 4; i += 3; }
     else for (let k = 0; k < 3; k++) { src[m] = i + k; ix[i + k] = m++; }
   }
   for (let i = 0; i < K.length; i++) if (K[i] > top) top = K[i];
-  const p = new Float32Array(m * 3), o = new Int8Array(m * 4), c = top > 1 ? new Float32Array(m * 4) : new Uint8Array(m * 4), u = U && new Float32Array(m * 2);
+  const p = new Float32Array(m * 3), o = new Int8Array(m * 4), c = top > 1 ? new Float32Array(m * 4) : new Uint8Array(m * 4), u = U && new Float32Array(m * 2), x = E && new Float32Array(m * 3);
   for (let i = 0; i < m; i++) {
-    const a = src[i] * 3; for (let k = 0; k < 3; k++) { p[i * 3 + k] = P[a + k]; o[i * 4 + k] = Math.round(N[a + k] * 127); c[i * 4 + k] = top > 1 ? K[a + k] : Math.round(Math.max(0, K[a + k]) * 255); }
+    const a = src[i] * 3; for (let k = 0; k < 3; k++) { p[i * 3 + k] = P[a + k]; if (x) x[i * 3 + k] = E[a + k]; o[i * 4 + k] = Math.round(N[a + k] * 127); c[i * 4 + k] = top > 1 ? K[a + k] : Math.round(Math.max(0, K[a + k]) * 255); }
     c[i * 4 + 3] = top > 1 ? 1 : 255; if (u) { u[i * 2] = U[src[i] * 2]; u[i * 2 + 1] = U[src[i] * 2 + 1]; }
   }
   const q = new THREE.BufferGeometry(), set = (k, a) => q.setAttribute(k, a.onUpload(gone));
-  set('position', new THREE.BufferAttribute(p, 3)); set('normal', new THREE.BufferAttribute(o, 4, true)); set('color', new THREE.BufferAttribute(c, 4, top <= 1)); if (u) set('uv', new THREE.BufferAttribute(u, 2));
+  set('position', new THREE.BufferAttribute(p, 3)); set('normal', new THREE.BufferAttribute(o, 4, true)); set('color', new THREE.BufferAttribute(c, 4, top <= 1)); if (u) set('uv', new THREE.BufferAttribute(u, 2)); if (x) set('ext', new THREE.BufferAttribute(x, 3));
   q.setIndex(new THREE.BufferAttribute(m < 65536 ? new Uint16Array(ix) : ix, 1).onUpload(gone)); q.boundingSphere = g.boundingSphere; q.computeBoundingBox(); return q;
 }
 /* the fronts of the houses (see facadePic): quads only, one wall colour each, and beside it the colour of the trim, a number that throws the lit windows
@@ -1648,12 +1673,12 @@ class FB {
 }
 /* a ground layer that spans the whole map, cut into squares, so only the ones in view are drawn */
 function splitGB(gb, S) {
-  const m = new Map(), P = gb.p, K = gb.c, U = gb.u;
+  const m = new Map(), P = gb.p, K = gb.c, U = gb.u, E = gb.e;
   for (let i = 0; i < P.length; i += 9) {
-    const k = Math.floor((P[i] + P[i + 3] + P[i + 6]) / 3 / S) + ',' + Math.floor((P[i + 2] + P[i + 5] + P[i + 8]) / 3 / S); let g = m.get(k); if (!g) { m.set(k, g = new GB(!!U)); g.hang = gb.hang; }
-    for (let j = 0; j < 9; j++) { g.p.push(P[i + j]); g.c.push(K[i + j]); } if (U) for (let j = i / 9 * 6, e = j + 6; j < e; j++) g.u.push(U[j]);
+    const k = Math.floor((P[i] + P[i + 3] + P[i + 6]) / 3 / S) + ',' + Math.floor((P[i + 2] + P[i + 5] + P[i + 8]) / 3 / S); let g = m.get(k); if (!g) { m.set(k, g = new GB(!!U, !!E)); g.hang = gb.hang; }
+    for (let j = 0; j < 9; j++) { g.p.push(P[i + j]); g.c.push(K[i + j]); if (E) g.e.push(E[i + j]); } if (U) for (let j = i / 9 * 6, e = j + 6; j < e; j++) g.u.push(U[j]);
   }
-  gb.p = []; gb.c = []; if (U) gb.u = []; return [...m.values()];
+  gb.p = []; gb.c = []; if (U) gb.u = []; if (E) gb.e = []; return [...m.values()];
 }
 /* a picture that never changes again: the canvas is emptied once the graphics chip has it */
 function dropCv(t) { t.onUpdate = () => { const c = t.image; if (c && c.getContext) c.width = c.height = 1; t.onUpdate = null; }; return t; }
@@ -1697,7 +1722,7 @@ function sqAdd(m, x, y, S, lod, box) {           // lod: { m, min, max } distanc
 /* once per picture: which squares can be seen, by either camera or by the moon that throws the shadows, and in saver mode what in them is too small from here */
 function sqTick(cams) {
   if (!SQ.root) return; let n = 0; for (const c of cams) { c.updateMatrixWorld(); SQ.f[n++].setFromProjectionMatrix(SQ.pm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); }
-  const sh = renderer.shadowMap.enabled && renderer.shadowMap.autoUpdate && moon.castShadow ? moon.shadow.camera.right * 1.7 : -1e9, mx = moon.target.position.x, mz = moon.target.position.z;
+  const sh = renderer.shadowMap.enabled && (renderer.shadowMap.autoUpdate || renderer.shadowMap.needsUpdate) && moon.castShadow ? moon.shadow.camera.right * 1.7 : -1e9, mx = moon.target.position.x, mz = moon.target.position.z;
   const far = q => { let d = 1e9; for (const e of cams) { const p = e.position; d = Math.min(d, Math.hypot(Math.max(0, Math.abs(p.x - q.cx) - q.S / 2), Math.max(0, Math.abs(p.z + q.cy) - q.S / 2), p.y)); } return d; };
   for (const q of SQ.a) {
     const b = q.b; let v = Math.hypot(Math.max(b.min.x - mx, 0, mx - b.max.x), Math.max(b.min.z - mz, 0, mz - b.max.z)) < sh; for (let i = 0; i < n && !v; i++) v = SQ.f[i].intersectsBox(b);
@@ -2002,6 +2027,30 @@ function fasMat(m, stuck) {
   };
   return m;
 }
+/* Painted lines without flicker. A lane line is 18 cm wide: from the driver's seat that is less than one pixel a few houses on, so it used to be hit
+   by a pixel in one picture and missed in the next, and a zebra crossing seen from the side turned into crawling stairs. Here every line is drawn at least
+   a pixel and a half wide, and each pixel takes only as much of its colour as the line really covers of it: far lines fade softly instead of flickering,
+   and the edges of near ones are smooth. Works at any sharpness and costs the graphics chip next to nothing */
+const MARK = { px: { value: new THREE.Vector2(400, 200) } };          // half the picture in pixels
+function markMat(m) {
+  m.extensions = { derivatives: true };
+  m.onBeforeCompile = sh => {
+    sh.uniforms.markPx = MARK.px;
+    sh.vertexShader = 'attribute vec3 ext; uniform vec2 markPx; varying vec2 vMk;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+      vec3 mA = vec3(ext.x, 0., -ext.y), mL = ext.z > 0. ? vec3(-ext.y, 0., -ext.x) * (ext.z / max(length(ext.xy), 1e-4)) : vec3(0.), mC = position - mA * uv.x - mL * uv.y;
+      vec4 m0 = projectionMatrix * modelViewMatrix * vec4(mC, 1.); float mKa = 1., mKl = 1.;
+      if (m0.w > 1.) {                                       // how many pixels wide and long the line is right here: never drawn thinner than a pixel and a half
+        vec4 m1 = projectionMatrix * modelViewMatrix * vec4(mC + mA, 1.); mKa = min(1. + .75 / max(length((m1.xy / max(m1.w, .1) - m0.xy / m0.w) * markPx), .02), 40.);
+        if (ext.z > 0.) { vec4 m2 = projectionMatrix * modelViewMatrix * vec4(mC + mL, 1.); mKl = min(1. + .75 / max(length((m2.xy / max(m2.w, .1) - m0.xy / m0.w) * markPx), .02), 40.); }
+      }
+      vMk = vec2(uv.x * mKa, ext.z > 0. ? uv.y * mKl : 0.);
+      vec3 transformed = mC + mA * vMk.x + mL * (uv.y * mKl);`);
+    sh.fragmentShader = 'varying vec2 vMk;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float ha = 1. / max(length(vec2(dFdx(vMk.x), dFdy(vMk.x))), 1e-5), hl = 1. / max(length(vec2(dFdx(vMk.y), dFdy(vMk.y))), 1e-5);          // half the line's true width and length in pixels
+        diffuseColor.a *= clamp(ha + .5 - abs(vMk.x) * ha, 0., min(1., 2. * ha)) * clamp(hl + .5 - abs(vMk.y) * hl, 0., min(1., 2. * hl)); }`);
+  };
+  return m;
+}
 function mkMaterials() {
   const L = o => new THREE.MeshLambertMaterial(Object.assign({ side: THREE.DoubleSide, vertexColors: true }, o));
   MAT.wall = L({ map: TEX.wall, emissiveMap: TEX.win, emissive: 0xffffff });
@@ -2010,7 +2059,7 @@ function mkMaterials() {
   MAT.base = L({}); MAT.asph = L({}); MAT.cob = L({}); MAT.walk = L({}); MAT.grass = L({});
   MAT.flat = L({});
   const PO = (m, f) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f * 2 });
-  MAT.curb = PO(L({}), -1); MAT.isl = PO(L({}), -3); MAT.mark = PO(L({}), -4);
+  MAT.curb = PO(L({}), -1); MAT.isl = PO(L({}), -3); MAT.mark = PHONE ? markMat(PO(L({ transparent: true, depthWrite: false }), -4)) : PO(L({}), -4);          // phones: lines without flicker; a computer has enough pixels and keeps its lines as they were
   MAT.osm = PO(L({}), -1); MAT.pk = PO(L({}), -1.8); MAT.opath = PO(L({}), -2.5);
   PO(MAT.cob, -1.5); PO(MAT.asph, -2);
   MAT.via = L({ transparent: true, opacity: .96 });
@@ -2024,8 +2073,9 @@ function mkMaterials() {
 }
 
 function initScene(canvas) {
-  SPAR = sparOn(); crashGuard(canvas); document.body.classList.toggle('spar', SPAR);                                    // weak graphics chip: no edge smoothing, plain pixel density, 30 frames a second
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: !SPAR, powerPreference: SPAR ? 'default' : 'high-performance' });
+  SPAR = sparOn(); crashGuard(canvas); document.body.classList.toggle('spar', SPAR);                                    // weak graphics chip: no edge smoothing, plain pixel density, 30 frames a second; phones: see SHARP
+  if (PHONE) shadowLean();
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !SPAR, powerPreference: SPAR ? 'default' : 'high-performance' }); sharpInit();
   renderer.setPixelRatio(SPAR ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = !LEAN; if (LEAN) _q = 0; renderer.shadowMap.type = THREE.PCFShadowMap;
   MAXANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -2043,9 +2093,16 @@ function initScene(canvas) {
 /* ---------- streets ---------- */
 // ground layers, bottom to top (metres); the materials add a depth bias on top of this
 const Y = { walk: .04, path: .05, curb: .065, road: .08, isl: .12, med: .125, mark: .13, zeb: .135, rail: .14 };
+/* a painted line. Besides its place every corner knows where it sits across and along the line (-1 to 1), how wide the line is and, if it is a short one,
+   how long: with that the shader keeps a line that is thinner than a pixel from flickering (see markMat). ax, ay: half the width as a vector on the map */
+function paint(gb, x0, y0, x1, y1, ax0, ay0, ax1, ay1, hl, h, col) {
+  const q = [[x0 + ax0, y0 + ay0, 1, -1, ax0, ay0], [x1 + ax1, y1 + ay1, 1, 1, ax1, ay1], [x1 - ax1, y1 - ay1, -1, 1, ax1, ay1], [x0 - ax0, y0 - ay0, -1, -1, ax0, ay0]];
+  for (const i of [0, 1, 2, 0, 2, 3]) { const v = q[i]; gb.v(v[0], v[1], h, col, v[2], v[3]); gb.e.push(v[4], v[5], hl); }
+}
 function stripOff(gb, s, tA, tB, off, hw, h, col, us) {
   const nx = s.dy, ny = -s.dx;
   const ax = s.ax + s.dx * tA + nx * off, ay = s.ay + s.dy * tA + ny * off, bx = s.ax + s.dx * tB + nx * off, by = s.ay + s.dy * tB + ny * off;
+  if (gb.e) { paint(gb, ax, ay, bx, by, nx * hw, ny * hw, nx * hw, ny * hw, tB - tA < 8 ? (tB - tA) / 2 : 0, h, col); return; }
   gb.flat(ax + nx * hw, ay + ny * hw, bx + nx * hw, by + ny * hw, bx - nx * hw, by - ny * hw, ax - nx * hw, ay - ny * hw, h, col, us);
 }
 function disc(gb, x, y, r, h, col, us) {
@@ -2268,7 +2325,10 @@ function ribbon(gb, pts, hw, h, col, us) {          // a strip along a line, mit
     const m = hw / Math.max(.4, nx * -ay + ny * ax);
     Lx.push(x + nx * m, y + ny * m); Rx.push(x - nx * m, y - ny * m);
   }
-  for (let i = 0; i < n - 1; i++) gb.flat(Lx[2 * i], Lx[2 * i + 1], Lx[2 * i + 2], Lx[2 * i + 3], Rx[2 * i + 2], Rx[2 * i + 3], Rx[2 * i], Rx[2 * i + 1], h, col, us || 6);
+  for (let i = 0; i < n - 1; i++) {
+    if (gb.e) paint(gb, (Lx[2 * i] + Rx[2 * i]) / 2, (Lx[2 * i + 1] + Rx[2 * i + 1]) / 2, (Lx[2 * i + 2] + Rx[2 * i + 2]) / 2, (Lx[2 * i + 3] + Rx[2 * i + 3]) / 2, (Lx[2 * i] - Rx[2 * i]) / 2, (Lx[2 * i + 1] - Rx[2 * i + 1]) / 2, (Lx[2 * i + 2] - Rx[2 * i + 2]) / 2, (Lx[2 * i + 3] - Rx[2 * i + 3]) / 2, 0, h, col);
+    else gb.flat(Lx[2 * i], Lx[2 * i + 1], Lx[2 * i + 2], Lx[2 * i + 3], Rx[2 * i + 2], Rx[2 * i + 3], Rx[2 * i], Rx[2 * i + 1], h, col, us || 6);
+  }
 }
 /* one run of fence (0 low, 1 tall), hedge (2) or wall (3) along a line. Fences and hedges go down panel by panel when a car hits them at speed; a wall stands. */
 function fenceRun(r, kind) {
@@ -4358,7 +4418,7 @@ function deckCops(dt) {
 function buildWorld() {
   mkTextures(); mkMaterials();
   for (const k of ['base', 'grass', 'walk', 'asph', 'cob', 'isl', 'osm', 'pk', 'opath']) GND[k] = new GB(true);
-  for (const k of ['curb', 'mark', 'flat', 'emis']) GND[k] = new GB(false);
+  for (const k of ['curb', 'flat', 'emis']) GND[k] = new GB(false); GND.mark = PHONE ? new GB(true, true) : new GB(false);
   const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, .5, 0);
   const post = new THREE.CylinderGeometry(.11, .15, 1, 4, 1, true); post.translate(0, .5, 0);
   const plane = new THREE.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2);
@@ -4375,7 +4435,7 @@ function buildWorld() {
   const add = (gb, mat, recv, order) => { const S = gb === GND.grass ? 420 : 840; if (gb.p.length) for (const q of gb.p.length > 270000 ? splitGB(gb, S) : [gb]) { const m = new THREE.Mesh(q.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.renderOrder = order || 0; const c = m.geometry.boundingSphere.center; if (c && gb !== q) sqAdd(m, c.x, -c.z, S); else scene.add(m); } };
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); snowify(GND.pk, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.pk, MAT.pk, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
-  add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
+  add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true, PHONE ? -5 : 0); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
   for (const [kind, mat] of [['wall', MAT.wall], ['fas', MAT.fas], ['roof', MAT.roof], ['plain', MAT.roof], ['licht', MAT.licht]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
     if (!gb.p.length) continue; const m = new THREE.Mesh(gb.build(), mat), c = m.geometry.boundingSphere.center; m.castShadow = m.receiveShadow = kind !== 'licht'; sqAdd(m, c.x, -c.z, CGS[kind] || CH);
   }
@@ -4513,8 +4573,10 @@ class Car {
     if (this.canDrift) {
       // a tap on the handbrake breaks the rear loose; on the throttle with some counter-steer the slide holds
       const slip = Math.abs(vr), spd = Math.abs(vf), want = (hb && spd > 7) || (this.drift > .3 && slip > 2.2 && spd > 6 && thr > 0) || (slip > 6.5 / (this.de || 1) && spd > 15 / (this.de || 1));
-      this.drift += ((want ? 1 : 0) - this.drift) * Math.min(1, dt * (want ? 7 : 1.8));
-      if (slip < 1.2 && !hb) this.drift = Math.max(0, this.drift - dt * 3);
+      // fast cars slide through a corner by themselves (ad, see curveHelp): a slide of limited depth that ends as soon as you straighten up
+      if (hb) this.man = true; else if (this.drift < .2) this.man = false; const ad = this.man ? 0 : this.ad || 0, tame = this.tame && !this.man, to = tame ? ad : want ? 1 : 0;
+      this.drift += (to - this.drift) * Math.min(1, dt * (to > this.drift ? 7 : tame ? 5 : 1.8));
+      if (slip < 1.2 && !hb && !ad) this.drift = Math.max(0, this.drift - dt * 3);
       grip *= 1 - .7 * this.drift;
       if (this.drift > .3 && thr > 0 && vf < vmax) vf += 3.2 * dt * this.drift;
     }
@@ -4522,11 +4584,11 @@ class Car {
     const rl = roll * dt; vf = Math.abs(vf) < rl ? (thr ? vf : 0) : vf - Math.sign(vf) * rl;
     vf -= vf * .03 * dt;
     if (this.z > .3 && !this.deck) { const e = 1.5; vf -= (terrH(this.x + fx * e, this.y + fy * e) - terrH(this.x - fx * e, this.y - fy * e)) / (2 * e) * 8 * dt; }      // uphill costs speed, downhill gives some
-    const vr0 = vr; vr *= Math.exp(-grip * dt);
+    const vr0 = vr; vr *= Math.exp(-grip * dt); if (this.tame && !this.man && vf > 8) vr = clamp(vr, -vf * .36, vf * .36);      // never sideways further than about 20 degrees
     // a slide swings into forward speed instead of dying, but never adds speed: no more than the car had before, and not past its top speed
     if (this.canDrift && this.drift > .2 && vf > 0) vf = Math.min(Math.max(vf, Math.min(s0, vmax * 1.02)), vf + Math.abs(vr0 - vr) * .6 * this.drift);
     this.steer += (st - this.steer) * Math.min(1, dt * (hb ? 13 : 9));
-    const sp = Math.abs(vf); let rate = this.turn * Math.min(1, sp / 3.2) / (1 + Math.max(0, sp - 9) / 24); if (hb) rate *= 1.4; rate *= 1 + .45 * this.drift;
+    const sp = Math.abs(vf); let rate = this.turn * Math.min(1, sp / 3.2) / (1 + Math.max(0, sp - 9) / 24); if (hb) rate *= 1.4; rate *= 1 + (this.tame && !this.man ? ASSI.turn : .45) * this.drift;
     this.a += this.steer * rate * dt * (vf >= 0 ? 1 : -1);
     this.vx = fx * vf + rx * vr; this.vy = fy * vf + ry * vr; this.vf = vf; this.vr = vr;
     this.x += this.vx * dt; this.y += this.vy * dt;
@@ -4542,10 +4604,12 @@ class Car {
     FEN.car = null; if (FEN.k < 1) { this.vx *= FEN.k; this.vy *= FEN.k; }      // a knocked-down fence costs a little speed, nothing more
     if (hit) {
       const l = hyp(nxs, nys) || 1; nxs /= l; nys /= l; const vn = this.vx * nxs + this.vy * nys;
-      if (vn < 0) { this.vx -= vn * 1.22 * nxs; this.vy -= vn * 1.22 * nys; return -vn; }
+      if (vn < 0) { const gl = this.tame && vn > -.7 * this.speed(), b = gl ? 1.02 : 1.22; this.vx -= vn * b * nxs; this.vy -= vn * b * nys; if (gl) this.glance(); return -vn; }
     }
     return 0;
   }
+  /* a fast car that only brushes something turns along it instead of getting caught on it */
+  glance() { const v = this.speed(); if (v > 6 && this.vf > 0) this.a += angDiff(Math.atan2(this.vy, this.vx), this.a) * .3; }
   /* push this car out of a round obstacle that does not give way */
   pushOut(ox, oy, orad, ovx, ovy, om) {
     const bounce = om ? 1.3 * om / (this.mass + om) * 1.6 : 1.3;      // a heavy car loses less speed against a light obstacle
@@ -4585,6 +4649,7 @@ class Car {
         }
       }
     }
+    if (imp > 0 && this.tame && imp < .7 * this.speed()) this.glance();
     return imp;
   }
 }
@@ -5017,6 +5082,9 @@ function truckModel() {
   g.userData.bars = [L, R]; g.userData.nozzle = [4.8, 3.9]; return g;
 }
 const _dc = { tx: 0, ty: 0 };
+/* whoever chases you makes up part of what your car is faster than the plain taxi: nothing in a slow car, a tenth per star for the police,
+   half of it for a gang. A better car always stays the faster one, and the turbo is not counted */
+const pace = (k, v) => G.cs ? Math.max(0, G.cs[v] - BASE[v]) * k : 0;
 class Cop extends Car {
   constructor() {
     super({ acc: 9.6, vmax: 23, grip: 6.3, turn: 2.5 });
@@ -5043,7 +5111,7 @@ class Cop extends Car {
     this.type = type || 'sw'; this.heavy = this.type !== 'sw'; this.g.visible = this.type === 'sw'; this.van.visible = this.type === 'van'; this.truck.visible = this.type === 'ww';
     this.mass = this.type === 'ww' ? 6 : this.type === 'van' ? 2.4 : 1.2;
     this.cl = this.type === 'ww' ? 3.2 : this.type === 'van' ? 1.7 : 1.25; this.cr = this.type === 'ww' ? 1.35 : this.type === 'van' ? 1.12 : 1.0;
-    this.acc = this.type === 'ww' ? 5.5 : this.type === 'van' ? 8 : 9.6; this.grip = this.type === 'ww' ? 7 : 6.3; this.turn = this.type === 'ww' ? 1.7 : this.type === 'van' ? 2.1 : 2.5;
+    this.acc = this.acc0 = this.type === 'ww' ? 5.5 : this.type === 'van' ? 8 : 9.6; this.grip = this.type === 'ww' ? 7 : 6.3; this.turn = this.type === 'ww' ? 1.7 : this.type === 'van' ? 2.1 : 2.5;
     const t = seg.len / 2; this.x = seg.ax + seg.dx * t; this.y = seg.ay + seg.dy * t; this.a = Math.atan2(seg.dy * dir, seg.dx * dir);
     this.civ = this.type === 'sw' && Math.random() < .3; this.revealed = false; this.intercept = Math.random() < .5;
     this.body.material = bodyMat(this.civ ? pick(CARCOL) : 0xc4ccd6); this.stripe.visible = this.barL.visible = this.barR.visible = !this.civ; this.dash.visible = false;
@@ -5076,7 +5144,7 @@ class Cop extends Car {
         if (dP < 30) { this.tx = PL.x + PL.vx * .35; this.ty = PL.y + PL.vy * .35; }
         else { const r = routeBetween(this.x, this.y, gx, gy); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }
       }
-      tx = this.tx; ty = this.ty; thr = 1; this.vmax = (23.5 + G.heat * 1.0 + this.vmaxB) * (this.type === 'ww' ? .72 : this.type === 'van' ? .93 : 1);       // the taxi does 27: on a straight you pull away
+      tx = this.tx; ty = this.ty; thr = 1; const up = this.type === 'ww' ? 0 : G.heat * .1; this.acc = this.acc0 + pace(up, 'acc'); this.vmax = (23.5 + G.heat * 1.0 + this.vmaxB + pace(up, 'vmax')) * (this.type === 'ww' ? .72 : this.type === 'van' ? .93 : 1);       // the taxi does 27: on a straight you pull away
     } else if (this.deck) { deckChase(this, _dc); tx = _dc.tx; ty = _dc.ty; thr = sp < 10.5 ? .6 : 0; this.vmax = 25; this.nn = -1; const ns = nearestSeg(this.x, this.y, true, 3); if (ns) this.pn = ns.seg.a;      // chase over: down again
     } else {
       if (this.nn < 0 || hyp(W.nx[this.nn] - this.x, W.ny[this.nn] - this.y) < 9) {
@@ -5084,7 +5152,7 @@ class Cop extends Car {
         const e = opts.length ? pick(opts) : W.adj[cur][0]; this.pn = cur; this.nn = e ? e.to : cur;
       }
       const dx = W.nx[this.nn] - W.nx[this.pn], dy = W.ny[this.nn] - W.ny[this.pn], l = hyp(dx, dy) || 1;
-      tx = W.nx[this.nn] + dy / l * 1.9; ty = W.ny[this.nn] - dx / l * 1.9; thr = sp < 10.5 ? .6 : 0; this.vmax = 25;
+      tx = W.nx[this.nn] + dy / l * 1.9; ty = W.ny[this.nn] - dx / l * 1.9; thr = sp < 10.5 ? .6 : 0; this.vmax = 25; this.acc = this.acc0;
     }
     const diff = angDiff(Math.atan2(ty - this.y, tx - this.x), this.a);
     st = clamp(diff * 2.4, -1, 1);
@@ -5113,15 +5181,17 @@ class Cop extends Car {
     this.cone.visible = !fl && (!this.civ || G.up.funk >= 2); this.near = dP + (Math.abs((PL.z || 0) - (this.z || 0)) > 2.5 && (PL.deck || this.deck || PL.fall || this.fall) ? 12 : 0);     // police radio, stage 2: the fan of unmarked cars shows too
   }
 }
+const FRONT_T = 18;         // seconds between two that come from ahead
 function spawnCop(minD, maxD) {
   let free = null; for (const c of COPS) if (!c.on) { free = c; break; }
   if (!free) return null;
-  const s = segNear(minD, maxD, true); if (!s) return null;
+  // from three stars on, every few seconds one comes towards you and already knows where you are
+  const front = G.heat >= 3 && G.hot && !PL.deck && G.t > G.frontT ? segAhead(130, 200) : null, s = front ? front.s : segNear(minD, maxD, true); if (!s) return null;
   // the higher the wanted level, the heavier the gear: riot vans from 2 stars (rarely one on patrol), water cannons only from 4
   const n = t => COPS.filter(c => c.on && c.type === t).length; let type = 'sw';
   if (G.heat >= 4 && n('ww') < (G.heat >= 5 ? 2 : 1)) type = 'ww';
   else if ((G.heat >= 2 && n('van') < (G.heat >= 3 ? 2 : 1)) || (G.heat <= 1 && n('van') < 1 && Math.random() < .15)) type = 'van';
-  free.spawn(s, Math.random() < .5 ? 1 : -1, type); return free;
+  free.spawn(s, front ? front.dir : Math.random() < .5 ? 1 : -1, type); if (front) { G.frontT = G.t + FRONT_T; if (!free.civ) free.mode = 'chase'; } return free;
 }
 
 /* ================= game: state, jobs, police, UI, sound ================= */
@@ -5144,7 +5214,7 @@ function resetGame() {
     stats: { fares: 0, fareEur: 0, tips: 0, deliv: 0, kokEur: 0, buy: 0, fines: 0, shop: 0, km: 0, busts: 0, peds: 0, sterni: 0, pfand: 0, stolen: 0, rammed: 0, esc3: 0, blitz: 0, goalEur: 0, driftEur: 0, longDrift: 0, losWin: 0, mischa: 0, raceEur: 0, races: 0, heistEur: 0, lagerEur: 0, miles: 0, vorschuss: 0, mischaEnd: 0, vip: 0, heists: 0, raceWin: 0, karEur: 0, laufEur: 0, newSt: 0, newPoi: 0, favs: 0, mjobs: 0, rob: 0, robEur: 0, abz: 0, abzEur: 0, abzEsc: 0, def: 0, took: 0, lostRv: 0, recr: 0 },
     mate: 0, kit: 0, losN: {}, debt: 0, debtDue: 0, rep: 50, inkasso: false, goonT: 0, wet: 0, debtWarned: false,
     dScore: 0, dTime: 0, dOff: 0,
-    copCd: 0, cleanMin: 0, cleanBest: 0, chaseMax: 0, rbT: 0, radarCd: 0, rivT: 30, goals: [], goalT: 0,
+    copCd: 0, frontT: 0, met: false, hot: false, cleanMin: 0, cleanBest: 0, chaseMax: 0, rbT: 0, radarCd: 0, rivT: 30, goals: [], goalT: 0,
     fare: null, orders: [], hails: [], offer: null, depotSeen: false, gpsMode: 0, gps: null, gpsPick: null, juke: 0, copSayCd: 0, att: 0, seen: false, warnCd: 0, routeT: 0, karma: 0, funkT: 0,
     offs: 0, rt: {}, tg: {}, actOrd: null, declines: 0, slowOffer: false, loot: 0, heist: null, race: null, raceT: 75, bankDone: {}, raced: {}, freeze: 0, rumT: 0, runT: 0, usedTurbo: false, tutor: false, tutS: -1, live: false,
     lauf: 0, laufT: 0, laufMax: 0, laufBest: 0, ups: [], xp0: 0, share: '', closing: false, vipSoon: false, dayHad: false, rev: null,
@@ -5983,11 +6053,12 @@ class Goon extends Car {
     }
     g.visible = false; scene.add(g); this.g = g; this.on = false; this.stun = 0; this.re = 0; this.tx = 0; this.ty = 0; this.rev = 0; this.stuck = 0; this.leave = false; this.sayCd = 0; this.near = 999;
   }
-  spawn(a, b) { const s = segNear(a || 140, b || 260, true); if (!s) return; const t = s.len / 2; this.x = s.ax + s.dx * t; this.y = s.ay + s.dy * t; this.a = Math.atan2(s.dy, s.dx); this.vx = this.vy = 0; this.on = true; this.g.visible = true; this.leave = false; this.stun = 0; }
+  spawn(a, b, ahead) { const f = ahead ? segAhead(a, b) : null, s = f ? f.s : segNear(a || 140, b || 260, true); if (!s) return; const t = s.len / 2; this.x = s.ax + s.dx * t; this.y = s.ay + s.dy * t; this.a = Math.atan2(s.dy, s.dx) + (f && f.dir < 0 ? Math.PI : 0); this.vx = this.vy = 0; this.on = true; this.g.visible = true; this.leave = false; this.stun = 0; }
   kill() { this.on = false; this.g.visible = false; }
   update(dt) {
     if (!this.on) return;
     const dP = hyp(PL.x - this.x, PL.y - this.y), sp = this.speed(); this.near = dP;
+    const up = this.loot || this.leave ? 0 : .5; this.vmax = 25 + pace(up, 'vmax'); this.acc = 10.5 + pace(up, 'acc');      // only while hunting: the getaway car with your things stays catchable
     if (this.loot ? dP > 420 : this.leave && dP > 160 || dP > 600) { this.kill(); return; }
     this.re -= dt;
     if (this.re <= 0) {
@@ -6043,7 +6114,7 @@ function dlgInkasso() {
 }
 
 /* ---------- Mate turbo: carried along (max 3), short and strong, with lots of grip ---------- */
-const TURBO_T = 6;
+const TURBO_T = 6, TURBO_V = .2, TURBO_A = 1.4;      // a fifth more top speed and a strong shove; it ploughs through everything all the same
 function adminRace(sp, mult) {
   if (G.race) endRace(false, null, true); if (G.fare) { rmMarker(G.fare.mk); G.fare = null; } G.heat = 0; G.raced = {};
   const s = spotNear(PL.x, PL.y); let m;
@@ -6184,11 +6255,14 @@ function updPolice(dt) {
   }
   const want = G.heat > 0 ? Math.min(3 + G.heat, 7) : 4;                 // four patrols around you at all times
   G.copT -= dt;
-  if (active < want && G.copT <= 0) { G.copT = 1.0; G.heat > 0 ? spawnCop(120, 240) : spawnCop(170, 380); }
+  // once you have shaken them off, nobody new turns up until that star is gone; and one from ahead only comes while others are on your heels
+  if (G.heat === 0) G.met = false; else if (nearChase < 90) G.met = true;
+  G.hot = nearChase < 110; const quiet = G.heat > 0 && G.met && !G.hot;
+  if (active < want && G.copT <= 0 && !quiet) { G.copT = 1.0; G.heat > 0 ? spawnCop(120, 240) : spawnCop(170, 380); }
   if (G.heat > 0) {
     deckCops(dt);
     if (nearChase > 110) G.escape += dt; else G.escape = Math.max(0, G.escape - dt * 1.5);
-    if (G.escape > 7 + G.heat) { G.heat--; G.escape = 0; toast(G.heat ? 'Fahndung sinkt.' : 'Abgehängt. Die Luft ist rein.', 'good'); if (!G.heat) { sfx('good'); if (G.chaseMax >= 3) { G.stats.esc3++; addXp(20); } G.chaseMax = 0; lootSafe(); } }
+    if (G.escape > 7 + G.heat) { G.heat--; G.escape = 0; G.met = false; toast(G.heat ? 'Fahndung sinkt.' : 'Abgehängt. Die Luft ist rein.', 'good'); if (!G.heat) { sfx('good'); if (G.chaseMax >= 3) { G.stats.esc3++; addXp(20); } G.chaseMax = 0; lootSafe(); } }
     // caught: boxed in and standing still
     if (nearChase < 7.8 && PL.speed() < 2.2) { G.bustT += dt; if (G.bustT > 1.5) { G.bustT = 0; dlgBust(); } } else G.bustT = Math.max(0, G.bustT - dt);
   } else {
@@ -6325,7 +6399,7 @@ function updHeli(dt) {
   if (want && hyp(HELI.x - PL.x, HELI.y - PL.y) < 18) G.escape = 0;
 }
 /* ---------- Pfandflaschen: 25 cents each, lying around the whole district ---------- */
-const PF = { n: 160, x: new Float32Array(160), y: new Float32Array(160), on: new Uint8Array(160) };
+const PF = { n: 160, x: new Float32Array(160), y: new Float32Array(160), on: new Uint8Array(160), k: 0, hit: 0, due: false };
 function pfSet(i, s) {
   _dummy.rotation.set(0, 0, 0); _dummy.position.set(PF.x[i], 0, -PF.y[i]); _dummy.scale.setScalar(s || .0001); _dummy.updateMatrix(); PF.mesh.setMatrixAt(i, _dummy.matrix);
   _dummy.position.y = .3; _dummy.scale.set(s ? 5 : .0001, 1, s ? 5 : .0001); _dummy.updateMatrix(); PF.glow.setMatrixAt(i, _dummy.matrix);
@@ -6345,7 +6419,12 @@ function updPfand() {
   for (let i = 0; i < PF.n; i++) {
     if (!PF.on[i]) continue; const dx = PF.x[i] - PL.x, dy = PF.y[i] - PL.y; if (dx * dx + dy * dy > 6.2) continue;
     PF.on[i] = 0; pfSet(i, 0); PF.mesh.instanceMatrix.needsUpdate = PF.glow.instanceMatrix.needsUpdate = true;
-    G.money += .25; G.stats.pfand++; pop('+0,25 € Pfand', 'plus'); sfx('pfand');
+    G.money += .25; G.stats.pfand++;
+    // one bottle in every four is a full Turbo-Mate, which one is chance: so it is a quarter, and never more than six duds in a row.
+    // With the cup holder full, in races and duels (the number of Mate is agreed there) and before the tutorial has shown it, it waits for the next bottle
+    if (PF.k % 4 === 0) PF.hit = Math.random() * 4 | 0; if (PF.k++ % 4 === PF.hit) PF.due = true;
+    if (PF.due && G.mate < G.mateMax && !G.race && !G.rm && !G.tutor) { PF.due = false; G.mate++; pop('+1 Turbo-Mate', 'plus'); sfx('good'); }
+    else { pop('+0,25 € Pfand', 'plus'); sfx('pfand'); }
     if (G.stats.pfand % 10 === 0) toast(G.stats.pfand + ' Flaschen gesammelt. Der Flaschensammler in dir erwacht.', 'good');
   }
 }
@@ -6492,7 +6571,7 @@ function updSkid(dt) {
   SKID.smoke.geometry.attributes.position.needsUpdate = true;
   // score: drift angle times speed while the slide lasts
   const sp = PL.speed(), ang = sp > 1 ? Math.abs(angDiff(Math.atan2(PL.vy, PL.vx), PL.a)) : 0;
-  if (PL.drift > .45 && sp > 7 && ang > .2 && ang < 1.9) { G.dScore += ang * sp * dt * 3; G.dTime += dt; G.dOff = 0; }
+  if (PL.drift > .45 && !PL.tame && sp > 7 && ang > .2 && ang < 1.9) { G.dScore += ang * sp * dt * 3; G.dTime += dt; G.dOff = 0; }
   else if (G.dTime > 0) { G.dOff += dt; if (G.dOff > .45) endDrift(false); }
   const el = $('drift'); el.hidden = G.dTime < .5;
   if (!el.hidden) { setT($('drift-n'), String(Math.round(G.dScore))); setT($('drift-t'), G.dTime.toFixed(1).replace('.', ',') + ' s'); }
@@ -7160,6 +7239,44 @@ function stepWorld(dt, driving) {
   for (const a of ALARM) a.m.visible = a.until > G.t && ((G.t * 5 | 0) & 1) === 1;
   for (const b of BUB) if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.el.style.display = 'none'; }
 }
+/* 0 for the taxi and slower cars, 1 for the really fast ones */
+const fastCar = cs => clamp((cs.vmax - BASE.vmax) / 6, 0, 1);
+/* the steering of a fast car gets calmer the faster it goes, so a thumb on a phone does not throw it across the road */
+const calmTurn = (cs, vf) => cs.turn * (1 - .3 * fastCar(cs) * smooth(16, 32, vf));
+/* help in corners for fast cars: steer hard and hold it, and the car goes into a controlled slide that turns tighter and only sheds a little speed,
+   with the foot still on the gas. A quick flick does nothing, the taxi and slower cars never notice, and the drift button and the turbo take over as before */
+function curveHelp(c, cs, thr, st, off, dt) {
+  const k = fastCar(cs), a = Math.abs(st); c.tame = k > .3 && !off && !c.deck; c.held = off || a < .5 ? 0 : (c.held || 0) + dt; c.ad = 0;
+  if (!k || c.held < .08 || c.deck || thr <= 0) return thr;
+  const in_ = clamp((c.held - .08) / .15, 0, 1); c.ad = ASSI.slide * k * smooth(.5, .9, a) * clamp((c.vf - 13) / 6, 0, 1) * in_;
+  const over = c.vf - 25; if (over <= 0) return thr;
+  return Math.min(thr, thr + (-ASSI.brake / cs.brk - thr) * k * clamp(over / 4, 0, 1) * smooth(.6, 1, a) * in_);
+}
+/* top gear: after four seconds flat out on a main road with only small corrections at the wheel, a fast car finds up to 20 km/h more.
+   A real bend or lifting off ends it. Not in races, where the rivals are matched to your car */
+function topGear(c, cs, thr, st, dt) {
+  const k = G.race || G.rm || c.deck || c.fall ? 0 : fastCar(cs), a = Math.abs(st);
+  if (k) { const q = nearestSeg(c.x, c.y, true, 1); c.offMain = q && q.seg.st.c <= 2 && q.d < q.seg.st.w + 2 ? 0 : (c.offMain || 0) + dt; }      // crossing a side street does not count as leaving
+  if (!k || thr < .8 || c.offMain > .6 || c.vf < cs.vmax * .75 || c.held > .25) c.flat = 0; else if (a < .4) c.flat = (c.flat || 0) + dt;
+  const to = c.flat > 4 ? 5.6 * k : 0, e = c.extra || 0; c.extra = to > e ? Math.min(to, e + 3 * dt) : Math.max(to, e - 5 * dt);
+  return c.extra;
+}
+const ASSI = { brake: .5, side: .8, lane: .22, slide: .6, turn: 1 };
+/* a light hand on the wheel of fast cars: away from parked cars, traffic and walls the car is about to touch, and along the street while you are not steering.
+   It adds to your steering and never takes it over; whoever is chasing you, or you are chasing, can still be rammed */
+function steerHelp(c, cs, st, off) {
+  const k = fastCar(cs), v = c.speed(); if (!k || off || c.deck || c.fall || v < 11 || c.vf < 8) return st;
+  const ux = c.vx / v, uy = c.vy / v, L = 5 + v * .55; let n = 0;                       // n > 0: turn left
+  const see = (x, y, w) => { const dx = x - c.x, dy = y - c.y, f = dx * ux + dy * uy; if (f < 1 || f > L) return; const l = ux * dy - uy * dx, m = w - Math.abs(l); if (m <= 0) return; const q = -(Math.sign(l) || 1) * Math.min(1, m / 1.4) * (1 - f / L); if (Math.abs(q) > Math.abs(n)) n = q; };
+  const x0 = Math.floor(Math.min(c.x, c.x + ux * L) / PC) - 1, x1 = Math.floor(Math.max(c.x, c.x + ux * L) / PC) + 1, y0 = Math.floor(Math.min(c.y, c.y + uy * L) / PC) - 1, y1 = Math.floor(Math.max(c.y, c.y + uy * L) / PC) + 1;
+  for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const arr = W.phash.get(hkey(i, j)); if (arr) for (const p of arr) if (p.car) see(p.x, p.y, 3.1); }
+  for (const t of TRAF) if (t.on && !t.fly && Math.abs(t.x - c.x) < L && Math.abs(t.y - c.y) < L) see(t.x, t.y, 3.2);
+  const w = .24, cw = Math.cos(w), sw = Math.sin(w), a = camRay(c.x, c.y, ux * cw - uy * sw, uy * cw + ux * sw, L), b = camRay(c.x, c.y, ux * cw + uy * sw, uy * cw - ux * sw, L);
+  if (Math.min(a, b) < L * .9) { const q = clamp((a - b) / L, -1, 1); if (Math.abs(q) > Math.abs(n)) n = q; }
+  let add = n * ASSI.side;
+  if (Math.abs(st) < .2 && Math.abs(n) < .15) { const q = nearestSeg(c.x, c.y, true, 1); if (q && q.d < q.seg.st.w + 1) { let d = angDiff(Math.atan2(q.seg.dy, q.seg.dx), Math.atan2(uy, ux)); if (d > Math.PI / 2) d -= Math.PI; else if (d < -Math.PI / 2) d += Math.PI; if (Math.abs(d) < .3) add += clamp(d * 4, -1, 1) * ASSI.lane; } }
+  return clamp(st + add * k, -1, 1);
+}
 function simulate(dt) {
   G.t += dt; G.clock += dt * (G.rm ? 0 : G.rek ? REK.spd : .75); careerTick(dt); revTick(dt); guideTick(dt);
   if (G.admin) { G.money = 999999; if (ADM.turbo) G.turbo = TURBO_T; }
@@ -7167,15 +7284,16 @@ function simulate(dt) {
   if (G.freeze > 0) { G.freeze -= dt; thr = Math.min(thr, 0); hb = true; }                // waiting for the start signal
   const tb = G.turbo > 0 ? 1 : 0, lame = G.dmg > 75 ? .8 : 1; if (tb) G.turbo -= dt;
   // turbo: the car leaps forward, brakes like an anchor, and the tyres bite so hard that it stays on line through corners
-  const cs = G.cs; PL.acc = cs.acc * (1 + tb * 2.6) * lame; PL.vmax = cs.vmax * (1 + tb * .42) * lame; PL.mass = cs.mass * (tb ? 8 : 1); PL.brk = tb ? 2.8 : 1;
+  const cs = G.cs; PL.acc = cs.acc * (1 + tb * TURBO_A) * lame; PL.vmax = (cs.vmax + Math.max(tb * TURBO_V * cs.vmax, topGear(PL, cs, thr, st, dt))) * lame; PL.mass = cs.mass * (tb ? 8 : 1); PL.brk = tb ? 2.8 : cs.brk;
+  thr = curveHelp(PL, cs, thr, st, hb || tb, dt);
   if (G.wet > 0) G.wet -= dt;
-  PL.grip = tb ? (cs.grip + G.grip2) * 3.2 : (cs.grip + G.grip2) * (G.wet > 0 ? .45 : 1); PL.turn = cs.turn * (1 + tb * .25);
+  PL.grip = tb ? (cs.grip + G.grip2) * 3.2 : (cs.grip + G.grip2) * (G.wet > 0 ? .45 : 1); PL.turn = tb ? cs.turn * 1.25 : calmTurn(cs, PL.vf);
   if (tb && !hb) { PL.drift = 0; PL.canDrift = false; } else PL.canDrift = true;
   if (PL.deck && W.via.project(PL.x, PL.y).d > 12) PL.deck = false;
   if (!G.ut) deckEnter(PL);
   const x0 = PL.x, y0 = PL.y; COL.edge = false;
   let imp = 0;
-  if (G.ut) { PL.fall = false; stepUturn(dt); } else { imp = PL.step(dt, thr, st, hb); if (G.t > G.utCd) { if (COL.edge) startUturn(); else gateCheck(); } }
+  if (G.ut) { PL.fall = false; stepUturn(dt); } else { imp = PL.step(dt, thr, steerHelp(PL, cs, st, hb), hb); if (G.t > G.utCd) { if (COL.edge) startUturn(); else gateCheck(); } }
   if (!PL.deck && !PL.fall) PL.z = terrH(PL.x, PL.y);
   const hi = (PL.deck || PL.fall) && PL.z > 1.2;
   imp = Math.max(imp, PL.hitParked());
@@ -7187,7 +7305,7 @@ function simulate(dt) {
     if (i <= 0) continue;
     const dv = i * 1.25 * softHit(i) * PL.mass / (PL.mass + t.mass);
     if (dv > 1.6 || tb) {
-      const dx = t.x - PL.x, dy = t.y - PL.y, d = hyp(dx, dy) || 1, sp = PL.speed() || 1, k = tb ? Math.max(dv, 6 + sp * .35) : dv;
+      const dx = t.x - PL.x, dy = t.y - PL.y, d = hyp(dx, dy) || 1, sp = PL.speed() || 1, k = tb ? Math.max(dv, 9 + sp * .35) : dv;
       t.knock(t.vx + (dx / d * .55 + PL.vx / sp * .45) * k, t.vy + (dy / d * .55 + PL.vy / sp * .45) * k); sparks(t.x, t.y, tb ? 18 : 8);
       if (tb) { sfx('crash', .8); CAM.shake = Math.min(1, CAM.shake + .3); rumble(.6, .5, 160); } else imp = Math.max(imp, i * .75);
       if (Math.random() < .4) say(t.x, t.y, pick(['Bist du irre?!', 'Meine Karre!', 'Ey!!', 'Polizei!!', 'Hast du Tomaten auf den Augen?']));
@@ -7565,7 +7683,7 @@ function initInput() {
 }
 function resize() { const cv = $('gl'), w = Math.round(cv.clientWidth || innerWidth), h = Math.round(cv.clientHeight || innerHeight); _rsz = w + 'x' + h;          /* the canvas's real box, not innerWidth: on some phones they disagree after turning, and the picture gets stretched */ document.documentElement.style.setProperty('--hz', clamp(Math.min(h / 640, (CO.split ? w / 2 : w) / 1100), .5, 1).toFixed(3)); const dz = clamp(Math.min(h / 520, w / 620), .6, 1); document.documentElement.style.setProperty('--dz', dz.toFixed(3));
   /* the visible height in the zoomed windows' own units. Safari and Chrome disagree on whether vh inside a zoomed box gets zoomed too, px always does: so windows measure themselves in px */
-  document.documentElement.style.setProperty('--vhz', ((window.visualViewport ? visualViewport.height : innerHeight) / dz).toFixed(1) + 'px'); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; }
+  document.documentElement.style.setProperty('--vhz', ((window.visualViewport ? visualViewport.height : innerHeight) / dz).toFixed(1) + 'px'); if (SHARP.on) { const q = sharpRatio(w, h); if (Math.abs(q - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(q); } renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; _rm = ''; }
 
 
 /* ================= couch co-op =================
@@ -7722,15 +7840,15 @@ function coopStep(dt) {
   if (hit(2)) asP2(() => useKit());
   if (G.freeze > 0) { thr = Math.min(thr, 0); hb = true; }
   const cs = P2S.cs, tb = P2S.turbo > 0 ? 1 : 0, lame = P2S.dmg > 75 ? .8 : 1; if (tb) P2S.turbo -= dt;
-  Object.assign(PL2, { acc: cs.acc * (1 + tb * 2.6) * lame, vmax: cs.vmax * (1 + tb * .42) * lame, mass: cs.mass * (tb ? 8 : 1), brk: tb ? 2.8 : 1, grip: tb ? (cs.grip + G.grip2) * 3.2 : cs.grip + G.grip2, turn: cs.turn * (1 + tb * .25), canDrift: !(tb && !hb) });
+  Object.assign(PL2, { acc: cs.acc * (1 + tb * TURBO_A) * lame, vmax: (cs.vmax + Math.max(tb * TURBO_V * cs.vmax, topGear(PL2, cs, thr, st, dt))) * lame, mass: cs.mass * (tb ? 8 : 1), brk: tb ? 2.8 : cs.brk, grip: tb ? (cs.grip + G.grip2) * 3.2 : cs.grip + G.grip2, turn: tb ? cs.turn * 1.25 : calmTurn(cs, PL2.vf), canDrift: !(tb && !hb) });
   if (tb && !hb) PL2.drift = 0;
-  const x0 = PL2.x, y0 = PL2.y, edge = COL.edge; PL2.step(dt, clamp(thr, -1, 1), clamp(st, -1, 1), hb); COL.edge = edge;
+  const x0 = PL2.x, y0 = PL2.y, edge = COL.edge; PL2.step(dt, curveHelp(PL2, cs, clamp(thr, -1, 1), st, hb || tb, dt), steerHelp(PL2, cs, clamp(st, -1, 1), hb), hb); COL.edge = edge;
   let imp = PL2.hitParked();
   for (const t of TRAF) if (t.on && Math.abs(t.x - PL2.x) < 7 && Math.abs(t.y - PL2.y) < 7) {
     if (t.fly) { imp = Math.max(imp, carCar(PL2, t) * .6); continue; }
     const c = Math.cos(t.a) * t.cl, s = Math.sin(t.a) * t.cl, i = Math.max(PL2.pushOut(t.x + c, t.y + s, t.cr, t.vx, t.vy, t.mass), PL2.pushOut(t.x - c, t.y - s, t.cr, t.vx, t.vy, t.mass));
     if (i <= 0) continue;
-    if (tb || i > 6) { const dx = t.x - PL2.x, dy = t.y - PL2.y, d = hyp(dx, dy) || 1, k = tb ? 6 + PL2.speed() * .35 : i; t.knock(t.vx + dx / d * k, t.vy + dy / d * k); sparks(t.x, t.y, 8); }
+    if (tb || i > 6) { const dx = t.x - PL2.x, dy = t.y - PL2.y, d = hyp(dx, dy) || 1, k = tb ? 9 + PL2.speed() * .35 : i; t.knock(t.vx + dx / d * k, t.vy + dy / d * k); sparks(t.x, t.y, 8); }
     else { imp = Math.max(imp, i); if (i > 1.2 && t.stun <= 0) t.stun = 2.6; }
   }
   if (!G.race) for (const tr of TRAINS) if (tr.kind === 'tram') for (const p of tr.pos) {
@@ -7813,19 +7931,25 @@ function coopRender() {
   { const g = (renderer.shadowMap.enabled ? 1 : 0) + (moon.castShadow ? 2 : 0) + (GAR_UI.room && GAR_UI.room.visible ? 4 : 0); if (g !== FAST.sig) { FAST.sig = g; FAST.stamp++; } }
   const split = coopSplit();
   if (split !== CO.split) { CO.split = split; document.body.classList.toggle('coop', split); $('p2layer').hidden = !split; if (!split) $('arrow-p2').hidden = true; resize(); }
-  if (DG.on) { dgRender(); return; }
-  const sz = renderer.getSize(_coopV), w = sz.x, h = sz.y, asp = split ? (w / 2) / h : w / h;
+  if (DG.on) { if (AA.fb) aaOff(); dgRender(); return; }          // the garage for two draws by itself, straight onto the canvas
+  const sz = renderer.getSize(_coopV), w = sz.x, h = sz.y, asp = split ? (w / 2) / h : w / h; { const q = renderer.getPixelRatio() / 2; MARK.px.value.set((split ? w / 2 : w) * q, h * q); }
   if (Math.abs(camera.aspect - asp) > 1e-4) { camera.aspect = asp; camera.updateProjectionMatrix(); }
   for (const k in GPSM) { const l = k.endsWith('2') ? 3 : 2; GPSM[k].mesh.layers.set(l); GPSM[k].up.layers.set(l); }
-  if (!split) { camera.layers.mask = 1 | 2 | 4 | 16 | 32; sqTick([camera]); renderer.render(scene, camera); return; }
-  if (Math.abs(CO.cam.aspect - asp) > 1e-4) { CO.cam.aspect = asp; CO.cam.updateProjectionMatrix(); }
-  sqTick([camera, CO.cam]);
-  camera.layers.mask = 1 | (G.fare ? 0 : 2) | 4 | 16; CO.cam.layers.mask = 1 | (P2S.fare ? 0 : 2) | 8 | 32;
-  const L = Math.floor(w / 2);
-  renderer.setScissorTest(true);
-  renderer.setViewport(0, 0, L, h); renderer.setScissor(0, 0, L, h); renderer.render(scene, camera);
-  renderer.setViewport(L, 0, w - L, h); renderer.setScissor(L, 0, w - L, h); renderer.render(scene, CO.cam);
-  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+  if (SHARP.on) {                                   // phone: smooth edges as far as the step in use asks for them
+    if (SHARP.L[SHARP.lv][1] && AA.ok) { const gl = renderer.getContext(), bw = gl.drawingBufferWidth, bh = gl.drawingBufferHeight; if (AA.w !== bw || AA.h !== bh) aaOn(bw, bh); } else if (AA.fb) aaOff();
+  }
+  if (!split) { camera.layers.mask = 1 | 2 | 4 | 16 | 32; sqTick([camera]); renderer.render(scene, camera); }
+  else {
+    if (Math.abs(CO.cam.aspect - asp) > 1e-4) { CO.cam.aspect = asp; CO.cam.updateProjectionMatrix(); }
+    sqTick([camera, CO.cam]);
+    camera.layers.mask = 1 | (G.fare ? 0 : 2) | 4 | 16; CO.cam.layers.mask = 1 | (P2S.fare ? 0 : 2) | 8 | 32;
+    const L = Math.floor(w / 2);
+    renderer.setScissorTest(true);
+    renderer.setViewport(0, 0, L, h); renderer.setScissor(0, 0, L, h); renderer.render(scene, camera);
+    renderer.setViewport(L, 0, w - L, h); renderer.setScissor(L, 0, w - L, h); renderer.render(scene, CO.cam);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+  }
+  if (AA.fb && !aaShow()) { aaOff(true); coopRender(); }          // nothing arrived: never again on this phone, and this picture once more the plain way
 }
 
 /* ================= Rekordnacht: one night against the clock, a local leaderboard =================
@@ -8364,30 +8488,137 @@ let _rsz = '';
 /* saver mode, how many pictures a second. On a computer 30, so a series can play next to the game. On a phone 60 as long as it manages that without
    dropping any, else a steady 30: an even 30 looks calmer than a restless 45. iv: how often the screen refreshes, every: how many refreshes per picture */
 const PHONE = (() => { try { return matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches; } catch (e) { return false; } })();
-const PACE = { fast: false, iv: 16.7, every: 2, raf: 0, n: 0, late: 0, work: 0, t: 0, wait: 2, tries: 0, slow: 0, odd: false }, PACEKEY = 'schneetreiben-takt';
+const PACE = { fast: false, iv: 16.7, every: 2, raf: 0, n: 0, late: 0, work: 0, t: 0, wait: 2, tries: 0, slow: 0, odd: false }, PACEKEY = 'schneetreiben-takt2';          // takt2: a picture costs less since the shadows ask less, so every phone gets a fresh try at 60
 try { if (Date.now() - (+localStorage.getItem(PACEKEY) || 0) < 3 * 864e5) PACE.wait = 1e9; } catch (e) { }          // this phone gave up on 60 three times lately: do not try again for some days
+/* saver mode on a phone: how calm and how sharp the picture is. A phone packs two to four real pixels into every plain one, so the plain density looks
+   blocky there and edges crawl. The pace always comes first. Every start begins with the plain picture, as light as the game ever was: that is where 60
+   pictures a second get their try and where the phone's own pace is measured (base). Only then the picture takes a step up the ladder (L: density, smooth
+   edges), first straight to the step this phone held last time, then one more every few seconds. Smooth edges come first: they calm the picture more than
+   a quarter more pixels and cost less. A fresh step has to pass two windows without losing pace (proof); if it costs pictures it is taken back at once and
+   stays the ceiling (top) for a long while (gap). A step is never paid for with the pace: 60 is only ever given up at the plain picture.
+   Each pace remembers its own step (mem.f at 60, mem.c at the steady 30). lv: step in use, want: step to return to, up: seconds of clean running until
+   the next step or the next try at the ceiling. If the smooth edges themselves are too much for a phone, the ladder without them takes over for some days */
+const SHARP = { on: false, L: [[1, 0]], lv: 0, want: 0, top: 3, up: 0, gap: 300, proof: 0, base: 0, bad: 0, dirty: false, kind: '', mem: { no: 0, f: null, c: null } }, SHARPKEY = 'schneetreiben-bild', SHARPMAX = 1.35e6;          // never more pixels than this in all: tablets, and memory
+const SHARPL = aa => aa ? [[1, 0], [1, 1], [1.25, 1], [1.5, 1]] : LEAN ? [[1, 0], [1.25, 0], [1.5, 0]] : [[1, 0], [1.25, 0], [1.5, 0], [1.75, 0]];          // with smooth edges every pixel has four samples, so they stop at 1.5; after a crash no smooth edges, they need the most memory
+function sharpInit() {
+  const S = SHARP; S.on = SPAR && PHONE; if (!S.on) return;
+  try { const o = JSON.parse(localStorage.getItem(SHARPKEY) || 'null'); if (o && typeof o === 'object') for (const k of ['no', 'f', 'c']) if (o[k]) S.mem[k] = o[k]; } catch (e) { }
+  S.L = SHARPL(!LEAN && aaCan() && !(Date.now() - S.mem.no < 3 * 864e5)); sharpLoad();
+}
+const sharpKind = () => PACE.fast || (PACE.wait < 1e8 && PACE.wait > -20) ? 'f' : 'c';          // f: at 60 or about to try for it, c: the steady 30 (60 given up, or out of reach for a while because the processor is too slow)
+function sharpLoad() {                              // a new start or a new pace: plain first, then back to what this pace held last time. A step that failed may be tried again after a day
+  const S = SHARP, k = sharpKind(), m = S.mem[k], now = Date.now(), n = S.L.length - 1, ok = m && now - m.t < 14 * 864e5; S.kind = k;
+  S.top = ok && now - m.tt < 864e5 ? clamp(m.top | 0, 0, n) : n; S.want = ok ? clamp(m.lv | 0, 0, S.top) : 0; S.up = S.top < n && S.want >= S.top ? 1800 : 0; S.gap = 300; S.proof = S.base = S.bad = 0; sharpTo(0);
+}
+const sharpRatio = (w, h) => Math.max(1, Math.min(window.devicePixelRatio || 1, SHARP.L[SHARP.lv][0], Math.sqrt(SHARPMAX / Math.max(1, w * h))));
+const sharpStore = () => { try { localStorage.setItem(SHARPKEY, JSON.stringify(SHARP.mem)); } catch (e) { } };
+function sharpSave(fail) { const S = SHARP, m = S.mem[S.kind], now = Date.now(); S.mem[S.kind] = { lv: S.lv, top: S.top, t: now, tt: fail ? now : m && m.tt || 0 }; sharpStore(); }
+function sharpTo(lv) { const S = SHARP; lv = clamp(lv, 0, S.L.length - 1); if (!S.on || lv === S.lv) return false; S.lv = lv; S.dirty = true; return true; }          // the canvas itself changes at the start of the next picture, else this one would flash black
+function sharpDown(share) {                        // pictures were dropped: one step back (two if it was bad), and that step stays the ceiling for a while
+  const S = SHARP; if (!S.on || !S.lv) return false;
+  if (S.proof > 0 && S.L[S.lv][1] && !S.L[S.lv - 1][1]) { sharpNoAA(); return true; }          // it was the smooth edges that did not hold: on without them
+  sharpTo(S.lv - (share > .35 ? 2 : 1)); S.top = S.lv; S.gap = Math.min(3600, S.gap * 2); S.up = S.gap; S.proof = S.bad = S.want = 0; sharpSave(true); return true;
+}
+function sharpUp(sec, share, mid) {                // one window of 2.5 s is over. share: how many pictures came late, mid: ms from picture to picture
+  const S = SHARP; if (!S.on) return;
+  if (S.proof > 0) { if (share > .05 || mid > S.base * 1.04 + .2) sharpDown(share); else if (--S.proof === 0) sharpSave(); return; }
+  if (S.lv > 0 && (mid > S.base * 1.06 + .3 || (share > .04 && ++S.bad > 1))) { sharpDown(share); return; }          // it held once, but not any more (the phone got warm)
+  if (share > .02) { S.up = Math.max(S.up, 8); return; } S.bad = 0;
+  const n = S.L.length - 1;
+  if (S.want > S.lv) { S.base = mid; sharpTo(S.want); S.want = 0; S.proof = 2; S.up = S.top < n && S.lv >= S.top ? 1800 : 8; return; }
+  S.up -= sec; if (S.up > 0) return;
+  if (S.lv >= S.top) { if (S.top >= n) { S.up = 1e9; return; } S.top++; }
+  S.base = mid; if (sharpTo(S.lv + 1)) { S.proof = 2; S.up = 8; } else S.up = 1e9;
+}
+function sharpNoAA() {                              // the smooth edges cost pictures or do not work on this phone: back to plain, and from here on the ladder without them
+  const S = SHARP; S.mem.no = Date.now(); S.mem.f = S.mem.c = null; sharpStore(); if (!S.on) return;
+  S.L = SHARPL(false); S.top = S.L.length - 1; S.want = S.proof = S.bad = 0; S.up = 8; S.gap = 300; if (S.lv) { S.lv = 0; S.dirty = true; }
+}
+/* Smooth edges on a phone. What the canvas itself offers is fixed when the page loads, so the game draws into a frame of its own with four samples per
+   pixel and copies the result onto the canvas. That can be switched on and off while playing, and so it is tried and taken back like any other step.
+   three keeps thinking it draws onto the canvas: the frame sits in the place three keeps for a headset. If a browser cannot do it the picture is drawn
+   plainly as before (ok: false) */
+const AA = { ok: null, fb: null, col: null, dep: null, w: 0, h: 0, fmt: 0, seen: false, px: null };
+function aaCan() {
+  if (AA.ok === null) { AA.ok = false; try { const gl = renderer.getContext(); AA.ok = !!(renderer.capabilities.isWebGL2 && gl.blitFramebuffer && renderer.state.bindXRFramebuffer && gl.getParameter(gl.MAX_SAMPLES) >= 4 && !gl.getContextAttributes().antialias); } catch (e) { } }
+  return AA.ok;
+}
+function aaBind(fb) { const gl = renderer.getContext(); renderer.state.bindXRFramebuffer(fb); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); renderer.setRenderTarget(null); }          // three and the chip agree again on where the picture goes
+function aaOff(fail) {
+  if (AA.fb) { const gl = renderer.getContext(); aaBind(null); gl.deleteFramebuffer(AA.fb); gl.deleteRenderbuffer(AA.col); gl.deleteRenderbuffer(AA.dep); AA.fb = AA.col = AA.dep = null; AA.w = AA.h = 0; }
+  if (fail) { AA.ok = false; sharpNoAA(); }
+}
+function aaOn(w, h) {                               // the frame in the size of the canvas; the copy is tried once right away, since browsers differ in which colour format they take for it
+  const gl = renderer.getContext();
+  try {
+    if (!AA.fb) { AA.fb = gl.createFramebuffer(); AA.col = gl.createRenderbuffer(); AA.dep = gl.createRenderbuffer(); }
+    for (const f of AA.fmt ? [AA.fmt] : gl.getContextAttributes().alpha ? [gl.RGBA8, gl.RGB8] : [gl.RGB8, gl.RGBA8]) {
+      while (gl.getError()) { }
+      gl.bindRenderbuffer(gl.RENDERBUFFER, AA.col); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, f, w, h);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, AA.dep); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, gl.DEPTH_COMPONENT24, w, h); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, AA.fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, AA.col); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, AA.dep);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) continue;
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      if (!gl.getError()) { AA.fmt = f; AA.w = w; AA.h = h; aaBind(AA.fb); return true; }
+    }
+  } catch (e) { }
+  aaOff(true); return false;
+}
+function aaShow() {                                 // the finished picture onto the canvas; after that the chip may forget the samples, so it never has to write them out
+  const gl = renderer.getContext();
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, AA.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, AA.w, AA.h, 0, 0, AA.w, AA.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+  let ok = true;
+  if (!AA.seen) {                                   // the very first time: did a picture arrive at all? The night sky is dark, but never pitch black everywhere
+    AA.seen = true; const px = new Uint8Array(4); let sum = gl.getError() ? -1e9 : 0; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    for (let i = 0; i < 9; i++) { gl.readPixels(Math.floor(AA.w * (.1 + .4 * (i % 3))), Math.floor(AA.h * (.1 + .4 * Math.floor(i / 3))), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); sum += px[0] + px[1] + px[2]; }
+    ok = sum > 0;
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, AA.fb); return ok;
+}
 function paceGo(now) {
   const P = PACE, d = now - P.raf; P.raf = now; if (d > 3 && d < 60) P.iv += (d - P.iv) * (d < P.iv ? .3 : .01);
   P.every = Math.max(1, Math.round((P.fast ? 16.67 : 33.33) / P.iv)); return now - _last >= (P.every - .5) * P.iv;
 }
 function paceTick(gap, work) {                      // gap: time since the picture before this one, work: how long the processor needed for this one, both in ms
-  const P = PACE; if (G.mode !== 'play' || gap > 400) { P.n = P.late = P.work = P.t = 0; return; }
+  const P = PACE, S = SHARP; if (G.mode !== 'play' || gap > 400) { P.n = P.late = P.work = P.t = 0; return; }
   P.odd = !P.odd; P.n++; P.t += gap; P.work += work; if (gap > (P.every + .6) * P.iv) P.late++; if (P.wait < 1e8) P.wait -= gap / 1000;
   const share = P.late / P.n; if (P.fast ? P.t < 2500 && !(P.n > 24 && share > .35) : P.t < 2500) return;
-  const w = P.work / P.n; P.n = P.late = P.work = P.t = 0;
-  if (P.fast) { if (share > .1) { P.fast = false; P.tries++; P.wait = P.tries < 3 ? 40 * P.tries : 1e9; if (P.tries === 3) try { localStorage.setItem(PACEKEY, Date.now()); } catch (e) { } } return; }
-  if (PHONE && P.wait <= 0 && share < .05 && w < 8.5 && P.iv < 25) { P.fast = true; return; }
+  const w = P.work / P.n, sec = P.t / 1000, mid = P.t / P.n; P.n = P.late = P.work = P.t = 0;
+  const kind = () => { if (S.on && sharpKind() !== S.kind) sharpLoad(); };
+  if (P.fast) {
+    if (share > .1) { if (sharpDown(share)) return;          // the sharpness goes first, the pace last
+      P.fast = false; P.tries++; P.wait = P.tries < 3 ? 40 * P.tries : 1e9;
+      if (P.tries === 3) try { localStorage.setItem(PACEKEY, Date.now()); } catch (e) { }
+      kind(); return; }
+    sharpUp(sec, share, mid); return;
+  }
+  if (PHONE && P.wait <= 0 && share < .05 && w < 8.5 && P.iv < 25) { P.fast = true; kind(); return; }
+  if (S.on) {
+    kind();
+    if (S.kind === 'c') {                           // 60 is off the table: now the steady 30 may get sharper
+      if (share > .15 || mid > 37) { if (sharpDown(mid > 45 ? 1 : share)) return; }
+      else sharpUp(sec, share, mid);
+    }
+  }
   if (share > .3) { if (++P.slow === 2) shadowsOn(false); } else P.slow = 0;
+}
+/* The shadow picture is a second drawing of everything that throws a shadow, about a third on top of every picture. At 60 pictures a second it is
+   drawn afresh for every other picture only, and for both halves of a split screen once: a shadow that is a sixtieth of a second old cannot be told apart */
+const SHD = { on: true, n: 0 };
+function shadowBeat() {
+  const m = renderer.shadowMap; if (!m.enabled || !SHD.on) return;
+  if (SPAR && PACE.fast && G.mode === 'play') { m.autoUpdate = false; m.needsUpdate = (SHD.n ^= 1) === 1; } else m.autoUpdate = true;
 }
 /* shadows away without touching the materials: the shadow picture is wiped once and then left alone. Switching them off for real rebuilds every program, and the game stands still for that */
 function shadowsOn(on) {
-  if (!renderer.shadowMap.enabled || renderer.shadowMap.autoUpdate === on) return; renderer.shadowMap.autoUpdate = on; if (on || !moon.shadow.map) return;
+  if (!renderer.shadowMap.enabled || SHD.on === on) return; SHD.on = on; renderer.shadowMap.autoUpdate = on; renderer.shadowMap.needsUpdate = false; if (on || !moon.shadow.map) return;
   const c = renderer.getClearColor(new THREE.Color()), a = renderer.getClearAlpha(); renderer.setRenderTarget(moon.shadow.map); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.setRenderTarget(null); renderer.setClearColor(c, a);
 }
 function frame(now) {
   requestAnimationFrame(frame);
   if (SPAR && !paceGo(now)) return; const t0 = performance.now(), gap = now - _last;
-  { const cv = $('gl'); if (cv.clientWidth + 'x' + cv.clientHeight !== _rsz) resize(); }          // a size change no event told us about                  // saver mode: every other screen refresh, so a series can keep playing next to the game
+  { const cv = $('gl'); if (SHARP.dirty || cv.clientWidth + 'x' + cv.clientHeight !== _rsz) { SHARP.dirty = false; resize(); } }          // a size change no event told us about                  // saver mode: every other screen refresh, so a series can keep playing next to the game
   let dt = Math.min(.05, (now - _last) / 1000 || .016); _last = now;
   pollPad(dt); coopPoll();
   if (G.mode !== _lm) { if (G.mode !== 'play') auQuiet(); _lm = G.mode; }       // no engine drone behind the map or a shop window
@@ -8408,7 +8639,7 @@ function frame(now) {
   if (SNOW.pts && G.mode !== 'garage') snowTick(dt);
   const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage';
   if (still && _rm === G.mode) return; _rm = still ? G.mode : '';
-  coopRender(); if (SPAR) paceTick(gap, performance.now() - t0);
+  shadowBeat(); coopRender(); if (SPAR) paceTick(gap, performance.now() - t0);
 }
 let _rm = '';
 /* the map is 2 MB: on a shaky phone connection it gets two more tries (fresh, past every cache) before giving up */
@@ -8449,7 +8680,7 @@ const CARS = {
   muscle: { n: 'Muscle-Coupé', price: 2600, acc: 15.5, vmax: 35, grip: 6.4, turn: 2.6, stock: 4, armor: .9, mass: 1.15, de: 1.7, col: 0x1d2a4a, pitch: .7, tags: ['Driftmaschine', 'Schnell'], d: 'V8, Heckantrieb, null Vernunft. Driftet fast von allein.' },
   stromer: { n: 'Stromer', price: 3400, acc: 19, vmax: 33, grip: 8.2, turn: 2.8, stock: 6, armor: 1, mass: 1.2, col: 0xd8dbe2, pitch: 2.2, vol: .25, att: .55, tags: ['Flüsterleise', 'Brutaler Antritt'], d: 'Elektro-Limousine. Brutaler Antritt, flüsterleise: Streifen werden später misstrauisch.' },
   schlitten: { n: 'Schlitten vom Weihnachtsmann', price: 0, quest: true, sleigh: true, acc: 14.5, vmax: 32.5, grip: 8.6, turn: 3.0, stock: 10, armor: 1.1, mass: 1.0, offroad: true, att: 1.4, col: 0xc8202a, pitch: 1.5, vol: .45, tags: ['Großer Geschenkesack', 'Gleitet durch den Park', 'Fällt auf'], d: 'Rot und gold, zwei Rentiere vorne dran, Rudolph mit Nase. Gewonnen, nicht gekauft.' },
-  super: { n: 'Supersportler', price: 9000, acc: 22, vmax: 42, grip: 9.6, turn: 3.1, stock: 2, armor: 1.6, mass: .65, att: 1.5, de: 1.2, col: 0xd11a1a, pitch: 1.35, tags: ['Schnellster im Kiez', 'Fällt sofort auf', 'Federleicht: rammt schlecht'], d: 'Italienisch, zwölf Zylinder, flach wie eine Flunder. Jede Streife dreht sich nach dir um. Wer damit rammt, verliert.' },
+  super: { n: 'Supersportler', price: 9000, acc: 25, vmax: 35.3, grip: 11, turn: 3.1, brk: 1.5, stock: 2, armor: 1.6, mass: .65, att: 1.5, de: 1.2, col: 0xd11a1a, pitch: 1.35, tags: ['Schnellster im Kiez', 'Fällt sofort auf', 'Federleicht: rammt schlecht'], d: 'Italienisch, zwölf Zylinder, flach wie eine Flunder. Bremst und klebt wie kein anderer. Jede Streife dreht sich nach dir um. Wer damit rammt, verliert.' },
 };
 const CAR_ORDER = ['taxi', 'roller', 'pappe', 'benz', 'suv', 'kasten', 'hatch', 'pickup', 'muscle', 'stromer', 'super'];
 /* Body shapes, x forward. Every car is a side profile pushed through its width, so hoods, windscreens and tails slope.
@@ -8870,7 +9101,7 @@ function readCode(code) {
 }
 function carStats(t, lv) {
   t = t || GAR.cur; const c = CARS[t], l = lv || GAR.lv[t];
-  return { acc: c.acc * (1 + .1 * l.motor), vmax: c.vmax * (1 + .06 * l.motor), grip: c.grip * (1 + .12 * l.fahrwerk), turn: c.turn * (1 + .06 * l.fahrwerk), armor: c.armor * (1 - .2 * l.panzer), stock: c.stock + 2 * l.fach, hide: l.fach >= 3, att: c.att || 1, de: c.de || 1, pitch: c.pitch || 1, vol: c.vol == null ? 1 : c.vol, mass: c.mass * (1 + .1 * l.panzer), offroad: !!c.offroad, L: SHAPE[t].L };
+  return { acc: c.acc * (1 + .1 * l.motor), vmax: c.vmax * (1 + .06 * l.motor), grip: c.grip * (1 + .12 * l.fahrwerk), turn: c.turn * (1 + .06 * l.fahrwerk), armor: c.armor * (1 - .2 * l.panzer), stock: c.stock + 2 * l.fach, hide: l.fach >= 3, att: c.att || 1, de: c.de || 1, brk: c.brk || 1, pitch: c.pitch || 1, vol: c.vol == null ? 1 : c.vol, mass: c.mass * (1 + .1 * l.panzer), offroad: !!c.offroad, L: SHAPE[t].L };
 }
 function applyCar(paint) {
   G.cs = carStats(); G.maxStock = G.cs.stock; G.stock = Math.min(G.stock, G.maxStock); G.up.funk = GAR.funk; G.up.radar = GAR.blitz; G.mateMax = 2 + GAR.cup + (P.sp && P.sp.lars ? 1 : 0); G.kitMax = 2 + GAR.tool; PL.de = G.cs.de;
@@ -9771,7 +10002,7 @@ class Racer extends Car {
       this.boost--; this.bt = 4.5; say(this.x, this.y, 'Turbo!'); sfx('turbo', clamp(1 - pd / 140, .25, 1));
     }
     const on = this.bt > 0; this.flame.visible = on; this.flame.scale.x = on ? .8 + Math.random() * .5 : 1;
-    this.vmax = this.base * ease * push * (on ? 1.35 : 1); this.acc = this.acc0 * (on ? 2.4 : 1); this.grip = this.grip0 * (on ? 1.8 : 1);
+    this.vmax = this.base * ease * push * (on ? 1.17 : 1); this.acc = this.acc0 * (on ? 1.75 : 1); this.grip = this.grip0 * (on ? 1.8 : 1);
     const diff = angDiff(Math.atan2(ty - this.y, tx - this.x), this.a); let thr = 1, st = clamp(diff * 2.6, -1, 1);
     const cf = this.trait === 'kurve' ? .5 : this.trait === 'speed' ? 1.4 : this.trait === 'wendig' ? .6 : 1, vc = this.vmax * (1 - (.62 - hd * .45) * cf * clamp(this.corner / 1.5, 0, 1)), dc = this.apx && this.corner ? hyp(this.apx[0] - this.x, this.apx[1] - this.y) : 999;
     if (this.corner > .45 && sp > vc && dc < 6 + (sp * sp - vc * vc) / 15) thr = -1;                    // brake for the corner
@@ -11319,7 +11550,7 @@ function abzCars(id) {
 }
 function abzStart(id, rid, n, T) {
   const R = G.rev; if (R.chase) { R.chase.t = Math.max(R.chase.t, 30); return; }
-  const cars = abzCars(id).filter(c => !c.loot).slice(0, n || 1); for (const c of cars) { c.leave = false; for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40); }      // cars still driving off from the last chase turn round      // close by: they come from round the corner
+  const cars = abzCars(id).filter(c => !c.loot).slice(0, n || 1); for (const c of cars) { c.leave = false; for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40, cars.length > 1 && c === cars[0]); }      // cars still driving off from the last chase turn round      // close by: they come from round the corner, and when there are several, one of them from ahead
   R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false };
   toast('Abzieher ' + CREWS[id].gen + ' sind hinter dir her. Häng sie ab!', 'bad'); sfx('heat');
 }
@@ -11669,8 +11900,8 @@ function chapList() {                                   // the career page: the 
 const HELP = [
   { u: 'taxi', t: 'Taxi', l: () => ['Gelbe Säule: Fahrgast. Reinfahren, dann geht das Fenster auf.', 'Die gelbe Linie führt zum Ziel. Wer schnell und ohne Kratzer ankommt, bekommt Trinkgeld.', 'Am Ende jeder Nacht zeigt der Bon, was übrig bleibt.'] },
   { u: 'taxi', t: 'Päckchen und Mischa', l: () => ['Ware gibt es an den Tickern (lila Säulen). Bestellungen kommen aufs Handy, ' + hint('yes') + ' nimmt an.', 'Blaue Säule: Kunde. Reinfahren, übergeben. Zu spät zahlt weniger.', 'Auf K kaufen geht, aber Mischa will sein Geld bis zur genannten Uhrzeit. Sonst schickt er sein Inkasso.'] },
-  { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
-  { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
+  { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Je schneller dein Auto, desto schneller ihre Wagen. Ab drei Sternen kommen dir auch welche entgegen.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
+  { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Schnelle Autos driften in scharfen Kurven von selbst: einfach auf dem Gas bleiben und lenken.', 'Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo. Mit etwas Glück steckt auch in einer Pfandflasche am Straßenrand eine.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
   { u: 'ziele', t: 'Ziele und Respekt', l: () => NEWS.ziele.l },
   { u: 'lauf', t: 'VIPs', l: () => NEWS.lauf.l },
   { u: 'rennen', t: 'Rennen', l: () => NEWS.rennen.l },
@@ -12072,7 +12303,7 @@ function initTouch() {
   document.addEventListener('contextmenu', e => { if (TCH.on && !field(e)) e.preventDefault(); });
   document.addEventListener('dblclick', e => { if (TCH.on && !field(e)) e.preventDefault(); });
   addEventListener('blur', () => { TCH.gas = TCH.brk = false; TCH.st = 0; });
-  const on = () => { TCH.on = true; if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); if (_q === 2 && !SPAR) { _q = 1; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); resize(); } } };
+  const on = () => { TCH.on = true; if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); if (_q === 2 && !SPAR && !PHONE) { _q = 1; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); resize(); } } };
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') on(); }, true);
   if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) on();
   // a tap on a greyed-out window option says why it is out, instead of doing nothing
