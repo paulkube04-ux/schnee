@@ -1884,7 +1884,7 @@ function mkTextures() {
    floor, row 1 the floor above the shops, row 7 the one under the eaves) and eight window bays wide. The picture holds no colours, only what is what:
    red = wall, green = stucco, frames, parapets, blue = window pane. The colour of the wall and of the trim comes from the house, and which windows are lit
    is thrown afresh for every window of every house, so no two fronts look the same. The kinds (kiez.json stil, see werkzeug/farben/putz.py):
-   0 rich stucco, 1 calm stucco with arches and paired windows, 2 brick, 3 plain plaster, 4 the 1920s, 5 post-war, 6 new, 7 prefabricated slab ---------- */
+   0 rich stucco (only where photos show it), 1 calm stucco with arches and paired windows, 2 brick, 3 plain plaster, 4 the 1920s, 5 post-war, 6 new, 7 prefabricated slab ---------- */
 const FASROW = 64, NACHT = { e: { value: 1 }, l: { value: new THREE.Color(.56, .45, .29) } };          // e: lit windows, l: light of the street lamps (both fade at dawn)
 function facadePic() {
   const S = !SPAR && renderer.capabilities.maxTextureSize >= 8192 ? 2 : 1, cv = document.createElement('canvas'); cv.width = 256 * S; cv.height = 4096 * S; const g = cv.getContext('2d');
@@ -1971,7 +1971,8 @@ function fasMat(m, stuck) {
       float fz = fract(sin(dot(fc, vec2(12.9898, 78.233)) + fs * 3.171) * 43758.5453), fq = .2 + .3 * fract(fs * .6180), ft = fz / fq;
       vec3 fl = fz > fq ? vec3(0.) : ft < .42 ? vec3(1., .85, .54) : ft < .66 ? vec3(1., .77, .43) : ft < .82 ? vec3(1., .95, .77) : ft < .95 ? vec3(1., .7, .33) : ft < .99 ? vec3(.62, .77, 1.) : vec3(1., .53, .83);
       fl = mix(fl, vec3(1., .82, .52) * fq, clamp(fwidth(fw.x) * 1.5 - .3, 0., 1.));
-      diffuseColor.rgb = fa.r * vColor.rgb + fa.g * vTrim.rgb + fa.b * vec3(.2, .22, .29);`).replace('#include <color_fragment>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = fa.b * fl * nachtE;');
+      vec3 wa = (fa.r * vColor.rgb + fa.g * vTrim.rgb) * (1. - (.04 + .1 * fract(fs * .3777)) * exp(-max(vHo, 0.) * .55));      // the plaster is a little darker at the foot
+      diffuseColor.rgb = wa + fa.b * vec3(.2, .22, .29);`).replace('#include <color_fragment>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = fa.b * fl * nachtE;');
     else f = f.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(' + (XMAS ? '.82, .87, .95' : '.33, .35, .39') + '), vUp * .8);');      // ledges are covered with sheet metal (or snow), and a balcony is open at the top
     const lamp = stuck ? '.8' : 'vColor.a';
     f = f.replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', `vec3 outgoingLight = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * vec3(1.12, 1.09, .88) + diffuseColor.rgb * nachtL * (${lamp} * exp(-max(vHo, 0.) * .1)) + totalEmissiveRadiance;`);
@@ -2409,7 +2410,8 @@ function fasBay(gb, cx, cy, inx, iny, ang, w, d, h0, h1, L) {
   fasWall(gb, cx - dx, cy - dy, cx - dx + ox, cy - dy + oy, 0, 1, h0, h1, W); fasWall(gb, cx + dx + ox, cy + dy + oy, cx + dx, cy + dy, 0, 1, h0, h1, W);
   I.stuck.add(cx + ox * .5, cy + oy * .5, h0 - .22, ang, w + .16, .24, d + .1, L.th); I.stuck.add(cx + ox * .55, cy + oy * .55, h1, ang, w + .3, .3, d + .3, L.th);
 }
-function altbauTrim(gb, x0, y0, x1, y1, h1, inx, iny, street, fl, bays, joint, gf, fh, den, w) {
+/* sm: what street photos show on this front (kiez.json schmuck, werkzeug/farben): 1 2 4 balconies on the left, in the middle, on the right, 8 16 32 bay windows there. Nothing is made up */
+function altbauTrim(gb, x0, y0, x1, y1, h1, inx, iny, street, fl, bays, joint, gf, fh, sm, w) {
   const FB = k => k ? gf + fh * (k - 1) : 0;                                            // where storey k starts
   const L = hyp(x1 - x0, y1 - y0); if (L < .5 || h1 < 6) return;
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ang = Math.atan2(y1 - y0, x1 - x0), dx = (x1 - x0) / L, dy = (y1 - y0) / L, K = w.kind, glatt = K === 3;
@@ -2419,18 +2421,14 @@ function altbauTrim(gb, x0, y0, x1, y1, h1, inx, iny, street, fl, bays, joint, g
   if (!glatt) band(gf - .16, .32, .36, w.th, .34);                                      // string course over the shop floor
   if (L < 2) return;
   if (joint) I.stuck.add(x0 - inx * .12, y0 - iny * .12, .8, ang, .55, h1 - 1.4, .24, hx3(mix3(w.cw, [0, 0, 0], .14)));      // every stretch is its own house: a pilaster strip where two houses meet
-  const hv = hsh(mx * 1.7, my * .9), hp = hsh(my * .77, mx * 1.31), at = j => (j + .5) / bays;
-  if (fl >= 4 && L >= 10 && bays >= 4 && hv > (den ? .4 : glatt ? .9 : .58)) {                          // bay windows over the floors above the shops: left, right or on both sides
-    const ew = Math.min(3.5, L / bays * 1.12), top = FB(fl - 1) - .1, l = bays >= 6 && hp < .3 ? [1, bays - 2] : hp < .55 ? [1] : hp < .8 ? [bays - 2] : [bays >> 1];
-    for (const j of l) fasBay(gb, lerp(x0, x1, at(j)), lerp(y0, y1, at(j)), inx, iny, ang, ew, .95, gf + .16, top, w);
-    return;
-  }
-  if (fl < 4 || L < 6 || hsh(mx, my) > (glatt ? .3 : .5)) return;
-  // balconies above the shop floor, one over the other, in front of the middle window or of one on either side: iron railings, or solid ones in the colour of the trim
-  const bw = L / bays, W2 = Math.min(2.7, bw * .86), hw = W2 / 2, solid = hp > .55, l = bays >= 5 && hp * 7 % 1 < .4 ? [1, bays - 2] : [bays >> 1], IRON = 0x2a2d35, SLAB = hx3(mix3(w.cw, [0, 0, 0], .1));
+  if (!sm || L < 6 || fl < 3) return;
+  const hp = hsh(my * .77, mx * 1.31), at = j => (j + .5) / bays, spalten = m => [m & 1 ? bays > 3 ? 1 : 0 : -1, m & 2 ? bays >> 1 : -1, m & 4 ? bays > 3 ? bays - 2 : bays - 1 : -1].filter((j, i, l) => j >= 0 && l.indexOf(j) === i), ek = spalten(sm >> 3 & 7);
+  for (const j of ek) fasBay(gb, lerp(x0, x1, at(j)), lerp(y0, y1, at(j)), inx, iny, ang, Math.min(3.5, L / bays * 1.12), .95, gf + .16, FB(fl - 1) - .1, w);
+  // balconies above the shop floor, one over the other: solid parapets in the colour of the plaster, or iron railings
+  const bw = L / bays, W2 = Math.min(3, bw * .95), hw = W2 / 2, solid = hp > .4, l = spalten(sm & 7).filter(j => !ek.includes(j)), IRON = 0x2a2d35, SLAB = hx3(mix3(w.cw, [0, 0, 0], .1)), BR = hx3(mix3(w.cw, [1, 1, 1], .08));
   for (const j of l) for (let k = 2; k < fl; k++) {
     const cx = lerp(x0, x1, at(j)), cy = lerp(y0, y1, at(j)), h = FB(k) + .22;
-    if (solid) { I.stuck.add(cx - inx * .6, cy - iny * .6, h - .2, ang, W2, 1.1, 1.2, k & 1 && hp > .8 ? SLAB : w.th); continue; }
+    if (solid) { I.stuck.add(cx - inx * .6, cy - iny * .6, h - .2, ang, W2, 1.1, 1.2, BR); continue; }
     I.stuck.add(cx - inx * .6, cy - iny * .6, h - .2, ang, W2, .2, 1.2, SLAB); I.deco.add(cx - inx * 1.17, cy - iny * 1.17, h, ang, W2, .95, .07, IRON);
     for (const sd of [-hw + .03, hw - .03]) I.deco.add(cx + dx * sd - inx * .6, cy + dy * sd - iny * .6, h, ang, .07, .95, 1.2, IRON);
   }
@@ -2454,7 +2452,7 @@ function wallRing(gb, r, h0, h1, pal, ex, dl) {
         for (const [s, t] of solidOf(op)) part(s, t, h0); for (const [s, t] of op) { part(s, t, hg); durchFrame(lerp(x0, x1, s), lerp(y0, y1, s), lerp(x0, x1, t), lerp(y0, y1, t), inx, iny, hg, C('#8a4a36'), cgb('plain', ax, ay, true)); }
       } else if (alt) {
         const st = !!ex && !ex.flat && street, n = Math.max(1, Math.round(floors)), fh = h1 / n, w = Object.assign(houseLook(hsh(x0, y1) < .55 ? 0 : hsh(y0, x1) < .6 ? 1 : 3, col, x0 + y0 * 7), { rows: fasRows(n, fh, fh, st), u0: u0 * 16, u1: u0 * 16 + bays, la: .7, lb: .7 }), fb = cgb('fas', ax, ay, true);
-        fasWall(fb, x0, y0, x1, y1, 0, 1, 0, h1, w); altbauTrim(fb, x0, y0, x1, y1, h1, inx, iny, st, n, bays, p > 0, fh, fh, false, w);
+        fasWall(fb, x0, y0, x1, y1, 0, 1, 0, h1, w); altbauTrim(fb, x0, y0, x1, y1, h1, inx, iny, st, n, bays, p > 0, fh, fh, 0, w);
       } else if (bw) fasWall(fw, x0, y0, x1, y1, 0, 1, 0, h1, bw);
       else gb.quad(x0, y0, h0, x1, y1, h0, x1, y1, h1, x0, y0, h1, col, [u0, v0, u1, v0, u1, v1, u0, v1]);
       if (!ex) continue;
@@ -2558,20 +2556,19 @@ function houseDoor(x, y, inx, iny, ang, step, alt, th, gf) {
   else { put(.6, z + hD + .22, w + .8, .12, 1.2, 0x5a5f6a); put(.2, z + .5, w * .45, hD - .8, .16, 0xdfeaf0, true); }
   if (step) { put(.55, 0, w + .3, .15, .9, 0x8a8c94); put(.35, .15, w + .1, .15, .5, 0x9698a0); }
 }
-/* the corner of a block: a tower over the crossing, eight-sided, standing out over the shops, with a hood of its own: pointed, domed, curved or flat.
-   Not measured, only typical for the quarter; a third of the corners has one, and it looks different at every crossing. (x, y) corner, (bx, by) out over the crossing */
-const HAUBE = [[[1.16, 0], [.04, 2.1]], [[1.14, 0], [1.02, .5], [.72, 1.02], [.3, 1.34], [.05, 1.42]], [[1.16, 0], [.74, .42], [.78, .74], [.4, 1.2], [.05, 1.9]], [[1.14, 0], [.98, .55], [.42, .85], [.38, 1.25], [.04, 1.9]]];
-const HAUBC = ['#5c9a86', '#4f8a78', '#474b53', '#3e4249', '#a04c36'].map(C);
-function eckTurm(gb, rg, x, y, bx, by, R, E, w) {
-  const q = hsh(x * .37 + 2, y * .61), q2 = hsh(y * .43, x * .29 + 4), a0 = Math.atan2(by, bx), cx = x - bx * R * .42, cy = y - by * R * .42, h0 = w.rows[0][1] + .3, up = 1.4 + q2 * 1.6, top = E + up, S = Math.PI / 4;
+/* a tower on the corner of a block, eight-sided, with a hood of its own. Only where one really stands: kiez.json turm lists the eight of the quarter, found by
+   comparing all 597 street corners with the aerial photo, the surface model and street photos (werkzeug/farben/LIESMICH.md). (x, y) corner, (bx, by) out over the
+   crossing, form: which hood, laterne: a small one that stands on the roof only */
+const HAUBE = [[[1.13, 0], [.04, .8]], [[1.1, 0], [1, .45], [.72, .85], [.35, 1.08], [.05, 1.15]]];                      // a flat tent, a dome
+function eckTurm(gb, rg, x, y, bx, by, R, E, w, up, form, farbe, laterne) {
+  const a0 = Math.atan2(by, bx), tief = laterne ? 1.2 : .42, cx = x - bx * R * tief, cy = y - by * R * tief, h0 = laterne ? E - .6 : w.rows[0][1] + .3, top = E + up, S = Math.PI / 4;
   const at = (r, k) => [cx + Math.cos(a0 + (k - .5) * S) * r, cy + Math.sin(a0 + (k - .5) * S) * r], ring = (g, r0, h0, r1, h1, col, k0, k1) => { for (let k = k0; k < k1; k++) { const a = at(r0, k), b = at(r0, k + 1), c = at(r1, k + 1), d = at(r1, k); if (g === rg) rg.quad(a[0], a[1], h0, b[0], b[1], h0, c[0], c[1], h1, d[0], d[1], h1, col); else fasPlain(g, a[0], a[1], h0, b[0], b[1], h0, c[0], c[1], h1, d[0], d[1], h1, col); } };
   const v = Object.assign({}, w, { rows: w.rows.concat([[E, top, 7, 8]]), cw: mix3(w.cw, [1, 1, 1], .12) }), tr = w.tr.map(t => t / 255);
   for (let k = -2; k <= 2; k++) { const a = at(R, k), b = at(R, k + 1); fasWall(gb, a[0], a[1], b[0], b[1], 0, 1, h0, top, Object.assign(v, { u0: 11 + k, u1: 12 + k })); }
   ring(gb, R, E, R, top, v.cw, 3, 6);                                                  // the back of it, above the roof
-  ring(gb, R * .25, h0 - 1, R, h0, tr, -2, 3); ring(gb, R + .16, h0 - .05, R + .16, h0 + .24, tr, -2, 3); ring(gb, R + .22, top - .1, R + .22, top + .3, tr, 0, 8);
-  const cap = q < .16 ? null : HAUBE[(q * 97 | 0) % 4], col = HAUBC[(q2 * 89 | 0) % 5]; if (!cap) { ring(rg, R + .22, top + .3, .01, top + .3, C('#5a5e66'), 0, 8); (W.ecken = W.ecken || []).push([x, y, bx, by]); return; }
+  if (!laterne) { ring(gb, R * .25, h0 - 1, R, h0, tr, -2, 3); ring(gb, R + .16, h0 - .05, R + .16, h0 + .24, tr, -2, 3); } ring(gb, R + .22, top - .1, R + .22, top + .3, tr, 0, 8);
+  const cap = HAUBE[form], col = C(farbe);
   for (let i = 0; i + 1 < cap.length; i++) ring(rg, R * cap[i][0], top + .3 + R * cap[i][1], R * cap[i + 1][0], top + .3 + R * cap[i + 1][1], shade(col, 1 - i * .05), 0, 8);
-  const t = top + .3 + R * cap[cap.length - 1][1]; I.stuck.add(cx, cy, t - .1, a0, .12, 1.3, .12, 0xc9a04c); I.stuck.add(cx, cy, t + .5, a0, .36, .3, .36, 0xc9a04c);
   (W.ecken = W.ecken || []).push([x, y, bx, by]);
 }
 /* passages through a house (kiez.json durch, from OpenStreetMap): the wall is left open below, side walls and a ceiling are drawn in.
@@ -2695,14 +2692,13 @@ function buildBilder() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, vertexColors: true })); m.frustumCulled = false; m.matrixAutoUpdate = false; scene.add(m); W.bilder = m;
 }
-/* what stands on the eaves towards the street: on some old houses a gable in the middle of the front, on others a row of dormers, on many nothing.
-   It gives every row of houses its own skyline */
-function roofRow(r, sts, w, E, D, hAt, fl, gf, fh, slope, rg) {
+/* what stands on the eaves towards the street: a gable in the middle of the front where street photos show one, now and then a row of dormers, on most nothing */
+function roofRow(r, sts, w, E, R, D, hAt, slope, rg, giebel) {
   const n = r.length / 2, inl = ringArea(r) > 0;
   for (let k = 0; k < n; k++) {
     if (!(sts[k] & 1)) continue; const ax = r[2 * k], ay = r[2 * k + 1], bx = r[2 * ((k + 1) % n)], by = r[2 * ((k + 1) % n) + 1], len = hyp(bx - ax, by - ay); if (len < 9) continue;
     const dx = (bx - ax) / len, dy = (by - ay) / len, inx = inl ? -dy : dy, iny = inl ? dx : -dx, mx = (ax + bx) / 2, my = (ay + by) / 2, ang = Math.atan2(dy, dx), q = hsh(mx * .91 + 3, my * .57), q2 = hsh(my * .63, mx * .87 + 5);
-    if (q < .13 && w.kind < 3 && D > 1.5) {                       // the gable: one more floor over the middle windows, then a triangle, its own little roof running back into the big one
+    if (giebel && D > 1.5) {                       // the gable: one more floor over the middle windows, then a triangle, its own little roof running back into the big one
       const W2 = Math.min(len * .4, 7) / 2, H = 2.7, T = H + (q2 < .5 ? 2 : 1.2), gb = cgb('fas', ax, ay, true), back = D * .95, P = (s, o) => [mx + dx * s + inx * o, my + dy * s + iny * o], [x0, y0] = P(-W2, 0), [x1, y1] = P(W2, 0), [xm, ym] = P(0, 0), c = mix3(w.cw, [1, 1, 1], .1);
       const v = Object.assign({}, w, { kind: w.kind, rows: [[E, E + H, 4, 5]], u0: 8, u1: 8 + Math.max(1, Math.round(W2 * 2 / 3)), la: .1, lb: .1, cw: c }); fasWall(gb, x0, y0, x1, y1, 0, 1, E, E + H, v);
       fasPlain(gb, x0, y0, E + H, x1, y1, E + H, xm, ym, E + T, xm, ym, E + T, c); for (const s of [-1, 1]) { const [ex, ey] = P(W2 * s, 0), [fx, fy] = P(W2 * s, back); fasPlain(gb, ex, ey, E, fx, fy, E, fx, fy, E + H, ex, ey, E + H, mix3(c, [0, 0, 0], .15)); }
@@ -2710,7 +2706,7 @@ function roofRow(r, sts, w, E, D, hAt, fl, gf, fh, slope, rg) {
       rg.quad(ox0, oy0, h, om, on, t, im, io, t, bx0, by0, h, slope); rg.quad(om, on, t, ox1, oy1, h, bx1, by1, h, im, io, t, slope); I.stuck.add(mx - inx * .12, my - iny * .12, E + H - .16, ang, W2 * 2 + .4, .26, .34, w.th);
       continue;
     }
-    if (q > .55) continue;                                        // dormers: a window in a little box, one to four in a row
+    if (q > (R - E > 3.4 ? .8 : .35)) continue;                        // dormers, mostly where the roof has been turned into flats: a window in a little box, one to four in a row
     const m = Math.min(4, Math.max(1, Math.round(len / (4.2 + q2 * 2)))), zinc = q2 < .5 ? 0x6d737b : hx3(shade(slope, .82)), wd = 1.3 + q2 * .7;
     for (let j = 0; j < m; j++) {
       const s = ((j + .5) / m - .5) * len, o = Math.min(1.5, D * .5), x = mx + dx * s + inx * o, y = my + dy * s + iny * o, h = hAt(x, y) - .5; if (!pip(r, x + inx * .8, y + iny * .8)) continue;
@@ -2719,6 +2715,7 @@ function roofRow(r, sts, w, E, D, hAt, fl, gf, fh, slope, rg) {
   }
 }
 function buildHouses() {
+  const schmuck = new Map(), turmE = new Map(); if (W.d.kd) { const l = W.d.kd.schmuck || []; for (let i = 0; i < l.length; i += 2) schmuck.set(l[i], l[i + 1]); for (const t of W.d.kd.turm || []) { const q = turmE.get(t[0]); if (q) q.push(t); else turmE.set(t[0], [t]); } }
   const segs = [], fe = [], kd = W.d.kd, doors = new Map(), SG = new Map(), hofC = new Map((kd && kd.hof || []).map(l => [l[0], l])), kahl = new Set(), bild = new Map(); let hi = -1;
   if (kd) for (let i = 0; i < kd.tuer.length; i += 4) { const k = kd.tuer[i] * 512 + kd.tuer[i + 1]; let l = doors.get(k); if (!l) doors.set(k, l = []); l.push([kd.tuer[i + 2] / 10, kd.tuer[i + 3]]); }
   if (kd) for (const o of W.d.shops || []) { const k = hkey(Math.floor(o[1] / 80), Math.floor(o[2] / 80)); let l = SG.get(k); if (!l) SG.set(k, l = []); l.push(o); }
@@ -2752,7 +2749,7 @@ function buildHouses() {
     if (kd && !kir && !low && fl0 > 2 && E > 7) { gf = alt0 ? 3.7 : 2.9; fl = fl0; fh = (E - gf) / (fl - 1); if (fh < 2.15 || fh > 3.9) { fl = Math.max(2, Math.round((E - gf) / 2.8) + 1); fh = (E - gf) / (fl - 1); } } else gf = fh = E / fl;
     const rowsS = kir ? null : fasRows(fl, gf, fh, true), rowsY = kir ? null : fasRows(fl, gf, fh, false), bw = 2.9 + hsh(id * .33, id * .77) * .65;      // bw: how wide a window bay is in this house
     const dl0 = kir ? null : W.durchH.get(hi), hgOf = d => Math.min(d[1] / 10, kd && !low && gf > 2.6 ? gf - .2 : 9, E - .4); let hg = 0; if (dl0) for (const d of dl0) { hg = hgOf(d); durchInside(d, hg, col, pg); }
-    const sts = [], hof = hofC.get(hi); ei = 0;                  // hof: walls towards the yard in a colour of their own (Carl Legien)
+    const sts = [], hof = hofC.get(hi), sm = schmuck.get(hi) || 0; ei = 0;                  // hof: walls towards the yard in a colour of their own (Carl Legien)
     rings.forEach((r, ri) => {
       const n = r.length / 2, inl = (ringArea(r) > 0) === (ri === 0);         // the house lies to the left of the edge
       // a round front is made of many short walls: its windows run on from one to the next, instead of one squeezed into each
@@ -2809,7 +2806,7 @@ function buildHouses() {
         } else if (bare) {                              // a fire wall: rough plaster, no windows, perhaps a picture
           fasPlain(gb, ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, mix3(look.cw, [.56, .53, .48], .55)); if (bild.has(hi * 512 + ei)) W.bild.push([ax, ay, bx, by, -inx, -iny, 0, E, bild.get(hi * 512 + ei)]);
         } else fasWall(gb, ax, ay, bx, by, 0, 1, 0, E, w);
-        if (!low && !bare) { if (alt) altbauTrim(gb, ax, ay, bx, by, E, inx, iny, front, fl, bays, false, gf, fh, den, w); else neuTrim(mx, my, inx, iny, ang, len, E, front, fl, gf, fh, bays, w); }
+        if (!low && !bare) { if (alt) altbauTrim(gb, ax, ay, bx, by, E, inx, iny, front, fl, bays, false, gf, fh, len > 7 ? sm : 0, w); else neuTrim(mx, my, inx, iny, ang, len, E, front, fl, gf, fh, bays, w); }
         if (ri === 0) sts[k] = (street ? 1 : 0) | (street0 && len >= 2.2 && len < 8.5 ? 2 : 0);
         if (kd && !low) {
           let dl = doors.get(hi * 512 + ei), guess = false;
@@ -2825,16 +2822,8 @@ function buildHouses() {
         }
       }
     });
-    if (kd && alt0 && fl >= 4 && E > 10) {              // corners between two street fronts, sharp or cut off
-      const r = rings[0], n = r.length / 2, inl = ringArea(r) > 0, P = k => [r[2 * ((k + n) % n)], r[2 * ((k + n) % n) + 1]], O = k => { const a = P(k), b = P(k + 1), l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return inl ? [(b[1] - a[1]) / l, (a[0] - b[0]) / l, l] : [(a[1] - b[1]) / l, (b[0] - a[0]) / l, l]; };
-      for (let k = 0; k < n; k++) {
-        const cut = !(sts[k] & 1) && (sts[k] & 2) && O(k)[2] < 6.5, m = cut ? k + 1 : k; if (!(sts[(k + n - 1) % n] & 1) || !(sts[m % n] & 1)) continue;
-        const o = O(k - 1), p = O(m), a = P(k), b = P(m), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, dot = o[0] * p[0] + o[1] * p[1], turn = (o[0] * p[1] - o[1] * p[0]) * (inl ? 1 : -1); if (dot > .55 || dot < -.6 || turn < 0) continue;      // no corner, or one that points inwards
-        if (hsh(x * .71, y * .39) > (den ? .7 : kind === 3 ? .1 : .42) || (dl0 && inDurch(x, y, 4, 2))) continue; const l = hyp(o[0] + p[0], o[1] + p[1]) || 1;
-        eckTurm(cgb('fas', x, y, true), rg, x, y, (o[0] + p[0]) / l, (o[1] + p[1]) / l, cut ? clamp(O(k)[2] * .55, 1.9, 2.6) : 1.8 + hsh(y, x) * .6, E, Object.assign({}, look, { rows: rowsS, la: .7, lb: .7 }));
-      }
-    }
-    if (D && !low && kind < 4 && fl >= 3) roofRow(rings[0], sts, look, E, D, hAt, fl, gf, fh, slope, rg);
+    for (const t of turmE.get(hi) || []) eckTurm(cgb('fas', t[1], t[2], true), rg, t[1], t[2], Math.cos(t[3]), Math.sin(t[3]), t[4], E, Object.assign({}, look, { rows: rowsS, la: .7, lb: .7 }), t[5], t[6], t[7], t[8]);
+    if (D && !low && kind < 4 && fl >= 3) roofRow(rings[0], sts, look, E, R, D, hAt, slope, rg, sm & 64);
     // the roof, one colour: flat, or a rounded slope up from every free wall to a flat top
     if (t === 5) { chTurm(rings[0], c, E, col); }        // a church tower: belfry and copper spire
     if (t === 4 && !D && E > 14) { chDach(rings[0], E, slope); continue; }      // the city model has no roof for it: a long low one
@@ -6326,7 +6315,7 @@ function updHeli(dt) {
   if (want && hyp(HELI.x - PL.x, HELI.y - PL.y) < 18) G.escape = 0;
 }
 /* ---------- Pfandflaschen: 25 cents each, lying around the whole district ---------- */
-const PF = { n: 160, x: new Float32Array(160), y: new Float32Array(160), on: new Uint8Array(160) };
+const PF = { n: 160, x: new Float32Array(160), y: new Float32Array(160), on: new Uint8Array(160), k: 0, hit: 0, due: false };
 function pfSet(i, s) {
   _dummy.rotation.set(0, 0, 0); _dummy.position.set(PF.x[i], 0, -PF.y[i]); _dummy.scale.setScalar(s || .0001); _dummy.updateMatrix(); PF.mesh.setMatrixAt(i, _dummy.matrix);
   _dummy.position.y = .3; _dummy.scale.set(s ? 5 : .0001, 1, s ? 5 : .0001); _dummy.updateMatrix(); PF.glow.setMatrixAt(i, _dummy.matrix);
@@ -6346,50 +6335,13 @@ function updPfand() {
   for (let i = 0; i < PF.n; i++) {
     if (!PF.on[i]) continue; const dx = PF.x[i] - PL.x, dy = PF.y[i] - PL.y; if (dx * dx + dy * dy > 6.2) continue;
     PF.on[i] = 0; pfSet(i, 0); PF.mesh.instanceMatrix.needsUpdate = PF.glow.instanceMatrix.needsUpdate = true;
-    G.money += .25; G.stats.pfand++; pop('+0,25 € Pfand', 'plus'); sfx('pfand');
+    G.money += .25; G.stats.pfand++;
+    // one bottle in every four is a full Turbo-Mate, which one is chance: so it is a quarter, and never more than six duds in a row.
+    // With the cup holder full, in races and duels (the number of Mate is agreed there) and before the tutorial has shown it, it waits for the next bottle
+    if (PF.k % 4 === 0) PF.hit = Math.random() * 4 | 0; if (PF.k++ % 4 === PF.hit) PF.due = true;
+    if (PF.due && G.mate < G.mateMax && !G.race && !G.rm && !G.tutor) { PF.due = false; G.mate++; pop('+1 Turbo-Mate', 'plus'); sfx('good'); }
+    else { pop('+0,25 € Pfand', 'plus'); sfx('pfand'); }
     if (G.stats.pfand % 10 === 0) toast(G.stats.pfand + ' Flaschen gesammelt. Der Flaschensammler in dir erwacht.', 'good');
-  }
-}
-
-/* ---------- Mate on the road: a few bottles in the whole district, turning above the lane; driving over one fills a cup holder.
-   A new one turns up somewhere else after a while. None in races and duels, where the number of Mate is agreed ---------- */
-const MF = { n: 16, x: [], y: [], h: [], back: [], hint: 0 };
-function mfSet(i, on) {
-  const x = MF.x[i], y = MF.y[i], h = MF.h[i];
-  _dummy.rotation.set(0, on ? G.t * 2.2 + i : 0, 0); _dummy.position.set(x, h + .55 + (on ? Math.sin(G.t * 2.6 + i) * .14 : 0), -y); _dummy.scale.setScalar(on ? 1 : .0001); _dummy.updateMatrix(); MF.mesh.setMatrixAt(i, _dummy.matrix);
-  _dummy.rotation.set(0, 0, 0); _dummy.position.set(x, h + .3, -y); _dummy.scale.set(on ? 8 : .0001, 1, on ? 8 : .0001); _dummy.updateMatrix(); MF.glow.setMatrixAt(i, _dummy.matrix);
-  MF.mesh.instanceMatrix.needsUpdate = MF.glow.instanceMatrix.needsUpdate = true;
-}
-function mfLay(i) {                      // on the carriageway itself: beside the middle, clear of the parked cars and of the U2 pillars
-  let s, x, y; for (let k = 0; k < 40; k++) {
-    s = pick(W.spotSegs); if (s.st.c > 3) continue; const t = rnd(8, s.len - 8), o = Math.min(s.st.w * .4, 4.4) * (Math.random() < .5 ? 1 : -1);
-    x = s.ax + s.dx * t - s.dy * o; y = s.ay + s.dy * t + s.dx * o; if (hyp(x - PL.x, y - PL.y) > 250) break;
-  }
-  MF.x[i] = x; MF.y[i] = y; MF.h[i] = terrH(x, y); MF.back[i] = 0; mfSet(i, 1);
-}
-function initMateFund() {
-  const g = new THREE.LatheGeometry([[0, 0], [.34, 0], [.38, .06], [.38, .3], [.39, .31], [.39, .95], [.38, .96], [.37, 1.1], [.15, 1.5], [.14, 1.82], [.17, 1.83], [.17, 1.98], [0, 1.98]].map(p => new THREE.Vector2(p[0], p[1])), 10).toNonIndexed(), P3 = g.attributes.position, c = [];
-  for (let i = 0; i < P3.count; i += 3) { const y = (P3.getY(i) + P3.getY(i + 1) + P3.getY(i + 2)) / 3; _col.set(y > 1.82 ? 0xfff2b0 : y > .305 && y < .955 ? 0x3dffb5 : 0xe08a1c); for (let k = 0; k < 3; k++) c.push(_col.r, _col.g, _col.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-  MF.mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ vertexColors: true }), MF.n);
-  const pl = new THREE.PlaneGeometry(1, 1); pl.rotateX(-Math.PI / 2); MF.glow = new THREE.InstancedMesh(pl, MAT.glow, MF.n);
-  _col.set(0xa86a10); for (let i = 0; i < MF.n; i++) MF.glow.setColorAt(i, _col);
-  MF.mesh.frustumCulled = MF.glow.frustumCulled = false; scene.add(MF.mesh, MF.glow);
-}
-function resetMateFund() { MF.hint = 0; for (let i = 0; i < MF.n; i++) mfLay(i); }
-function mfTake(i, c) {
-  if (c.deck || hyp(MF.x[i] - c.x, MF.y[i] - c.y) > 3) return false;
-  if (G.mate >= G.mateMax) { if (G.t > MF.hint) { MF.hint = G.t + 20; toast('Becherhalter voll, die Mate bleibt liegen.'); } return false; }
-  G.mate++; MF.back[i] = G.t + 90; mfSet(i, 0); sfx('good'); pop('+1 Turbo-Mate', 'plus'); return true;
-}
-const mfTake2 = (i, c) => asP2(() => mfTake(i, c));      // into his own cup holder
-function updMateFund() {
-  const off = !!(G.race || G.rm); MF.mesh.visible = MF.glow.visible = !off; if (off) return;
-  for (let i = 0; i < MF.n; i++) {
-    if (MF.back[i]) { if (G.t > MF.back[i]) mfLay(i); continue; }
-    const d = hyp(MF.x[i] - PL.x, MF.y[i] - PL.y), d2 = CO.on ? hyp(MF.x[i] - PL2.x, MF.y[i] - PL2.y) : 1e9; if (Math.min(d, d2) > 160) continue;
-    if (d < 3 && mfTake(i, PL) || d2 < 3 && mfTake2(i, PL2)) continue;
-    mfSet(i, 1);
   }
 }
 
@@ -7306,7 +7258,7 @@ function simulate(dt) {
   coopStep(dt);
   if (G.rm && G.rm.edit && KEY.use) { KEY.use = false; rmEditAdd(); }      // laying out your own track
   updJobs(dt); checkMarkers(dt); KEY.use = false; touchCtx();
-  coopErrands(dt); updHeli(dt); updPfand(); updMateFund(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); railTick(dt); updBiz(dt); updStory(dt); updEdgeWall();
+  coopErrands(dt); updHeli(dt); updPfand(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); railTick(dt); updBiz(dt); updStory(dt); updEdgeWall();
   { const ri = updRival(dt); if (ri > 4.5) crash(ri); }
   if (G.mode !== 'play' && G.mode !== 'dialog') return;
   place(PLG, PL.x, PL.y, PL.a, PL.z); tiltCar(PLG, PL); PLG.userData.tail.material = thr < 0 && PL.vf > 1 || hb ? PLG.userData.tb : PLG.userData.tn;
@@ -7352,7 +7304,7 @@ function startShift(admin) {
   const s = spotNear(30, 235); /* every night begins at home, in the Helmholtzkiez */ PL.x = s.x; PL.y = s.y; PL.a = Math.atan2(s.seg.dy, s.seg.dx) + (s.side < 0 ? Math.PI : 0); PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
   fenceReset(); railReset(); PL.deck = PL.fall = false; parkedReset(); if (_q !== 0) shadowsOn(true); PACE.slow = 0; revStart(); guideStart();              // after last night's markers are gone and the car stands where the night begins
   setCam(OPT.cam, true);
-  CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = PL.a; PLG.visible = true; place(PLG, PL.x, PL.y, PL.a); PLG.userData.ring.visible = PLG.userData.sil.visible = PLG.userData.cone.visible = true; povVis(); resetPfand(); resetMateFund(); HELI.on = false; HELI.g.visible = HELI.spot.visible = false;
+  CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = PL.a; PLG.visible = true; place(PLG, PL.x, PL.y, PL.a); PLG.userData.ring.visible = PLG.userData.sil.visible = PLG.userData.cone.visible = true; povVis(); resetPfand(); HELI.on = false; HELI.g.visible = HELI.spot.visible = false;
   for (const g2 of GOONS) g2.kill(); for (const g2 of ABZL) g2.kill(); if (TAILC) TAILC.kill(); $('wet').style.opacity = 0;
   RIV.on = false; RIV.g.visible = false; for (const b of RB.slice()) clearBlock(b); pickGoals(); resetSkid(); PL.drift = 0;
   $('title').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('garage').hidden = true; $('hud').hidden = false; $('ph-offer').hidden = true; $('ph-msgs').textContent = ''; SMSLOG.length = 0; $('inbox').hidden = true; $('toasts').textContent = ''; setTask(''); talkClear();
@@ -8322,7 +8274,7 @@ function initGame() {
   let sl = 1; try { sl = clamp(+localStorage.getItem('fahrtest-slot') || 1, 1, 3); } catch (e) { } useSlot(sl);
   PL = new Car(BASE); PL.canDrift = true; resetGame(); G.cs = carStats(); buildPlayerCar(); PLG.visible = false;
   for (let i = 0; i < 26; i++) TRAF.push(new Traf()); for (let i = 0; i < 34; i++) PEDS.push(new Ped()); for (let i = 0; i < 5; i++) HPED.push(new Ped()); for (let i = 0; i < 7; i++) COPS.push(new Cop());
-  initTrains(); initSparks(); initHeli(); initPfand(); initMateFund(); initBlitz(); initSkid(); RIV = new Rival(); buildEdge(); for (let i = 0; i < 2; i++) GOONS.push(new Goon()); initWater();
+  initTrains(); initSparks(); initHeli(); initPfand(); initBlitz(); initSkid(); RIV = new Rival(); buildEdge(); for (let i = 0; i < 2; i++) GOONS.push(new Goon()); initWater();
   const pl = new THREE.PlaneGeometry(1, 1); pl.rotateX(-Math.PI / 2);
   for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(pl, new THREE.MeshBasicMaterial({ map: TEX.glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, color: 0xff9a1f })); m.scale.set(9, 1, 9); m.visible = false; scene.add(m); ALARM.push({ m, until: 0 }); }
   for (let i = 0; i < 6; i++) { const el = document.createElement('div'); el.className = 'bub'; $('bubbles').append(el); BUB.push({ el, x: 0, y: 0, t: 0 }); }
@@ -11642,7 +11594,7 @@ const HELP = [
   { u: 'taxi', t: 'Taxi', l: () => ['Gelbe Säule: Fahrgast. Reinfahren, dann geht das Fenster auf.', 'Die gelbe Linie führt zum Ziel. Wer schnell und ohne Kratzer ankommt, bekommt Trinkgeld.', 'Am Ende jeder Nacht zeigt der Bon, was übrig bleibt.'] },
   { u: 'taxi', t: 'Päckchen und Mischa', l: () => ['Ware gibt es an den Tickern (lila Säulen). Bestellungen kommen aufs Handy, ' + hint('yes') + ' nimmt an.', 'Blaue Säule: Kunde. Reinfahren, übergeben. Zu spät zahlt weniger.', 'Auf K kaufen geht, aber Mischa will sein Geld bis zur genannten Uhrzeit. Sonst schickt er sein Inkasso.'] },
   { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Je schneller dein Auto, desto schneller ihre Wagen. Ab drei Sternen kommen dir auch welche entgegen.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
-  { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Schnelle Autos driften in scharfen Kurven von selbst: einfach auf dem Gas bleiben und lenken.', 'Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo. Mit etwas Glück liegt auch eine auf der Straße, einfach drüberfahren.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
+  { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Schnelle Autos driften in scharfen Kurven von selbst: einfach auf dem Gas bleiben und lenken.', 'Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo. Mit etwas Glück steckt auch in einer Pfandflasche am Straßenrand eine.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
   { u: 'ziele', t: 'Ziele und Respekt', l: () => NEWS.ziele.l },
   { u: 'lauf', t: 'VIPs', l: () => NEWS.lauf.l },
   { u: 'rennen', t: 'Rennen', l: () => NEWS.rennen.l },
@@ -12066,14 +12018,15 @@ function padScratch(x, y, dt) {
 <script>
 /* Probefahrt: startet mit dem voll getunten Supersportler; Auto und Sterne wechseln per Knopf */
 (() => {
+  const STAND = '27.12. 23:32';      // hat das Handy noch eine alte Fassung gespeichert, holt sich die Seite einmal die neue
+  fetch('stand.txt?' + Date.now(), { cache: 'no-store' }).then(q => q.ok ? q.text() : STAND).then(t => { t = t.trim(); const v = 'v=' + encodeURIComponent(t); if (t !== STAND && !location.search.includes(v)) location.replace('?' + v); }).catch(() => { });
   const box = document.getElementById('ft'), AUTOS = ['super', 'muscle', 'hatch', 'taxi'], STERNE = [0, 1, 3, 5]; let a = 0, st = 0;
   const knopf = f => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'font:600 13px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.5);border-radius:14px;padding:9px 13px;white-space:nowrap'; b.onclick = e => { e.stopPropagation(); f(); zeig(); }; box.append(b); return b; };
   const auto = () => { const k = AUTOS[a]; GAR.cur = k; GAR.lv[k] = Object.assign({}, GAR.lv[k], { motor: 3, fahrwerk: 3, panzer: 3 }); applyCar(); };
   const los = knopf(() => { startShift(true); ADM.open = false; renderAdmin(); a = st = 0; auto(); mate(); });
-  // zum Ausprobieren: ein Platz im Becherhalter frei und eine Mate gleich in der Nähe
-  const mate = () => { G.mate = G.mateMax - 1; const d = i => Math.hypot(MF.x[i] - PL.x, MF.y[i] - PL.y); for (let k = 0; k < 4000; k++) { const s = W.spotSegs[Math.random() * W.spotSegs.length | 0], o = Math.min(s.st.w * .4, 4.4); if (s.st.c > 3) continue; MF.x[0] = (s.ax + s.bx) / 2 - s.dy * o; MF.y[0] = (s.ay + s.by) / 2 + s.dx * o; if (d(0) > 40 && d(0) < 130) break; } MF.h[0] = terrH(MF.x[0], MF.y[0]); mfSet(0, 1); };
+  const mate = () => { G.mate = 1; };      // zum Ausprobieren: Platz im Becherhalter, damit Pfandflaschen welche geben
   const wagen = knopf(() => { a = (a + 1) % AUTOS.length; auto(); }), sterne = knopf(() => { st = (st + 1) % STERNE.length; adminAct('heat' + STERNE[st]); });
-  const zeig = () => { const da = window.READY === 1, f = da && G.mode === 'play' && G.admin; los.textContent = 'Probefahrt starten'; los.style.display = da && G.mode === 'title' ? '' : 'none'; wagen.style.display = sterne.style.display = f ? '' : 'none'; if (f) { wagen.textContent = 'Auto: ' + CARS[GAR.cur].n; sterne.textContent = 'Sterne: ' + G.heat; } };
+  const zeig = () => { const da = window.READY === 1, f = da && G.mode === 'play' && G.admin; los.textContent = 'Probefahrt starten (Stand ' + STAND + ')'; los.style.display = da && G.mode === 'title' ? '' : 'none'; wagen.style.display = sterne.style.display = f ? '' : 'none'; if (f) { wagen.textContent = 'Auto: ' + CARS[GAR.cur].n; sterne.textContent = 'Sterne: ' + G.heat; } };
   zeig(); setInterval(zeig, 300);
 })();
 </script>

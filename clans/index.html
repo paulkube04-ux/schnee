@@ -2,6 +2,63 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script>
+/* Zu zweit an einem Rechner: diese Seite läuft dann zweimal nebeneinander in zu-zweit.html (?sp=1 links, ?sp=2 rechts), jede Hälfte mit
+   eigenem Konto. Dieser Kopf läuft vor allem anderen und gibt jeder Hälfte ihren eigenen Speicher, ihren eigenen Controller und ihren
+   eigenen Fokus. Allein gespielt ist ZZ null, und nichts davon passiert. */
+window.ZZ = (() => {
+  const n = +new URLSearchParams(location.search).get('sp') || 0; let host = null;
+  try { host = (n === 1 || n === 2) && parent !== window && parent.ZZP || null; } catch (e) { }
+  if (!host) return null;
+  const Z = { n, host };
+
+  // player two keeps everything under his own name on this computer, so neither half ever reads or writes the other one's saves
+  if (n === 2) {
+    const wrap = (real, pre) => ({
+      getItem: k => k === host.KEY ? host.keyGet() : real.getItem(pre + k),
+      setItem: (k, v) => { if (k === host.KEY) host.keySet(v); else real.setItem(pre + k, v); },
+      removeItem: k => { if (k === host.KEY) host.keySet(null); else real.removeItem(pre + k); }
+    });
+    const pre = 'zz:' + host.name(2).toLowerCase() + ':', ls = wrap(window.localStorage, pre), ss = wrap(window.sessionStorage, pre);
+    Object.defineProperty(window, 'localStorage', { value: ls, configurable: true }); Object.defineProperty(window, 'sessionStorage', { value: ss, configurable: true });
+    ls.setItem('schnee-online-sender', 'aus');          // one radio is enough, it plays on the left. He can still switch his own on
+  }
+
+  // each half only sees its own controller
+  Object.defineProperty(navigator, 'getGamepads', { value: () => host.pads(n), configurable: true });
+  addEventListener('gamepadconnected', e => { if (!host.owns(n, e.gamepad.index)) e.stopImmediatePropagation(); }, true);
+  addEventListener('gamepaddisconnected', e => { if (!host.lost(n, e.gamepad.index)) e.stopImmediatePropagation(); }, true);
+
+  // the browser has one focus for the whole window. Controller menus therefore mark their button themselves, or the two would keep taking it from each other
+  const text = el => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(range|checkbox|button)$/.test(el.type)));
+  const real = Object.getOwnPropertyDescriptor(Document.prototype, 'activeElement').get, focus = HTMLElement.prototype.focus; let mark = null;
+  const setMark = el => { if (mark === el) return; if (mark) mark.removeAttribute('zzf'); mark = el; if (el) el.setAttribute('zzf', ''); };
+  HTMLElement.prototype.focus = function (o) { const a = real.call(document); if (text(this)) { setMark(null); focus.call(this, o); return; } if (text(a)) a.blur(); setMark(this); };
+  Object.defineProperty(document, 'activeElement', { get: () => { const a = real.call(document); return !text(a) && mark && mark.isConnected ? mark : a; }, configurable: true });
+  addEventListener('pointerdown', () => setMark(null), true);
+  Z.styles = () => {          // whatever the page does for :focus also counts for the marked button
+    for (const sh of document.styleSheets) {
+      let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+      for (let i = rs.length - 1; i >= 0; i--) { const t = rs[i].selectorText; if (t && /:focus/.test(t)) try { sh.insertRule(rs[i].cssText.replace(t, t.replace(/:focus-within/g, ':has([zzf])').replace(/:focus(-visible)?/g, '[zzf]')), i + 1); } catch (e) { } }
+    }
+  };
+
+  // the keyboard belongs to one player, wherever was clicked last. Only text fields keep what is typed into them
+  const key = e => {
+    if (!e.isTrusted || host.kb === n || text(e.target) || e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); host.key(e);
+  };
+  addEventListener('keydown', key, true); addEventListener('keyup', key, true);
+  // a click in the other half is not leaving the game. The frame around both says when the window really loses the keyboard
+  let gone = false; addEventListener('blur', e => { if (e.target === window && !gone) e.stopImmediatePropagation(); }, true);
+  Z.blur = () => { gone = true; try { dispatchEvent(new Event('blur')); } finally { gone = false; } };
+
+  // full screen is for both halves together
+  Element.prototype.requestFullscreen = Element.prototype.webkitRequestFullscreen = () => host.full();
+  document.exitFullscreen = () => Promise.resolve();
+  return Z;
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Schneetreiben Online"><meta name="theme-color" content="#090b14">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-512.png"><link rel="icon" href="../icon-192.png">
@@ -545,6 +602,8 @@ body.talking #job, body.talking #prompt, body.talking #speedo, body.talking #rad
 .t-clan { display: block; width: 100%; margin-top: 8px; background: rgba(75, 227, 164, .1); color: var(--mint); border: 1px solid var(--mint); border-radius: 4px; padding: 7px 14px 8px; font-family: var(--f-u); text-align: center; } .t-clan b { display: block; font-size: 21px; letter-spacing: .03em; } .t-clan small { display: block; font-size: 13px; opacity: .85; }
 #duel-btn { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); pointer-events: auto; padding: 9px 20px 10px; font: 700 18px var(--f-u); letter-spacing: .02em; color: #10130c; background: var(--mint); border: 0; border-radius: 22px; box-shadow: 0 0 22px rgba(75, 227, 164, .4); white-space: nowrap; touch-action: manipulation; } #duel-btn:disabled { background: #3a3f55; color: var(--ivory); box-shadow: none; }
 #duel-cnt { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); font: 700 130px var(--f-u); color: #fff; text-shadow: 0 0 34px rgba(0, 0, 0, .85), 0 0 8px rgba(0, 0, 0, .9); pointer-events: none; }
+#t-zz b { font-size: 18px; } html.zz #cl-out { display: none; }
+html.zz #hud > :not(.arrow):not(#bubbles):not(#pops):not(#touch) { zoom: .74; } html.zz #status .gl, html.zz #goals, html.zz #radio { display: none; } html.zz #phone { bottom: auto; top: 180px; } html.zz #speedo { left: auto; right: 22px; bottom: 26px; }          /* half a screen: laid out like the split screen on one account */
 #start-why { margin: 6px 0 0; font-size: 13px; opacity: .7; text-align: center; overflow-wrap: anywhere; }
 #bk-list { display: grid; gap: 6px; margin-bottom: 4px; } #bk-list button { text-align: left; background: rgba(11, 14, 26, .5); color: var(--ivory); border: 1px solid rgba(235, 226, 189, .4); border-radius: 4px; padding: 7px 12px 8px; font: 15px var(--f-b); } #bk-list button b { display: block; font: 600 16px var(--f-u); } #bk-list button:hover:not(:disabled) { border-color: var(--sodium); } #bk-list button.sure { border-color: var(--red); color: var(--red); } #bk-list button:disabled { opacity: .45; }
 body.touch #bk-list button { min-height: calc(44px / var(--dz, 1)); }
@@ -1016,6 +1075,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
       <button type="button" id="start" disabled><span id="start-l">Die Stadt wird gebaut …</span><kbd data-fix="ok">Enter</kbd></button>
       <p id="start-why" hidden></p>
       <button type="button" id="t-rvk" class="t-clan"><b>Clankrieg online</b><small>Clan gründen oder beitreten, Reviere holen</small></button>
+      <button type="button" id="t-zz" class="t-clan" hidden><b>Zweiten Spieler hinzufügen</b><small>Ein Bildschirm, zwei Controller, jeder mit eigenem Konto</small></button>
       <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin" hidden>Admin-Modus</button></div>
     </div>
   </div>
@@ -1069,7 +1129,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
   <div class="pbox">
     <h2>Pause</h2>
     <div class="t-keys" id="p-keys"></div>
-    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-net" hidden>Freunde einladen (online)</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><div class="p-edit" id="p-edit" hidden><input id="pe-name" maxlength="28" placeholder="Name der Strecke" autocomplete="off" spellcheck="false"><button type="button" id="pe-undo">Letztes Tor löschen</button><button type="button" id="pe-save">Strecke speichern</button><button type="button" id="pe-quit">Verwerfen und zurück</button></div><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
+    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-zz" hidden>Zweiten Spieler hinzufügen</button><button type="button" id="p-zzpad" hidden>Controller tauschen</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-net" hidden>Freunde einladen (online)</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><div class="p-edit" id="p-edit" hidden><input id="pe-name" maxlength="28" placeholder="Name der Strecke" autocomplete="off" spellcheck="false"><button type="button" id="pe-undo">Letztes Tor löschen</button><button type="button" id="pe-save">Strecke speichern</button><button type="button" id="pe-quit">Verwerfen und zurück</button></div><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
   </div>
 </div>
 
@@ -7331,7 +7391,7 @@ function startShift(admin) {
   $('title').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('garage').hidden = true; $('hud').hidden = false; $('ph-offer').hidden = true; $('ph-msgs').textContent = ''; SMSLOG.length = 0; $('inbox').hidden = true; $('toasts').textContent = ''; setTask(''); talkClear();
   $('admin').hidden = !admin; $('adm-badge').hidden = !admin;
   if (admin) { Object.assign(ADM, { cops: true, turbo: false, god: true, tele: false, open: true }); G.stock = G.maxStock; G.mate = G.mateMax; G.kit = G.kitMax; G.tut = 9; G.money = 999999; renderAdmin(); }
-  radioShuffle(); if (!radioHas(AU.radio)) radioSet(1, true); radioHud(); refreshHints();
+  radioShuffle(); if (!radioHas(AU.radio) && !(ZZ && ZZ.n === 2 && !AU.radio)) radioSet(1, true); radioHud(); refreshHints();
   G.mode = 'play'; bizStart(); storyStart();
   if (admin) toast('Admin-Modus: unendlich Geld, alles freigeschaltet. Panel links, Taste ^ blendet es ein und aus.', 'good');
   else { if (lent) toast('Pleite? Die Zentrale streckt dir 20 € Wechselgeld vor.'); if (AU.radio && !G.tutor) toast('Radio: ' + radioName() + ' · ' + hint('radio') + ' wechselt den Sender', 'radio'); }
@@ -7372,7 +7432,7 @@ function endShift(why) {
 }
 function nextNight() { if (G.rvk) rvkPlay(); else if (G.rek) rekStart(); else if (G.admin) startShift(true); else startSlot(); }
 function setPause(p) {
-  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; $('p-net').hidden = !NET.url || G.tutor || !!G.rm; $('p-net').textContent = NET.room ? 'Einladungslink kopieren · Raum ' + NET.room : 'Freunde einladen (online)'; if (G.rvk) { const c = rvkMyClan(); $('p-net').hidden = !c || c.n >= rvkRule('clan_max'); $('p-net').textContent = 'Freund in den Clan einladen'; } coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
+  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; $('p-net').hidden = !NET.url || G.tutor || !!G.rm; $('p-net').textContent = NET.room ? 'Einladungslink kopieren · Raum ' + NET.room : 'Freunde einladen (online)'; if (G.rvk) { const c = rvkMyClan(); $('p-net').hidden = !c || c.n >= rvkRule('clan_max'); $('p-net').textContent = 'Freund in den Clan einladen'; } coopCarLabel(); zzPause(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
   else if (!p && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; }
 }
 function toggleMap() { if (G.mode === 'play') { G.mode = 'map'; $('bigmap').hidden = false; for (const s of document.querySelectorAll('.legend [data-u]')) s.hidden = !unl(s.dataset.u) || (s.dataset.u === 'rev' && !revOn()); $('maptip').hidden = true; bigFit(); drawBig(); mapSel(); } else if (G.mode === 'map') { G.mode = 'play'; $('bigmap').hidden = true; BIG.ptr.clear(); } }
@@ -7666,10 +7726,10 @@ function coopPoll() {
       if (st && !was.st && G.mode === 'play') setPause(true);
       else if (st && !was.st && G.mode === 'pause') setPause(false);
       if (bk && !was.bk && G.mode === 'play') coopEnd('Spieler 2 ist ausgestiegen. Start auf dem zweiten Controller, und er fährt wieder mit.');
-    } else if (!CO.on && g.index !== mine && st && !was.st && G.mode === 'play') coopJoin(g.index, false);
+    } else if (!CO.on && g.index !== mine && st && !was.st && G.mode === 'play') { if (G.rvk && zzCan()) zzAsk(); else coopJoin(g.index, false); }
     CO.prev[g.index] = { st, bk };
   }
-  if (!CO.on && !CO.hint && G.mode === 'play' && G.live && !G.tutor && n >= 2) { CO.hint = true; toast('Zweiter Controller erkannt: Start drücken, dann fährt Spieler 2 mit.'); }
+  if (!CO.on && !CO.hint && G.mode === 'play' && G.live && !G.tutor && n >= 2) { CO.hint = true; toast(G.rvk && zzCan() ? 'Zweiter Controller erkannt. Start drücken, dann kann Spieler 2 mit eigenem Konto dazukommen.' : 'Zweiter Controller erkannt: Start drücken, dann fährt Spieler 2 mit.'); }
 }
 /* pause menu: "Zu zweit spielen". With one controller it goes to player two, player one keeps the keyboard */
 function coopFreePad() {
@@ -8383,7 +8443,7 @@ function loadKiez() { return fetch('../kiez.json').then(r => r.ok ? r.json() : n
 function boot() {
   Promise.all([loadMap(0), loadHouses(), loadKiez()]).then(([d, hs, kd]) => { if (Array.isArray(hs) && hs.length) d.hs = hs; if (kd && kd.ta) d.kd = kd; return d; }).then(d => {
     try { prepData(d); initScene($('gl')); buildWorld(); initGame(); try { warmUp(); } catch (e) { console.error(e); } } catch (e) { bootFail('Das Spiel konnte nicht starten. Hier tippen zum Neuladen.', e); return; }
-    requestAnimationFrame(frame); window.READY = 1; netBoot(); { const rc = +new URLSearchParams(location.search).get('clan'); if (rc > 0) rvkMenu(rc); }
+    requestAnimationFrame(frame); window.READY = 1; netBoot(); zzBoot(); { const rc = +new URLSearchParams(location.search).get('clan'); if (rc > 0) rvkMenu(rc); }
   }, e => bootFail('Die Karte kam nicht an (Internet?). Hier tippen zum Neuladen.', e));
 }
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot); else boot();
@@ -8949,6 +9009,7 @@ async function cloudLogin(name, pin, fresh, quiet) {
   if (!cloudOn()) return;
   name = String(name || '').trim(); pin = String(pin || '').trim(); const msg = $('cl-msg');
   const say = (t, c) => { msg.className = 'o-note ' + (c || ''); msg.textContent = t; };
+  if (zzOther(name)) { say('Diese Hälfte gehört ' + ZZ.host.name(ZZ.n) + '. Für ein anderes Konto erst „Zu zweit beenden“.', 'bad'); return; }
   if (!quiet) say(fresh ? 'Lege Konto an …' : 'Logge ein …');
   if (fresh) { const r = await cloudCall('schnee_register', { p_name: name, p_pin: pin }); if (r.err) { if (!quiet) { say(CLERR[r.err] || r.err, 'bad'); sfx('bad'); } return; } }
   CL.name = name; CL.pin = pin; CL.err = ''; const got = await cloudSync();
@@ -12038,6 +12099,43 @@ function rvkPanel() {
   add('p', 'o-note', 'Jedes Revier füllt seinem Boss eine Kasse: ' + eur0(rvkRule('kasse_h')) + ' pro Stunde, höchstens ' + rvkRule('kasse_max_h') + ' Stunden lang. Abholen an der orangen Säule im Revier. Dort baust du auch die Sicherheit aus: Stufe 1 bis 3, so viele Aufpasser jagen jeden, der dort abzieht. In der Garage gibt es Radar und Störsender.');
 }
 
+/* ================= zu zweit an einem Rechner, jeder mit eigenem Konto =================
+   "Zweiten Spieler hinzufügen" opens zu-zweit.html: the same page twice, side by side. The two halves know nothing of each other,
+   they meet in the city over the server like two computers would. What keeps them apart is in the head of the page (ZZ). */
+function zzGo() { $('p-zz').textContent = 'Speichert …'; const go = () => { if (G.live && G.mode === 'pause') $('p-menu').click(); location.href = 'zu-zweit.html'; }; zzSave().then(go, go); }
+/* everything on its way to the server, but never longer than three seconds */
+function zzSave() {
+  if (G.live) { saveGame(); clearTimeout(RVK.saveT); }
+  const push = async () => { while (RVK.pushing) await new Promise(ok => setTimeout(ok, 50)); await rvkPush(); };
+  const w = []; if (G.rvk) w.push(push()); if (CL.name) w.push(cloudSync());
+  return Promise.race([Promise.all(w), new Promise(ok => setTimeout(ok, 3000))]);
+}
+const zzCan = () => cloudOn() && !TCH.on;          // a computer thing: on a phone there is no room for two
+let _zzSure = 0;
+function zzQuit(b) {
+  if (Date.now() - _zzSure > 4000) { _zzSure = Date.now(); b.textContent = 'Für beide beenden? Nochmal drücken'; setTimeout(() => { b.textContent = 'Zu zweit beenden'; }, 4000); return; }
+  b.textContent = 'Speichert …'; ZZ.host.quit();
+}
+function zzPause() {
+  $('p-zz').hidden = !ZZ && (!zzCan() || G.tutor || !!G.rm || G.admin); $('p-zz').textContent = ZZ ? 'Zu zweit beenden' : 'Zweiten Spieler hinzufügen';
+  $('p-zzpad').hidden = !ZZ; _zzSure = 0;
+  if (ZZ) { $('p-coop').hidden = true; $('p-coopcar').hidden = true; } else if (G.rvk && !CO.on) $('p-coop').textContent = 'Zu zweit auf diesem Konto';
+}
+/* Start on a second controller in the clan city: ask, never join by itself */
+function zzAsk() { setPause(true); if ($('p-zz').hidden) return; PAD.focus = '#p-zz'; padUI(true); $('p-zz').focus(); }
+function zzTitle() { $('t-zz').hidden = !!ZZ || !zzCan(); }
+function zzBoot() {
+  $('t-zz').onclick = zzGo; $('p-zz').onclick = () => ZZ ? zzQuit($('p-zz')) : zzGo(); $('p-zzpad').onclick = () => ZZ.host.swap(); zzTitle();
+  if (!ZZ) return;
+  document.documentElement.classList.add('zz'); ZZ.styles();
+  if (!SPAR) { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); resize(); }          // two cities on one graphics card
+  ZZ.wake = () => { auInit(); }; ZZ.save = zzSave; ZZ.name = () => CL.name; ZZ.live = () => G.live;
+  if (CL.name) rvkMenu();
+  ZZ.host.ready(ZZ.n);
+}
+/* each half belongs to the account it was opened for: its storage carries that name, and the same account in both halves would be one player in two cars */
+function zzOther(name) { return !!ZZ && String(name).trim().toLowerCase() !== ZZ.host.name(ZZ.n).toLowerCase(); }
+
 /* the career page: every territory, who holds it, and what your rank lets you take on */
 function revCareer() {
   const card = $('c-rev'); card.hidden = !revOn(); if (card.hidden) return;
@@ -12419,7 +12517,7 @@ function rumble(strong, weak, ms) {
 function navRoot() {
   if (!$('info').hidden) return $('info'); if (!$('help').hidden) return $('help'); if (!$('career').hidden) return $('career'); if (!$('opts').hidden) return $('opts'); if (!$('sound').hidden) return $('sound');
   if (G.mode === 'garage') return $('garage');
-  for (const id of ['xask', 'gift', 'lb', 'inbox', 'rmres', 'rmenu', 'rek']) if (!$(id).hidden) return $(id);
+  for (const id of ['xask', 'gift', 'rvk', 'lb', 'inbox', 'rmres', 'rmenu', 'rek']) if (!$(id).hidden) return $(id);
   return { garage: $('garage'), dialog: $('dialog'), pause: $('pause'), end: $('end'), title: $('title') }[G.mode] || null;
 }
 function navItems(root) { return [...root.querySelectorAll('button, input[type=range], input[type=checkbox], select')].filter(el => !el.disabled && el.id !== 'd-esc' && el.offsetParent !== null && el.getClientRects().length); }      // the close button is ○ on a controller
@@ -12431,6 +12529,7 @@ function descr(el) {
 function focusEl(el) { PAD.focus = descr(el); el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 function ensureFocus(root) {
   const items = navItems(root); if (!items.length) return;
+  if (root.id === 'rvk' && RVK.st && PAD.rvk !== RVK.st) { PAD.rvk = RVK.st; const g = root.querySelector('.rvk-go'); if (g) { focusEl(g); return; } }          // the menu has just arrived: start on the big button, not on the way back
   if (items.includes(document.activeElement)) return;
   let el = null; try { el = PAD.focus && root.querySelector(PAD.focus); } catch (e) { }
   focusEl(el && items.includes(el) ? el : (G.mode === 'garage' ? items.find(e2 => !e2.dataset.tab) : null) || items[0]);
@@ -12474,7 +12573,7 @@ function padBack() {
   if (!$('info').hidden) return infoClose(); if (!$('help').hidden) return closeHelp();
   if (!$('career').hidden) return closeCareer(); if (!$('opts').hidden) return closeOpts(); if (!$('sound').hidden) return closeSound();
   if (G.mode === 'garage') return closeGarage();
-  if (!$('lb').hidden) return closeLb(); if (!$('inbox').hidden) return closeInbox();
+  if (!$('rvk').hidden) return $('rvk-back').click(); if (!$('lb').hidden) return closeLb(); if (!$('inbox').hidden) return closeInbox();
   if (!$('rmenu').hidden) return $('rm-back').click(); if (!$('rek').hidden) return $('rk-back').click(); if (!$('rmres').hidden) return $('rr-title').click();
   if (G.mode === 'dialog') closeDialog();
   else if (G.mode === 'pause') setPause(false);
