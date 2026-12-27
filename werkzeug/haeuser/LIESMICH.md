@@ -54,7 +54,7 @@ Die Straßen des Spiels sind breiter als die echten. Beim Freischneiden verschwa
 3. `python3 ergaenzen.py` ergänzt Teile echter Häuser, die noch fehlen, obwohl Platz ist (27).
 4. Danach neu: `../kiez/durchfahrt.py`, `../kiez/zaun.py`, `../kiez/kiez.py`, `../farben/farben.py` nur für neue Häuser, `../farben/uebernehmen.py`.
 
-Stand: 13.539 Hausteile. Was `luecken.py` noch als leer meldet, sind Kirchen, Bahnhöfe, Garagen und Häuser, auf deren Platz im Spiel eine Straße liegt.
+Stand: 13.542 Hausteile. Was `luecken.py` noch als leer meldet, sind Kirchen, Bahnhöfe, Garagen und Häuser, auf deren Platz im Spiel eine Straße liegt.
 `bauen.py` macht aus einem Grundriss einen fertigen Datensatz (Höhe, Brandwände, Dach, Dachfarbe).
 
 ## Hohle Häuser, Spalten, kaputte Dächer (2026-12-27)
@@ -65,3 +65,9 @@ Nach dem Freischneiden der Straßen galten viele Kanten noch als Brandwand, obwo
 2. `python3 fugen.py` schließt Spalten unter 1,7 m zwischen zwei Häusern (`fugen` in `kiez.json`).
 
 Danach `../robo/robo.js` (`flut`, `fahrt`) und die Bilder aus `../rundgang/`.
+
+## Kirchen (2026-12-27)
+
+* `kirchplatz.py 13539` hängt drei echte Nachbarhäuser an, die neben der Elias- und der Herz-Jesu-Kirche fehlten (dort war früher alles frei gehalten).
+* `kirchendach.py` lässt Kirchendächer auch zu niedrigeren Anbauten hin abfallen. Beides nach `heilen.py`; das Spiel rechnet in `buildHouses` mit derselben Regel (Nachbar mehr als 1 m niedriger).
+* In `index.html` stehen die Bauteile (Spitz- und Rundbogenfenster, Rosen, Uhren, Portale, Türme) im Block "parts for churches", alles in gemeinsamen Netzen. Von Hand gebaut: `PKEIGEN` (Elias, Herz-Jesu, Elisabeth), `PKKIR` (Zion, Gethsemane, Bartholomäus), `kImmanuel`, `kPaulGerhardt`, `kAugustinus`, `kStephanus`, `kSegen`. Alle anderen Kirchen bekommen Fenster und Pfeiler aus `chWand`.
