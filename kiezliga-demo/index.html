@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Schneetreiben Kiezliga – Konzept-Demo</title>
-<meta name="claude:search" content="Spielbare Konzept-Demo eines Online-Modus für ein Fahrspiel auf einer Stadtkarte. Man fährt eine tägliche Tour gegen die Geister simulierter Mitspieler, liefert Päckchen in Stadtecken aus und sieht, wie sechs Crews eine Woche lang um die Ecken einer farbigen Karte kämpfen, mit Wochenfinale und Ligen. Dunkle Oberfläche mit Karte links und Karten-Panel rechts, Draufsicht beim Fahren.">
+<title>Schneetreiben Kiezkrieg – Konzept-Demo</title>
+<meta name="claude:search" content="Spielbare Konzept-Demo eines Online-Modus für ein Fahrspiel auf einer Stadtkarte. Man fährt eine tägliche Tour gegen die Geister simulierter Mitspieler, liefert Päckchen in Stadtecken aus und sieht, wie Clans aus höchstens drei Leuten um die 19 Reviere einer farbigen Karte kämpfen, mit Wochenfinale. Dunkle Oberfläche mit Karte links und Karten-Panel rechts, Draufsicht beim Fahren.">
 <style>
 :root{--bg:#10141c;--pan:#1a202c;--pan2:#232b3a;--tx:#eef2f8;--mu:#93a0b5;--ac:#ff9f43;--ok:#7bd66b;--bad:#ff6b6b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -68,7 +68,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.
   <div id="mapwrap"><canvas id="map"></canvas><div id="demo">Konzept-Demo · Mitspieler sind simuliert</div></div>
   <div id="panel">
     <div id="head"></div>
-    <div id="tabs"><button data-t="heute">Heute</button><button data-t="crew">Crew</button><button data-t="liga">Liga</button></div>
+    <div id="tabs"><button data-t="heute">Heute</button><button data-t="crew">Clan</button><button data-t="liga">Regeln</button></div>
     <div id="body"></div>
   </div>
 </div>
@@ -81,23 +81,26 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.
 <script>
 'use strict';
 /* ============================================================
-   Schneetreiben Kiezliga – Konzept-Demo
+   Schneetreiben Kiezkrieg – Konzept-Demo
    Eigenständige Seite. Nutzt nur stadt.js (aus der Karte des Spiels erzeugt),
-   kein Server, kein Konto: Mitspieler und andere Crews sind simuliert,
+   kein Server, kein Konto: Mitspieler und andere Clans sind simuliert,
    der Stand liegt im localStorage dieses Geräts.
    ============================================================ */
 const S = window.STADT, $ = id => document.getElementById(id), hyp = Math.hypot;
 const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
-const LIGEN = ['Hinterhof-Liga', 'Kiez-Liga', 'Bezirks-Liga', 'Berlin-Liga'];
-const CREWS = [
-  { n: 'Helmi-Crew', c: '#ff9f43', home: [4, 5, 7] },
+const BANDEN = [
+  { n: 'Helmi-Hools', c: '#ff9f43', home: [4, 5, 7] },
   { n: 'Gleim-Gang', c: '#3a8dff', home: [0, 1, 2, 3] },
   { n: 'Kollwitz-Kombinat', c: '#e84a8a', home: [8, 11, 12] },
   { n: 'Zions-Zocker', c: '#7bd66b', home: [9, 10, 13] },
   { n: 'Bötzow-Bande', c: '#b9a2ff', home: [15, 16, 17, 18] },
   { n: 'Thälmann-Truppe', c: '#f2d33b', home: [14, 6] },
 ];
-const FREUNDE = [{ n: 'Paul', c: '#3a8dff', k: 0.86 }, { n: 'Lena', c: '#e84a8a', k: 0.78 }, { n: 'Jonas', c: '#7bd66b', k: 0.70 }, { n: 'Mia', c: '#b9a2ff', k: 0.62 }];
+let CREWS = BANDEN;                                   // CREWS[0] ist immer der eigene Clan
+const CLAN_MAX = 3;                                   // höchstens drei Leute in einem Clan
+const FREUNDE = [{ n: 'Paul', c: '#3a8dff', k: 0.86 }, { n: 'Lena', c: '#e84a8a', k: 0.74 }];
+/* Clan gründen: ein siebter Clan ohne Revier. Clan beitreten: der gewählte wird zum eigenen. */
+function clanSetzen(cl) { CREWS = cl.neu ? [{ n: cl.n, c: '#4fd1c5', home: [] }].concat(BANDEN) : [BANDEN[cl.k]].concat(BANDEN.filter((b, i) => i !== cl.k)); }
 const FAHRTEN_PRO_TAG = 3, TOUR_PK = 6, TOUR_T = 90, LIEFER_PK = 4, LIEFER_T = 60;
 const ECK = S.ecken.map((a, i) => ({ i, n: a[0], x: a[1], y: a[2], poly: [] }));
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -171,14 +174,20 @@ const TEMPO = 19;                                   // m/s, die eine sehr gute F
 function geisterZeit(st, k, seed) { const r = rng(seed); return st.len / (TEMPO * (k + (r() - 0.5) * 0.08)); }
 
 /* ---------- Spielstand ---------- */
-const KEY = 'kiezliga-demo-v1'; let G = null;
-function neu(name) {
+const KEY = 'kiezliga-demo-v2'; let G = null;
+function neu(name, cl) {
+  cl = cl || { k: 0 }; clanSetzen(cl);
   const r = rng(7), inf = ECK.map(() => CREWS.map(() => Math.round(10 + r() * 25)));
   CREWS.forEach((c, ci) => c.home.forEach(e => { inf[e][ci] = 150 + Math.round(r() * 40); }));
-  G = { name: name || 'Du', woche: 1, tag: 0, liga: 0, inf, pkt: CREWS.map(() => 0), tour: null, gestern: null, fahrten: 0, bei: FREUNDE.map(() => 0), ich: 0, serie: 0, feed: [], heute: [], tab: 'heute', sel: -1, gesehen: false };
-  G.feed.push({ t: 'Willkommen in der ' + LIGEN[0] + '. Sechs Crews, eine Stadt, Finale am Sonntag um 20 Uhr.' });
+  const boss = ECK.map(() => [0, 0, 0]);               // Einfluss je Clan-Mitglied: Paul, Lena, du
+  CREWS[0].home.forEach((e, i) => { boss[e][i % FREUNDE.length] = inf[e][0]; });
+  G = { name: name || 'Du', clan: cl, woche: 1, tag: 0, inf, boss, pkt: CREWS.map(() => 0), tour: null, gestern: null, fahrten: 0, bei: FREUNDE.map(() => 0), ich: 0, serie: 0, feed: [], heute: [], tab: 'heute', sel: -1, gesehen: false };
+  G.feed.push({ t: cl.neu ? 'Clan ' + cl.n + ' gegründet. Ihr habt noch kein Revier: sucht euch eins aus und holt es.' : 'Du bist bei ' + CREWS[0].n + '. Haltet eure Reviere und holt euch neue.' });
 }
-function laden() { try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.inf && j.inf.length === ECK.length) { G = j; return; } } catch (e) { } neu(''); }
+const ICH = FREUNDE.length;
+function bossVon(e) { const b = G.boss[e]; let m = 0; for (let i = 1; i < b.length; i++) if (b[i] > b[m]) m = i; return b[m] > 0 ? (m === ICH ? G.name : FREUNDE[m].n) : ''; }
+function plus(e, wer, v) { G.inf[e][0] += v; G.boss[e][wer] += v; }
+function laden() { try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.inf && j.inf.length === ECK.length && j.clan) { G = j; clanSetzen(G.clan); return; } } catch (e) { } neu(''); }
 function sichern() { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) { } }
 const fuehrt = e => { let b = 0; for (let c = 1; c < CREWS.length; c++) if (G.inf[e][c] > G.inf[e][b]) b = c; return b; };
 const tourNr = () => (G.woche - 1) * 7 + G.tag + 1;
@@ -190,7 +199,7 @@ function andereFahren() {
   const r = rng(G.woche * 100 + G.tag * 7 + 3), stand = G.pkt.slice();
   const erster = stand.indexOf(Math.max(...stand)), beute = ECK.filter(e => fuehrt(e.i) === erster).map(e => e.i);
   for (let c = 1; c < CREWS.length; c++) {
-    const runs = Math.round((5 + Math.floor(r() * 4) + (stand[c] < Math.max(...stand) ? 1 : 0)) * (1 + 0.25 * G.liga));
+    const runs = Math.round((5 + Math.floor(r() * 4) + (stand[c] < Math.max(...stand) ? 1 : 0)) * 0.62);
     for (let k = 0; k < runs; k++) {
       let e; const w = r();
       if (w < 0.5) e = CREWS[c].home[Math.floor(r() * CREWS[c].home.length)];                // eigenes Viertel halten
@@ -199,12 +208,13 @@ function andereFahren() {
       G.inf[e][c] += 38 + Math.round(r() * 28);
     }
   }
-  /* die eigene Crew zieht dorthin nach, wo du heute gefahren bist */
+  /* der eigene Clan zieht dorthin nach, wo du heute gefahren bist */
+  const hm = CREWS[0].home.length ? CREWS[0].home : ECK.filter(e => fuehrt(e.i) === 0).map(e => e.i);
   FREUNDE.forEach((f, i) => {
-    const runs = 1 + Math.floor(r() * 2.4);
+    const runs = 2 + Math.floor(r() * 2.4);
     for (let k = 0; k < runs; k++) {
-      const e = G.heute.length && r() < 0.65 ? G.heute[Math.floor(r() * G.heute.length)] : CREWS[0].home[Math.floor(r() * CREWS[0].home.length)];
-      const v = 36 + Math.round(f.k * 40 * r() + 12); G.inf[e][0] += v; G.bei[i] += v;
+      const e = (G.heute.length && r() < 0.65) || !hm.length ? (G.heute.length ? G.heute[Math.floor(r() * G.heute.length)] : 4) : hm[Math.floor(r() * hm.length)];
+      const v = 36 + Math.round(f.k * 40 * r() + 12); plus(e, i, v); G.bei[i] += v;
     }
   });
 }
@@ -217,7 +227,7 @@ function abend() {
     G.pkt[order[0]] += 3; G.pkt[order[1]] += 1;
     if (order[0] === 0 && vorher[e.i] !== 0) gew.push(e.n); if (order[0] !== 0 && vorher[e.i] === 0) verl.push([e.n, CREWS[order[0]].n]);
   }
-  const mit = (G.tour ? 1 : 0) + 3;                                    // Demo: drei Freunde fahren täglich
+  const mit = FREUNDE.length;                                    // Demo: drei Freunde fahren täglich
   G.serie = G.tour || G.fahrten ? G.serie + 1 : 0;
   const neuF = [];
   if (gew.length) neuF.push({ t: '20 Uhr: Ihr habt ' + gew.join(', ') + ' geholt.', g: 1 });
@@ -225,8 +235,8 @@ function abend() {
   if (G.tour) {
     const vor = G.tour.liste.filter(x => !x.ich && x.t < G.tour.t).sort((a, b) => b.t - a.t)[0];
     if (vor) neuF.push({ t: vor.n + ' war auf der Tour #' + G.tour.nr + ' ' + sek(G.tour.t - vor.t) + ' schneller als du.', rev: { nr: G.tour.nr, n: vor.n, t: vor.t } });
-  } else neuF.push({ t: 'Du hast die Tour gestern verpasst. ' + mit + ' aus der Crew sind gefahren.' });
-  for (const e of ECK) for (let c = 0; c < CREWS.length; c++) G.inf[e.i][c] = Math.round(G.inf[e.i][c] * 0.8);   // Einfluss verblasst
+  } else neuF.push({ t: 'Du hast die Tour gestern verpasst. ' + mit + ' aus dem Clan sind gefahren.' });
+  for (const e of ECK) { for (let c = 0; c < CREWS.length; c++) G.inf[e.i][c] = Math.round(G.inf[e.i][c] * 0.8); G.boss[e.i] = G.boss[e.i].map(v => Math.round(v * 0.8)); }   // Einfluss verblasst
   G.feed = G.feed.filter(f => !/verpasst/.test(f.t));
   G.gestern = G.tour; G.tour = null; G.fahrten = 0; G.heute = []; G.feed = neuF.concat(G.feed).slice(0, 8);
   G.tag++;
@@ -234,18 +244,15 @@ function abend() {
   sichern(); zeig();
 }
 function finale() {
-  const order = CREWS.map((c, i) => i).sort((a, b) => G.pkt[b] - G.pkt[a]), platz = order.indexOf(0) + 1;
-  const auf = platz <= 2 && G.liga < LIGEN.length - 1, ab = platz >= 5 && G.liga > 0;
-  let h = '<h2>Finale · Woche ' + G.woche + '</h2><p>' + LIGEN[G.liga] + ', Sonntag 20 Uhr. So steht die Stadt:</p>';
-  order.forEach((c, i) => { h += '<div class="row' + (c === 0 ? ' me' : '') + '"><span class="v">' + (i + 1) + '.</span><span class="dot" style="background:' + CREWS[c].c + '"></span><span class="n">' + esc(CREWS[c].n) + '</span><span class="v">' + G.pkt[c] + ' P</span></div>'; });
-  h += '<div class="big" style="color:' + (auf ? 'var(--ok)' : ab ? 'var(--bad)' : 'var(--tx)') + '">' + (auf ? 'Aufstieg!' : ab ? 'Abstieg' : 'Platz ' + platz) + '</div>';
-  h += '<p>' + (auf ? 'Ihr spielt nächste Woche in der ' + LIGEN[G.liga + 1] + ', gegen fünf stärkere Crews.' + (platz === 1 ? ' Als Wochensieger fährt eure Crew mit der goldenen Krone.' : '') : ab ? 'Nächste Woche geht es in der ' + LIGEN[G.liga - 1] + ' weiter.' : 'Ihr bleibt in der ' + LIGEN[G.liga] + '. Platz 1 und 2 steigen auf.') + '</p>';
+  const order = CREWS.map((c, i) => i).sort((a, b) => G.pkt[b] - G.pkt[a]), platz = order.indexOf(0) + 1, rev = ECK.filter(e => fuehrt(e.i) === 0).length;
+  let h = '<h2>Finale · Woche ' + G.woche + '</h2><p>Sonntag 20 Uhr. So steht die Stadt:</p>';
+  order.forEach((c, i) => { h += '<div class="row' + (c === 0 ? ' me' : '') + '"><span class="v">' + (i + 1) + '.</span><span class="dot" style="background:' + CREWS[c].c + '"></span><span class="n">' + esc(CREWS[c].n) + (i === 0 ? ' 👑' : '') + '</span><span class="v">' + G.pkt[c] + ' P</span></div>'; });
+  h += '<div class="big" style="color:' + (platz === 1 ? 'var(--ok)' : 'var(--tx)') + '">' + (platz === 1 ? 'Clan der Woche!' : 'Platz ' + platz) + '</div>';
+  h += '<p>' + (platz === 1 ? 'Euer Clan fährt die ganze nächste Woche mit der goldenen Krone.' : esc(CREWS[order[0]].n) + ' trägt nächste Woche die Krone.') + ' Ihr haltet ' + rev + (rev === 1 ? ' Revier' : ' Reviere') + '. Die Reviere bleiben, wie sie sind, nur die Punkte starten neu.</p>';
   h += '<button class="btn" id="weiter">Neue Woche starten</button>';
   ov(h); $('weiter').onclick = () => {
-    if (auf) G.liga++; if (ab) G.liga--;
-    G.woche++; G.tag = 0; G.pkt = CREWS.map(() => 0); G.bei = FREUNDE.map(() => 0); G.ich = 0;
-    const r = rng(G.woche * 31); for (const e of ECK) for (let c = 0; c < CREWS.length; c++) G.inf[e.i][c] = Math.round(10 + r() * 25); CREWS.forEach((c, ci) => c.home.forEach(e => { G.inf[e][ci] = 150 + Math.round(r() * 40); }));
-    G.feed = [{ t: 'Neue Woche in der ' + LIGEN[G.liga] + '. Die Karte ist neu verteilt.' }]; ovZu(); sichern(); zeig();
+    G.krone = order[0] === 0; G.woche++; G.tag = 0; G.pkt = CREWS.map(() => 0); G.bei = FREUNDE.map(() => 0); G.ich = 0;
+    G.feed = [{ t: 'Neue Woche. ' + (G.krone ? 'Ihr tragt die Krone, alle wollen sie euch abnehmen.' : 'Holt euch die Krone.') }]; ovZu(); sichern(); zeig();
   };
   sichern();
 }
@@ -279,7 +286,8 @@ function mapMalen() {
     const nm = e.n.replace('Volkspark Friedrichshain', 'Friedrichshain').replace('S Prenzlauer Allee', 'S Prenzl. Allee').replace('Gethsemanekirche', 'Gethsemane').replace('Oderberger Straße', 'Oderberger').replace('Teutoburger Platz', 'Teutoburger').replace('Arnswalder Platz', 'Arnswalder');
     { const hw = c.measureText(nm).width / 2 + 4 * MT.d; x = Math.max(hw, Math.min(map.width - hw, x)); y = Math.max(24 * MT.d, Math.min(map.height - 18 * MT.d, y)); }
     c.strokeText(nm, x, y); c.fillText(nm, x, y);
-    if (knapp) { c.font = '700 ' + Math.round(9 * MT.d) + 'px system-ui,sans-serif'; c.fillStyle = '#ffd23b'; c.strokeText('umkämpft', x, y + 11 * MT.d); c.fillText('umkämpft', x, y + 11 * MT.d); }
+    const bn = f === 0 ? bossVon(e.i) : ''; if (bn) { c.font = '700 ' + Math.round(9 * MT.d) + 'px system-ui,sans-serif'; c.fillStyle = '#fff'; c.strokeText('Boss: ' + bn, x, y + 11 * MT.d); c.fillText('Boss: ' + bn, x, y + 11 * MT.d); }
+    if (knapp) { c.font = '700 ' + Math.round(9 * MT.d) + 'px system-ui,sans-serif'; c.fillStyle = '#ffd23b'; c.strokeText('umkämpft', x, y + (bn ? 21 : 11) * MT.d); c.fillText('umkämpft', x, y + (bn ? 21 : 11) * MT.d); }
     if (te === e.i) { c.beginPath(); c.arc(x, y - 14 * MT.d, 7 * MT.d, 0, 7); c.fillStyle = '#fff'; c.fill(); c.fillStyle = '#10141c'; c.font = '800 ' + Math.round(9 * MT.d) + 'px system-ui,sans-serif'; c.fillText('T', x, y - 13.5 * MT.d); }
   }
 }
@@ -289,40 +297,41 @@ map.addEventListener('click', ev => {
 });
 function tabelle() {
   const order = CREWS.map((c, i) => i).sort((a, b) => G.pkt[b] - G.pkt[a]); let h = '';
-  order.forEach((c, i) => { const n = ECK.filter(e => fuehrt(e.i) === c).length; h += '<div class="row' + (c === 0 ? ' me' : '') + '"><span class="v">' + (i + 1) + '.</span><span class="dot" style="background:' + CREWS[c].c + '"></span><span class="n">' + esc(CREWS[c].n) + '</span><span class="v">' + n + ' Ecken · ' + G.pkt[c] + ' P</span></div>'; });
+  order.forEach((c, i) => { const n = ECK.filter(e => fuehrt(e.i) === c).length; h += '<div class="row' + (c === 0 ? ' me' : '') + '"><span class="v">' + (i + 1) + '.</span><span class="dot" style="background:' + CREWS[c].c + '"></span><span class="n">' + esc(CREWS[c].n) + '</span><span class="v">' + n + (n === 1 ? ' Revier · ' : ' Reviere · ') + G.pkt[c] + ' P</span></div>'; });
   return h;
 }
 function zeig() {
-  $('head').innerHTML = '<b>Kiezliga</b><span class="badge l">' + LIGEN[G.liga] + '</span><span class="badge">Woche ' + G.woche + ' · ' + TAGE[G.tag] + '</span><span class="badge">Finale ' + (G.tag === 6 ? 'heute 20 Uhr' : 'in ' + (6 - G.tag) + (G.tag === 5 ? ' Tag' : ' Tagen')) + '</span>';
+  $('head').innerHTML = '<b>Kiezkrieg</b><span class="badge l">' + esc(CREWS[0].n) + (G.krone ? ' 👑' : '') + '</span><span class="badge">Woche ' + G.woche + ' · ' + TAGE[G.tag] + '</span><span class="badge">Finale ' + (G.tag === 6 ? 'heute 20 Uhr' : 'in ' + (6 - G.tag) + (G.tag === 5 ? ' Tag' : ' Tagen')) + '</span>';
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === G.tab));
   let h = '';
   if (G.tab === 'heute') {
     if (G.sel >= 0) {
       const e = ECK[G.sel], tot = G.inf[e.i].reduce((a, b) => a + b, 0), order = CREWS.map((c, i) => i).sort((a, b) => G.inf[e.i][b] - G.inf[e.i][a]), frei = FAHRTEN_PRO_TAG - G.fahrten;
-      h += '<div class="card"><h3>' + esc(e.n) + '</h3><p>Wer hier am Abend um 20 Uhr vorn liegt, bekommt 3 Punkte, der Zweite 1.</p>';
+      h += '<div class="card"><h3>' + esc(e.n) + '</h3><p>' + (order[0] === 0 ? 'Euer Revier. Boss ist ' + esc(bossVon(e.i)) + (bossVon(e.i) === G.name ? ', also du.' : '. Wer aus dem Clan hier am meisten liefert, wird Boss.') : 'Gehört ' + esc(CREWS[order[0]].n) + '. Liefert hier mehr als sie, dann gehört es euch.') + '</p>';
       order.slice(0, 4).forEach(c => { h += '<div class="row' + (c === 0 ? ' me' : '') + '"><span class="dot" style="background:' + CREWS[c].c + '"></span><span class="n" style="flex:0 0 42%">' + esc(CREWS[c].n) + '</span><span class="bar"><i style="width:' + Math.round(G.inf[e.i][c] / G.inf[e.i][order[0]] * 100) + '%;background:' + CREWS[c].c + '"></i></span><span class="v">' + G.inf[e.i][c] + '</span></div>'; });
       h += '<div style="height:8px"></div><button class="btn" id="liefern"' + (frei ? '' : ' disabled') + '>Hier liefern · 60 Sekunden</button><div class="mu" style="margin-top:6px">' + (frei ? 'Noch ' + frei + ' von ' + FAHRTEN_PRO_TAG + ' Lieferfahrten heute.' : 'Alle Lieferfahrten für heute sind gefahren. Morgen gibt es neue.') + '</div><button class="btn t" id="selzu">Zurück</button></div>';
     } else {
       const nr = tourNr(), te = ECK[tourEck(nr)];
       h += '<div class="card"><h3>Tour des Tages #' + nr + ' · ' + esc(te.n) + '</h3>';
-      if (!G.tour) h += '<p>Dieselbe Strecke für alle. ' + TOUR_PK + ' Päckchen, ' + TOUR_T + ' Sekunden, ein gewerteter Versuch. Zählt doppelt für deine Crew.</p><button class="btn" id="tour">Tour fahren</button>';
-      else { h += '<p>Gefahren: ' + (G.tour.fertig ? sek(G.tour.t) : G.tour.pk + ' von ' + TOUR_PK + ' Päckchen') + ' · Platz ' + G.tour.platz + ' von ' + G.tour.liste.length + ' in der Crew. Morgen kommt die nächste.</p><button class="btn s" id="teilen">Ergebnis teilen</button>'; }
+      if (!G.tour) h += '<p>Dieselbe Strecke für alle. ' + TOUR_PK + ' Päckchen, ' + TOUR_T + ' Sekunden, ein gewerteter Versuch. Zählt doppelt für deinen Clan.</p><button class="btn" id="tour">Tour fahren</button>';
+      else { h += '<p>Gefahren: ' + (G.tour.fertig ? sek(G.tour.t) : G.tour.pk + ' von ' + TOUR_PK + ' Päckchen') + ' · Platz ' + G.tour.platz + ' von ' + G.tour.liste.length + ' im Clan. Morgen kommt die nächste.</p><button class="btn s" id="teilen">Ergebnis teilen</button>'; }
       h += '</div>';
-      h += '<div class="card"><h3>Die Stadt diese Woche</h3>' + tabelle() + '<div class="mu" style="margin-top:6px">Tippe auf eine Ecke der Karte, um dort zu liefern. Noch ' + (FAHRTEN_PRO_TAG - G.fahrten) + ' Lieferfahrten heute.</div></div>';
+      h += '<div class="card"><h3>Die Stadt</h3>' + tabelle() + '<div class="mu" style="margin-top:6px">Tippe auf ein Revier der Karte, um dort zu liefern. Noch ' + (FAHRTEN_PRO_TAG - G.fahrten) + ' Lieferfahrten heute.</div></div>';
       if (G.feed.length) { h += '<div class="card"><h3>Neuigkeiten</h3>'; G.feed.slice(0, 4).forEach((f, i) => { h += '<div class="feed" style="color:' + (f.g ? 'var(--ok)' : f.b ? 'var(--bad)' : 'inherit') + '">' + esc(f.t) + (f.rev ? '<button class="btn s" data-rev="' + i + '">Revanche gegen ' + esc(f.rev.n) + '</button>' : '') + '</div>'; }); h += '</div>'; }
       h += '<button class="btn s" id="vor">' + (G.tag === 6 ? 'Vorspulen zum Finale ▶' : 'Vorspulen: 20 Uhr und nächster Tag ▶') + '</button><div class="mu" style="margin-top:6px;text-align:center">Nur in der Demo. Im echten Spiel läuft die Woche in Echtzeit.</div>';
     }
   } else if (G.tab === 'crew') {
-    const l = FREUNDE.map((f, i) => ({ n: f.n, c: f.c, v: G.bei[i] })).concat([{ n: G.name + ' (du)', c: CREWS[0].c, v: G.ich, me: 1 }]).sort((a, b) => b.v - a.v), mxv = Math.max(1, l[0].v);
-    h += '<div class="card"><h3>' + esc(CREWS[0].n) + '</h3><p>Einfluss, den jeder diese Woche eingefahren hat.</p>';
-    l.forEach(m => { h += '<div class="row' + (m.me ? ' me' : '') + '"><span class="dot" style="background:' + m.c + '"></span><span class="n" style="flex:0 0 36%">' + esc(m.n) + '</span><span class="bar"><i style="width:' + Math.round(m.v / mxv * 100) + '%;background:' + m.c + '"></i></span><span class="v">' + m.v + '</span></div>'; });
-    h += '</div><div class="card"><h3>Crew-Serie: ' + G.serie + (G.serie === 1 ? ' Tag' : ' Tage') + '</h3><p>Die Serie läuft weiter, wenn an einem Tag mindestens drei aus der Crew fahren. Es hängt also nie an einem allein.</p></div>';
-    h += '<div class="card"><h3>Freunde dazuholen</h3><p>Eine Crew hat 3 bis 15 Leute. Pro Ecke zählen am Tag die fünf besten Fahrten, große Crews haben deshalb keinen Selbstläufer.</p><button class="btn s" id="einladen">Einladungslink teilen</button></div>';
+    const l = FREUNDE.map((f, i) => ({ n: f.n, n0: f.n, c: f.c, v: G.bei[i] })).concat([{ n: G.name + ' (du)', n0: G.name, c: CREWS[0].c, v: G.ich, me: 1 }]).sort((a, b) => b.v - a.v), mxv = Math.max(1, l[0].v);
+    h += '<div class="card"><h3>' + esc(CREWS[0].n) + ' · ' + (FREUNDE.length + 1) + ' von ' + CLAN_MAX + ' Plätzen</h3><p>Einfluss, den jeder diese Woche eingefahren hat, und wie viele Reviere (R) er als Boss hält.</p>';
+    l.forEach(m => { h += '<div class="row' + (m.me ? ' me' : '') + '"><span class="dot" style="background:' + m.c + '"></span><span class="n" style="flex:0 0 36%">' + esc(m.n) + '</span><span class="bar"><i style="width:' + Math.round(m.v / mxv * 100) + '%;background:' + m.c + '"></i></span><span class="v">' + m.v + ' · ' + ECK.filter(e => fuehrt(e.i) === 0 && bossVon(e.i) === m.n0).length + ' R</span></div>'; });
+    h += '</div><div class="card"><h3>Clan-Serie: ' + G.serie + (G.serie === 1 ? ' Tag' : ' Tage') + '</h3><p>Die Serie läuft weiter, wenn an einem Tag mindestens zwei aus dem Clan fahren.</p></div>';
+    h += '<div class="card"><h3>Clan voll</h3><p>Ein Clan hat höchstens ' + CLAN_MAX + ' Leute. Wer dazukommen will, gründet einen eigenen Clan oder tritt einem mit freiem Platz bei.</p><button class="btn s" id="einladen">Freund zum Spiel einladen</button></div>';
     h += '<button class="btn t" id="reset">Demo zurücksetzen</button>';
   } else {
-    h += '<div class="card"><h3>So trägt es für 5 und für 50.000 Leute</h3><p>Immer sechs Crews teilen sich eine Stadt mit 19 Ecken. Spielen mehr Leute, gibt es mehr Städte, nicht kleinere Reviere. Am Sonntag um 20 Uhr steigen die besten zwei auf und die letzten zwei ab.</p>';
-    for (let i = LIGEN.length - 1; i >= 0; i--) h += '<div class="lig' + (i === G.liga ? ' on' : '') + '"><span>' + (i === 3 ? '👑' : i === 2 ? '🥇' : i === 1 ? '🥈' : '🥉') + '</span><span style="flex:1">' + LIGEN[i] + '</span><span>' + (i === G.liga ? 'eure Liga' : '') + '</span></div>';
-    h += '</div><div class="card"><h3>Punkte</h3><p>Jeden Abend um 20 Uhr wird jede Ecke gewertet: 3 Punkte für die Crew mit dem meisten Einfluss, 1 Punkt für die zweite. Einfluss verblasst über Nacht um ein Fünftel, niemand hält eine Ecke ohne zu fahren.</p></div>';
+    h += '<div class="card"><h3>Online ist getrennt von der Karriere</h3><p>Die Karriere bleibt offline, wie sie ist. Online trittst du einem Clan bei oder gründest einen eigenen.</p></div>';
+    h += '<div class="card"><h3>Clans und Reviere</h3><p>Es gibt 19 Reviere und nicht mehr. Ein Clan hat höchstens ' + CLAN_MAX + ' Leute. Ein Revier gehört dem Clan, der dort am meisten liefert. Boss des Reviers ist, wer aus dem Clan dort am meisten geliefert hat.</p></div>';
+    h += '<div class="card"><h3>Neu gegründet</h3><p>Ein neuer Clan startet ohne Revier und muss sich das erste erkämpfen. Zu dritt geht das schneller als allein.</p></div>';
+    h += '<div class="card"><h3>Punkte und Krone</h3><p>Jeden Abend um 20 Uhr gibt jedes Revier 3 Punkte für den Clan, der vorn liegt, und 1 Punkt für den zweiten. Einfluss verblasst über Nacht um ein Fünftel, niemand hält ein Revier ohne zu fahren. Am Sonntag um 20 Uhr bekommt der beste Clan für eine Woche die Krone.</p></div>';
   }
   $('body').innerHTML = h; mapMalen();
   const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
@@ -331,13 +340,13 @@ function zeig() {
   on('selzu', () => { G.sel = -1; zeig(); });
   on('vor', abend);
   on('teilen', () => teilen(G.tour));
-  on('einladen', () => teile('Komm in meine Crew bei Schneetreiben: https://schneetreiben.example/c/HELMI7'));
-  on('reset', () => { localStorage.removeItem(KEY); neu(G.name); G.gesehen = true; sichern(); zeig(); });
+  on('einladen', () => teile('Komm zu Schneetreiben und mach deinen eigenen Clan auf: https://schneetreiben.example/'));
+  on('reset', () => { localStorage.removeItem(KEY); neu(''); G.tab = 'heute'; zeig(); start(); });
   document.querySelectorAll('[data-rev]').forEach(b => b.onclick = () => { const f = G.feed[+b.dataset.rev]; fahrt({ art: 'rev', nr: f.rev.nr, gegner: f.rev, feed: +b.dataset.rev }); });
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { G.tab = b.dataset.t; G.sel = -1; zeig(); });
 function teile(text) { const zeig0 = k => ov('<h2>' + (k ? 'In die Zwischenablage kopiert' : 'Zum Teilen') + '</h2><p style="white-space:pre-line;color:var(--tx)">' + esc(text) + '</p><p>Im echten Spiel öffnet sich hier direkt WhatsApp.</p><button class="btn" id="tok">OK</button>'), nach = k => { const offen = $('ov').style.display === 'flex' ? $('ovc').innerHTML : null; zeig0(k); $('tok').onclick = () => { if (offen && F) { $('ovc').innerHTML = offen; schlussKnoepfe(); } else ovZu(); }; }; try { navigator.clipboard.writeText(text).then(() => nach(1), () => nach(0)); } catch (e) { nach(0); } }
-function teilen(t) { teile('Schneetreiben Tour #' + t.nr + ' · ' + ECK[tourEck(t.nr)].n + '\n' + '📦'.repeat(t.pk) + '⬜'.repeat(TOUR_PK - t.pk) + (t.fertig ? ' ' + sek(t.t) : '') + '\nPlatz ' + t.platz + ' von ' + t.liste.length + ' in der ' + CREWS[0].n); }
+function teilen(t) { teile('Schneetreiben Tour #' + t.nr + ' · ' + ECK[tourEck(t.nr)].n + '\n' + '📦'.repeat(t.pk) + '⬜'.repeat(TOUR_PK - t.pk) + (t.fertig ? ' ' + sek(t.t) : '') + '\nPlatz ' + t.platz + ' von ' + t.liste.length + ' bei ' + CREWS[0].n); }
 
 /* ---------- Fahren ---------- */
 const dc = $('dc'), dx = dc.getContext('2d'); let F = null, raf = 0;
@@ -348,7 +357,7 @@ const los = () => { stick.on = false; stick.x = stick.y = 0; }; dc.addEventListe
 addEventListener('keydown', e => { keys[e.key] = 1; if (F && e.key.startsWith('Arrow')) e.preventDefault(); }); addEventListener('keyup', e => { keys[e.key] = 0; });
 function fahrt(o) {
   const tour = o.art !== 'liefer', st = tour ? tourStrecke(o.nr) : strecke(Date.now() & 0xffffff, o.eck, LIEFER_PK, true);
-  const geister = o.art === 'tour' ? FREUNDE.slice(0, 3).map((f, i) => ({ n: f.n, c: f.c, t: geisterZeit(st, f.k, o.nr * 10 + i) })) : o.art === 'rev' ? [{ n: o.gegner.n, c: (FREUNDE.find(f => f.n === o.gegner.n) || FREUNDE[0]).c, t: o.gegner.t }] : [];
+  const geister = o.art === 'tour' ? FREUNDE.map((f, i) => ({ n: f.n, c: f.c, t: geisterZeit(st, f.k, o.nr * 10 + i) })) : o.art === 'rev' ? [{ n: o.gegner.n, c: (FREUNDE.find(f => f.n === o.gegner.n) || FREUNDE[0]).c, t: o.gegner.t }] : [];
   F = { o, st, geister, limit: tour ? TOUR_T : LIEFER_T, x: N.x[st.start], y: N.y[st.start], h: Math.atan2(st.py[1] - st.py[0], st.px[1] - st.px[0]), v: 0, t: -3, next: 0, route: null, rt: 0, last: performance.now(), ende: false, flocken: Array.from({ length: 70 }, () => [Math.random(), Math.random(), 0.3 + Math.random() * 0.7]), pop: 0, auto: /auto=1/.test(location.search) };
   $('home').style.display = 'none'; $('drive').style.display = 'block'; dGroesse();
   $('hint').textContent = 'Finger auf den Bildschirm legen und in die Richtung ziehen, in die du fahren willst. Am Rechner: Pfeiltasten.';
@@ -418,21 +427,21 @@ function malen() {
   $('hr').innerHTML = '<span style="color:' + (rest < 10 ? '#d62828' : '#10141c') + ';text-shadow:none">' + rest.toFixed(1).replace('.', ',') + '</span>';
   $('count').textContent = F.t < 0 ? Math.ceil(-F.t) : ''; $('count').style.color = '#10141c';
   if (F.t > 2) $('hint').textContent = '';
-  const g = $('gap'); if (hinten && F.t > 1) { g.textContent = hinten.d > 0.05 ? sek(hinten.d) + ' hinter ' + hinten.n : 'Du führst die Crew an'; g.style.color = hinten.d > 0.05 ? '#d62828' : '#1f8a3b'; g.style.textShadow = 'none'; } else g.textContent = '';
+  const g = $('gap'); if (hinten && F.t > 1) { g.textContent = hinten.d > 0.05 ? sek(hinten.d) + ' hinter ' + hinten.n : 'Du führst den Clan an'; g.style.color = hinten.d > 0.05 ? '#d62828' : '#1f8a3b'; g.style.textShadow = 'none'; } else g.textContent = '';
 }
 function schluss(fertig) {
   F.ende = true; cancelAnimationFrame(raf); const o = F.o, pk = F.next, t = F.t, n = F.st.stops.length;
   const punkte = pk * 100 + (fertig ? Math.round((F.limit - t) * 10) : 0), einfluss = Math.round(punkte / 10) * (o.art === 'tour' ? 2 : 1);
   let h = '', eck;
   if (o.art === 'liefer') {
-    eck = o.eck; const vor = fuehrt(eck); G.inf[eck][0] += einfluss; G.ich += einfluss; G.fahrten++; G.heute.push(eck); const nach = fuehrt(eck);
-    h = '<h2>Lieferfahrt · ' + esc(ECK[eck].n) + '</h2><div class="pk">' + '📦'.repeat(pk) + '⬜'.repeat(n - pk) + '</div><div class="big">+' + einfluss + ' Einfluss</div><p>' + (nach === 0 && vor !== 0 ? 'Damit liegt deine Crew hier jetzt vorn. Wenn das bis 20 Uhr hält, gibt es 3 Punkte.' : nach === 0 ? 'Deine Crew baut ihre Führung hier aus.' : 'Noch führt ' + esc(CREWS[nach].n) + ' mit ' + (G.inf[eck][nach] - G.inf[eck][0]) + ' Vorsprung. Sag deiner Crew Bescheid.') + '</p>';
+    eck = o.eck; const vor = fuehrt(eck), bv = bossVon(eck); plus(eck, ICH, einfluss); G.ich += einfluss; G.fahrten++; G.heute.push(eck); const nach = fuehrt(eck);
+    h = '<h2>Lieferfahrt · ' + esc(ECK[eck].n) + '</h2><div class="pk">' + '📦'.repeat(pk) + '⬜'.repeat(n - pk) + '</div><div class="big">+' + einfluss + ' Einfluss</div><p>' + (nach === 0 && vor !== 0 ? 'Revier geholt! Es gehört jetzt eurem Clan' + (bossVon(eck) === G.name ? ', und du bist der Boss.' : '.') : nach === 0 ? (bossVon(eck) === G.name && bv !== G.name ? 'Du bist jetzt Boss dieses Reviers.' : 'Euer Clan baut seine Führung hier aus.') : 'Noch führt ' + esc(CREWS[nach].n) + ' mit ' + (G.inf[eck][nach] - G.inf[eck][0]) + ' Vorsprung. Sag deinem Clan Bescheid.') + '</p>';
   } else {
     const liste = F.geister.map(g => ({ n: g.n, t: g.t, f: 1 })).concat([{ n: G.name, t: fertig ? t : 999, f: fertig, ich: 1 }]).sort((a, b) => a.t - b.t), platz = liste.findIndex(x => x.ich) + 1;
     h = '<h2>' + (o.art === 'rev' ? 'Revanche' : 'Tour des Tages #' + o.nr) + ' · ' + esc(ECK[tourEck(o.nr)].n) + '</h2><div class="pk">' + '📦'.repeat(pk) + '⬜'.repeat(n - pk) + '</div><div class="big">' + (fertig ? sek(t) : 'Zeit abgelaufen') + '</div>';
     liste.forEach((x, i) => { h += '<div class="row' + (x.ich ? ' me' : '') + '"><span class="v">' + (i + 1) + '.</span><span class="n">' + esc(x.n) + '</span><span class="v">' + (x.f ? sek(x.t) : pk + ' Päckchen') + '</span></div>'; });
     if (o.art === 'tour') {
-      eck = tourEck(o.nr); G.inf[eck][0] += einfluss; G.ich += einfluss; G.heute.push(eck);
+      eck = tourEck(o.nr); plus(eck, ICH, einfluss); G.ich += einfluss; G.heute.push(eck);
       G.tour = { nr: o.nr, t: fertig ? t : 999, fertig, pk, platz, liste };
       const pz = Math.max(3, Math.min(97, Math.round(100 - (fertig ? (TOUR_T - t) / TOUR_T * 160 : pk * 3))));
       h += '<p style="margin-top:8px">+' + einfluss + ' Einfluss für ' + esc(ECK[eck].n) + ' (zählt doppelt). In der ganzen Stadt wärst du damit unter den besten ' + pz + ' %.</p>';
@@ -450,11 +459,19 @@ $('quit').onclick = () => { if (!F) return; if (F.o.art === 'tour' && F.t > 0) r
 addEventListener('resize', () => { if (F) dGroesse(); else { mapGroesse(); mapMalen(); } });
 
 /* ---------- los ---------- */
-laden(); mapGroesse(); zeig();
-if (!G.gesehen) {
-  ov('<h2>Schneetreiben Kiezliga</h2><p>Konzept-Demo für den Online-Modus. So fühlt sich eine Woche an:</p><ul><li><b>Deine Crew</b> und fünf andere teilen sich den Prenzlauer Berg. Die Farbe einer Ecke zeigt, welche Crew dort vorn liegt.</li><li><b>Tour des Tages:</b> dieselbe Strecke für alle, ein Versuch, gegen die Geister deiner Freunde.</li><li><b>Lieferfahrten:</b> drei am Tag, dort wo deine Crew dich braucht.</li><li><b>Sonntag 20 Uhr:</b> Finale. Die besten zwei Crews steigen auf.</li></ul><input id="nm" maxlength="12" placeholder="Dein Name" autocomplete="off"><button class="btn" id="go">Los geht’s</button><p style="margin:10px 0 0;font-size:12px">Mitspieler und andere Crews sind hier simuliert. Kartendaten © OpenStreetMap-Mitwirkende.</p>');
-  $('go').onclick = () => { G.name = ($('nm').value || 'Du').trim().slice(0, 12) || 'Du'; G.gesehen = true; sichern(); ovZu(); zeig(); };
+function start() {
+  let wahl = { neu: true };
+  ov('<h2>Schneetreiben online</h2><p>Konzept-Demo. Online ist getrennt von der Karriere: Du gründest einen Clan oder trittst einem bei, und Clans kämpfen um die 19 Reviere im Prenzlauer Berg.</p><input id="nm" maxlength="12" placeholder="Dein Name" autocomplete="off"><div class="two" style="margin-bottom:10px"><button class="btn" id="wneu">Clan gründen</button><button class="btn s" id="wbei">Clan beitreten</button></div><div id="wahl"></div><button class="btn" id="go">Los geht’s</button><p style="margin:10px 0 0;font-size:12px">Höchstens ' + CLAN_MAX + ' Leute pro Clan. Mitspieler und andere Clans sind hier simuliert. Kartendaten © OpenStreetMap-Mitwirkende.</p>');
+  const mal = () => {
+    $('wneu').className = 'btn' + (wahl.neu ? '' : ' s'); $('wbei').className = 'btn' + (wahl.neu ? ' s' : '');
+    if (wahl.neu) { $('wahl').innerHTML = '<input id="cn" maxlength="14" placeholder="Name des Clans, z. B. SGB" autocomplete="off"><p>Ein neuer Clan startet ohne Revier. Paul und Lena kommen mit.</p>'; }
+    else { $('wahl').innerHTML = BANDEN.map((b, i) => '<div class="row" data-k="' + i + '" style="padding:7px 8px;border-radius:8px;' + (wahl.k === i ? 'background:#33405a' : '') + '"><span class="dot" style="background:' + b.c + '"></span><span class="n">' + esc(b.n) + '</span><span class="v">' + b.home.length + ' Reviere · 2 von ' + CLAN_MAX + '</span></div>').join('') + '<div style="height:8px"></div>'; document.querySelectorAll('[data-k]').forEach(el => el.onclick = () => { wahl.k = +el.dataset.k; mal(); }); }
+  };
+  $('wneu').onclick = () => { wahl = { neu: true }; mal(); }; $('wbei').onclick = () => { wahl = { k: 0 }; mal(); }; mal();
+  $('go').onclick = () => { const nm = ($('nm').value || 'Du').trim().slice(0, 12) || 'Du'; if (wahl.neu) wahl.n = (($('cn') && $('cn').value) || 'SGB').trim().slice(0, 14) || 'SGB'; neu(nm, wahl); G.gesehen = true; sichern(); ovZu(); mapGroesse(); zeig(); };
 }
+laden(); mapGroesse(); zeig();
+if (!G.gesehen) start();
 </script>
 </body>
 </html>
