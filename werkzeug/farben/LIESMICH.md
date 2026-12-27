@@ -21,22 +21,23 @@ Ohne Messung gilt weiter die OSM-Farbe oder die Palette je Haustyp. Ändert sich
 `farbe.json` sind Messwerte. Was das Spiel zeigt, machen zwei weitere Skripte daraus. Nach jedem `uebernehmen.py` oder `../kiez/kiez.py` laufen lassen
 (brauchen nur numpy, keine Downloads, `putz.py` liest auch `material.json`):
 
-    python3 putz.py      # Farbe und Bauart je Haus: farbe, stil, hof in kiez.json
+    python3 putz.py      # Farbe, Bauart, Schmuck je Haus: farbe, stil, hof, schmuck, turm in kiez.json
     python3 waende.py    # kahle Seitenwände und Wandbilder: brand, bild in kiez.json
 
 `putz.py`:
 
 1. **Licht herausrechnen.** Schattenseiten sind auf den Fotos dunkler und bläulich oder grünlich, und zwar die ganze Häuserzeile. Der kühle Stich der
    Nachbarschaft (gleiche Straße, gleiche Seite, 150 m) wird abgezogen. Ein warmer Stich bleibt, Sandfarben und Ziegel sind hier die Regel.
-2. **Kräftiger.** Der Unterschied zur typischen Fassade wird in OKLab 2,3-fach gezogen, der Farbton bleibt. Türkis, Blau und Lila bleiben matt.
+2. **Kräftiger.** Der Unterschied zur typischen Fassade wird in OKLab 1,8-fach gezogen (vorher 2,3: das wirkte zu bunt und zu frisch gestrichen), der Farbton bleibt. Türkis, Blau und Lila bleiben matt.
 3. **Ziegelhäuser** (`material.json`, siehe unten): Zusammenhängende Bauten bekommen eine gemeinsame Farbe, nämlich den mittleren Messwert, begrenzt auf
    Ziegelrot bis Ockergelb und dunkler als Putz. Sehr helle, blasse Messwerte werden gelber Ziegel. Ist der Messwert grau oder grünlich (Schatten) oder fehlt
    er, gilt die Farbe des nächsten Ziegelbaus mit brauchbarer Messung (87 von 184 Bauten haben eine).
 4. **Fronten ohne Messung** bekommen eine Farbe aus ihrer Nachbarschaft, und zwar die, die sich am besten von den Häusern daneben abhebt.
 5. **Nachbarn auseinanderziehen.** Fast gleiche Farben nebeneinander rücken in der Helligkeit etwas ab. Ziegelhäuser bleiben, wie sie sind.
 6. **Bauart** (`stil`, ein Zeichen je Haus): 0 reicher Stuck, 1 ruhiger Stuck mit Bögen, 2 Klinker, 3 glatt abgeputzt, 4 zwanziger Jahre, 5 Nachkrieg,
-   6 Neubau, 7 Platte. 2 folgt aus `material.json`, 4 bis 7 aus Baualter und Geschosshöhe. Ob ein Altbau 0, 1 oder 3 ist, weiß keine Quelle:
-   Das ist gewürfelt, nie zweimal dasselbe nebeneinander.
+   6 Neubau, 7 Platte. 2 folgt aus `material.json`, 4 bis 7 aus Baualter und Geschosshöhe. Ob ein Altbau 0, 1 oder 3 ist, steht in
+   `schmuck.json` (siehe unten). Häuser ohne brauchbares Foto übernehmen Bauart und Balkone eines der 14 nächsten angesehenen Häuser, aber nie Erker,
+   Giebel oder reichen Stuck.
 7. **Wohnstadt Carl Legien:** zur Straße überall Gelb, die Hofwände je Hofpaar rot, blau oder grün (`hof`). Quelle: Landesdenkmalamt Berlin, visitberlin.de.
    Welches Hofpaar welche Farbe hat, ist geraten.
 
@@ -64,7 +65,20 @@ stehen, sonst ein Motiv oder eine alte Reklame, gleiche Motive weit auseinander.
 
 Im Spiel: `facadePic` malt alle acht Bauarten in ein Bild (Rot = Wand, Grün = Stuck und Rahmen, Blau = Fensterscheibe), `fasMat` färbt es je Haus ein, würfelt
 die hellen Fenster und legt das Licht der echten Straßenlaternen auf die unteren Geschosse. Nicht gemessen, nur typisch: Farbe von Stuck und Erdgeschoss
-(`houseLook`), Erker und Balkone (`altbauTrim`), Ecktürme (`eckTurm`), Giebel und Gauben (`roofRow`). Alles aus `hsh`, nie aus `RW`.
+(`houseLook`), Gauben (`roofRow`), Alterung der Wände (`fasMat`). Alles aus `hsh`, nie aus `RW`.
+
+## Nichts Erfundenes: `schmuck.json` und `ecktuerme.json` (2026-12-27)
+
+Vorher waren Stuck, Erker, Balkone, Giebel und Ecktürme gewürfelt. Das machte den Kiez viel reicher, als er ist.
+
+- **`schmuck.json`**: 1.769 Altbaufronten entzerrt aus Mapillary-Fotos und einzeln angesehen, 1.642 brauchbar. `{Haus: Code}`, die Ziffer ist die Bauart, dahinter
+  `l m r` Balkone links, Mitte, rechts, `L M R` Erker, `g` Giebel, `z` unsaniert grau. Ergebnis: 793 glatt verputzt, 635 schlichter Stuck, nur 58 reicher Stuck
+  (rund 4 %, im Spiel waren es vorher über ein Drittel), 724 mit Balkonen, 59 mit Erker, 57 mit Giebel.
+- **`ecktuerme.json`**: alle 597 Häuserecken mit Luftbild (TrueDOP 2025), Oberflächenmodell (bDOM 2026) und Straßenfotos verglichen. Echt sind acht: fünf Türme und
+  drei kleine Laternen auf dem Dach. Eintrag: Haus, Ecke x y, Winkel, Radius, Höhe über der Traufe, Haube (0 Zelt, 1 Kuppel), Farbe, nur auf dem Dach.
+  Rund 200 erfundene sind weg.
+
+Regel: Was hier nicht steht, wird nicht gezeichnet. Neue Bauteile nur mit Foto oder Höhenmessung.
 
 ### Geprüft, aber nicht verwendet
 

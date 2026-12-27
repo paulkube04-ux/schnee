@@ -5,9 +5,10 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..')
 H = json.load(open(REPO + '/haeuser.json')); K = json.load(open(REPO + '/kiez.json')); M = json.load(open(REPO + '/map.json')); F = json.load(open(HERE + '/farbe.json')); AL = K['alter']
 MT = json.load(open(HERE + '/material.json'))['material']                 # ein Zeichen je Haus: b Ziegel, s Putz … (BMAT, siehe material.js)
-assert len(F) == len(H) == len(AL) == len(MT)
-KRAFT, HELL = 2.3, 1.3                              # wie stark der Unterschied zur typischen Fassade verstärkt wird, Kontrast hell/dunkel
-BUNT = [(-10, .075), (25, .145), (60, .155), (105, .13), (130, .085), (165, .065), (230, .065), (280, .055), (320, .05), (350, .075)]      # größte Buntheit je Farbton (Grad): Sand, Ocker und Ziegel dürfen kräftig sein, Türkis, Blau und Lila streicht hier fast niemand
+F += [0] * (len(H) - len(F)); MT = MT.ljust(len(H), '.'); assert len(F) == len(H) == len(AL) == len(MT)      # später angehängte Häuser haben keine Messung
+SM = {int(k): v for k, v in json.load(open(HERE + '/schmuck.json')).items()}      # was auf den Fotos wirklich zu sehen ist: Bauart, l m r Balkone, L M R Erker (links, Mitte, rechts), g Giebel, z grau und unsaniert (LIESMICH.md)
+KRAFT, HELL = 1.8, 1.15                              # wie stark der Unterschied zur typischen Fassade verstärkt wird, Kontrast hell/dunkel
+BUNT = [(-10, .075), (25, .145), (60, .155), (105, .095), (130, .065), (165, .055), (230, .055), (280, .055), (320, .05), (350, .075)]      # größte Buntheit je Farbton (Grad): Sand, Ocker und Ziegel dürfen kräftig sein, Türkis, Blau und Lila streicht hier fast niemand
 
 # ---- OKLab: gleicher Abstand sieht dort gleich groß aus
 M1 = np.array([[.4122214708, .5363325363, .0514459929], [.2119034982, .6806995451, .1073969566], [.0883024619, .2817188376, .6299787005]])
@@ -66,7 +67,7 @@ for a, j in enumerate(mj):
 med2 = np.median(Q, 0); print('typische Fassade (OKLab)', med2.round(3))
 
 # ---- 2. Kräftiger: der Unterschied zur typischen Fassade wird größer gezogen, Farbton und Reihenfolge bleiben
-BASE = np.array([.80, .004, .040])                  # die typische Fassade im Spiel: heller Sand
+BASE = np.array([.77, .003, .034])                  # die typische Fassade im Spiel: Sand, eher grau als cremeweiß
 def kraft(q):
     d = q - med2; a, b = BASE[1] + d[1] * KRAFT, BASE[2] + d[2] * KRAFT; c = math.hypot(a, b); w = (math.degrees(math.atan2(b, a)) + 10) % 360 - 10; m = np.interp(w, *zip(*BUNT)); f = m * math.tanh(c / m) / c if c else 0
     return np.array([min(.95, max(np.interp(w, *zip(*DUNKEL)), BASE[0] + d[0] * HELL)), a * f, b * f])
@@ -124,7 +125,7 @@ for j, i in enumerate(ids):
 print('Farbe aus Fotos', len(echt), 'aus der Nachbarschaft geschätzt', est)
 
 # ---- 4. Nachbarn auseinanderziehen: zwei Häuser, die aneinanderstoßen und fast gleich aussehen, rücken in der Helligkeit etwas ab
-MIN = .085; A0 = {i: G[i].copy() for i in G}
+MIN = .065; A0 = {i: G[i].copy() for i in G}
 for _ in range(30):
     for i in ids:
         for n in adj[i]:
@@ -152,14 +153,19 @@ def stil(i):
     if a == '2': return 5
     if a == '1': return 4
     if i in ZIE or (MT[i] == '.' and i in G and ziegel(G[i])): return 2       # was BMAT als Putz erkennt, ist nur rötlich gestrichen
-    c0, c1 = FR[i][0] if i in FR else ring(H[i][7][0]).mean(0); q = hsh(c0 * .713, c1 * .291); g = G.get(i)
-    if a == '5': return 0 if q < .62 else 1
-    grau = g is not None and math.hypot(g[1], g[2]) < .035 and g[0] < .8
-    w = [.22, .22, 0, .56] if grau else [.42, .34, 0, .24]; s = np.cumsum(w); order = [int(np.searchsorted(s, q)), int(np.searchsorted(s, hsh(c1, c0) * .999))]
-    for k in order:                                                       # nicht dieselbe Fassade wie das Haus daneben
-        if k not in [BR.get(n) for n in adj[i]]: return k
-    return next(k for k in (0, 1, 3) if k not in [BR.get(n) for n in adj[i]]) if len({BR.get(n) for n in adj[i]} & {0, 1, 3}) < 3 else order[0]
+    return int(code(i)[0])
+# Fassaden, die auf keinem brauchbaren Foto zu sehen sind, sehen aus wie eine gesehene in der Nähe. Erker, Giebel und reicher Stuck werden dabei nie übernommen: Die gibt es nur, wo sie belegt sind
+SI = [i for i in SM if i in FR and SM[i][0] in '013']; SP = np.array([FR[i][0] for i in SI]); GE = {}
+def code(i):
+    if i in SM: return SM[i]
+    if i not in GE:
+        p = FR[i][0] if i in FR else ring(H[i][7][0]).mean(0); n = np.argsort(np.hypot(*(SP - p).T))[:14]; v = SM[SI[n[int(hsh(p[0] * .713, p[1] * .291) * 14)]]]
+        GE[i] = v[0].replace('0', '1') + ''.join(c for c in v[1:] if c in 'lmr')
+    return GE[i]
 for i in ids: BR[i] = stil(i)
+for i in SM:
+    if 'z' in SM[i] and i in G: G[i] = np.array([.60, .004, .018])             # seit dem Krieg nicht mehr gestrichen
+for i, c in ((3500, 0xd99a62), (3422, 0xddcf9f)): G[i] = lab(c)              # zwei Eckhäuser mit Turm, Farbe von Hand nach Straßenfotos (nicht gemessen)
 # ---- Wohnstadt Carl Legien (Bruno Taut, 1929/30, Welterbe): zur Straße überall sonniges Gelb, die Höfe je Block rot, blau oder grün (Landesdenkmalamt Berlin)
 NM = M['names']; LEG = {'Küselstraße', 'Lindenhoekweg', 'Sodtkestraße', 'Trachtenbrodtstraße'}; LEG2 = LEG | {'Georg-Blank-Straße', 'Sültstraße', 'Gubitzstraße', 'Erich-Weinert-Straße'}
 kern = np.array([FR[i][0] for i in ids if NM[FR[i][2]] in LEG and 4 <= H[i][2] <= 5]); leg = []
@@ -187,5 +193,8 @@ for i, e, a, b, o in LE:
     if c and ((t > 6) & (t < min(60, ab.min() if len(ab) else 60)) & (u > 0) & (u < 1)).any(): hofw[(i, c)].append(e)
 K['hof'] = [[i, c, *e] for (i, c), e in hofw.items()]
 K['farbe'] = out; K['stil'] = ''.join(st)
+# Schmuck je Haus an der Straße: Nummer, Bitfeld 1 2 4 Balkone, 8 16 32 Erker, 64 Giebel. Steht ein Haus nicht darin, hat es nichts davon
+K['turm'] = json.load(open(HERE + '/ecktuerme.json'))      # Haus, Ecke x y, Winkel, Radius, Höhe über der Traufe, Haube, Farbe, nur auf dem Dach
+K['schmuck'] = [v for i in ids if BR[i] < 7 and H[i][1] == 0 and (i in SM or BR[i] in (0, 1, 3)) and (m := sum(1 << 'lmrLMRg'.index(c) for c in code(i)[1:] if c in 'lmrLMRg')) for v in (i, m)]
 json.dump(K, open(REPO + '/kiez.json', 'w'), separators=(',', ':'), ensure_ascii=False)
-print('Häuser mit Farbe', sum(1 for v in out if v), 'Bauarten', collections.Counter(K['stil']), 'an der Straße', collections.Counter(BR.values()))
+print('Häuser mit Farbe', sum(1 for v in out if v), 'mit Schmuck', len(K['schmuck']) // 2, 'Bauarten', collections.Counter(K['stil']), 'an der Straße', collections.Counter(BR.values()))
