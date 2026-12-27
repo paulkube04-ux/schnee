@@ -56,3 +56,12 @@ Die Straßen des Spiels sind breiter als die echten. Beim Freischneiden verschwa
 
 Stand: 13.539 Hausteile. Was `luecken.py` noch als leer meldet, sind Kirchen, Bahnhöfe, Garagen und Häuser, auf deren Platz im Spiel eine Straße liegt.
 `bauen.py` macht aus einem Grundriss einen fertigen Datensatz (Höhe, Brandwände, Dach, Dachfarbe).
+
+## Hohle Häuser, Spalten, kaputte Dächer (2026-12-27)
+
+Nach dem Freischneiden der Straßen galten viele Kanten noch als Brandwand, obwohl der Nachbar fehlt. Das Spiel zeichnete dort keine Wand, und man sah ins leere Haus. Zum Schluss immer:
+
+1. `python3 heilen.py` ergänzt die fehlenden Wände, schneidet löchrige Dachflächen neu und setzt in schmalen Flügeln einen First. Neues 13. Feld je Haus: `[Kante, von ‰, bis ‰, …]` = Stücke einer Brandwand ohne Nachbarn. Die Kantennummern bleiben gleich.
+2. `python3 fugen.py` schließt Spalten unter 1,7 m zwischen zwei Häusern (`fugen` in `kiez.json`).
+
+Danach `../robo/robo.js` (`flut`, `fahrt`) und die Bilder aus `../rundgang/`.
