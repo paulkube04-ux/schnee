@@ -2,8 +2,9 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Schneetreiben Kiezliga – Konzept-Demo</title>
+<meta name="claude:search" content="Spielbare Konzept-Demo eines Online-Modus für ein Fahrspiel auf einer Stadtkarte. Man fährt eine tägliche Tour gegen die Geister simulierter Mitspieler, liefert Päckchen in Stadtecken aus und sieht, wie sechs Crews eine Woche lang um die Ecken einer farbigen Karte kämpfen, mit Wochenfinale und Ligen. Dunkle Oberfläche mit Karte links und Karten-Panel rechts, Draufsicht beim Fahren.">
 <style>
 :root{--bg:#10141c;--pan:#1a202c;--pan2:#232b3a;--tx:#eef2f8;--mu:#93a0b5;--ac:#ff9f43;--ok:#7bd66b;--bad:#ff6b6b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -335,7 +336,7 @@ function zeig() {
   document.querySelectorAll('[data-rev]').forEach(b => b.onclick = () => { const f = G.feed[+b.dataset.rev]; fahrt({ art: 'rev', nr: f.rev.nr, gegner: f.rev, feed: +b.dataset.rev }); });
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { G.tab = b.dataset.t; G.sel = -1; zeig(); });
-function teile(text) { if (navigator.share) navigator.share({ text }).catch(() => { }); else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => ov('<h2>Kopiert</h2><p style="white-space:pre-line">' + esc(text) + '</p><button class="btn" onclick="ovZu()">OK</button>'), () => { }); else ov('<h2>Zum Teilen</h2><p style="white-space:pre-line">' + esc(text) + '</p><button class="btn" onclick="ovZu()">OK</button>'); }
+function teile(text) { const zeig0 = k => ov('<h2>' + (k ? 'In die Zwischenablage kopiert' : 'Zum Teilen') + '</h2><p style="white-space:pre-line;color:var(--tx)">' + esc(text) + '</p><p>Im echten Spiel öffnet sich hier direkt WhatsApp.</p><button class="btn" id="tok">OK</button>'), nach = k => { const offen = $('ov').style.display === 'flex' ? $('ovc').innerHTML : null; zeig0(k); $('tok').onclick = () => { if (offen && F) { $('ovc').innerHTML = offen; schlussKnoepfe(); } else ovZu(); }; }; try { navigator.clipboard.writeText(text).then(() => nach(1), () => nach(0)); } catch (e) { nach(0); } }
 function teilen(t) { teile('Schneetreiben Tour #' + t.nr + ' · ' + ECK[tourEck(t.nr)].n + '\n' + '📦'.repeat(t.pk) + '⬜'.repeat(TOUR_PK - t.pk) + (t.fertig ? ' ' + sek(t.t) : '') + '\nPlatz ' + t.platz + ' von ' + t.liste.length + ' in der ' + CREWS[0].n); }
 
 /* ---------- Fahren ---------- */
@@ -439,7 +440,10 @@ function schluss(fertig) {
   }
   sichern();
   h += '<div class="two">' + (o.art === 'tour' ? '<button class="btn s" id="t2">Teilen</button>' : o.art === 'rev' && !(F.geister[0].t > t && fertig) ? '<button class="btn s" id="nochmal">Nochmal</button>' : '') + '<button class="btn" id="ok">Zur Karte</button></div>';
-  ov(h); const zurueck = () => { ovZu(); F = null; $('drive').style.display = 'none'; $('home').style.display = 'flex'; G.sel = -1; mapGroesse(); zeig(); };
+  ov(h); schlussKnoepfe();
+}
+function schlussKnoepfe() {
+  const o = F.o, zurueck = () => { ovZu(); F = null; $('drive').style.display = 'none'; $('home').style.display = 'flex'; G.sel = -1; mapGroesse(); zeig(); };
   $('ok').onclick = zurueck; if ($('t2')) $('t2').onclick = () => teilen(G.tour); if ($('nochmal')) $('nochmal').onclick = () => { ovZu(); fahrt(o); };
 }
 $('quit').onclick = () => { if (!F) return; if (F.o.art === 'tour' && F.t > 0) return schluss(false); F.ende = true; cancelAnimationFrame(raf); F = null; $('drive').style.display = 'none'; $('home').style.display = 'flex'; zeig(); };
