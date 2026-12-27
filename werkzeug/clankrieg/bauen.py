@@ -258,6 +258,8 @@ rep("function drawBig() {", """function rvkOnline() {
 }
 function drawBig() {""")
 
+exec(open(os.path.join(H, 'feinschliff.py'), encoding='utf-8').read())          # the small things: connection, second device, new version, clan menu
+
 os.makedirs(R + 'clans', exist_ok=True)
 open(R + 'clans/index.html', 'w', encoding='utf-8').write(s)
 m = open(R + 'online/manifest.webmanifest', encoding='utf-8').read().replace('Schneetreiben Online', 'Schneetreiben Clankrieg').replace('Schnee Online', 'Clankrieg')

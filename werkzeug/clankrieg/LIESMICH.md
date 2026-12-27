@@ -17,3 +17,9 @@ Karte bis 150 m, 400 m oder überall) und Störsender (fremdes Radar sieht einen
 - `test-regeln.sql`: prüft die Regeln gegen eine lokale Wegwerf-Datenbank (leert die Tabellen, nie in Supabase ausführen).
 - `test-zwei-browser.js`: drei Browser (einer im Handyformat) spielen gegen `../revierkampf/supabase-ersatz.js`:
   gründen, per Link beitreten, Revier holen, Live-Alarm, verteidigen, Rennen mit Countdown, Polizei des anderen, erwischen, Posten mit Kasse und Ausbau, Beute, Radar und Störsender.
+- `feinschliff.js` und `feinschliff.py`: Kleinigkeiten, die ein Onlinespiel von sich aus können muss; `bauen.py` führt sie als Letztes aus.
+  Die Live-Verbindung kommt von selbst wieder (auch wenn das Handy aufwacht), ein Schild sagt, wenn der Server nicht erreichbar ist. Startet
+  dasselbe Konto auf einem zweiten Gerät in die Nacht, endet sie auf dem ersten. `clans/version.txt` trägt den Stempel des Baus: steht dort
+  ein anderer als in der offenen Seite, bietet das Menü „Neue Version laden“ an. Im Clan-Menü: Neuigkeiten, „zuletzt da“, erste Schritte,
+  Regeln eingeklappt. Über fremden Autos steht der Clan. Beim Fahren bleibt der Handy-Bildschirm an.
+- `test-feinschliff.js`: prüft das mit vier Browsern (einer im Handyformat), Aufbau wie `test-zwei-browser.js`.
