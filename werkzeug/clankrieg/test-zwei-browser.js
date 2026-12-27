@@ -12,7 +12,7 @@ let bad = 0; const ok = (what, c, extra) => { if (!c) bad++; console.log((c ? 'o
 const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 'jpeg', quality: 85 });
 (async () => {
   sql("truncate ck_push_post, ck_push_abo, ck_push_tor; update ck_geheim set vapid_priv = null, vapid_pub = null, push_url = null, push_key = null, ping_at = null");
-  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null; update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null; delete from saves where name in ('Moritz','Paul','Lea'); select schnee_register('Moritz','1234'); select schnee_register('Paul','4321'); select schnee_register('Lea','7777');");
+  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, ruhe_at = null; update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null; delete from saves where name in ('Moritz','Paul','Lea'); select schnee_register('Moritz','1234'); select schnee_register('Paul','4321'); select schnee_register('Lea','7777');");
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const three = fs.readFileSync(THREE);
   const open = async (name, pin, money, q, vp) => {
@@ -193,7 +193,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
 
   // ---------- zweiter Schritt: Posten, Kasse, Sicherheitsstufen, Radar ----------
   const rings = "(id => { const o = RVK.posts[id]; if (!o) return -1; const g = o.mk ? o.mk.g : o.g; return g.children.filter(c => c.geometry === RING_GEO).length - (o.mk ? 1 : 0); })";
-  sql("update ck_ecken set wackelt = null, angreifer = null, schutz = null, halt = 65, stufe = 1, tempo = 0, kopf = 0, kasse_at = null, seit = now() - interval '5 hours' where ecke = 'gethse'");
+  sql("update ck_ecken set wackelt = null, angreifer = null, schutz = null, halt = 65, stufe = 1, tempo = 0, kopf = 0, kasse_at = null, ruhe_at = now(), seit = now() - interval '7 hours 30 minutes' where ecke = 'gethse'");
   await A.bringToFront(); await A.evaluate(() => { if (DLG) closeDialog(); if (G.rev.chase) abzEnd(false); if (G.rev.atk) revAtkOff(); RVK.t = 0; });
   await A.waitForFunction("revById('gethse').sv.k > 0 && rvkKasse(revById('gethse').sv) === 150 && !!RVK.posts.gethse", null, { timeout: 20000 });
   const p1 = await A.evaluate(r => ({ mk: !!RVK.posts.gethse.mk && MK.includes(RVK.posts.gethse.mk) && RVK.posts.gethse.mk.type === 'posten', ringe: eval(r)('gethse'), lea: !!RVK.posts.helmi && !RVK.posts.helmi.mk && !!RVK.posts.helmi.g, bande: !RVK.posts.wasser }), rings);
@@ -230,7 +230,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('Paul: Stufe 2 heißt zwei Ticker, Säule mit zwei Ringen in der Farbe von SGB, kein eigener Posten', p2.wache === 2 && p2.n === 2 && p2.bande === 3 && p2.ringe === 2 && !p2.mk, p2);
   await B.evaluate(() => { const e = revById('gethse'), s = e.post, q = spotNear(s.x + 26, s.y + 10); PL.x = q.x; PL.y = q.y; PL.a = Math.atan2(s.y - q.y, s.x - q.x); PL.vx = PL.vy = 0; }); await B.waitForTimeout(1800); await shot(B, 'clan-15-saeule-des-gegners');
   // Beute: Paul bringt das Revier zum Wackeln und nimmt die halbe Kasse mit
-  sql("update ck_ecken set halt = 3, kasse_at = null, seit = now() - interval '4 hours' where ecke = 'gethse'; update ck_spieler set tat_at = null, tat_summe = 0");
+  sql("update ck_ecken set halt = 3, kasse_at = null, ruhe_at = now(), seit = now() - interval '6 hours' where ecke = 'gethse'; update ck_spieler set tat_at = null, tat_summe = 0");
   await B.evaluate(() => { RVK.t = 0; RVK.hits = {}; }); await B.waitForFunction("P.rvh.gethse === 3 && !RVK.busy && rvkKasse(revById('gethse').sv) === 120", null, { timeout: 20000 });
   const mB2 = await B.evaluate(() => { const m = G.money; revHit(revById('gethse'), 5); return m; });
   await B.waitForFunction("revById('gethse').sv.w > 0", null, { timeout: 30000 });
@@ -273,6 +273,10 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('Störsender: Paul verschwindet trotz vollem Radar von der Karte', await A.evaluate(() => !rvkSees(NET.peers.get(3))));
   await A.evaluate(() => { GAR.ortung = 0; }); await B.evaluate(() => { GAR.stoer = 0; });
 
+  // erwischt von den Tickern: nur das Geld dieser Nacht ist weg, das Ersparte bleibt
+  await B.bringToFront(); await B.evaluate(() => { if (DLG) closeDialog(); if (G.mode !== 'play') toggleMap(); });
+  const nm = await B.evaluate(() => { const m = G.money, st = G.stock, sm = G.startMoney; if (G.rev.chase) abzEnd(false); abzStart(revById('gethse').crew, 'gethse', 1, 30); G.startMoney = m - 70; G.stock = 0; dlgAbzug(); const o = { weg: Math.round(m - G.money), meta: DLG ? DLG.meta : '' }; if (G.rev.loot) { const L = G.rev.loot; G.rev.loot = null; lootOff(); L.car.loot = false; L.car.leave = true; } if (DLG) closeDialog(); G.money = m; G.stock = st; G.startMoney = sm; return o; });
+  ok('von Tickern erwischt: nur das Geld dieser Nacht ist weg', nm.weg === 70 && /Erspartes liegt sicher/.test(nm.meta), nm);
   // ---------- Handy-Nachrichten ----------
   const PUB = 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4';
   sql("update ck_geheim set vapid_priv = '{\"kty\":\"EC\"}', vapid_pub = '" + PUB + "', push_url = 'https://abc.supabase.co/functions/v1/ck-push', push_key = 'k'");

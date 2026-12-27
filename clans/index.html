@@ -12095,7 +12095,7 @@ function abzLose(C) {
   P.rvh[r.id] = h; toast(r.n + ': Die Bande holt sich ein Viertel zurück. Sie hält wieder ' + h + ' %.', 'bad');
 }
 function dlgAbzug() {
-  const C = G.rev.chase; if (!C) return; const cr = CREWS[C.crew], cash = Math.max(0, Math.round(G.money * 100) / 100), n = G.stock;
+  const C = G.rev.chase; if (!C) return; const cr = CREWS[C.crew], cash = Math.max(0, Math.round((G.rvk ? Math.min(G.money, G.money - (G.startMoney || 0)) : G.money) * 100) / 100), n = G.stock;
   // caught: they take every package and every euro in the car. The warehouse stays yours
   pay(cash, 'abzEur'); G.stock = 0; G.orders.slice().forEach(dropOrder); if (!n && cash <= 0) G.dmg = Math.min(95, G.dmg + 20 * G.cs.armor);
   abzLose(C); for (const c of C.cars) c.leave = true; G.rev.chase = null; chaseOff(); G.rev.aggro[C.crew] = 0; G.stats.abz++; sfx('bad');
@@ -12105,7 +12105,7 @@ function dlgAbzug() {
   dialog({
     kind: 'gang', tag: 'Erwischt', title: cr.n, text: '„' + cr.abz + '“',
     warn: G.rev.loot ? ['Einer haut mit deinen Sachen ab!', 'Ramm seinen Wagen, bis seine Leiste leer ist, bevor er weg ist (' + G.rev.loot.T + ' Sekunden), dann ist alles wieder deins. Mit deinem Auto brauchst du etwa ' + lootNeed() + ' harte Treffer, schwere Autos rammen stärker. Einkesseln leert die Leiste langsam. Du erkennst ihn am roten Pfeil über dem Auto und am roten Ring auf der Karte.'] : null, gold: !!G.rev.loot,
-    meta: (n || cash > 0 ? 'Weg: ' + [n ? n + (n === 1 ? ' Päckchen' : ' Päckchen') : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Nichts dabei, also gab es Beulen') + ' · dein Lager finden sie nicht',
+    meta: (n || cash > 0 ? 'Weg: ' + [n ? n + (n === 1 ? ' Päckchen' : ' Päckchen') : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Nichts dabei, also gab es Beulen') + (G.rvk ? ' · nur das Geld dieser Nacht, dein Erspartes liegt sicher zu Hause' : ' · dein Lager finden sie nicht'),
     opts: [{ label: G.rev.loot ? 'Hinterher!' : 'Weiterfahren', esc: 1, fn: () => { } }]
   });
 }
@@ -12284,7 +12284,7 @@ const rvkClan = id => (RVK.st && id != null && RVK.st.clans.find(c => c.id === i
 const rvkMyClan = () => { const me = rvkMe(); return me ? rvkClan(me.clan) : null; };
 const rvkSame = (a, b) => { const x = rvkWho(a), y = rvkWho(b); return !!(x && y && x.clan != null && x.clan === y.clan); };
 const rvkMate = n => !!RVK.st && (n === RVK.st.ich || rvkSame(n, RVK.st.ich));          // somebody of my clan, me included
-const rvkRule = k => { const r = RVK.st && RVK.st.runde && RVK.st.runde.regeln; return r && typeof r[k] === 'number' ? r[k] : { fall_h: 24, schutz_h: 24, welpen: 1, halten: 50, erwischt: 25, clan_max: 3, boss_max: 3, kasse_h: 30, kasse_max_h: 12, beute: 50, stufe2_eur: 500, stufe3_eur: 1200 }[k]; };
+const rvkRule = k => { const r = RVK.st && RVK.st.runde && RVK.st.runde.regeln; return r && typeof r[k] === 'number' ? r[k] : { fall_h: 24, schutz_h: 24, welpen: 1, halten: 50, erwischt: 25, clan_max: 3, boss_max: 3, clan_rev_max: 5, welpen_banden: 3, erholung: 1, kasse_h: 20, kasse_max_h: 24, beute: 50, stufe2_eur: 500, stufe3_eur: 1200 }[k]; };
 const rvkGen = n => /[sxzß]$/i.test(n) ? n + '’' : n + 's';
 const rvkKey = () => RVK_KEY + CL.name.toLowerCase();
 const rvkHeld = () => { const me = RVK.st && RVK.st.ich; return RVK.st ? RVK.st.ecken.filter(k => k.o === me || (k.w && k.a === me)).length : 0; };          // what I am boss of, and what is about to fall to me
@@ -12352,14 +12352,16 @@ function rvkApply(st) {
   if (typeof BIG !== 'undefined') BIG.dirty = true;
 }
 /* may you weaken this Revier right now? Not while it is protected or already wobbling, no other clan's in your first night, and not with your hands full */
+/* a newcomer starts on the gangs, as long as they hold enough for that */
+const rvkPup = me => me.naechte < rvkRule('welpen') && ECKEN.filter(e => !(e.sv && e.sv.o)).length >= rvkRule('welpen_banden');
 function rvkCan(e) {
   const k = e.sv; if (!k) return true; if (k.w || (k.s && k.s > rvkNow())) return false;
-  const me = rvkMe(); if (!me) return false; if (k.o && me.naechte < rvkRule('welpen')) return false;
+  const me = rvkMe(); if (!me) return false; if (k.o && rvkPup(me)) return false;
   return true;          // a boss who holds as many as he may still helps his clan: the server leaves the last blow to somebody with room
 }
 function rvkWhy(e) {
   const k = e.sv || {}, me = rvkMe(), w = rvkRule('welpen');
-  return k.w ? 'wackelt' + (rvkMate(k.a) ? ', fällt ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) : '') : k.s && k.s > rvkNow() ? 'geschützt bis ' + rvkWhen(k.s) : k.o && me && me.naechte < w ? 'für dich ab deiner ' + (w + 1) + '. Nacht' : '';
+  return k.w ? 'wackelt' + (rvkMate(k.a) ? ', fällt ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) : '') : k.s && k.s > rvkNow() ? 'geschützt bis ' + rvkWhen(k.s) : k.o && me && rvkPup(me) ? 'für dich ab deiner ' + (w + 1) + '. Nacht' : '';
 }
 const rvkTag = e => CREWS[e.crew].kurz + (e.sv && e.sv.o ? ' · ' + e.sv.o : '') + ' · ' + (rvkWhy(e) || revHold(e) + ' %');
 const rvkMineTxt = e => { const k = e.sv || {}; return (k.o === (RVK.st && RVK.st.ich) ? 'Du bist Boss' : 'Boss: ' + k.o) + (k.w ? ' · wackelt!' : k.h < 100 ? ' · ' + k.h + ' %' : ''); };
@@ -12441,10 +12443,10 @@ async function rvkSend() {
   if (res.err === 'netz' || res.err === 'zu_schnell') { RVK.q.unshift(it); RVK.sendT = res.err === 'netz' ? 8 : 3; return; }
   if (res.err) { RVK.t = 0; return; }                              // refused (protected meanwhile, already wobbling): the next state says why
   rvkApply(res); rvkRunners(); if (!G.live) return;
-  if (res.art === 'nimmt') { const v = 100; G.money += v; G.stats.karEur += v; G.stats.took++; banner('Revier übernommen', r.n, '+' + eur0(v) + ' · Du bist hier jetzt Boss. ' + rvkRule('schutz_h') + ' Stunden lang kann es euch niemand nehmen', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); saveGame(); }
+  if (res.art === 'nimmt') { const v = 100, mate = res.erbe && res.erbe !== res.ich ? res.erbe : ''; G.money += v; G.stats.karEur += v; G.stats.took++; banner('Revier übernommen', r.n, '+' + eur0(v) + ' · ' + (mate ? 'Du hältst schon ' + rvkRule('boss_max') + ', Boss ist hier jetzt ' + mate + ' aus deinem Clan. ' : 'Du bist hier jetzt Boss. ') + rvkRule('schutz_h') + ' Stunden lang kann es euch niemand nehmen', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); saveGame(); }
   else if (res.art === 'wackelt') { const k = r.sv, b = Math.max(0, Math.round(+res.beute || 0)); if (b) { G.money += b; G.stats.karEur += b; } banner('Revier wackelt', r.n, (b ? '+' + eur0(b) + ' aus der Kasse. ' : '') + (k.o || 'Der Boss') + ' und sein Clan haben bis ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + ' Zeit, es eure Zeit zu schlagen. Sonst bist du dort Boss.', 'kiez'); sfx('good'); EF.ask = { r, t: 3.5 }; if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); }
   else if (res.art === 'eine_reicht') toast(r.n + ' ist sturmreif. Aber bei diesem Clan wackelt schon ein Revier, und mehr als eins auf einmal geht nicht.');
-  else if (res.art === 'voll') toast(r.n + ' ist sturmreif. Aber du hältst schon ' + rvkRule('boss_max') + ' Reviere. Den letzten Schlag muss jemand aus deinem Clan machen.');
+  else if (res.art === 'voll') toast(r.n + ' ist sturmreif. Aber ' + (res.clan_voll ? 'euer Clan hält schon ' + rvkRule('clan_rev_max') + ' Reviere, mehr geht nicht.' : 'in deinem Clan hat gerade niemand mehr Platz für ein Revier.') + ' Gebt erst eins ab.');
 }
 /* whatever is still waiting when the night ends goes out one by one */
 async function rvkFlush() { const q = RVK.q.splice(0); for (const it of q) { await rvkCall('ck_treffer', { p_ecke: it.r.id, p_d: it.d }); await new Promise(f => setTimeout(f, 2300)); } }
@@ -12513,12 +12515,12 @@ function rvkSave() {
   const q = RVK.p; if (!q) return; q.at = Date.now(); q.car = q.g.cur; try { localStorage.setItem(rvkKey(), JSON.stringify(q)); } catch (e) { }
   clearTimeout(RVK.saveT); RVK.saveT = setTimeout(rvkPush, RVK.nacht ? 60 : 4000);
 }
-async function rvkPush() {
-  if (RVK.pushing) { RVK.again = true; return; } const q = RVK.p; if (!q) return;
+async function rvkPush(p) {          // p: a save to send although the night is already over (leaving for the menu)
+  const q = p && p.g ? p : RVK.p; if (RVK.pushing) { RVK.again = p && p.g ? p : RVK.again || true; return; } if (!q) return;
   RVK.pushing = true; const n = RVK.nacht; RVK.nacht = false; const r = await rvkCall('ck_sichern', { p_profil: JSON.parse(JSON.stringify(q)), p_nacht: n }); RVK.pushing = false;
-  if (r.err === 'netz' && n) RVK.nacht = true; if (RVK.again) { RVK.again = false; rvkSave(); }
+  if (r.err === 'netz' && n) RVK.nacht = true; if (RVK.again) { const a = RVK.again; RVK.again = false; if (a === true) rvkSave(); else rvkPush(a); }
 }
-function rvkOff() { if (NET.sb) netLeave(); G.rvk = false; for (const id in RVK.posts) rvkPostOff(id); REVIERE = REV4; RVK.q.length = 0; RVK.p = null; if (typeof BIG !== 'undefined') BIG.dirty = true; }
+function rvkOff() { if (NET.sb) netLeave(); if (RVK.p) { clearTimeout(RVK.saveT); rvkPush(RVK.p); } G.rvk = false; for (const id in RVK.posts) rvkPostOff(id); REVIERE = REV4; RVK.q.length = 0; RVK.p = null; if (typeof BIG !== 'undefined') BIG.dirty = true; }
 async function rvkPlay() {
   if (RVK.starting) return; RVK.starting = true; rvkMsg('');
   const again = G.rvk && RVK.p && RVK.p === P, r = again ? { profil: P } : await rvkCall('ck_laden', {}), st = r.err ? r : await rvkCall('ck_stand', { p_seit: 0 }); RVK.starting = false;
@@ -12675,7 +12677,7 @@ function rvkPanel0() {
   rkPanel(add, btn);
   add('div', 'lab', 'Die Stadt'); rank.forEach((c, i) => crow(c, (i + 1) + '. '));
   const free = st.ecken.filter(k => !k.o).length; if (free) { const r2 = add('div', 'rvk-row'), d2 = add('i', '', null, r2), t2 = add('div', '', null, r2); d2.style.background = '#6b7088'; add('b', '', 'Die Banden', t2); add('span', '', free + (free === 1 ? ' Revier' : ' Reviere') + ' · fallen sofort, wenn ihr sie auf 0 % bringt', t2); }
-  add('p', 'o-note', 'So holt ihr ein Revier: dort liefern und die Läufer abziehen, bis es bei 0 % ist. Bei einem anderen Clan wackelt es dann, und die Entscheidungsfahrt beginnt: Ihr legt in einer Runde durch den Kiez eine Zeit vor, der andere Clan hat 24 Stunden, sie zu schlagen. Jeder hat drei Versuche, alle fahren das gleiche Leihauto. Schafft es keiner, bist du dort Boss. Ein Boss hält höchstens ' + rvkRule('boss_max') + ' Reviere.');
+  add('p', 'o-note', 'So holt ihr ein Revier: dort liefern und die Läufer abziehen, bis es bei 0 % ist. Bei einem anderen Clan wackelt es dann, und die Entscheidungsfahrt beginnt: Ihr legt in einer Runde durch den Kiez eine Zeit vor, der andere Clan hat 24 Stunden, sie zu schlagen. Jeder hat drei Versuche, alle fahren das gleiche Leihauto. Schafft es keiner, bist du dort Boss. Ein Boss hält höchstens ' + rvkRule('boss_max') + ' Reviere, ein Clan ' + rvkRule('clan_rev_max') + '. Bist du voll, geht ein gewonnenes Revier an jemanden aus deinem Clan. Ein angekratztes Revier erholt sich von allein, ' + rvkRule('erholung') + ' % pro Stunde ohne Angriff.');
   add('p', 'o-note', 'Jedes Revier füllt seinem Boss eine Kasse: ' + eur0(rvkRule('kasse_h')) + ' pro Stunde, höchstens ' + rvkRule('kasse_max_h') + ' Stunden lang. Abholen an der orangen Säule im Revier. Dort baust du auch die Sicherheit aus: Stufe 1 bis 3, so viele Ticker jagen jeden, der dort abzieht. Zieht jemand bei euch ab, geht sofort der Alarm los, und du siehst ihn und deine Ticker auf der Karte, solange er im Revier ist oder ein Ticker an ihm dran bleibt. In einem Revier, in dem du Boss bist, siehst du jeden auf der Karte, solange du selbst dort bist. Für den Rest der Stadt gibt es in der Garage Radar und Störsender.');
 }
 
@@ -12983,7 +12985,7 @@ function rkPanel(add, btn) {
    - the name above another car carries his clan; a phone's screen stays on while you drive
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '08e3ee3d2fd4';
+const FS_BUILD = 'e0003f40cc84';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
