@@ -2714,13 +2714,14 @@ const HOFC = ['#cfc4ae', '#bdb3a2', '#d8cfba', '#b4aea4', '#c9b99a', '#a9a39a', 
 const NEUC = [null, ['#c9a27a', '#b98a66', '#d8c39a', '#b0a08a'], ['#d9d3c2', '#c8c4b4', '#d6c79a', '#c5b7a4', '#b7bdb8'], ['#ece9e0', '#dcdad2', '#c9b9a2', '#a7b2b8', '#d8a878', '#8f9498']].map(a => a && a.map(C));
 /* a house door: stucco frame, painted leaf, lit pane above it, a step or two in front. In the bigger old houses now and then the gate to the yard */
 const DOORC = [0x3a4a3a, 0x4a3226, 0x5a2f2a, 0x2f3a4a, 0x6a4a30, 0x35302c, 0x47604f, 0x7a5a3a];
-function neuTrim(mx, my, inx, iny, ang, L, E, street, fl, gf, fh, bays, w) {          // after 1920: a thin edge under the roof, balconies one above the other
+function neuTrim(mx, my, inx, iny, ang, L, E, street, fl, gf, fh, bays, w, sm) {      // after 1920: a thin edge under the roof, balconies one above the other where photos show them
   if (L < 3) return; const K = w.kind, wl = hx3(mix3(w.cw, [1, 1, 1], .25)); I.stuck.add(mx - inx * .12, my - iny * .12, E - .28, ang, L + .24, .28, .3, K === 6 ? 0x5a5e66 : wl);
   if (!street || K === 7) return;                                                       // the slabs have their loggias in the picture
-  const n = Math.min(4, Math.floor(L / 11)); if (fl < 3 || hsh(mx * 1.1, my * .7) > .6) return;
-  const c = K === 6 ? hsh(my, mx) < .5 ? 0x8fa9b4 : 0x3a3e46 : K === 4 ? wl : w.th, d = K === 6 ? 1.6 : 1.25;
-  for (let j = 0; j < n; j++) { const al = ((Math.floor((j + .5) / n * bays) + .5) / bays - .5) * L, x = mx + Math.cos(ang) * al, y = my + Math.sin(ang) * al;
-    for (let k = 1; k < fl; k++) { const h = gf + fh * (k - 1) + .1; if (K === 6) { I.stuck.add(x - inx * d / 2, y - iny * d / 2, h, ang, 3.2, .18, d, 0xc9c8c4); I.deco.add(x - inx * d, y - iny * d, h + .1, ang, 3.2, 1, .06, c); } else I.stuck.add(x - inx * d / 2, y - iny * d / 2, h - .1, ang, 3, 1.15, d, c); } }
+  const b = sm & 7; if (!b || fl < 3) return; const cols = [];                           // left, middle, right; on all three a row of them along the whole front
+  if (b === 7) for (let j = 0, n = clamp(Math.floor(L / 11), 3, 6); j < n; j++) cols.push(Math.floor((j + .5) / n * bays)); else for (const [m, j] of [[1, bays > 3 ? 1 : 0], [2, bays >> 1], [4, bays > 3 ? bays - 2 : bays - 1]]) if (b & m && !cols.includes(j)) cols.push(j);
+  const c = K === 6 ? hsh(my, mx) < .5 ? 0x8fa9b4 : 0x3a3e46 : K === 4 ? wl : w.th, d = K === 6 ? 1.6 : 1.25, wd = Math.min(3.1, L / cols.length * .86);
+  for (const j of cols) { const al = ((j + .5) / bays - .5) * L, x = mx + Math.cos(ang) * al, y = my + Math.sin(ang) * al;
+    for (let k = 1; k < fl; k++) { const h = gf + fh * (k - 1) + .1; if (K === 6) { I.stuck.add(x - inx * d / 2, y - iny * d / 2, h, ang, wd, .18, d, 0xc9c8c4); I.deco.add(x - inx * d, y - iny * d, h + .1, ang, wd, 1, .06, c); } else I.stuck.add(x - inx * d / 2, y - iny * d / 2, h - .1, ang, wd, 1.15, d, c); } }
 }
 function houseDoor(x, y, inx, iny, ang, step, alt, th, gf) {
   const q = hsh(x * 2.3, y * 1.9), gate = alt && q < .22, w = gate ? 2.5 : alt ? 1.45 : 1.3, hD = alt ? Math.min(2.75, gf - .95) : 2.15, z = step ? .3 : 0;
@@ -2983,7 +2984,7 @@ function buildHouses() {
         } else if (bare) {                              // a fire wall: rough plaster, no windows, perhaps a picture
           fasPlain(gb, ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, mix3(look.cw, [.56, .53, .48], .55)); if (bild.has(hi * 512 + ei)) W.bild.push([ax, ay, bx, by, -inx, -iny, 0, E, bild.get(hi * 512 + ei)]);
         } else fasWall(gb, ax, ay, bx, by, 0, 1, 0, E, w);
-        if (!low && !bare) { if (alt) altbauTrim(gb, ax, ay, bx, by, E, inx, iny, front, fl, bays, false, gf, fh, len > 7 ? sm : 0, w); else neuTrim(mx, my, inx, iny, ang, len, E, front, fl, gf, fh, bays, w); }
+        if (!low && !bare) { if (alt) altbauTrim(gb, ax, ay, bx, by, E, inx, iny, front, fl, bays, false, gf, fh, len > 7 ? sm : 0, w); else neuTrim(mx, my, inx, iny, ang, len, E, front, fl, gf, fh, bays, w, len > 7 ? sm : 0); }
         if (ri === 0) sts[k] = (street ? 1 : 0) | (street0 && len >= 2.2 && len < 8.5 ? 2 : 0);
         if (kd && !low) {
           let dl = doors.get(hi * 512 + ei), guess = false;
@@ -12716,7 +12717,7 @@ function zzOther(name) { return !!ZZ && String(name).trim().toLowerCase() !== ZZ
    - the name above another car carries his clan; a phone's screen stays on while you drive
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '2ddf17baf93c';
+const FS_BUILD = 'c07cf7228b25';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */

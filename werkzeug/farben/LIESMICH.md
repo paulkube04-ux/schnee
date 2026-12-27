@@ -4,7 +4,7 @@ Quelle: Mapillary (Fotos CC BY-SA 4.0, © Mapillary-Mitwirkende). Im Repo liegen
 Nötig: Zugangsschlüssel für `graph.mapillary.com` (Header `Authorization: OAuth …`, als Network secret der Umgebung) und Zugriff auf `*.fbcdn.net`,
 dazu `/tmp/geo2/alkis.json` (`../kiez/holen.sh`).
 
-1. `python3 meta.py`: alle Fotos entlang der Straßen (Dezember 2026: 376.000), schreibt `meta.json`.
+1. `python3 meta.py`: alle Fotos vor den Hausfronten, in Zellen von 16 m (Dezember 2026: 789.000; mit größeren Zellen schneidet Mapillary die Liste ab), schreibt `meta.json`.
 2. `python3 farben.py meta.json obs.json`: je Hausfront an der Straße bis zu 6 Fotos aus verschiedenen Fahrten, bevorzugt Winter (kein Laub).
    Fassadenpunkte über dem Erdgeschoss werden mit dem Kameramodell ins Foto gerechnet, Laub, Himmel, Fenster und Äste fallen weg.
 3. `python3 uebernehmen.py obs.json`: gleicht Licht und Weißabgleich je Fahrt aus (Haus + Fahrt, abwechselnd mit Medianen gelöst), sortiert unsichere
@@ -41,7 +41,7 @@ Ohne Messung gilt weiter die OSM-Farbe oder die Palette je Haustyp. Ändert sich
 7. **Wohnstadt Carl Legien:** zur Straße überall Gelb, die Hofwände je Hofpaar rot, blau oder grün (`hof`). Quelle: Landesdenkmalamt Berlin, visitberlin.de.
    Welches Hofpaar welche Farbe hat, ist geraten.
 
-Stand: 5.170 Straßenfronten, davon 3.672 aus Fotos (71 %), der Rest geschätzt. 280 Fronten sind aus Ziegel: 196 Altbauten in Bauart 2, die übrigen 84
+Stand vor der zweiten Durchsicht (unten): 5.170 Straßenfronten, davon 3.672 aus Fotos (71 %), der Rest geschätzt. 280 Fronten sind aus Ziegel: 196 Altbauten in Bauart 2, die übrigen 84
 (Nachkrieg, Neubau, Flachbauten) behalten ihre Bauart und bekommen nur die Ziegelfarbe.
 
 ## Was wirklich aus Ziegel ist: `material.json` (2026-12-27)
@@ -80,8 +80,31 @@ Vorher waren Stuck, Erker, Balkone, Giebel und Ecktürme gewürfelt. Das machte 
 
 Regel: Was hier nicht steht, wird nicht gezeichnet. Neue Bauteile nur mit Foto oder Höhenmessung.
 
+### Zweite Durchsicht: fast alle Fronten (28. Dezember 2026)
+
+Alle übrigen Straßenfronten entzerrt (`fronten.py`) und einzeln angesehen, auch Nachkrieg, Neubau und Platte. Von 5.176 Fronten:
+
+| | vorher | jetzt |
+|---|---|---|
+| Farbe aus Fotos | 3.675 (71 %) | 4.985 (96 %), davon 4.414 gemessen und 571 mit dem Auge abgelesen |
+| Bauart, Balkone, Erker, Giebel einzeln angesehen | 1.637 (32 %) | 4.795 (93 %) |
+
+    python3 fronten.py meta.json ordner [nummern.json]   # entzerrte Bilder je Haus (nicht ins Repo) und fronten.json mit Farbwerten
+    python3 uebernehmen.py obs.json neu                  # füllt nur Häuser ohne Farbe, vorhandene bleiben
+
+- **`schmuck.json`** gilt jetzt vor jeder Schätzung aus Baualter und Geschosshöhe, auch mit den Ziffern 2 und 4 bis 7. Neu ist `p`: verputzt, obwohl
+  `material.json` Ziegel sagt. Ist eine Front laut Foto Stuck und laut `material.json` Ziegel, bleibt die Ziegelfarbe (Ziegelfelder mit Stuckrahmen).
+- **`gesehen.json`**: Farbe als Buchstabe (`w c g m r o y b p n`: weiß, creme, grau, matt braun, rot, orange, gelb, blau, rosa, grün). Eine Messung, die nicht
+  dazu passt (Laub, Schatten, verdrehtes Foto), wird verworfen, dann gilt der Buchstabe. Das ist gröber als eine Messung.
+- Balkone an Häusern nach 1920 waren im Spiel noch ausgewürfelt. Jetzt stehen sie nur, wo ein Foto sie zeigt.
+- Offen: 381 Fronten ohne brauchbares Foto, 303 davon mit mindestens drei Geschossen. Die meisten stehen in Chodowieckistraße, Am Schweizer Garten,
+  Lottumstraße, Kuglerstraße, Kanzowstraße, Lehderstraße und Langhansstraße. Sie bekommen Bauart und Farbe aus der Nachbarschaft.
+
 ### Geprüft, aber nicht verwendet
 
-- **3D-Mesh-Modell Berlin 2025** (Befliegung Juni 2025, jede Fassade mit Foto): wäre die beste Quelle für die fehlenden 29 % der Farben. Das Downloadportal
+- **KartaView** (Fotos CC BY-SA 4.0): Lizenz passt, aus der Cloud-Umgebung nicht erreichbar.
+- **Google Street View und Google Earth**: Die Bedingungen verbieten, daraus eigene Daten abzuleiten, auch von Hand.
+
+- **3D-Mesh-Modell Berlin 2025** (Befliegung Juni 2025, jede Fassade mit Foto): wäre die beste Quelle für das, was noch fehlt. Das Downloadportal
   <https://www.businesslocationcenter.de/berlin3d-downloadportal/> zeigt nur einen Wartungshinweis, zuletzt geprüft am 27. Dezember 2026, die Seite ist seit dem
   19. Oktober unverändert. Vor dem Herunterladen muss man dort die Nutzungsbedingungen annehmen. Sie stehen nirgends sonst: erst lesen, ob ein Farbwert je Haus erlaubt ist.
