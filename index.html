@@ -1537,8 +1537,9 @@ function randomSpot() {
 /* The moon's shadow has a soft edge: for that the library asks the shadow picture 17 times for every single pixel, which is most of what a pixel costs.
    Three ways to ask less, with the same picture: (1) a side that faces away from the moon gets no moonlight anyway, so it does not ask at all.
    (2) Nearly every pixel lies fully in the light or fully in the shadow: five questions first (the middle and the four corners of the soft edge), and only
-   if they disagree the other twelve. (3) On a wall the five are enough: its soft edge is hidden among the windows. Same look, about a third of the work per pixel */
-(() => {
+   if they disagree the other twelve. (3) On a wall the five are enough: its soft edge is hidden among the windows. Same look, about a third of the work per pixel.
+   Phones only (see initScene): a computer keeps the picture it always had */
+function shadowLean() {
   const C = THREE.ShaderChunk, L = THREE.ShaderLib.lambert, s = C.shadowmap_pars_fragment, i = s.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), a = s.indexOf('shadow = (', i), e = '* ( 1.0 / 17.0 );', z = s.indexOf(e, a);
   const n = 'vec3 shadowWorldNormal = inverseTransformDirection( transformedNormal, viewMatrix );', m = 'reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * getShadowMask();', u = '#ifdef USE_SHADOWMAP';
   if (i < 0 || a < 0 || z < 0 || z - a > 2500 || !C.shadowmap_vertex.includes(n) || !L.fragmentShader.includes(m) || C.shadowmap_pars_vertex.indexOf(u) < 0 || s.indexOf(u) < 0) return;          // another version of the library: leave it as it is
@@ -1546,7 +1547,7 @@ function randomSpot() {
   C.shadowmap_pars_fragment = (s.slice(0, a) + 'float sh5 = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z ) + ' + [['dx0', 'dy0'], ['dx1', 'dy0'], ['dx0', 'dy1'], ['dx1', 'dy1']].map(q => t(q[0], q[1])).join(' + ') + ';\n\t\t\tif ( sh5 < 0.5 ) shadow = 0.0; else if ( sh5 > 4.5 ) shadow = 1.0; else if ( vShFlat < 0.5 ) shadow = sh5 * 0.2; else shadow = ( sh5 + ' + rest.map(q => t(q[0], q[1])).join(' + ') + ' ) * ( 1.0 / 17.0 );' + s.slice(z + e.length)).replace(u, u + '\n\tvarying float vShFlat;');
   C.shadowmap_pars_vertex = C.shadowmap_pars_vertex.replace(u, u + '\n\tvarying float vShFlat;'); C.shadowmap_vertex = C.shadowmap_vertex.replace(n, n + '\n\t\tvShFlat = abs( shadowWorldNormal.y );');
   L.fragmentShader = C.meshlambert_frag = L.fragmentShader.replace(m, 'float shMask = 1.0; if ( reflectedLight.directDiffuse.r + reflectedLight.directDiffuse.g + reflectedLight.directDiffuse.b > 0.003 ) shMask = getShadowMask();\n\treflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * shMask;');
-})();
+}
 let scene, renderer, camera, hemi, moon, MAXANISO = 4;
 const MAT = {}, TEX = {}, GND = {}, I = {}, CG = {};
 const CH = 280;
@@ -2016,7 +2017,7 @@ function mkMaterials() {
   MAT.base = L({}); MAT.asph = L({}); MAT.cob = L({}); MAT.walk = L({}); MAT.grass = L({});
   MAT.flat = L({});
   const PO = (m, f) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f * 2 });
-  MAT.curb = PO(L({}), -1); MAT.isl = PO(L({}), -3); MAT.mark = markMat(PO(L({ transparent: true, depthWrite: false }), -4));
+  MAT.curb = PO(L({}), -1); MAT.isl = PO(L({}), -3); MAT.mark = PHONE ? markMat(PO(L({ transparent: true, depthWrite: false }), -4)) : PO(L({}), -4);          // phones: lines without flicker; a computer has enough pixels and keeps its lines as they were
   MAT.osm = PO(L({}), -1); MAT.pk = PO(L({}), -1.8); MAT.opath = PO(L({}), -2.5);
   PO(MAT.cob, -1.5); PO(MAT.asph, -2);
   MAT.via = L({ transparent: true, opacity: .96 });
@@ -2031,6 +2032,7 @@ function mkMaterials() {
 
 function initScene(canvas) {
   SPAR = sparOn(); crashGuard(canvas); document.body.classList.toggle('spar', SPAR);                                    // weak graphics chip: no edge smoothing, plain pixel density, 30 frames a second; phones: see SHARP
+  if (PHONE) shadowLean();
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !SPAR, powerPreference: SPAR ? 'default' : 'high-performance' }); sharpInit();
   renderer.setPixelRatio(SPAR ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = !LEAN; if (LEAN) _q = 0; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -4374,7 +4376,7 @@ function deckCops(dt) {
 function buildWorld() {
   mkTextures(); mkMaterials();
   for (const k of ['base', 'grass', 'walk', 'asph', 'cob', 'isl', 'osm', 'pk', 'opath']) GND[k] = new GB(true);
-  for (const k of ['curb', 'flat', 'emis']) GND[k] = new GB(false); GND.mark = new GB(true, true);
+  for (const k of ['curb', 'flat', 'emis']) GND[k] = new GB(false); GND.mark = PHONE ? new GB(true, true) : new GB(false);
   const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, .5, 0);
   const post = new THREE.CylinderGeometry(.11, .15, 1, 4, 1, true); post.translate(0, .5, 0);
   const plane = new THREE.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2);
@@ -4391,7 +4393,7 @@ function buildWorld() {
   const add = (gb, mat, recv, order) => { const S = gb === GND.grass ? 420 : 840; if (gb.p.length) for (const q of gb.p.length > 270000 ? splitGB(gb, S) : [gb]) { const m = new THREE.Mesh(q.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.renderOrder = order || 0; const c = m.geometry.boundingSphere.center; if (c && gb !== q) sqAdd(m, c.x, -c.z, S); else scene.add(m); } };
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); snowify(GND.pk, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.pk, MAT.pk, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
-  add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true, -5); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
+  add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true, PHONE ? -5 : 0); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
   for (const [kind, mat] of [['wall', MAT.wall], ['fas', MAT.fas], ['roof', MAT.roof], ['plain', MAT.roof], ['licht', MAT.licht]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
     if (!gb.p.length) continue; const m = new THREE.Mesh(gb.build(), mat), c = m.geometry.boundingSphere.center; m.castShadow = m.receiveShadow = kind !== 'licht'; sqAdd(m, c.x, -c.z, CGS[kind] || CH);
   }
