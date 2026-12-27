@@ -6346,50 +6346,11 @@ function updPfand() {
   for (let i = 0; i < PF.n; i++) {
     if (!PF.on[i]) continue; const dx = PF.x[i] - PL.x, dy = PF.y[i] - PL.y; if (dx * dx + dy * dy > 6.2) continue;
     PF.on[i] = 0; pfSet(i, 0); PF.mesh.instanceMatrix.needsUpdate = PF.glow.instanceMatrix.needsUpdate = true;
-    G.money += .25; G.stats.pfand++; pop('+0,25 € Pfand', 'plus'); sfx('pfand');
+    G.money += .25; G.stats.pfand++;
+    // one bottle in four, by chance, is a full Turbo-Mate; not in races and duels (the number of Mate is agreed there) nor before the tutorial has shown it
+    if (Math.random() < .25 && G.mate < G.mateMax && !G.race && !G.rm && !G.tutor) { G.mate++; pop('+1 Turbo-Mate', 'plus'); sfx('good'); }
+    else { pop('+0,25 € Pfand', 'plus'); sfx('pfand'); }
     if (G.stats.pfand % 10 === 0) toast(G.stats.pfand + ' Flaschen gesammelt. Der Flaschensammler in dir erwacht.', 'good');
-  }
-}
-
-/* ---------- Mate on the road: a few bottles in the whole district, turning above the lane; driving over one fills a cup holder.
-   A new one turns up somewhere else after a while. None in races and duels, where the number of Mate is agreed ---------- */
-const MF = { n: 16, x: [], y: [], h: [], back: [], hint: 0 };
-function mfSet(i, on) {
-  const x = MF.x[i], y = MF.y[i], h = MF.h[i];
-  _dummy.rotation.set(0, on ? G.t * 2.2 + i : 0, 0); _dummy.position.set(x, h + .55 + (on ? Math.sin(G.t * 2.6 + i) * .14 : 0), -y); _dummy.scale.setScalar(on ? 1 : .0001); _dummy.updateMatrix(); MF.mesh.setMatrixAt(i, _dummy.matrix);
-  _dummy.rotation.set(0, 0, 0); _dummy.position.set(x, h + .3, -y); _dummy.scale.set(on ? 8 : .0001, 1, on ? 8 : .0001); _dummy.updateMatrix(); MF.glow.setMatrixAt(i, _dummy.matrix);
-  MF.mesh.instanceMatrix.needsUpdate = MF.glow.instanceMatrix.needsUpdate = true;
-}
-function mfLay(i) {                      // on the carriageway itself: beside the middle, clear of the parked cars and of the U2 pillars
-  let s, x, y; for (let k = 0; k < 40; k++) {
-    s = pick(W.spotSegs); if (s.st.c > 3) continue; const t = rnd(8, s.len - 8), o = Math.min(s.st.w * .4, 4.4) * (Math.random() < .5 ? 1 : -1);
-    x = s.ax + s.dx * t - s.dy * o; y = s.ay + s.dy * t + s.dx * o; if (hyp(x - PL.x, y - PL.y) > 250) break;
-  }
-  MF.x[i] = x; MF.y[i] = y; MF.h[i] = terrH(x, y); MF.back[i] = 0; mfSet(i, 1);
-}
-function initMateFund() {
-  const g = new THREE.LatheGeometry([[0, 0], [.34, 0], [.38, .06], [.38, .3], [.39, .31], [.39, .95], [.38, .96], [.37, 1.1], [.15, 1.5], [.14, 1.82], [.17, 1.83], [.17, 1.98], [0, 1.98]].map(p => new THREE.Vector2(p[0], p[1])), 10).toNonIndexed(), P3 = g.attributes.position, c = [];
-  for (let i = 0; i < P3.count; i += 3) { const y = (P3.getY(i) + P3.getY(i + 1) + P3.getY(i + 2)) / 3; _col.set(y > 1.82 ? 0xfff2b0 : y > .305 && y < .955 ? 0x3dffb5 : 0xe08a1c); for (let k = 0; k < 3; k++) c.push(_col.r, _col.g, _col.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-  MF.mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ vertexColors: true }), MF.n);
-  const pl = new THREE.PlaneGeometry(1, 1); pl.rotateX(-Math.PI / 2); MF.glow = new THREE.InstancedMesh(pl, MAT.glow, MF.n);
-  _col.set(0xa86a10); for (let i = 0; i < MF.n; i++) MF.glow.setColorAt(i, _col);
-  MF.mesh.frustumCulled = MF.glow.frustumCulled = false; scene.add(MF.mesh, MF.glow);
-}
-function resetMateFund() { MF.hint = 0; for (let i = 0; i < MF.n; i++) mfLay(i); }
-function mfTake(i, c) {
-  if (c.deck || hyp(MF.x[i] - c.x, MF.y[i] - c.y) > 3) return false;
-  if (G.mate >= G.mateMax) { if (G.t > MF.hint) { MF.hint = G.t + 20; toast('Becherhalter voll, die Mate bleibt liegen.'); } return false; }
-  G.mate++; MF.back[i] = G.t + 90; mfSet(i, 0); sfx('good'); pop('+1 Turbo-Mate', 'plus'); return true;
-}
-const mfTake2 = (i, c) => asP2(() => mfTake(i, c));      // into his own cup holder
-function updMateFund() {
-  const off = !!(G.race || G.rm); MF.mesh.visible = MF.glow.visible = !off; if (off) return;
-  for (let i = 0; i < MF.n; i++) {
-    if (MF.back[i]) { if (G.t > MF.back[i]) mfLay(i); continue; }
-    const d = hyp(MF.x[i] - PL.x, MF.y[i] - PL.y), d2 = CO.on ? hyp(MF.x[i] - PL2.x, MF.y[i] - PL2.y) : 1e9; if (Math.min(d, d2) > 160) continue;
-    if (d < 3 && mfTake(i, PL) || d2 < 3 && mfTake2(i, PL2)) continue;
-    mfSet(i, 1);
   }
 }
 
@@ -7306,7 +7267,7 @@ function simulate(dt) {
   coopStep(dt);
   if (G.rm && G.rm.edit && KEY.use) { KEY.use = false; rmEditAdd(); }      // laying out your own track
   updJobs(dt); checkMarkers(dt); KEY.use = false; touchCtx();
-  coopErrands(dt); updHeli(dt); updPfand(); updMateFund(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); railTick(dt); updBiz(dt); updStory(dt); updEdgeWall();
+  coopErrands(dt); updHeli(dt); updPfand(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); railTick(dt); updBiz(dt); updStory(dt); updEdgeWall();
   { const ri = updRival(dt); if (ri > 4.5) crash(ri); }
   if (G.mode !== 'play' && G.mode !== 'dialog') return;
   place(PLG, PL.x, PL.y, PL.a, PL.z); tiltCar(PLG, PL); PLG.userData.tail.material = thr < 0 && PL.vf > 1 || hb ? PLG.userData.tb : PLG.userData.tn;
@@ -7352,7 +7313,7 @@ function startShift(admin) {
   const s = spotNear(30, 235); /* every night begins at home, in the Helmholtzkiez */ PL.x = s.x; PL.y = s.y; PL.a = Math.atan2(s.seg.dy, s.seg.dx) + (s.side < 0 ? Math.PI : 0); PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
   fenceReset(); railReset(); PL.deck = PL.fall = false; parkedReset(); if (_q !== 0) shadowsOn(true); PACE.slow = 0; revStart(); guideStart();              // after last night's markers are gone and the car stands where the night begins
   setCam(OPT.cam, true);
-  CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = PL.a; PLG.visible = true; place(PLG, PL.x, PL.y, PL.a); PLG.userData.ring.visible = PLG.userData.sil.visible = PLG.userData.cone.visible = true; povVis(); resetPfand(); resetMateFund(); HELI.on = false; HELI.g.visible = HELI.spot.visible = false;
+  CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = PL.a; PLG.visible = true; place(PLG, PL.x, PL.y, PL.a); PLG.userData.ring.visible = PLG.userData.sil.visible = PLG.userData.cone.visible = true; povVis(); resetPfand(); HELI.on = false; HELI.g.visible = HELI.spot.visible = false;
   for (const g2 of GOONS) g2.kill(); for (const g2 of ABZL) g2.kill(); if (TAILC) TAILC.kill(); $('wet').style.opacity = 0;
   RIV.on = false; RIV.g.visible = false; for (const b of RB.slice()) clearBlock(b); pickGoals(); resetSkid(); PL.drift = 0;
   $('title').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('garage').hidden = true; $('hud').hidden = false; $('ph-offer').hidden = true; $('ph-msgs').textContent = ''; SMSLOG.length = 0; $('inbox').hidden = true; $('toasts').textContent = ''; setTask(''); talkClear();
@@ -8322,7 +8283,7 @@ function initGame() {
   let sl = 1; try { sl = clamp(+localStorage.getItem('fahrtest-slot') || 1, 1, 3); } catch (e) { } useSlot(sl);
   PL = new Car(BASE); PL.canDrift = true; resetGame(); G.cs = carStats(); buildPlayerCar(); PLG.visible = false;
   for (let i = 0; i < 26; i++) TRAF.push(new Traf()); for (let i = 0; i < 34; i++) PEDS.push(new Ped()); for (let i = 0; i < 5; i++) HPED.push(new Ped()); for (let i = 0; i < 7; i++) COPS.push(new Cop());
-  initTrains(); initSparks(); initHeli(); initPfand(); initMateFund(); initBlitz(); initSkid(); RIV = new Rival(); buildEdge(); for (let i = 0; i < 2; i++) GOONS.push(new Goon()); initWater();
+  initTrains(); initSparks(); initHeli(); initPfand(); initBlitz(); initSkid(); RIV = new Rival(); buildEdge(); for (let i = 0; i < 2; i++) GOONS.push(new Goon()); initWater();
   const pl = new THREE.PlaneGeometry(1, 1); pl.rotateX(-Math.PI / 2);
   for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(pl, new THREE.MeshBasicMaterial({ map: TEX.glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, color: 0xff9a1f })); m.scale.set(9, 1, 9); m.visible = false; scene.add(m); ALARM.push({ m, until: 0 }); }
   for (let i = 0; i < 6; i++) { const el = document.createElement('div'); el.className = 'bub'; $('bubbles').append(el); BUB.push({ el, x: 0, y: 0, t: 0 }); }
@@ -11642,7 +11603,7 @@ const HELP = [
   { u: 'taxi', t: 'Taxi', l: () => ['Gelbe Säule: Fahrgast. Reinfahren, dann geht das Fenster auf.', 'Die gelbe Linie führt zum Ziel. Wer schnell und ohne Kratzer ankommt, bekommt Trinkgeld.', 'Am Ende jeder Nacht zeigt der Bon, was übrig bleibt.'] },
   { u: 'taxi', t: 'Päckchen und Mischa', l: () => ['Ware gibt es an den Tickern (lila Säulen). Bestellungen kommen aufs Handy, ' + hint('yes') + ' nimmt an.', 'Blaue Säule: Kunde. Reinfahren, übergeben. Zu spät zahlt weniger.', 'Auf K kaufen geht, aber Mischa will sein Geld bis zur genannten Uhrzeit. Sonst schickt er sein Inkasso.'] },
   { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Je schneller dein Auto, desto schneller ihre Wagen. Ab drei Sternen kommen dir auch welche entgegen.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
-  { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Schnelle Autos driften in scharfen Kurven von selbst: einfach auf dem Gas bleiben und lenken.', 'Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo. Mit etwas Glück liegt auch eine auf der Straße, einfach drüberfahren.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
+  { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Schnelle Autos driften in scharfen Kurven von selbst: einfach auf dem Gas bleiben und lenken.', 'Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo. Mit etwas Glück steckt auch in einer Pfandflasche am Straßenrand eine.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
   { u: 'ziele', t: 'Ziele und Respekt', l: () => NEWS.ziele.l },
   { u: 'lauf', t: 'VIPs', l: () => NEWS.lauf.l },
   { u: 'rennen', t: 'Rennen', l: () => NEWS.rennen.l },
@@ -12070,8 +12031,7 @@ function padScratch(x, y, dt) {
   const knopf = f => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'font:600 13px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.5);border-radius:14px;padding:9px 13px;white-space:nowrap'; b.onclick = e => { e.stopPropagation(); f(); zeig(); }; box.append(b); return b; };
   const auto = () => { const k = AUTOS[a]; GAR.cur = k; GAR.lv[k] = Object.assign({}, GAR.lv[k], { motor: 3, fahrwerk: 3, panzer: 3 }); applyCar(); };
   const los = knopf(() => { startShift(true); ADM.open = false; renderAdmin(); a = st = 0; auto(); mate(); });
-  // zum Ausprobieren: ein Platz im Becherhalter frei und eine Mate gleich in der Nähe
-  const mate = () => { G.mate = G.mateMax - 1; const d = i => Math.hypot(MF.x[i] - PL.x, MF.y[i] - PL.y); for (let k = 0; k < 4000; k++) { const s = W.spotSegs[Math.random() * W.spotSegs.length | 0], o = Math.min(s.st.w * .4, 4.4); if (s.st.c > 3) continue; MF.x[0] = (s.ax + s.bx) / 2 - s.dy * o; MF.y[0] = (s.ay + s.by) / 2 + s.dx * o; if (d(0) > 40 && d(0) < 130) break; } MF.h[0] = terrH(MF.x[0], MF.y[0]); mfSet(0, 1); };
+  const mate = () => { G.mate = 1; };      // zum Ausprobieren: Platz im Becherhalter, damit Pfandflaschen welche geben
   const wagen = knopf(() => { a = (a + 1) % AUTOS.length; auto(); }), sterne = knopf(() => { st = (st + 1) % STERNE.length; adminAct('heat' + STERNE[st]); });
   const zeig = () => { const da = window.READY === 1, f = da && G.mode === 'play' && G.admin; los.textContent = 'Probefahrt starten'; los.style.display = da && G.mode === 'title' ? '' : 'none'; wagen.style.display = sterne.style.display = f ? '' : 'none'; if (f) { wagen.textContent = 'Auto: ' + CARS[GAR.cur].n; sterne.textContent = 'Sterne: ' + G.heat; } };
   zeig(); setInterval(zeig, 300);
