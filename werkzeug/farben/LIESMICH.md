@@ -19,7 +19,7 @@ Ohne Messung gilt weiter die OSM-Farbe oder die Palette je Haustyp. Ändert sich
 ## Vom Messwert zur Hauswand (2026-12-27)
 
 `farbe.json` sind Messwerte. Was das Spiel zeigt, machen zwei weitere Skripte daraus. Nach jedem `uebernehmen.py` oder `../kiez/kiez.py` laufen lassen
-(brauchen nur numpy, keine Downloads):
+(brauchen nur numpy, keine Downloads, `putz.py` liest auch `material.json`):
 
     python3 putz.py      # Farbe und Bauart je Haus: farbe, stil, hof in kiez.json
     python3 waende.py    # kahle Seitenwände und Wandbilder: brand, bild in kiez.json
@@ -29,15 +29,34 @@ Ohne Messung gilt weiter die OSM-Farbe oder die Palette je Haustyp. Ändert sich
 1. **Licht herausrechnen.** Schattenseiten sind auf den Fotos dunkler und bläulich oder grünlich, und zwar die ganze Häuserzeile. Der kühle Stich der
    Nachbarschaft (gleiche Straße, gleiche Seite, 150 m) wird abgezogen. Ein warmer Stich bleibt, Sandfarben und Ziegel sind hier die Regel.
 2. **Kräftiger.** Der Unterschied zur typischen Fassade wird in OKLab 2,3-fach gezogen, der Farbton bleibt. Türkis, Blau und Lila bleiben matt.
-3. **Fronten ohne Messung** bekommen eine Farbe aus ihrer Nachbarschaft, und zwar die, die sich am besten von den Häusern daneben abhebt.
-4. **Nachbarn auseinanderziehen.** Fast gleiche Farben nebeneinander rücken in der Helligkeit etwas ab.
-5. **Bauart** (`stil`, ein Zeichen je Haus): 0 reicher Stuck, 1 ruhiger Stuck mit Bögen, 2 Klinker, 3 glatt abgeputzt, 4 zwanziger Jahre, 5 Nachkrieg,
-   6 Neubau, 7 Platte. 2 folgt aus der gemessenen Farbe, 4 bis 7 aus Baualter und Geschosshöhe. Ob ein Altbau 0, 1 oder 3 ist, weiß keine Quelle:
+3. **Ziegelhäuser** (`material.json`, siehe unten): Zusammenhängende Bauten bekommen eine gemeinsame Farbe, nämlich den mittleren Messwert, begrenzt auf
+   Ziegelrot bis Ockergelb und dunkler als Putz. Sehr helle, blasse Messwerte werden gelber Ziegel. Ist der Messwert grau oder grünlich (Schatten) oder fehlt
+   er, gilt die Farbe des nächsten Ziegelbaus mit brauchbarer Messung (87 von 184 Bauten haben eine).
+4. **Fronten ohne Messung** bekommen eine Farbe aus ihrer Nachbarschaft, und zwar die, die sich am besten von den Häusern daneben abhebt.
+5. **Nachbarn auseinanderziehen.** Fast gleiche Farben nebeneinander rücken in der Helligkeit etwas ab. Ziegelhäuser bleiben, wie sie sind.
+6. **Bauart** (`stil`, ein Zeichen je Haus): 0 reicher Stuck, 1 ruhiger Stuck mit Bögen, 2 Klinker, 3 glatt abgeputzt, 4 zwanziger Jahre, 5 Nachkrieg,
+   6 Neubau, 7 Platte. 2 folgt aus `material.json`, 4 bis 7 aus Baualter und Geschosshöhe. Ob ein Altbau 0, 1 oder 3 ist, weiß keine Quelle:
    Das ist gewürfelt, nie zweimal dasselbe nebeneinander.
-6. **Wohnstadt Carl Legien:** zur Straße überall Gelb, die Hofwände je Hofpaar rot, blau oder grün (`hof`). Quelle: Landesdenkmalamt Berlin, visitberlin.de.
+7. **Wohnstadt Carl Legien:** zur Straße überall Gelb, die Hofwände je Hofpaar rot, blau oder grün (`hof`). Quelle: Landesdenkmalamt Berlin, visitberlin.de.
    Welches Hofpaar welche Farbe hat, ist geraten.
 
-Stand: 5.170 Straßenfronten, davon 3.672 aus Fotos (71 %), der Rest geschätzt.
+Stand: 5.170 Straßenfronten, davon 3.672 aus Fotos (71 %), der Rest geschätzt. 280 Fronten sind aus Ziegel: 196 Altbauten in Bauart 2, die übrigen 84
+(Nachkrieg, Neubau, Flachbauten) behalten ihre Bauart und bekommen nur die Ziegelfarbe.
+
+## Was wirklich aus Ziegel ist: `material.json` (2026-12-27)
+
+Quelle: BMAT, Hanyu Yin u. a., Peking-Universität, [doi 10.6084/m9.figshare.31569370](https://doi.org/10.6084/m9.figshare.31569370), CC BY 4.0
+(die Quelle steht auch auf dem Titelbild des Spiels). Je Haus das Material der Straßenfassade, von einem Bildmodell in Google-Street-View-Fotos erkannt, hier fast alle
+von 2022. `material.json` enthält davon nur ein Zeichen je Haus, für 4.315 der 5.170 Straßenfronten (83 %).
+
+Vorher war „Klinker“ aus der gemessenen Farbe geraten. Von 168 solchen Fronten waren laut BMAT 128 gar nicht aus Ziegel, meist rötlich gestrichener Putz, und von den 280
+echten Ziegelfronten waren nur 28 dabei. Stichprobe an bekannten Ziegelbauten: Umspannwerke Humboldt und Koppenplatz, Felix-Mendelssohn-Bartholdy-Gymnasium,
+Feuerwache Oderberger Straße, Königstadt-Brauerei, Krankenhaus Fröbelstraße, alle richtig erkannt.
+
+`material.js` holt die Angaben neu: Seite des Datensatzes im Browser öffnen, Skript in die Konsole einfügen. Es liest von der 295 MB großen Berliner Datei nur
+unseren Kiez, gut 8 MB. Aus der Cloud-Umgebung ist figshare nicht erreichbar. Die Reihenfolge ist die von `haeuser.json`: Ändert sie sich, neu holen.
+
+Nicht benutzt: „Beton“ und „Stein“. Bei Altbauten könnten sie glatten Putz und reichen Stuck bedeuten, das ließ sich aber nicht prüfen.
 
 `waende.py` sucht Seitenwände von Altbauten, die an einer Lücke anfangen und quer zur Straße stehen. In echt sind das kahle Brandwände, im Spiel hatten sie
 Fenster. Wände, die man von der Fahrbahn gut sieht (Häuser, Bäume und das U2-Viadukt verdecken), bekommen ein Bild: zuerst den Namen des Kiezes, in dem sie
@@ -49,6 +68,6 @@ die hellen Fenster und legt das Licht der echten Straßenlaternen auf die untere
 
 ### Geprüft, aber nicht verwendet
 
-- **3D-Mesh-Modell Berlin 2025** (Befliegung Juni 2025, jede Fassade mit Foto): wäre die beste Quelle für die fehlenden 29 %. Das Downloadportal war Ende
-  Dezember 2026 in Wartung, und die Daten stehen unter eigenen Bedingungen statt einer offenen Lizenz: vorher lesen, ob ein Farbwert je Haus erlaubt ist.
-- **BMAT** (Fassadenmaterial je Gebäude für 73 Städte, doi 10.6084/m9.figshare.31569370): aus der Cloud-Umgebung nicht erreichbar, ob Berlin dabei ist, ist offen.
+- **3D-Mesh-Modell Berlin 2025** (Befliegung Juni 2025, jede Fassade mit Foto): wäre die beste Quelle für die fehlenden 29 % der Farben. Das Downloadportal
+  <https://www.businesslocationcenter.de/berlin3d-downloadportal/> zeigt nur einen Wartungshinweis, zuletzt geprüft am 27. Dezember 2026, die Seite ist seit dem
+  19. Oktober unverändert. Vor dem Herunterladen muss man dort die Nutzungsbedingungen annehmen. Sie stehen nirgends sonst: erst lesen, ob ein Farbwert je Haus erlaubt ist.
