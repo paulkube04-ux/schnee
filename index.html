@@ -1626,7 +1626,7 @@ function splitGB(gb, S) {
 /* a picture that never changes again: the canvas is emptied once the graphics chip has it */
 function dropCv(t) { t.onUpdate = () => { const c = t.image; if (c && c.getContext) c.width = c.height = 1; t.onUpdate = null; }; return t; }
 const QUV = [0, 0, 1, 0, 1, 1, 0, 1];
-const CGS = { wall: 560, plain: 560, roof: 420, fas: 420 };          // how big the pieces are the houses are cut into, by how much there is of each kind
+const CGS = { wall: 560, plain: 560, licht: 1120, roof: 420, fas: 420 };          // how big the pieces are the houses are cut into, by how much there is of each kind
 function cgb(kind, x, y, uv) {
   if (MUTE) return kind === 'fas' ? new FB() : new GB(uv);
   const m = CG[kind] || (CG[kind] = new Map()), S = CGS[kind] || CH;
@@ -1973,7 +1973,7 @@ function mkMaterials() {
   const L = o => new THREE.MeshLambertMaterial(Object.assign({ side: THREE.DoubleSide, vertexColors: true }, o));
   MAT.wall = L({ map: TEX.wall, emissiveMap: TEX.win, emissive: 0xffffff });
   MAT.fas = fasMat(L({ map: TEX.fas })); MAT.stuck = fasMat(new THREE.MeshLambertMaterial({}), true);
-  MAT.roof = L({});
+  MAT.roof = L({}); MAT.licht = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   MAT.base = L({}); MAT.asph = L({}); MAT.cob = L({}); MAT.walk = L({}); MAT.grass = L({});
   MAT.flat = L({});
   const PO = (m, f) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f * 2 });
@@ -2730,7 +2730,7 @@ function buildHouses() {
     const rg = cgb('roof', c[0], c[1], true), pg = cgb('plain', c[0], c[1], true);
     // the free walls (not shared with a neighbour): where the roof starts at the eaves
     segs.length = 0; let ei = 0;
-    rings.forEach(r => { const n = r.length / 2; for (let k = 0; k < n; k++, ei++) if (!party.has(ei)) segs.push(r[2 * k], r[2 * k + 1], r[2 * ((k + 1) % n)], r[2 * ((k + 1) % n) + 1]); });
+    rings.forEach(r => { const n = r.length / 2; for (let k = 0; k < n; k++, ei++) if (!party.has(ei) || (kir && id !== 1841 && id !== 1847 && party.get(ei)[0] < E - 1)) segs.push(r[2 * k], r[2 * k + 1], r[2 * ((k + 1) % n)], r[2 * ((k + 1) % n) + 1]); });
     const hAt = (x, y) => {
       if (!D) return E; let best = 1e9;
       for (let i = 0; i < segs.length; i += 4) { const ax = segs[i], ay = segs[i + 1], dx = segs[i + 2] - ax, dy = segs[i + 3] - ay, l2 = dx * dx + dy * dy, s = l2 ? clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1) : 0; best = Math.min(best, hyp(x - ax - dx * s, y - ay - dy * s)); }
@@ -2787,9 +2787,7 @@ function buildHouses() {
         if (sol) for (const [s, t] of sol) { const x0 = lerp(ax, bx, s), y0 = lerp(ay, by, s), x1 = lerp(ax, bx, t), y1 = lerp(ay, by, t); addEdge(x0, y0, x1, y1); fe.push(x0, y0, x1, y1, inx, iny); }
         else { addEdge(ax, ay, bx, by); fe.push(ax, ay, bx, by, inx, iny); }
         if (kir) {                                    // a church: plain brick, tall lit windows on the nave
-          pg.quad(ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, col);
-          const nw = t === 4 && E > 6 && !(id === 1847 && inx < -.9 && ax > -416) ? Math.floor((len - 2) / 4.6) : 0, ang = Math.atan2(dy, dx);
-          for (let j = 0; j < nw; j++) { const f = (j + .5) / nw, wx = lerp(ax, bx, f) - inx * .06, wy = lerp(ay, by, f) - iny * .06; I.ebox.add(wx, wy, E * .28, ang, 1.2, E * .5, .1, CHWIN[(hsh(wx, wy) * CHWIN.length) | 0]); }
+          chWand(pg, id, t, ax, ay, bx, by, inx, iny, E, col);
           continue;
         }
         const face = low || len < 6 ? null : nearestSeg(lerp(ax, bx, .5) - inx * 4, lerp(ay, by, .5) - iny * 4, false, 1), front = !!face && face.d < face.seg.st.w + 9, street = front && street0;
@@ -2828,9 +2826,8 @@ function buildHouses() {
     }
     if (D && !low && kind < 4 && fl >= 3) roofRow(rings[0], sts, look, E, D, hAt, fl, gf, fh, slope, rg);
     // the roof, one colour: flat, or a rounded slope up from every free wall to a flat top
-    if (t === 5) {                                  // a church tower: the copper spire on top
-      const r = Math.sqrt(Math.abs(ringArea(rings[0]))) / 2, sp = new THREE.ConeGeometry(r * 1.3, r * 5.5, 4); sp.rotateY(Math.PI / 4); mesh(sp, 0x4f8a72, c[0], c[1], E + r * 2.75);
-    }
+    if (t === 5) { chTurm(rings[0], c, E, col); }        // a church tower: belfry and copper spire
+    if (t === 4 && !D && E > 14) { chDach(rings[0], E, slope); continue; }      // the city model has no roof for it: a long low one
     if (!D || !h[9].length) { for (const t of h[9].length ? h[9].map(t => t.map(hsRing)) : [rings]) polyFlat(rg, t, E, low ? shade(rpickH(PLTOP, q), .62) : slope, 13); continue; }
     for (const t of h[9]) polyFlat(rg, t.map(hsRing), R, top, 13);
     for (const b of h[10]) {
@@ -2843,25 +2840,43 @@ function buildHouses() {
     for (let k = 0; k < o.length; k += 4) { const [ax, ay, bx, by] = o.slice(k, k + 4).map(v => v / 10); fasPlain(cgb('fas', ax, ay, true), ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, cw); addEdge(ax, ay, bx, by); }
   }
   snapShops(fe); buildBilder();
-  kImmanuel(); kSegen();
+  kImmanuel(); kSegen(); kPaulGerhardt(); kAugustinus(); kStephanus();
 }
-/* the Immanuelkirche on Prenzlauer Allee (1893, yellow-red brick): the nave comes from the city model, which has no tower; the tower stands at the front on the Allee */
+/* the Immanuelkirche on Prenzlauer Allee (1893, red brick): the nave comes from the city model, which has no tower. By hand: the gable with the great round
+   portal to the Allee, the tower at its north side with gables under a steep slate spire, and the three gables across the north side */
 function kImmanuel() {
-  const ax = .886, ay = -.462, K = kFrame(214.8 + ax * 3.6, -806.5 + ay * 3.6, -ax, -ay), BR = 0x94503f, BR2 = 0x7f4334, GOLD = 0xc9a04c, H = 33;
-  K.box(8.6, H, 8.6, BR, 0, 0, 0); K.box(9.2, 1.1, 9.2, BR2, 0, 0, 0);
-  for (const h of [11, 22]) K.box(8.9, .45, 8.9, 0xb08060, 0, h, 0);
-  K.box(9, .6, 9, GOLD, 0, H - 5.5, 0, true);
-  K.box(3.2, 5.6, .3, 0x2a1d1a, 0, 0, 4.35); K.box(2.6, 1.3, .25, 0xffd98a, 0, 5.8, 4.4, true);        // the portal and its lit fanlight
-  for (let k = 0; k < 4; k++) {                    // clock faces and belfry openings on all four sides
-    const a = k * Math.PI / 2, s = Math.sin(a), c = Math.cos(a), o = 4.36;
-    const cl = K.box(2.5, 2.5, .12, 0xfff1c4, s * o, H - 4.6, c * o, true); cl.rotation.y = a;
-    const be = K.box(1.3, 3.8, .12, 0x1b1d26, s * o, H - 11, c * o); be.rotation.y = a;
-  }
-  const sp = new THREE.ConeGeometry(6.4, 15, 4); sp.rotateY(Math.PI / 4); K.add(sp, 0x4f8a72, 0, H + 7.5, 0);
-  K.box(.25, 2.6, .25, GOLD, 0, H + 15, 0); K.box(1.3, .25, .25, GOLD, 0, H + 16.6, 0);                 // the cross
-  K.ring(4.4, 4.4);
-  { const q = K.P(0, 7); I.glow.add(q[0], q[1], .4, 0, 30, 1, 30, 0x6a5a40); }
+  const K = pkB(227, -802.6, Math.atan2(.447, -.894), 0), w = C('#94503f'), t = C('#bb7d5e'), d = C('#4a4d58'), F = chAt(K, 9.7, 12.8, 0), hw = 7;
+  K.hall(-8, 9.7, 12.8 - hw, 12.8 + hw, 11.5, 18.8, w, d); chGiebel(F, 0, hw, 11.5, 18.8, t, .55); chKreuz(K, 9.6, 12.8, 19.4, 1); chQ(K.g, F, -hw, hw, 0, .9, .15, shade(w, .66)); chQ(K.g, F, -hw, hw, 7.4, 7.9, .25, t); chQ(K.g, F, -hw, hw, 11, 11.4, .25, t);
+  chPortal(F, 0, 3.4, 6.2, false, t, w); for (const s of [-5, 5]) chWin(F, s, 2.2, 1, 2.6, false, CHGLAS[1], t); for (let i = 0; i < 7; i++) chWin(F, (i - 3) * 1.6, 8.5, .8, 1.9, false, CHGLAS[i & 3], t, { fw: .16 }); for (const s of [-1.2, 0, 1.2]) chWin(F, s, 12.6, .8, s ? 2.2 : 3, false, CHGLAS[2], t, { fw: .16 });
+  for (const s of [-1, 1]) K.box(9.3, 12.8 + s * (hw - .2), 0, 1.4, 1.2, 12.6, shade(w, .88)).cyl(9.3, 12.8 + s * (hw - .2), 12.6, .85, 0, 2, 4, d, 1);
+  chTower(K, 0, 0, 4.1, 35, 57, { wall: w, trim: t, dach: d, art: 'giebel', uhr: 1, vorn: 0, bands: [.22, .5, .72], bell: 6, bz: 27 });
+  const T = chAt(K, 4.1, 0, 0); for (const [h, l] of [[3, 3], [11.5, 4], [19.4, 3.6]]) for (const s of [-1, 1]) chWin(T, s, h, .9, l, false, CHGLAS[(h | 0) & 3], t, { fw: .18 });
+  for (const a of [-8.2, -14.8, -21.4]) { chQuer(K, a, 3.1, -2.9, 9, 10.4, 15.4, w, d); const P = chAt(K, a, -2.9, -Math.PI / 2); chGiebel(P, 0, 3.1, 10.4, 15.4, t, .4); for (const s of [-1.5, 0, 1.5]) chWin(P, s, 3, 1.1, s ? 5.4 : 6.6, false, CHBUNT[(s + 2) | 0], t, { fw: .16 }); chRose(P, 0, 11.6, .7, CHGLAS[0], t); }
+  K.colBox(-4.1, 9.7, 5.8, 19.8).glow(15, 11, 34, 0x6a5a40);
   W.kirPoi = { name: 'Immanuelkirche', x: 214.8, y: -806.5 };
+}
+/* the Paul-Gerhardt-Kirche on Wisbyer Straße (1910), flush with the row: a broad front with three tall windows between two square towers */
+function kPaulGerhardt() {
+  const K = pkB(-97.4, 1404.7, Math.atan2(.987, .16), 0), w = C('#8c4538'), t = C('#b8806a'), d = C('#50535e'), F = chAt(K, .4, 0, 0);
+  K.hall(-13, .4, -6.7, 6.7, 14.5, 20.5, w, d); chGiebel(F, 0, 6.7, 14.5, 20.5, t); chQ(K.g, F, -6.7, 6.7, 0, .9, .15, shade(w, .66)); chQ(K.g, F, -6.7, 6.7, 6.2, 6.7, .25, t);
+  for (const [s, h] of [[-3.6, 6.6], [0, 8.4], [3.6, 6.6]]) { chWin(F, s, 7.6, 2.1, h, true, CHBUNT[s ? 0 : 3], t, { fw: .3 }); chPortal(F, s, 1.8, 4, true, t, w); } chRose(F, 0, 17.8, .8, CHGLAS[0], t); for (const s of [-1.85, 1.85]) chPfeiler(F, s, .6, 14.6, .5, shade(w, .88), t); chKreuz(K, .2, 0, 21, 1);
+  for (const q of [-1, 1]) { chTower(K, -2.7, q * 9.4, 2.75, 24.5, 33.5, { wall: w, trim: t, dach: d, art: 'zelt', bands: [.26, .68], bell: 4.4, pt: 1, vorn: 0 }); const T = chAt(K, .05, q * 9.4, 0); chWin(T, 0, 2.2, 1, 3.2, true, CHGLAS[1], t); chWin(T, 0, 8.6, 1, 4.2, true, CHGLAS[2], t); }
+  K.glow(7, 0, 30, 0x6a5a40);
+}
+/* St. Augustinus on Dänenstraße (1928), brick expressionism in the row: a broad tower front with three pointed arches, a round window with a cross and a copper roof */
+function kAugustinus() {
+  const K = pkB(-798.85, 1040.95, Math.atan2(-.994, .107), 0), w = C('#8a463a'), t = C('#6e352c'), cu = C('#5a9a84'), F = chAt(K, .3, 0, 0), b = 8.85, H = 23, g = K.g;
+  K.box(-3.6, 0, 0, 7.8, b * 2, H, w).box(-3.6, 0, H - .7, 8.4, b * 2 + .5, .7, t); const P = (a, q, h) => K.at(a, q, h);
+  for (const x of [.7, -7.9]) gq(K.rg, P(x, -b - .3, H), P(x, b + .3, H), P(-3.6, b - 4, H + 5), P(-3.6, -b + 4, H + 5), cu); for (const q of [-1, 1]) gtri(K.rg, P(.7, q * (b + .3), H), P(-7.9, q * (b + .3), H), P(-3.6, q * (b - 4), H + 5), cu); chKreuz(K, -3.6, 0, H + 5, 1.2);
+  for (const s of [-5.4, 0, 5.4]) { [[4.6, 7.2, t], [4, 6.8, shade(w, 1.15)], [3.4, 6.3, t], [2.8, 5.8, CHDARK]].forEach(([q, h, c], i) => chFan(g, F, s, 0, chArch(q, h, true), .08 + i * .06, c)); chFan(chG(F, 'licht'), F, s, 0, chArch(1.7, 3.6, true), .32, C(0xffc873), C(0xe89a50)); chQ(g, F, s - .05, s + .05, 0, 3.5, .35, CHDARK); }
+  chQ(g, F, -b, b, 8.2, 8.7, .22, t); for (const s of [-8, -2.7, 2.7, 8]) chPfeiler(F, s, .7, H - 1, .4, shade(w, .9), t);
+  chRose(F, 0, 14.6, 1.9, CHBUNT[0], t); for (const s of [-5.4, 5.4]) for (const h of [10.2, 14, 17.8]) for (const q of [-.8, .8]) chWin(F, s + q, h, .7, 2.4, true, hsh(s + q, h) < .6 ? CHGLAS[1] : 0, t, { fw: .14, blind: 1 });
+  K.glow(6, 0, 28, 0x6a5a40);
+}
+/* the Stephanuskirche on Prinzenallee: portal and tall windows on the front between its two towers, the rest comes from the house file */
+function kStephanus() {
+  const P = chP(-1439, 59.3, 0, .905, .425), w = C('#8f4c3c'), t = C('#b9836c'); chPortal(P, 0, 2.4, 5.2, true, t, w); chWin(P, 0, 8.6, 2.2, 6.6, true, CHBUNT[0], t, { fw: .3 }); for (const s of [-2.3, 2.3]) chWin(P, s, 9, .9, 4.6, true, CHGLAS[1], t); chRose(P, 0, 18.6, 1.3, CHGLAS[0], t); chQ(chG(P), P, -3.6, 3.6, 6.9, 7.3, .2, t); chQ(chG(P), P, -3.6, 3.6, 16.2, 16.6, .2, t);
+  I.glow.add(-1434, 61.7, .4, 0, 26, 1, 26, 0x6a5a40);
 }
 /* the Segenskirche on Schönhauser Allee (1908), from photos: a red brick front flush with the row, the great pointed portal, two oriels with a loggia
    between them, a row of gables, and at its left end the tall tower with clocks, louvred belfry and a slim copper spire */
@@ -3083,10 +3098,105 @@ function westEdge(r) {                            // the longest edge facing Sch
   return best;
 }
 
+/* ---------- parts for churches: arched windows, portals, clocks, towers ----------
+   Everything goes into the shared meshes per map square (plain, roof and licht = lit glass), no textures, no RW. */
+/* a wall to build on: foot point and outward normal. s to the right as seen from outside, h up, d out of the wall */
+const chP = (x, y, z, nx, ny) => (s, h, d) => [x - ny * s + nx * d, y + nx * s + ny * d, z + h];
+const chAt = (K, a, b, w) => { const p = K.at(a, b, 0); return chP(p[0], p[1], K.z, Math.cos(K.ang + w), Math.sin(K.ang + w)); };
+const chG = (P, kind) => { const p = P(0, 0, 0); return cgb(kind || 'plain', p[0], p[1], kind !== 'licht'); };
+const chQ = (g, P, s0, s1, h0, h1, d, col) => gq(g, P(s0, h0, d), P(s1, h0, d), P(s1, h1, d), P(s0, h1, d), col);
+const CHGLAS = [0xffc873, 0xffb85a, 0xffd98a, 0xf0a060].map(C), CHBUNT = [0xffb85a, 0xe88a78, 0x9fb0f0, 0xffd98a].map(C), CHDARK = C('#1d1f28'), CHGOLD = C('#c9a04c');
+/* the outline of an arch from the left foot over the top to the right foot: round or pointed */
+function chArch(w, h, pt) {
+  const r = w / 2, hs = Math.max(0, h - (pt ? w * .866 : r)), A = [[-r, 0]], n = pt ? 3 : 7;
+  if (pt) { for (let k = 0; k <= n; k++) { const a = Math.PI - k / n * Math.PI / 3; A.push([r + Math.cos(a) * w, hs + Math.sin(a) * w]); } for (let k = n - 1; k >= 0; k--) { const a = Math.PI - k / n * Math.PI / 3; A.push([-r - Math.cos(a) * w, hs + Math.sin(a) * w]); } }
+  else for (let k = 0; k <= n; k++) { const a = Math.PI - k / n * Math.PI; A.push([Math.cos(a) * r, hs + Math.sin(a) * r]); }
+  A.push([r, 0]); return A;
+}
+function chFan(g, P, s, h0, A, d, c0, c1) { const H = Math.max(...A.map(p => p[1])), v = (p, c) => { const q = P(s + p[0], h0 + p[1], d); g.v(q[0], q[1], q[2], c); }, m = [0, 0], cc = p => c1 ? mix3(c0, c1, p[1] / H) : c0; for (let i = 0; i + 1 < A.length; i++) { v(m, c0); v(A[i], cc(A[i])); v(A[i + 1], cc(A[i + 1])); } }
+/* a window: lit glass (or dark, glas = 0), a frame of stone round it, a sill and a mullion */
+function chWin(P, s, h0, w, h, pt, glas, f, o) {
+  const g = chG(P), A = chArch(w, h, pt), fw = (o && o.fw) || .24, B = chArch(w + fw * 2, h + fw * (pt ? 1.5 : 1), pt);
+  if (glas) chFan(chG(P, 'licht'), P, s, h0, A, .07, glas, shade(glas, .62)); else chFan(g, P, s, h0, A, .07, CHDARK);
+  if (f) { for (let i = 0; i + 1 < A.length; i++) { const T = p => P(s + p[0], h0 + p[1], .14); gq(g, T(A[i]), T(A[i + 1]), T(B[i + 1]), T(B[i]), f); } chQ(g, P, s - w / 2 - fw * 1.5, s + w / 2 + fw * 1.5, h0 - .28, h0, .2, f); }
+  if (glas && w > 1.1) { const hs = h - (pt ? w * .8 : w * .3); chQ(g, P, s - .06, s + .06, h0, h0 + h * .96, .1, CHDARK); chQ(g, P, s - w / 2, s + w / 2, h0 + hs * .5, h0 + hs * .5 + .1, .1, CHDARK); chQ(g, P, s - w / 2, s + w / 2, h0 + hs, h0 + hs + .1, .1, CHDARK); }
+  if (!glas && !(o && o.blind)) for (let k = h0 + .5; k < h0 + h - w * .5; k += .7) chQ(g, P, s - w / 2, s + w / 2, k, k + .22, .11, C('#5a4a42'));      // louvres in the belfry
+}
+/* a round window with spokes */
+function chRose(P, s, h, r, glas, f) {
+  const g = chG(P), l = chG(P, 'licht'), n = 14, p = (k, q, d) => P(s + Math.cos(k / n * TAU) * q, h + Math.sin(k / n * TAU) * q, d);
+  for (let k = 0; k < n; k++) { gtri(l, P(s, h, .07), p(k, r, .07), p(k + 1, r, .07), glas); gq(g, p(k, r, .15), p(k + 1, r, .15), p(k + 1, r * 1.24, .15), p(k, r * 1.24, .15), f); }
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4, c = Math.cos(a), t = Math.sin(a), q = (u, v) => P(s + c * u - t * v, h + t * u + c * v, .11); gq(g, q(-r, -.07), q(r, -.07), q(r, .07), q(-r, .07), CHDARK); }
+}
+function chUhr(P, s, h, r) {
+  const g = chG(P), l = chG(P, 'licht'), n = 20, p = (k, q, d) => P(s + Math.cos(k / n * TAU) * q, h + Math.sin(k / n * TAU) * q, d), F = C(0xfff1c4), Z = (a, L, w) => { const c = Math.sin(a), t = Math.cos(a), q = (u, v) => P(s + c * u - t * v, h + t * u + c * v, .22); gq(g, q(-.2, -w), q(L, -w), q(L, w), q(-.2, w), CHDARK); };
+  for (let k = 0; k < n; k++) { gtri(l, P(s, h, .18), p(k, r, .18), p(k + 1, r, .18), F); gq(g, p(k, r, .2), p(k + 1, r, .2), p(k + 1, r * 1.14, .2), p(k, r * 1.14, .2), CHDARK); }
+  for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, c = Math.sin(a), t = Math.cos(a), q = (u, v) => P(s + c * u - t * v, h + t * u + c * v, .21); gq(g, q(r * .8, -.05), q(r * .95, -.05), q(r * .95, .05), q(r * .8, .05), CHDARK); }
+  Z(5.1, r * .55, .1); Z(1.75, r * .85, .07);
+}
+/* a portal with stepped arches, a door and a lit field above it */
+function chPortal(P, s, w, h, pt, stein, wand) {
+  const g = chG(P); [[1.5, stein], [1.05, shade(wand, .7)], [.6, stein], [.25, shade(wand, .55)]].forEach(([q, c], i) => chFan(g, P, s, 0, chArch(w + q, h + q * (pt ? .8 : .5), pt), .1 + i * .05, c));
+  const A = chArch(w, h, pt), k = h - (pt ? w * .866 : w / 2); chFan(chG(P, 'licht'), P, s, 0, A, .3, C(0xffcf80), C(0xf0a860)); chQ(g, P, s - w / 2, s + w / 2, 0, k, .34, C('#4a2c20')); chQ(g, P, s - w / 2, s + w / 2, k, k + .2, .36, stein);
+  chQ(g, P, s - .05, s + .05, 0, k, .37, CHDARK); if (pt || w > 2) chQ(g, P, s - .07, s + .07, k, h * .97, .33, CHDARK); for (const q of [-1, 1]) chQ(g, P, s + q * .35 - .05, s + q * .35 + .05, k * .42, k * .5, .38, CHGOLD);
+}
+/* a coping along the two slopes of a gable */
+function chGiebel(P, s, hw, e, r, col, b) { const g = chG(P), q = b || .5; for (const k of [-1, 1]) { const a = s + k * (hw + .25); gq(g, P(a, e - .3, .22), P(s, r, .22), P(s, r + q, .22), P(a, e - .3 + q, .22), col); gq(g, P(a, e - .3 + q, .22), P(s, r + q, .22), P(s, r + q, -.4), P(a, e - .3 + q, -.4), col); } }
+function chKreuz(K, a, b, h, s) { return K.box(a, b, h - .3, .14 * s, .14 * s, 1.9 * s + .3, CHGOLD).box(a, b, h + 1.05 * s, .14 * s, 1.1 * s, .16 * s, CHGOLD); }
+/* a tower: o.art giebel (a steep gable on every side, eight-sided spire), spitz (spire with corner turrets) or zelt (four-sided roof) */
+function chTower(K, a, b, hw, H, top, o) {
+  const w = o.wall, t = o.trim, d = o.dach, g = K.g; K.box(a, b, 0, hw * 2, hw * 2, H, w).box(a, b, 0, hw * 2 + .6, hw * 2 + .6, 1, shade(w, .7));
+  const bs = o.bands || [.3, .62]; for (const q of bs) K.box(a, b, H * q, hw * 2 + .36, hw * 2 + .36, .42, t); K.box(a, b, H - .5, hw * 2 + .7, hw * 2 + .7, .55, t);
+  if (o.lis !== 0) for (const p of [-1, 1]) for (const q of [-1, 1]) K.box(a + p * (hw - .35), b + q * (hw - .35), 0, 1.1, 1.1, H - .5, shade(w, .86));
+  const gh = hw * 1.5, C0 = K.at(a, b, H + gh);
+  for (let i = 0; i < 4; i++) {
+    const v = i * Math.PI / 2, P = chAt(K, a + Math.cos(v) * hw, b + Math.sin(v) * hw, v), bh = o.bell || H * .16, bz = o.bz || H - bh - (o.uhr ? hw * 1.35 : 1.5), n = hw > 3.4 ? 2 : 1, bw = n === 2 ? hw * .52 : hw * .75;
+    if (!(o.ohne && o.ohne.includes(i))) {
+      for (let k = 0; k < n; k++) chWin(P, n === 2 ? (k - .5) * hw * .85 : 0, bz, bw, bh, o.pt, 0, t);
+      if (o.uhr) chUhr(P, 0, o.art === 'giebel' ? H + gh * .3 : H - hw * .62 - .3, hw * .4);
+      if (!(o.vorn === i)) for (const [q, l] of [[.12, 1], [.42, 0]]) if (H * q > 2) chWin(P, 0, H * q, hw * .32, H * .1, o.pt, l && hsh(a + i, b + q) < .6 ? CHGLAS[i] : 0, t, { blind: 1 });
+    }
+    if (o.art === 'giebel') { gtri(g, P(-hw, H, 0), P(hw, H, 0), P(0, H + gh, 0), w); for (const k of [-1, 1]) gtri(K.rg, P(k * hw, H, 0), P(0, H + gh, 0), C0, d); chGiebel(P, 0, hw, H, H + gh, t, .35); }
+  }
+  if (o.art === 'zelt') K.cyl(a, b, H, .1, .1, .1, 4, d), [0, 1, 2, 3].forEach(i => { const v = i * Math.PI / 2, P = chAt(K, a + Math.cos(v) * (hw + .5), b + Math.sin(v) * (hw + .5), v); gtri(K.rg, P(-hw - .5, H, 0), P(hw + .5, H, 0), K.at(a, b, top), d); });
+  else { K.cyl(a, b, H, hw * (o.art === 'giebel' ? .98 : 1.02), 0, top - H, 8, d, 1); if (o.art === 'spitz') for (const p of [-1, 1]) for (const q of [-1, 1]) K.cyl(a + p * (hw - .4), b + q * (hw - .4), H, .75, .7, 1.4, 6, w, 0).cyl(a + p * (hw - .4), b + q * (hw - .4), H + 1.4, .95, 0, 3.2, 6, d, 1); }
+  if (o.kreuz !== 0) chKreuz(K, a, b, top, 1); K.colBox(a - hw, a + hw, b - hw, b + hw); return K;
+}
+/* a gable across the side of a nave: front at b0, ridge running to b1 */
+function chQuer(K, a, hw, b0, b1, e, r, w, d) { gq(K.g, K.at(a - hw, b0, 0), K.at(a + hw, b0, 0), K.at(a + hw, b0, e), K.at(a - hw, b0, e), w); gtri(K.g, K.at(a - hw, b0, e), K.at(a + hw, b0, e), K.at(a, b0, r), w); for (const k of [-1, 1]) { gq(K.rg, K.at(a + k * hw, b0, e), K.at(a, b0, r), K.at(a, b1, r), K.at(a + k * hw, b1, e), d); gq(K.g, K.at(a + k * hw, b0, 0), K.at(a + k * hw, b1, 0), K.at(a + k * hw, b1, e), K.at(a + k * hw, b0, e), w); } }
+/* a buttress in front of a wall, with a sloping top */
+function chPfeiler(P, s, w, H, t, col, trim) { const g = chG(P), a = s - w / 2, b = s + w / 2; for (const q of [a, b]) gq(g, P(q, 0, 0), P(q, 0, t), P(q, H - .9, t), P(q, H, 0), col); chQ(g, P, a, b, 0, H - .9, t, col); gq(g, P(a, H - .9, t + .05), P(b, H - .9, t + .05), P(b, H, 0), P(a, H, 0), trim); }
+
+/* a wall of a church from the house file: plinth, cornice, buttresses and tall arched windows */
+function chWand(pg, id, t, ax, ay, bx, by, inx, iny, E, col) {
+  pg.quad(ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, col);
+  const L = hyp(bx - ax, by - ay); if (L < 1.2) return;
+  const P0 = chP((ax + bx) / 2, (ay + by) / 2, 0, -inx, -iny), h = L / 2, tr = mix3(col, C('#d0b090'), .38);
+  chQ(pg, P0, -h, h, 0, .9, .1, shade(col, .66)); chQ(pg, P0, -h, h, E - .55, E, .14, tr); gq(pg, P0(-h, E - .55, 0), P0(h, E - .55, 0), P0(h, E - .55, .14), P0(-h, E - .55, .14), shade(tr, .6));
+  if (t === 5 && L > 2.4 && id !== 1847 && !(L > 6 && id === 1466 && inx < -.8)) { for (const [q, l] of [[.12, .1], [.36, .13], [.62, .13]]) for (const v of L > 4.6 ? [-.9, .9] : [0]) chWin(P0, v, E * q, .9, E * l, true, hsh(ax + q * 9, by + v) < .6 ? CHGLAS[(q * 10) & 3] : 0, tr, { blind: 1 }); return; }
+  if (t === 5 || (id === 1847 && inx < -.9 && ax > -416) || (id === 1828 && iny < -.8) || (id === 1854 && iny > .8 && ay < 1043)) return;      // fronts built by hand
+  const low = E < 7, bay = low ? 3.4 : 4.6, n = L > (low ? 2.6 : 1.9) ? Math.max(1, Math.floor((L - .8) / bay)) : 0, pt = id !== 1841 && id !== 1467, w = low ? 1 : Math.min(1.7, L / n * .4), wh = low ? E * .42 : Math.min(E * .56, 7.5), h0 = low ? E * .3 : E * .25;
+  for (let j = 0; j < n; j++) chWin(P0, ((j + .5) / n - .5) * L, h0, w, wh, pt, CHBUNT[(hsh(ax + j * 3.1, by) * 4) | 0], tr);
+  if (!low) for (let j = n > 2 ? 0 : 1; j <= n - (n > 2 ? 0 : 1); j++) chPfeiler(P0, clamp((j / n - .5) * L, .4 - h, h - .4), .75, E * .82, .55, shade(col, .9), tr);
+}
+/* the top of a church tower from the house file: belfry, corner turrets, spire of copper */
+function chTurm(r, c, E, col) {
+  let L = 0, ang = 0; for (let i = 0, n = r.length; i < n; i += 2) { const dx = r[(i + 2) % n] - r[i], dy = r[(i + 3) % n] - r[i + 1], l = hyp(dx, dy); if (l > L) { L = l; ang = Math.atan2(dy, dx); } }
+  const h = clamp(Math.sqrt(Math.abs(ringArea(r))) / 2, 1.3, 4), K = pkB(c[0], c[1], ang, 0), t = mix3(col, C('#d0b090'), .38), d = C('#5a9a84'); K.box(0, 0, E, h * 2 + .5, h * 2 + .5, .5, t);
+  for (let i = 0; i < 4; i++) { const v = i * Math.PI / 2, P = chAt(K, Math.cos(v) * (h - .05), Math.sin(v) * (h - .05), v); chQ(K.g, P, -h, h, E, E + h * 2.4, 0, col); chWin(P, 0, E + .9, h * .8, h * 1.7, true, 0, t); }
+  K.box(0, 0, E + h * 2.4, h * 2 + .4, h * 2 + .4, .4, t).cyl(0, 0, E + h * 2.4 + .4, h * 1.05, 0, h * 5, 8, d, 1); chKreuz(K, 0, 0, E + h * 7.4 + .3, .9);
+}
+/* a long low roof over the outline, where the city model has none */
+function chDach(r, E, col) {
+  let L = 0, ux = 1, uy = 0; for (let i = 0, n = r.length; i < n; i += 2) { const dx = r[(i + 2) % n] - r[i], dy = r[(i + 3) % n] - r[i + 1], l = hyp(dx, dy); if (l > L) { L = l; ux = dx / l; uy = dy / l; } }
+  let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (let i = 0; i < r.length; i += 2) { const a = r[i] * ux + r[i + 1] * uy, b = r[i + 1] * ux - r[i] * uy; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
+  const g = cgb('roof', r[0], r[1], true), P = (a, b, h) => [a * ux - b * uy, a * uy + b * ux, h], m = (b0 + b1) / 2, R = E + Math.min(5.5, (b1 - b0) * .32); for (const b of [b0, b1]) gq(g, P(a0, b, E), P(a1, b, E), P(a1, m, R), P(a0, m, R), col); for (const a of [a0, a1]) gtri(g, P(a, b0, E), P(a, b1, E), P(a, m, R), shade(col, .8));
+}
+
 /* ---------- churches: brick nave with steep roof, apse, west tower with clocks and copper spire ---------- */
 function church(x, y, name) {
-  const rk = pkOn() && Object.keys(PKKIR).find(k => name.includes(k));
-  if (rk) { for (let i = 0; i < (/Zion|Gethsemane/.test(name) ? 12 : 10); i++) RW(); pkKirche(rk); return; }      // the real plan is known; the same random numbers spent
+  const rk = pkOn() && Object.keys(PKKIR).concat(Object.keys(PKEIGEN)).find(k => name.includes(k));
+  if (rk) { for (let i = 0; i < (/Zion|Gethsemane/.test(name) ? 12 : 10); i++) RW(); (PKEIGEN[rk] || pkKirche)(rk); return; }      // the real plan is known; the same random numbers spent
   const big = /Zion|Gethsemane/.test(name), L = big ? 32 : 26, Wd = big ? 13 : 11, wh = big ? 12 : 10, brick = 0x94503f, cx = x + 4;
   mesh(new THREE.BoxGeometry(L, wh, Wd), brick, cx, y, wh / 2);
   const rr2 = Wd / 2 / .866, rf = new THREE.CylinderGeometry(rr2, rr2, L, 3); rf.rotateZ(Math.PI / 2); rf.rotateX(-Math.PI / 2);
@@ -3754,25 +3864,71 @@ function pkSpiel() {
   const w = C('#8a6a44'), wd = C('#6a4e32'), S = pkB(-1137, -409, -.9); S.slab([[-6, -1.4], [-3, -2], [3, -2], [6.4, 0], [3, 2], [-3, 2], [-6, 1.4]], 0, 1.5, wd, w).box(-4.6, 0, 1.5, 2.4, 3, 1.2, w).cyl(0, 0, 1.5, .16, .1, 6, 6, w, 0).cyl(3.4, 0, 1.5, .13, .08, 4, 6, w, 0).box(0, 0, 5.6, .12, 4, .12, wd); S.ext([[.2, 2.2], [3.3, 2.2], [.2, 7]], -.04, .04, C('#cfc7b4')); S.colBox(-6, 6, -2, 2);
 }
 
-/* churches with their real plan: axis towards the tower; [from, to, half width, eaves, ridge] of the nave, aisles, transept, apse, tower [at, half width, shaft, top] */
+/* churches with their real plan: axis towards the tower; [from, to, half width, eaves, ridge] of the nave, aisles, transept, apse, tower [at, half width, shaft, top]; pt: pointed arches */
 const PKKIR = {
-  Zion: { c: [-969.9, -667.9], ax: -75.5, nave: [-19.6, 18.5, 7.4, 20, 23], ais: [-14, 17, 9.4, 11], tr: [-11.5, -1, 13, 20, 23], aps: [-19.6, 6.6, 18], tw: [22.6, 4.9, 34, 56], wall: '#94735a', trim: '#b9956e', dach: '#565c66', helm: '#7d5a48' },
-  Geth: { c: [-158.7, 797.4], ax: -163.7, nave: [-13, 19, 7.4, 18.6, 22.8], ais: [-8, 18, 10.4, 15.6], tr: [-9.5, 0, 13.6, 18.4, 22.6], aps: [-13, 7.2, 16], tw: [22.6, 4.7, 34, 56], wall: '#94503f', trim: '#b9705a', dach: '#4c4a55', helm: '#4f8a72' },
-  Bart: { c: [449.6, -1457.5], ax: 136.7, nave: [-19, 17, 9.7, 15.6, 21.6], aps: [-19, 5.4, 16], tw: [20.2, 4.6, 33, 45], wall: '#8f4c3c', trim: '#b06a52', dach: '#4c4a55', helm: '#5a5e68' } };
+  Zion: { c: [-969.9, -667.9], ax: -75.5, nave: [-19.6, 18.5, 7.4, 20, 23], ais: [-14, 17, 9.4, 11], tr: [-11.5, -1, 13, 20, 23], aps: [-19.6, 6.6, 18], tw: [22.6, 4.9, 34, 56], wall: '#94735a', trim: '#b9956e', dach: '#565c66', helm: '#7d5a48', art: 'giebel' },
+  Geth: { c: [-158.7, 797.4], ax: -163.7, nave: [-13, 19, 7.4, 18.6, 22.8], ais: [-8, 18, 10.4, 15.6], tr: [-9.5, 0, 13.6, 18.4, 22.6], aps: [-13, 7.2, 16], tw: [22.6, 4.7, 34, 56], wall: '#94503f', trim: '#b9705a', dach: '#4c4a55', helm: '#4f8a72', art: 'spitz', pt: 1, rose: 1 },
+  Bart: { c: [449.6, -1457.5], ax: 136.7, nave: [-19, 17, 9.7, 15.6, 21.6], aps: [-19, 5.4, 16], tw: [20.2, 4.6, 33, 45], wall: '#8f4c3c', trim: '#b06a52', dach: '#4c4a55', helm: '#5a5e68', art: 'giebel', pt: 1 } };
 function pkKirche(k) {
-  const o = PKKIR[k], K = pkB(...o.c, o.ax * Math.PI / 180, 0), w = C(o.wall), t = C(o.trim), d = C(o.dach), [a0, a1, hw, e, r] = o.nave, [ta, th, ts, tt] = o.tw, lit = [0xffb85a, 0xff6a4a, 0x7f9cff, 0xffd98a]; let n = 0;
+  const o = PKKIR[k], K = pkB(...o.c, o.ax * Math.PI / 180, 0), w = C(o.wall), t = C(o.trim), d = C(o.dach), [a0, a1, hw, e, r] = o.nave, [ta, th, ts, tt] = o.tw, pt = !!o.pt; let n = 0;
+  const glas = () => CHBUNT[n++ % 4], side = (a, b) => chAt(K, a, b, Math.sign(b) * Math.PI / 2);
   K.hall(a0, a1, -hw, hw, e, r, w, d);
   if (o.ais) { const [s0, s1, aw, ah] = o.ais; for (const q of [1, -1]) { const y0 = q * hw, y1 = q * aw; gq(K.g, K.at(s0, y1, 0), K.at(s1, y1, 0), K.at(s1, y1, ah), K.at(s0, y1, ah), w); gq(K.rg, K.at(s0, y1, ah), K.at(s1, y1, ah), K.at(s1, y0, ah + 1.6), K.at(s0, y0, ah + 1.6), d); for (const s of [s0, s1]) gq(K.g, K.at(s, y0, 0), K.at(s, y1, 0), K.at(s, y1, ah), K.at(s, y0, ah + 1.6), w); } }
-  if (o.tr) { const [s0, s1, aw, ah, ar] = o.tr, m = (s0 + s1) / 2; for (const s of [s0, s1]) gq(K.g, K.at(s, -aw, 0), K.at(s, aw, 0), K.at(s, aw, ah), K.at(s, -aw, ah), w); for (const b of [-aw, aw]) { gq(K.g, K.at(s0, b, 0), K.at(s1, b, 0), K.at(s1, b, ah), K.at(s0, b, ah), w); gtri(K.g, K.at(s0, b, ah), K.at(s1, b, ah), K.at(m, b, ar), w); K.lit(m, b + Math.sign(b) * .06, ah * .35, 3.2, .1, ah * .45, lit[n++ % 4]); } for (const s of [s0, s1]) gq(K.rg, K.at(s, -aw, ah), K.at(s, aw, ah), K.at(m, aw, ar), K.at(m, -aw, ar), d); K.colBox(s0, s1, -aw, aw); }
-  K.cyl(o.aps[0], 0, 0, o.aps[1], o.aps[1], o.aps[2], 14, w, 0).cyl(o.aps[0], 0, o.aps[2], o.aps[1] + .3, 0, 4, 14, d, 1).colC(o.aps[0], 0, o.aps[1], 10);
-  const sw = o.ais ? o.ais[2] : hw, sh = o.ais ? o.ais[3] : e; for (let i = 0; i < 6; i++) { const a = lerp(a0 + 3, a1 - 2.5, i / 5); if (o.tr && a > o.tr[0] - 1 && a < o.tr[1] + 1) continue; for (const q of [1, -1]) { K.lit(a, q * (sw + .06), sh * .3, 1.5, .1, sh * .5, lit[n++ % 4]); K.box(a + 2.6, q * (sw + .5), 0, .9, 1, sh * .85, t); } }
+  if (o.tr) { const [s0, s1, aw, ah, ar] = o.tr, m = (s0 + s1) / 2, q = (s1 - s0) / 2; for (const s of [-1, 1]) { chQuer(K, m, q, s * aw, 0, ah, ar, w, d); const P = side(m, s * aw); chGiebel(P, 0, q, ah, ar, t); chWin(P, 0, ah * .3, 2.6, ah * .46, pt, glas(), t, { fw: .35 }); for (const v of [-1, 1]) { chWin(P, v * 3.1, ah * .3, 1.3, ah * .34, pt, glas(), t); chPfeiler(P, v * (q - .5), .9, ah * .85, .6, shade(w, .88), t); } if (o.rose) chRose(P, 0, ah * .93, 1.2, CHGLAS[1], t); } K.colBox(s0, s1, -aw, aw); }
+  K.cyl(o.aps[0], 0, 0, o.aps[1], o.aps[1], o.aps[2], 14, w, 0).cyl(o.aps[0], 0, o.aps[2] - .5, o.aps[1] + .3, o.aps[1] + .3, .5, 14, t, 0).cyl(o.aps[0], 0, o.aps[2], o.aps[1] + .3, 0, 4, 14, d, 1).colC(o.aps[0], 0, o.aps[1], 10);
+  for (let i = -2; i <= 2; i++) { const v = Math.PI + i * .56; chWin(chAt(K, o.aps[0] + Math.cos(v) * o.aps[1], Math.sin(v) * o.aps[1], v), 0, o.aps[2] * .34, 1.5, o.aps[2] * .45, pt, glas(), t); }
+  const sw = o.ais ? o.ais[2] : hw, sh = o.ais ? o.ais[3] : e, s0 = o.ais ? o.ais[0] : a0, s1 = o.ais ? o.ais[1] : a1;
+  for (const q of [1, -1]) {
+    const m = (s0 + s1) / 2, P = side(m, q * sw), l = (s1 - s0) / 2; chQ(K.g, P, -l, l, 0, 1, .12, shade(w, .7)); chQ(K.g, P, -l, l, sh - .5, sh, .16, t);
+    if (o.ais) chQ(K.g, side((a0 + a1) / 2, q * hw), -(a1 - a0) / 2, (a1 - a0) / 2, e - .5, e, .16, t);
+    for (let i = 0; i < 6; i++) { const a = lerp(a0 + 3, a1 - 2.5, i / 5); if (o.tr && a > o.tr[0] - 1 && a < o.tr[1] + 1) continue; const Q = side(a, q * sw), R = side(a + 2.9, q * sw); chWin(Q, 0, sh * .28, 1.9, sh * .52, pt, glas(), t); if (a + 2.9 < s1) chPfeiler(R, 0, .95, sh * .9, .8, shade(w, .88), t); if (o.ais && e - sh > 5) for (const v of [-.75, .75]) chWin(side(a, q * hw), v, sh + 2.6, 1, e - sh - 4, pt, CHGLAS[n++ % 4], t); }
+  }
   K.colBox(a0, a1, -sw, sw);
-  K.box(ta, 0, 0, th * 2, th * 2, ts, w).box(ta, 0, ts * .38, th * 2 + .4, th * 2 + .4, .5, t).box(ta, 0, ts * .7, th * 2 + .4, th * 2 + .4, .5, t).box(ta, 0, ts, th * 2 + .6, th * 2 + .6, .6, t).colBox(ta - th, ta + th, -th, th);
-  for (const p of [-1, 1]) for (const q of [-1, 1]) K.cyl(ta + p * (th - .5), q * (th - .5), ts + .6, .8, 0, 4.5, 6, C(o.helm), 0);
-  K.cyl(ta, 0, ts + .6, th * 1.02, 0, tt - ts, 8, C(o.helm), 0);
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, x = Math.cos(a), y = Math.sin(a); K.lit(ta + x * (th + .06), y * (th + .06), ts - 7, .1, 2.6, 2.6, 0xfff1c4, a); for (const s of [-1, 1]) K.lit(ta + x * (th + .04) - y * s * 1.5, y * (th + .04) + x * s * 1.5, ts * .74, .1, 1.3, 4, 0x1b1d26, a); }
-  K.lit(ta + th + .06, 0, 0, .1, 2.6, 4, 0x3a2a22).glow(ta + th + 6, 0, 34, 0x6a5a40).glow(0, 0, 44, 0x6a5a40);
+  chTower(K, ta, 0, th, ts, tt, { wall: w, trim: t, dach: C(o.helm), art: o.art, uhr: 1, pt, vorn: 0, bands: [.4, .7], bell: 6, bz: ts * .73 });
+  const F = chAt(K, ta + th, 0, 0); chPortal(F, 0, 2.6, 5, pt, t, w); if (o.rose) chRose(F, 0, ts * .33, 1.5, CHGLAS[0], t); else chWin(F, 0, ts * .24, 1.7, 4.6, pt, CHGLAS[1], t); for (const q of [-1, 1]) chWin(F, q * 1.5, ts * .5, 1.1, 4, pt, CHGLAS[2], t);
+  const V = chAt(K, a1, 0, 0); for (const q of [-1, 1]) { chGiebel(V, 0, hw, e, r, t); if (hw > th + 2) chWin(V, q * (th + hw) / 2, e * .3, 1, e * .3, pt, glas(), t); }
+  K.glow(ta + th + 6, 0, 34, 0x6a5a40).glow(0, 0, 44, 0x6a5a40);
 }
+/* the churches that fit no pattern, each from photos of its front, the aerial photo and the 3D city model */
+const PKEIGEN = {
+  // Eliaskirche (1910): part of the row on Senefelderstraße, a wide gable with four tall windows between the clock tower and a round stair turret
+  Elias() {
+    const K = pkB(293.3, 13, Math.atan2(.36, -.933), 0), w = C('#a3523c'), t = C('#d3bfa2'), d = C('#4b4f5a'), cu = C('#5a9a84'), F = chAt(K, 0, 2, 0), hw = 7.4, e = 11.5, r = 21;
+    K.hall(-23.6, 0, 2 - hw, 2 + hw, e, r, w, d).box(-12, 10.6, 0, 22, 3.4, 8.6, w, 0, d).box(-15.5, -8.6, 0, 16, 7.4, 8.6, w, 0, d).colBox(-23.6, 0, -12.2, 12.2);
+    chQ(K.g, F, -hw, hw, 0, .9, .15, shade(w, .66)); chQ(K.g, F, -hw, hw, 5.5, 6, .25, t); chGiebel(F, 0, hw, e, r, shade(w, .8), .7);
+    [-4.5, -1.5, 1.5, 4.5].forEach((s, i) => chWin(F, s, 6.9, 1.9, i % 3 ? 9.2 : 7, true, CHGLAS[[0, 2, 1, 3][i]], shade(w, .72))); for (const s of [-4.5, 4.5]) chRose(F, s, 15, .55, CHGLAS[1], t);
+    for (const [s, h] of [[-1.5, 2], [0, 2.8], [1.5, 2]]) chFan(K.g, F, s, 16.7, chArch(.8, h - .3, true), .1, t); for (const s of [-6, -3, 0, 3, 6]) chQ(K.g, F, s - .22, s + .22, 6, s ? 15.8 - Math.abs(s) * .75 : 16.2, .22, shade(w, .86));
+    chPortal(F, 0, 2.3, 3.9, false, t, w); for (const s of [-4.7, 4.7]) chPortal(F, s, 1.8, 3.3, false, t, w);
+    chTower(K, -3.6, -8.6, 3.6, 28, 46, { wall: w, trim: shade(w, .72), dach: cu, art: 'giebel', uhr: 1, vorn: 0, ohne: [], bands: [.2, .78], bell: 4.4, bz: 22.6, lis: 1 });
+    const T = chAt(K, 0, -8.6, 0); for (const [h, l] of [[7.2, 3], [12.3, 3.2], [17, 2.8]]) for (const s of [-1.6, 0, 1.6]) chWin(T, s, h, .85, l, false, hsh(s, h) < .55 ? CHGLAS[2] : CHBUNT[2].map(v => v * .35), t, { fw: .14 }); chPortal(T, 0, 1.7, 3.6, false, t, w);
+    K.cyl(-1.2, 10.9, 0, 1.9, 1.9, 15.5, 10, w, 0).cyl(-1.2, 10.9, 15, 2.1, 2.1, .5, 10, t, 0).cyl(-1.2, 10.9, 15.5, 2.2, 0, 5.5, 10, d, 1); for (const h of [4, 8, 12]) chWin(chAt(K, .72, 10.9, 0), 0, h, .6, 1.6, false, CHGLAS[h % 3], t, { fw: .14 });
+    const N = chAt(K, -15.5, -12.3, -Math.PI / 2); for (const q of [-4.8, -1.6, 1.6, 4.8]) chWin(N, q, 2.6, 1.3, 3.6, true, CHGLAS[(q + 5) & 3], t);
+    const B = chAt(K, -23.6, 2, Math.PI); for (const s of [-3.4, 0, 3.4]) chWin(B, s, 9.4, 1.6, s ? 5 : 7.4, true, CHBUNT[(s + 4) & 3], t);
+    K.glow(6, 0, 30, 0x6a5a40);
+  },
+  // Herz-Jesu-Kirche (1898, Christoph Hehl): sandstone, two unequal towers on Fehrbelliner Straße, a round red roof over the crossing
+  'Herz-Jesu'() {
+    const K = pkB(-553.5, -1084, Math.atan2(.91, .415), 0), w = C('#9c8c72'), t = C('#c8b594'), d = C('#8e4a3a'), F = chAt(K, 0, 0, 0), S = q => (a, b) => chAt(K, a, q * b, q * Math.PI / 2);
+    K.hall(-48, 0, -5.6, 5.6, 15, 21.5, w, d); for (const q of [1, -1]) { K.hall(-30, -7, q > 0 ? 5.6 : -10.4, q > 0 ? 12 : -5.6, 8.6, 11.4, w, d); for (let a = -26; a < -9; a += 4.4) { chWin(S(q)(a, q > 0 ? 12 : 10.4), 0, 2.6, 1.3, 4.4, false, CHBUNT[Math.round(-a) & 3], t); chWin(S(q)(a, 5.6), 0, 11.8, 1.1, 2.6, false, CHGLAS[2], t); } }
+    for (const q of [-1, 1]) { chQuer(K, -35, 6, q * 12.4, 0, 14, 20, w, d); const P = S(q)(-35, 12.4); chGiebel(P, 0, 6, 14, 20, t); chRose(P, 0, 12.6, 1.6, CHGLAS[0], t); for (const s of [-2.6, 0, 2.6]) chWin(P, s, 4, 1.4, 5.4, false, CHBUNT[(s + 3) | 0], t); }
+    K.cyl(-35, .5, 14, 7.2, 7.2, 5.4, 18, w, 0).cyl(-35, .5, 19, 7.6, 7.6, .5, 18, t, 0).cyl(-35, .5, 19.5, 7.9, 0, 8.2, 18, d, 1); chKreuz(K, -35, .5, 27.6, 1); for (let i = 0; i < 12; i++) { const v = i / 12 * TAU; chWin(chAt(K, -35 + Math.cos(v) * 7.1, .5 + Math.sin(v) * 7.1, v), 0, 16.4, .9, 2, false, CHGLAS[i & 3], t, { fw: .14 }); }
+    K.cyl(-48, 0, 0, 5.2, 5.2, 12, 12, w, 0).cyl(-48, 0, 12, 5.5, 0, 3.6, 12, d, 1);
+    K.colBox(-48, 0, -5.6, 5.6).colBox(-30, 0, -10.4, 12.4).colBox(-41, -29, -12.4, 12.4).colC(-48, 0, 5.2, 10);
+    chGiebel(F, 0, 5.6, 15, 21.5, t); chQ(K.g, F, -5.6, 5.6, 0, .9, .15, shade(w, .7)); chQ(K.g, F, -5.6, 5.6, 7.4, 7.9, .25, t); chPortal(F, 0, 2.9, 5.6, false, t, w); chRose(F, 0, 12.2, 2.2, CHBUNT[0], t); for (const s of [-1.6, 0, 1.6]) chFan(K.g, F, s, 16.6, chArch(.9, s ? 1.5 : 2.1, false), .1, CHDARK); for (const s of [-3.6, 3.6]) chWin(F, s, 9, .9, 3.6, false, CHGLAS[1], t);
+    chTower(K, -4.2, 8, 4.4, 35, 46, { wall: w, trim: t, dach: d, art: 'zelt', bands: [.25, .5, .74], bell: 5, uhr: 0, vorn: 0 }); chTower(K, -3.2, -7.6, 2.9, 22, 29, { wall: w, trim: t, dach: d, art: 'zelt', bands: [.36, .72], bell: 3.4, vorn: 0 });
+    const T = chAt(K, .2, 8, 0), U = chAt(K, -.3, -7.6, 0); chPortal(T, 0, 1.7, 3.8, false, t, w); for (const h of [10.4, 19]) for (const s of [-1.1, 1.1]) chWin(T, s, h, 1, 3.4, false, CHGLAS[h & 1], t); chPortal(U, 0, 1.5, 3.4, false, t, w); chWin(U, 0, 9, 1.1, 3.6, false, CHGLAS[2], t);
+    K.glow(6, 2, 32, 0x6a5a40);
+  },
+  // Elisabethkirche (1835, Karl Friedrich Schinkel): no tower, a plastered hall with two rows of windows, six square pillars and a pediment to the south
+  Elisabeth() {
+    const K = pkB(-1410.2, -864.9, Math.atan2(-.984, .177), 0), w = C('#cdbfa2'), t = C('#e2d8c0'), d = C('#7c828a'), F = chAt(K, 0, 0, 0), hw = 9.3, e = 12.6, r = 15.4;
+    K.hall(-28.5, 0, -hw, hw, e, r, w, d).cyl(-28.5, 0, 0, 5, 5, 10.6, 12, w, 0).cyl(-28.5, 0, 10.6, 5.3, 0, 2, 12, d, 1).colC(-28.5, 0, 5, 10).colBox(-28.5, 3.4, -hw, hw); for (const q of [-1, 1]) K.cyl(-29.5, q * 7.4, 0, 1.8, 1.8, 7, 9, w, 0).cyl(-29.5, q * 7.4, 7, 2, 0, 1, 9, d, 1);
+    for (const q of [1, -1]) { const P = chAt(K, -14.25, q * hw, q * Math.PI / 2); chQ(K.g, P, -14.25, 14.25, 0, 1.2, .16, shade(w, .75)); chQ(K.g, P, -14.25, 14.25, 6.2, 6.6, .22, t); chQ(K.g, P, -14.25, 14.25, e - .8, e, .3, t); for (let i = 0; i < 6; i++) for (const [h, l] of [[2, 3.4], [7.5, 3.8]]) { const s = (i - 2.5) * 4.6; chQ(K.g, P, s - 1.15, s + 1.15, h - .25, h + l + .25, .1, t); chQ(chG(P, 'licht'), P, s - .85, s + .85, h, h + l, .14, CHGLAS[(i + h) & 3]); chQ(K.g, P, s - .05, s + .05, h, h + l, .17, CHDARK); chQ(K.g, P, s - .85, s + .85, h + l * .6, h + l * .6 + .1, .17, CHDARK); }
+      gq(K.rg, K.at(-22, q * 3.4, lerp(r, e, 3.4 / hw) + .08), K.at(-5, q * 3.4, lerp(r, e, 3.4 / hw) + .08), K.at(-5, 0, r + .08), K.at(-22, 0, r + .08), C('#2e3a48')); }
+    K.box(1.7, 0, 0, 3.6, hw * 2, .7, t); for (let i = 0; i < 6; i++) K.box(2.7, (i - 2.5) * 3.3, .7, 1.15, 1.15, 7.6, t); K.box(1.9, 0, 8.3, 3.6, hw * 2 + .2, 1.6, t); const V = chAt(K, 3.7, 0, 0); gtri(K.g, V(-hw - .1, 9.9, 0), V(hw + .1, 9.9, 0), V(0, 12.7, 0), w); chGiebel(V, 0, hw, 9.9, 12.4, t, .4); for (const q of [-1, 1]) gq(K.rg, V(q * hw, 9.9, 0), V(0, 12.7, 0), V(0, 12.7, -3.7), V(q * hw, 9.9, -3.7), d);
+    chPortal(F, 0, 2, 5, false, t, w); for (const s of [-5, 5]) chWin(F, s, 2.4, 1.6, 4, false, CHGLAS[1], t); chGiebel(F, 0, hw, e, r, t, .4); K.glow(7, 0, 30, 0x6a5a40).glow(-14, 12, 26, 0x5a4a30).glow(-14, -12, 26, 0x5a4a30);
+  }
+};
 
 function pkMarks() { if (!pkOn()) return; pkWasserturm(); pkThaelmann(); pkMaerchen(); pkStiere(); pkSpiel(); }
 
@@ -4199,8 +4355,8 @@ function buildWorld() {
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); snowify(GND.pk, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.pk, MAT.pk, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
   add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
-  for (const [kind, mat] of [['wall', MAT.wall], ['fas', MAT.fas], ['roof', MAT.roof], ['plain', MAT.roof]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
-    if (!gb.p.length) continue; const m = new THREE.Mesh(gb.build(), mat), c = m.geometry.boundingSphere.center; m.castShadow = true; m.receiveShadow = true; sqAdd(m, c.x, -c.z, CGS[kind] || CH);
+  for (const [kind, mat] of [['wall', MAT.wall], ['fas', MAT.fas], ['roof', MAT.roof], ['plain', MAT.roof], ['licht', MAT.licht]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
+    if (!gb.p.length) continue; const m = new THREE.Mesh(gb.build(), mat), c = m.geometry.boundingSphere.center; m.castShadow = m.receiveShadow = kind !== 'licht'; sqAdd(m, c.x, -c.z, CGS[kind] || CH);
   }
   for (const k in I) { I[k].small = k[0] === 'p' && !/^p(arked|litfass|schirm)/.test(k); I[k].build(SPAR ? /^parked/.test(k) ? LOD.near : LODMAX[k] || (k[0] === 'p' ? 190 : 0) : 0); }
   if (SPAR) farCars(); bakeStill();
