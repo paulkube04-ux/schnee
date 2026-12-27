@@ -41,3 +41,8 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
 - Zu zweit an einem Rechner, jeder mit eigenem Konto: `clans/zu-zweit.html` (gebaut aus `zuzweit.html`) zeigt `clans/index.html` zweimal
   nebeneinander (`?sp=1`, `?sp=2`). `zuzweit-kopf.js` trennt die Hälften (Speicher, Controller, Fokus, Tastatur, Vollbild), `zuzweit.js` hat die
   Knöpfe, `zuzweit.py` setzt beides ein. Spieler 2 speichert auf dem Rechner unter `zz:<name>:…`. Test: `test-zuzweit.js`.
+- `controller.js` und `controller.py`: Rennen per Controller und Tastatur (↑/J fragt an und nimmt an, ←/→ oder −/+ stellt den Einsatz, ↓/N lehnt
+  ab; eine klingelnde Bestellung geht vor), und nichts hält online die Zeit an: hinter Karte, Menü, Nachrichten, Rubbellos und Gespräch laufen
+  Uhr, Verkehr und Polizei weiter, das Auto rollt aus. Wird man dort angehalten, geht das Fenster darüber zu (`ckShut`). In der Werkstatt läuft
+  nur die Uhr, und mit Verfolgern kommt man nicht hinein. `dlgLive()` ist jetzt für all das wahr, `netOut()` kennt auch die Nachrichten.
+- `test-controller.js`: prüft das mit nachgestelltem Controller, zwei Teile (`rennen`, `zeit`), die gleichzeitig laufen können.

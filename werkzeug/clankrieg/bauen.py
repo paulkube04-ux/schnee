@@ -295,6 +295,8 @@ rep("else { const r = routeBetween(this.x, this.y, PL.x + PL.vx, PL.y + PL.vy); 
 
 exec(open(os.path.join(H, 'zuzweit.py'), encoding='utf-8').read())          # zwei Spieler an einem Rechner, jeder mit eigenem Konto
 
+exec(open(os.path.join(H, 'controller.py'), encoding='utf-8').read())          # Rennen per Controller, und nichts hält online die Zeit an
+
 exec(open(os.path.join(H, 'feinschliff.py'), encoding='utf-8').read())          # the small things: connection, second device, new version, clan menu
 
 os.makedirs(R + 'clans', exist_ok=True)

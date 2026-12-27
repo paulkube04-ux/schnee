@@ -329,7 +329,7 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 /* controller: a visible focus and a cursor on the big map */
 /* controller: the chosen option gets a thick yellow frame inside the button (never cut off by a scrolling box), a dark edge so it shows on light
    and dark buttons alike, a glow and a little more brightness. Checkboxes light up their whole row. */
-body.padui button:focus, body.padui input[type=range]:focus { outline: none; box-shadow: inset 0 0 0 3px #ffd23d, inset 0 0 0 5px rgba(9, 11, 20, .85), 0 0 0 2px #ffd23d, 0 0 18px 4px rgba(255, 210, 61, .55) !important; filter: brightness(1.15); }
+body.padui button:focus, body.padui summary:focus, body.padui input[type=range]:focus { outline: none; box-shadow: inset 0 0 0 3px #ffd23d, inset 0 0 0 5px rgba(9, 11, 20, .85), 0 0 0 2px #ffd23d, 0 0 18px 4px rgba(255, 210, 61, .55) !important; filter: brightness(1.15); }
 body.padui input[type=checkbox]:focus { outline: 3px solid #ffd23d; outline-offset: 2px; }
 .o-check { padding: 6px 8px; margin: 0 -8px; border-radius: 6px; }
 body.padui .o-check:focus-within { background: rgba(255, 210, 61, .14); box-shadow: inset 0 0 0 3px #ffd23d; }
@@ -1081,7 +1081,7 @@ body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
   <div class="pbox">
     <h2>Pause</h2>
     <div class="t-keys" id="p-keys"></div>
-    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><div class="p-edit" id="p-edit" hidden><input id="pe-name" maxlength="28" placeholder="Name der Strecke" autocomplete="off" spellcheck="false"><button type="button" id="pe-undo">Letztes Tor löschen</button><button type="button" id="pe-save">Strecke speichern</button><button type="button" id="pe-quit">Verwerfen und zurück</button></div><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
+    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-inbox" hidden>Nachrichten</button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><div class="p-edit" id="p-edit" hidden><input id="pe-name" maxlength="28" placeholder="Name der Strecke" autocomplete="off" spellcheck="false"><button type="button" id="pe-undo">Letztes Tor löschen</button><button type="button" id="pe-save">Strecke speichern</button><button type="button" id="pe-quit">Verwerfen und zurück</button></div><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
   </div>
 </div>
 
@@ -7488,7 +7488,7 @@ function endShift(why) {
 }
 function nextNight() { if (G.rek) rekStart(); else if (G.admin) startShift(true); else startSlot(); }
 function setPause(p) {
-  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
+  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-inbox').hidden = TCH.on && !PAD.act; $('p-inbox').textContent = 'Nachrichten' + (G.unread ? ' (' + G.unread + ' neu)' : ''); $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; coopCarLabel(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
   else if (!p && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; }
 }
 function toggleMap() { if (G.mode === 'play') { G.mode = 'map'; $('bigmap').hidden = false; for (const s of document.querySelectorAll('.legend [data-u]')) s.hidden = !unl(s.dataset.u) || (s.dataset.u === 'rev' && !revOn()); $('maptip').hidden = true; bigFit(); drawBig(); mapSel(); } else if (G.mode === 'map') { G.mode = 'play'; $('bigmap').hidden = true; BIG.ptr.clear(); } }
@@ -7712,7 +7712,7 @@ function initInput() {
   $('again').onclick = nextNight; $('e-garage').onclick = () => { loadP(); openGarage(null, 'home'); }; $('e-menu').onclick = toTitle; $('resume').onclick = () => setPause(false);
   $('p-menu').onclick = () => { if (G.mode !== 'pause') return; G.mode = 'play'; $('pause').hidden = true; if (!G.admin) saveGame(); toTitle(); };
   $('p-coop').onclick = () => coopMenu();
-  $('p-coopcar').onclick = () => coopCarNext();
+  $('p-coopcar').onclick = () => coopCarNext(); $('p-inbox').onclick = () => { setPause(false); openInbox(); };          // a phone has its own button for the messages, keyboard and controller find them here
   let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); } };
   $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); };
   for (const id of ['p-sound', 't-sound']) $(id).onclick = openSound; for (const id of ['p-opts', 't-opts']) $(id).onclick = openOpts; for (const id of ['p-career', 't-career']) $(id).onclick = openCareer; for (const id of ['p-help', 't-help', 'i-help']) $(id).onclick = openHelp; $('h-close').onclick = closeHelp; $('ib-close').onclick = closeInbox; $('ir-prev').onclick = () => { radioPrev(); inboxRadio(); }; $('ir-next').onclick = () => { radioNext(); inboxRadio(); }; $('ir-off').onclick = () => { if (AU.radio) { G.radioLast = AU.radio; radioSet(0); } else radioSet(G.radioLast && radioHas(G.radioLast) ? G.radioLast : 1); inboxRadio(); }; $('phone').addEventListener('click', e => { if (!e.target.closest('#ph-offer')) openInbox(); });
@@ -12182,7 +12182,7 @@ function navRoot() {
   for (const id of ['xask', 'gift', 'lb', 'inbox', 'rmres', 'rmenu', 'rek']) if (!$(id).hidden) return $(id);
   return { garage: $('garage'), dialog: $('dialog'), pause: $('pause'), end: $('end'), title: $('title') }[G.mode] || null;
 }
-function navItems(root) { return [...root.querySelectorAll('button, input[type=range], input[type=checkbox], select')].filter(el => !el.disabled && el.id !== 'd-esc' && el.offsetParent !== null && el.getClientRects().length); }      // the close button is ○ on a controller
+function navItems(root) { return [...root.querySelectorAll('button, summary, input[type=range], input[type=checkbox], select')].filter(el => !el.disabled && el.id !== 'd-esc' && el.offsetParent !== null && el.getClientRects().length); }      // the close button is ○ on a controller
 function descr(el) {
   if (el.id) return '#' + el.id;
   let s = ''; for (const k in el.dataset) s += '[data-' + k.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + '="' + String(el.dataset[k]).replace(/"/g, '\\"') + '"]';
@@ -12232,6 +12232,11 @@ function navStep(step, items, cur) {
   else if (sw) { const dir = step === 'd' ? 1 : -1; do j += dir; while (items[j] && items[j].closest('.g-sw') === sw); }
   else if (step === 'd' || step === 'r') j = i + 1; else j = i - 1;
   return items[j] || null;
+}
+/* the right stick scrolls a long window: without it everything between two buttons could not be read on a controller */
+function padScroll(root, d) {
+  const box = [root, ...root.querySelectorAll('.pbox, .cbox, [data-scroll]')].find(el => el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY)); if (!box) return false;
+  box.scrollTop += d; return true;
 }
 function padBack() {
   if (!$('info').hidden) return infoClose(); if (!$('help').hidden) return closeHelp();
@@ -12324,8 +12329,9 @@ function pollPad(dt) {
           if (sw) { const b = root.querySelector('[data-tab="' + tabs[(ti + sw + 4) % 4] + '"]'); if (b && !b.disabled) { b.click(); const it = navItems(root).find(e2 => !e2.dataset.tab); if (it) focusEl(it); } }
           if (step) navList(step, root);
         } else if (step && root.id === 'rmenu') navRows(step, root);
+        else if (ry && padScroll(root, ry * 900 * dt)) { }
         else if (step) navMove(step === 'l' ? -1 : step === 'r' ? 1 : 0, step === 'u' ? -1 : step === 'd' ? 1 : 0, root);
-        if (hit('a')) { const el = document.activeElement; if (el && root.contains(el) && (el.tagName === 'BUTTON' || el.type === 'checkbox')) { PAD.focus = descr(el); el.click(); } }
+        if (hit('a')) { const el = document.activeElement; if (el && root.contains(el) && (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY' || el.type === 'checkbox')) { PAD.focus = descr(el); el.click(); } }
         else if (hit('opt') && root.id === 'rmenu') { if (!$('rm-go').disabled) $('rm-go').click(); }
         else if (hit('b') || (hit('opt') && G.mode === 'pause')) padBack();
       }

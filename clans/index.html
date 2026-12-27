@@ -392,7 +392,7 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 /* controller: a visible focus and a cursor on the big map */
 /* controller: the chosen option gets a thick yellow frame inside the button (never cut off by a scrolling box), a dark edge so it shows on light
    and dark buttons alike, a glow and a little more brightness. Checkboxes light up their whole row. */
-body.padui button:focus, body.padui input[type=range]:focus { outline: none; box-shadow: inset 0 0 0 3px #ffd23d, inset 0 0 0 5px rgba(9, 11, 20, .85), 0 0 0 2px #ffd23d, 0 0 18px 4px rgba(255, 210, 61, .55) !important; filter: brightness(1.15); }
+body.padui button:focus, body.padui summary:focus, body.padui input[type=range]:focus { outline: none; box-shadow: inset 0 0 0 3px #ffd23d, inset 0 0 0 5px rgba(9, 11, 20, .85), 0 0 0 2px #ffd23d, 0 0 18px 4px rgba(255, 210, 61, .55) !important; filter: brightness(1.15); }
 body.padui input[type=checkbox]:focus { outline: 3px solid #ffd23d; outline-offset: 2px; }
 .o-check { padding: 6px 8px; margin: 0 -8px; border-radius: 6px; }
 body.padui .o-check:focus-within { background: rgba(255, 210, 61, .14); box-shadow: inset 0 0 0 3px #ffd23d; }
@@ -603,6 +603,16 @@ body.talking #job, body.talking #prompt, body.talking #speedo, body.talking #rad
 #duel-cnt { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); font: 700 130px var(--f-u); color: #fff; text-shadow: 0 0 34px rgba(0, 0, 0, .85), 0 0 8px rgba(0, 0, 0, .9); pointer-events: none; }
 #t-zz b { font-size: 18px; } html.zz #cl-out { display: none; }
 html.zz #hud > :not(.arrow):not(#bubbles):not(#pops):not(#touch) { zoom: .74; } html.zz #status .gl, html.zz #goals, html.zz #radio { display: none; } html.zz #phone { bottom: auto; top: 180px; } html.zz #speedo { left: auto; right: 22px; bottom: 26px; }          /* half a screen: laid out like the split screen on one account */
+#duel-btn[data-k]::before { content: attr(data-k); display: inline-block; min-width: 22px; margin-right: 9px; padding: 0 6px 1px; border-radius: 5px; background: rgba(9, 11, 20, .85); color: var(--mint); font-size: 16px; text-align: center; }
+#duel-no[data-k]::after { content: attr(data-k); margin-left: 5px; } #duel-no[data-k] { width: auto; padding: 0 12px; border-radius: 19px; }
+#duel-less[data-k], #duel-more[data-k] { font-size: 0; } #duel-less[data-k]::before, #duel-more[data-k]::before { content: attr(data-k); font-size: 19px; }
+#duel-bar.ck-quiet #duel-less, #duel-bar.ck-quiet #duel-more { display: none; } body.ck-race #ph-offer kbd { visibility: hidden; }
+#duel-help { font: 600 14px var(--f-u); color: var(--ivory); background: rgba(12, 14, 22, .84); padding: 3px 12px 4px; border-radius: 12px; white-space: nowrap; }
+#ck-chip { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 74; pointer-events: none; padding: 5px 16px 6px; font: 600 16px var(--f-u); color: var(--ivory); background: rgba(12, 14, 22, .92); border: 1px solid var(--mint); border-radius: 18px; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; } #ck-chip[hidden] { display: none; }
+#ck-chip.bad { background: rgba(120, 0, 0, .94); border-color: #ff3b3b; color: #fff; font-size: 19px; }
+body.ck-over > #toasts { position: fixed !important; top: 52px !important; left: 50% !important; right: auto !important; bottom: auto !important; transform: translateX(-50%) !important; align-items: center !important; width: min(560px, 80vw) !important; z-index: 73; pointer-events: none; }
+body.ck-map #ck-chip { top: 54px; } body.ck-map > #toasts { top: 94px !important; }
+body.ck-over .screen { backdrop-filter: none; }
 #fs-chip { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); padding: 4px 14px 5px; font: 600 14px var(--f-u); letter-spacing: .02em; color: var(--ivory); background: rgba(11, 14, 26, .88); border: 1px solid #ff6b6b; border-radius: 16px; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .fs-neu { border-color: var(--mint); color: var(--mint); margin: 0 0 10px; }
 .fs-news { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; margin: 0; padding: 5px 0; border-bottom: 1px solid rgba(235, 226, 189, .08); font: 15px/1.3 var(--f-b); } .fs-news small { color: var(--dim); font-size: 13px; white-space: nowrap; }
@@ -929,7 +939,7 @@ body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
 <div id="turbofx"></div>
 
 <div id="hud" hidden>
-  <div id="net-chip" hidden></div><div id="fs-chip" role="status" hidden></div><div id="rvk-alarm" hidden></div><button type="button" id="use-hint" hidden></button><div id="duel-bar" hidden><div id="duel-cap" hidden></div><div id="duel-row"><button type="button" id="duel-no" hidden aria-label="Ablehnen">✕</button><button type="button" id="duel-less" aria-label="Weniger Einsatz">−</button><button type="button" id="duel-btn"></button><button type="button" id="duel-more" aria-label="Mehr Einsatz">+</button></div></div><div id="duel-cnt" hidden></div>
+  <div id="net-chip" hidden></div><div id="fs-chip" role="status" hidden></div><div id="rvk-alarm" hidden></div><button type="button" id="use-hint" hidden></button><div id="duel-bar" hidden><div id="duel-cap" hidden></div><div id="duel-help" hidden></div><div id="duel-row"><button type="button" id="duel-no" hidden aria-label="Ablehnen">✕</button><button type="button" id="duel-less" aria-label="Weniger Einsatz">−</button><button type="button" id="duel-btn"></button><button type="button" id="duel-more" aria-label="Mehr Einsatz">+</button></div></div><div id="duel-cnt" hidden></div>
   <div id="meter" class="panel">
     <div class="lab"><span>Kasse <span id="adm-badge" hidden>Admin</span></span><span id="rkw" hidden><span id="rk"></span><i class="rkb"><b id="rk-b"></b></i></span></div>
     <div id="money">20,00 €</div>
@@ -1040,6 +1050,7 @@ body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
   <div id="d-opts"></div>
 </div>
 
+<div id="ck-chip" role="status" hidden></div>
 <div id="talk" hidden>
   <canvas id="talk-face" width="320" height="320"></canvas>
   <div class="talk-b">
@@ -1170,9 +1181,9 @@ body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
 
 <div id="pause" class="screen" hidden>
   <div class="pbox">
-    <h2>Pause</h2>
+    <h2>Menü</h2>
     <div class="t-keys" id="p-keys"></div>
-    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-zz" hidden>Zweiten Spieler hinzufügen</button><button type="button" id="p-zzpad" hidden>Controller tauschen</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-net" hidden>Freunde einladen (online)</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><div class="p-edit" id="p-edit" hidden><input id="pe-name" maxlength="28" placeholder="Name der Strecke" autocomplete="off" spellcheck="false"><button type="button" id="pe-undo">Letztes Tor löschen</button><button type="button" id="pe-save">Strecke speichern</button><button type="button" id="pe-quit">Verwerfen und zurück</button></div><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
+    <div class="p-btns"><button type="button" id="resume">Weiterfahren</button><button type="button" id="p-career">Karriere</button><button type="button" id="p-help">So funktioniert’s</button><button type="button" id="p-zz" hidden>Zweiten Spieler hinzufügen</button><button type="button" id="p-zzpad" hidden>Controller tauschen</button><button type="button" id="p-coop">Zu zweit spielen</button><button type="button" id="p-net" hidden>Freunde einladen (online)</button><button type="button" id="p-pvp" hidden>Wettrennen: Spieler 1 gegen 2</button><button type="button" id="p-coopcar" hidden></button><button type="button" id="p-inbox" hidden>Nachrichten</button><button type="button" id="p-opts">Einstellungen</button><button type="button" id="p-sound">Ton &amp; Musik</button><button type="button" id="p-end">Feierabend machen</button><div class="p-edit" id="p-edit" hidden><input id="pe-name" maxlength="28" placeholder="Name der Strecke" autocomplete="off" spellcheck="false"><button type="button" id="pe-undo">Letztes Tor löschen</button><button type="button" id="pe-save">Strecke speichern</button><button type="button" id="pe-quit">Verwerfen und zurück</button></div><button type="button" id="p-skip" hidden>Einführung überspringen</button><button type="button" id="p-menu">Speichern und ins Menü</button></div>
   </div>
 </div>
 
@@ -5581,7 +5592,7 @@ function radioTick() {
   if (AU.next < c.currentTime) AU.next = c.currentTime + .05;
   while (AU.next < c.currentTime + .16) { S.fn(AU.step, AU.next); AU.next += st; AU.step++; }
 }
-function radioAllowed() { return AU.preview || !(G.mode === 'title' || G.mode === 'end' || G.mode === 'pause'); }
+function radioAllowed() { return AU.preview || !(G.mode === 'title' || G.mode === 'end' || (G.mode === 'pause' && !ckOver())); }
 /* the engine, the tyres and the sirens go quiet whenever you are not driving (map, dialogs, garage) */
 function auQuiet() { const c = AU.ctx; if (!c) return; const t = c.currentTime; for (const g of [AU.eg, AU.sk, AU.rb, AU.sg, AU.hg]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .04); } }
 
@@ -5666,9 +5677,9 @@ function auFrame(thr) {
   AU.sk.gain.setTargetAtTime(play ? clamp((Math.abs(PL.vr) - 3.2) / 7, 0, 1) * .16 : 0, now, .05);
   AU.rb.gain.setTargetAtTime(play && PL.surf === 1 ? clamp(sp / 14, 0, 1) * .5 : 0, now, .08);
   let near = 1e9; for (const cp of COPS) if (cp.on && cp.mode === 'chase') near = Math.min(near, cp.near);
-  AU.sg.gain.setTargetAtTime(play && near < 190 ? clamp(1 - near / 190, .12, 1) * .09 : 0, now, .1);
+  AU.sg.gain.setTargetAtTime((play || dlgLive()) && near < 190 ? clamp(1 - near / 190, .12, 1) * .09 : 0, now, .1);
   AU.so.frequency.setValueAtTime((G.t % 1.2) < .6 ? 440 : 587, now);
-  AU.hg.gain.setValueAtTime(play && HELI.on ? clamp(1 - hyp(HELI.x - PL.x, HELI.y - PL.y) / 220, .12, 1) * .3 * (.55 + .45 * Math.sin(G.t * 72)) : 0, now);
+  AU.hg.gain.setValueAtTime((play || dlgLive()) && HELI.on ? clamp(1 - hyp(HELI.x - PL.x, HELI.y - PL.y) / 220, .12, 1) * .3 * (.55 + .45 * Math.sin(G.t * 72)) : 0, now);
   radioTick();
 }
 
@@ -5740,9 +5751,9 @@ const _v3 = new THREE.Vector3();
 function toScreen(x, y, h) { _v3.set(x, h + gefAt(x, y), -y).project(camera); return _v3; }
 
 /* ---------- dialogs ("Aktionsfenster") ---------- */
-const dlgLive = () => G.mode === 'dialog' && !!DLG && !!DLG.live;
+const dlgLive = () => (G.mode === 'dialog' && !!DLG && !!DLG.live) || ckOver();
 function dialog(o) {
-  o.live = !!(G.rvk && G.live && !G.over && !CO.on && (G.mode === 'play' || dlgLive()));
+  o.live = !!(G.rvk && G.live && !G.over && !CO.on && (G.mode === 'play' || dlgLive())); ckShut();
   DLG = o; o.at = performance.now(); G.mode = 'dialog'; PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
   const el = $('dialog'); el.className = 'k-' + (o.kind || 'kiez'); el.hidden = false; o.p2 = CTX2; el.classList.toggle('p2', CTX2);
   $('d-tag').textContent = o.tag; $('d-title').textContent = o.title; $('d-text').textContent = o.text || ''; $('d-meta').textContent = o.meta || ''; $('d-meta').hidden = !o.meta; $('d-warn').hidden = !o.warn; $('d-warn').classList.toggle('gold', !!o.gold); if (o.warn) { $('d-warn').firstChild.textContent = o.warn[0]; $('d-warn').lastChild.textContent = o.warn[1] || ''; } $('d-wish').textContent = o.wish || ''; $('d-wish').hidden = !o.wish; $('d-wish').className = o.wishBad ? 'bad' : '';
@@ -6170,7 +6181,7 @@ function dlgWerk(w) {
       { label: 'Reparieren', sub: rep ? eur0(rep) : 'Nix kaputt', dis: !rep || G.money < rep, stay: 1, fn: () => { pay(rep, 'shop'); G.dmg = 0; sfx('good'); toast('Läuft wieder wie ’ne Eins.', 'good'); } },
       { label: 'Werkzeugkoffer', sub: KIT_P + ' € · flickt ein Drittel, unterwegs mit ' + hint('kit') + ' · ' + G.kit + '/' + G.kitMax + ' dabei', dis: G.money < KIT_P || G.kit >= G.kitMax, stay: 1, fn: () => { pay(KIT_P, 'shop'); G.kit++; sfx('good'); toast('Werkzeugkoffer eingepackt (' + G.kit + '/' + G.kitMax + ').', 'good'); } },
       { label: 'Umlackieren, neue Kennzeichen', sub: copNear ? 'Nicht, solange die draußen stehen' : G.heat === 0 ? 'Dich sucht gerade keiner' : '150 €, Fahndung weg', dis: copNear || G.heat === 0 || G.money < 150, stay: 1, fn: () => { pay(150, 'shop'); G.heat = 0; G.escape = 0; G.chaseMax = 0; sfx('good'); toast('Frischer Lack. Die suchen jetzt ein anderes Auto.', 'good'); lootSafe(); } },
-      { label: 'Garage', sub: CTX2 ? 'Macht Spieler 1' : rent ? 'Am Mietwagen wird nicht geschraubt' : 'Tuning, Optik, Extras, neue Autos', dis: rent || CTX2, fn: () => openGarage(w, 'shift') },
+      { label: 'Garage', sub: CTX2 ? 'Macht Spieler 1' : ckHunted() ? 'Erst abhängen, dann geht das Tor auf' : rent ? 'Am Mietwagen wird nicht geschraubt' : 'Tuning, Optik, Extras, neue Autos', dis: rent || CTX2 || ckHunted(), fn: () => openGarage(w, 'shift') },
       { label: 'Weiterfahren', esc: 1, fn: () => { } },
     ]
   });
@@ -6416,7 +6427,7 @@ function updPolice(dt) {
     if (nearChase > 110) G.escape += dt; else G.escape = Math.max(0, G.escape - dt * 1.5);
     if (G.escape > 7 + G.heat) { G.heat--; G.escape = 0; G.met = false; toast(G.heat ? 'Fahndung sinkt.' : 'Abgehängt. Die Luft ist rein.', 'good'); if (!G.heat) { sfx('good'); if (G.chaseMax >= 3) { G.stats.esc3++; addXp(20); } G.chaseMax = 0; lootSafe(); } }
     // caught: boxed in and standing still
-    if (nearChase < 7.8 && PL.speed() < 2.2) { G.bustT += dt; if (G.bustT > 1.5) { G.bustT = 0; dlgBust(); } } else G.bustT = Math.max(0, G.bustT - dt);
+    if (nearChase < 7.8 && PL.speed() < 2.2 && !(DLG && DLG.kind === 'cop')) { G.bustT += dt; if (G.bustT > 1.5) { G.bustT = 0; dlgBust(); } } else G.bustT = Math.max(0, G.bustT - dt);
   } else {
     // patrols only react to what happens inside their fan: above 70 km/h their attention fills up, below it drains again
     // unmarked cars watch just the same, but you get no warning from them
@@ -6492,7 +6503,7 @@ function crash(imp) {
 }
 function checkWreck() {
   if (tutBusy() && G.dmg > 70) G.dmg = 70;                          // the rental survives the introduction, whatever you do to it
-  if (G.dmg >= 100 && G.mode === 'play') {
+  if (G.dmg >= 100 && (G.mode === 'play' || ckOver())) {
     const w = POI.werk.slice().sort((a, b) => hyp(a.x - PL.x, a.y - PL.y) - hyp(b.x - PL.x, b.y - PL.y))[0];
     dialog({ kind: 'werk', tag: 'Totalschaden', title: 'Die Karre ist hin', text: 'Es qualmt aus der Haube. Der Abschlepper kommt in zwanzig Minuten. Sagt er.', meta: G.fare ? 'Dein Fahrgast steigt wortlos aus.' : '',
       opts: (G.kit ? [{ label: 'Werkzeugkoffer auspacken', sub: 'flickt ein Drittel, du fährst einfach weiter', fn: () => useKit(true) }] : []).concat([{ label: 'Abschleppen lassen', sub: '120 € und eine halbe Stunde', fn: () => { pay(120, 'shop'); G.clock += 30; G.dmg = 35; laufEnd('Abgeschleppt.'); if (G.loot > 0) { toast('Beim Abschleppen ist die Sporttasche weg. Der Fahrer guckt sehr unschuldig.', 'bad'); G.loot = 0; } if (G.heist) { G.heist = null; setTask(''); } G.heat = 0; G.chaseMax = 0; if (G.fare) { rmMarker(G.fare.mk); G.fare = null; } PL.x = w.x; PL.y = w.y; PL.vx = PL.vy = 0; CAM.x = PL.x; CAM.y = PL.y; toast('Notdürftig geflickt. ' + w.name + ' kann mehr.'); } }]) });
@@ -6846,7 +6857,7 @@ function updJobs(dt) {
   if (G.fare) { G.fare.t += dt; wishTick(G.fare, dt); }
   if (TAILC && TAILC.on && !(G.fare && G.fare.wish && G.fare.wish.k === 'tail')) { TAILC.leave = true; TAILC.update(dt); }
   // phone orders: never more than three at once. With none in hand the next request comes within seconds, unless you just turned one down.
-  if (G.depotSeen && !G.race && !G.heist && (!G.hold || G.tutOffer)) {
+  if (G.depotSeen && !G.race && !G.heist && !ckBusy() && (!G.hold || G.tutOffer)) {
     if (G.offer) { G.offer.t -= dt; $('po-bar').style.transform = 'scaleX(' + clamp(G.offer.t / 17, 0, 1) + ')'; if (G.offer.t <= 0) answerOffer(false, true); }
     else if (G.orders.length < 3 && !hunted()) {                     // while a crew hunts you (or you hunt your stolen stuff) the phone stays quiet
       if (!G.orders.length && !G.slowOffer) G.nextOffer = Math.min(G.nextOffer, 3.5);
@@ -7443,7 +7454,7 @@ function simulate(dt) {
   G.t += dt; G.clock += dt * (G.rm ? 0 : G.rek ? REK.spd : .75); careerTick(dt); revTick(dt); guideTick(dt);
   if (G.admin) { G.money = 999999; if (ADM.turbo) G.turbo = TURBO_T; }
   let thr = clamp((KEY.up ? 1 : 0) - (KEY.down ? 1 : 0) + PAD.thr + TCH.thr, -1, 1), hb = !!KEY.hb || PAD.hb || TCH.hb, st = clamp((KEY.left ? 1 : 0) - (KEY.right ? 1 : 0) + PAD.st + TCH.st, -1, 1);
-  if (G.mode === 'dialog') { thr = 0; st = 0; hb = true; }                // a window is open: the car stands, the night goes on
+  if (G.mode === 'dialog') { thr = 0; st = 0; hb = true; } else if (G.mode !== 'play') { [thr, hb] = ckRoll(); st = 0; }                // a window is open: the car stands, the night goes on
   if (G.freeze > 0) { G.freeze -= dt; thr = Math.min(thr, 0); hb = true; }                // waiting for the start signal
   const tb = G.turbo > 0 ? 1 : 0, lame = G.dmg > 75 ? .8 : 1; if (tb) G.turbo -= dt;
   // turbo: the car leaps forward, brakes like an anchor, and the tyres bite so hard that it stays on line through corners
@@ -7507,7 +7518,7 @@ function simulate(dt) {
   updJobs(dt); if (G.mode === 'play') checkMarkers(dt); else G.useCtx = ''; KEY.use = false; touchCtx(); useHint();
   coopErrands(dt); updHeli(dt); updPfand(); updBlitz(); updFog(); updGoals(dt); updSkid(dt); updMafia(dt); updWater(dt); updParked(dt); updFences(dt); railTick(dt); updBiz(dt); updStory(dt); updEdgeWall();
   { const ri = updRival(dt); if (ri > 4.5) crash(ri); }
-  if (G.mode !== 'play' && G.mode !== 'dialog') return;
+  if (G.mode !== 'play' && G.mode !== 'dialog' && !dlgLive()) return;
   place(PLG, PL.x, PL.y, PL.a, PL.z); tiltCar(PLG, PL); PLG.userData.tail.material = thr < 0 && PL.vf > 1 || hb ? PLG.userData.tb : PLG.userData.tn;
   if (W.via) { const pr = W.via.project(PL.x, PL.y), under = !PL.deck && !PL.fall && pr.d < 10 && W.viaH(pr.s) > 3; MAT.via.opacity += ((under ? .22 : .96) - MAT.via.opacity) * Math.min(1, dt * 6); for (const k in GPSM) if (GPSM[k].up) GPSM[k].up.material.opacity = .62 * clamp((MAT.via.opacity - .3) / .5, 0, 1); }      // once the bridge turns to glass above you, the line on the ground is enough
   if (CAM.rot) updCamera(dt, PL.x, PL.y, false); else updCamera(dt, PL.x + PL.vx * .5, PL.y + PL.vy * .5 + 9, false);
@@ -7525,6 +7536,7 @@ function renderTitle() {
   $('t-garage').hidden = P.tut < 2; careerTitle();
 }
 function toTitle() {
+  ckShut(true);
   titleTop();
   chaseOff(); lootOff(); $('atk-warn').hidden = true;
   coopEnd();
@@ -7566,7 +7578,7 @@ function endShift(why) {
   if (G.rvk && why === 'frueh' && !G.over && rvkHot()) { toast(duelOn() ? 'Mitten im Rennen macht keiner Feierabend.' : 'Erst raus aus dem Revier und die Ticker abschütteln, dann Feierabend.', 'bad'); return; }
   if (G.rvk && P) delete P.heiss;
   chaseOff(); lootOff(); $('atk-warn').hidden = true;
-  if (G.over) return; coopNightEnd(); G.over = true; G.mode = 'end'; if (DLG) { DLG = null; $('dialog').hidden = true; }
+  if (G.over) return; ckShut(true); coopNightEnd(); G.over = true; G.mode = 'end'; if (DLG) { DLG = null; $('dialog').hidden = true; }
   if (G.race) endRace(false, null, true); if (G.loot > 0) { if (G.heat > 0) G.loot = 0; else lootSafe('Im Berufsverkehr untergetaucht.'); }          // still being chased at dawn: the bag is gone
   const s = G.stats, lappen = why === 'lappen', tut = G.tutor; G.endWhy = why; if (P) guideEnd();
   if (G.debt > 0) { const v = Math.min(G.debt, G.money); G.money -= v; G.debt = Math.round((G.debt - v) * 100) / 100; s.mischaEnd = v; if (G.debt > 0 && !tut) G.rep = Math.max(0, G.rep - 8); }
@@ -7600,13 +7612,13 @@ function endShift(why) {
 }
 function nextNight() { if (G.rvk) rvkPlay(); else if (G.rek) rekStart(); else if (G.admin) startShift(true); else startSlot(); }
 function setPause(p) {
-  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; $('p-net').hidden = !NET.url || G.tutor || !!G.rm; $('p-net').textContent = NET.room ? 'Einladungslink kopieren · Raum ' + NET.room : 'Freunde einladen (online)'; if (G.rvk) { const c = rvkMyClan(); $('p-net').hidden = !c || c.n >= rvkRule('clan_max'); $('p-net').textContent = 'Freund in den Clan einladen'; } coopCarLabel(); zzPause(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
+  if (p && G.mode === 'play') { G.mode = 'pause'; $('pause').hidden = false; $('p-inbox').hidden = TCH.on && !PAD.act; $('p-inbox').textContent = 'Nachrichten' + (G.unread ? ' (' + G.unread + ' neu)' : ''); $('p-skip').hidden = !tutBusy(); $('p-end').hidden = G.admin || tutBusy(); $('p-end').textContent = 'Feierabend machen'; const anyPad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); $('p-coop').hidden = G.tutor || (!anyPad && !CO.on); $('p-coop').textContent = CO.on ? 'Spieler 2 aussteigen lassen' : 'Zu zweit spielen'; $('p-net').hidden = !NET.url || G.tutor || !!G.rm; $('p-net').textContent = NET.room ? 'Einladungslink kopieren · Raum ' + NET.room : 'Freunde einladen (online)'; if (G.rvk) { const c = rvkMyClan(); $('p-net').hidden = !c || c.n >= rvkRule('clan_max'); $('p-net').textContent = 'Freund in den Clan einladen'; } coopCarLabel(); zzPause(); $('p-pvp').hidden = true;      /* races between the two now live in the main menu (Rennen) */ $('p-edit').hidden = !(G.rm && G.rm.edit); $('p-end').hidden = $('p-end').hidden || !!G.rm; if (G.rm && G.rm.edit) $('pe-save').textContent = 'Strecke speichern (' + G.rm.pts.length + ' Punkte)'; $('p-pvp').textContent = CO.pvp ? 'Wettrennen abbrechen' : 'Wettrennen: Spieler 1 gegen 2'; renderKeys(); auFrame(0); auQuiet(); }
   else if (!p && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; }
 }
 function toggleMap() { if (G.mode === 'play') { G.mode = 'map'; $('bigmap').hidden = false; for (const s of document.querySelectorAll('.legend [data-u]')) s.hidden = !unl(s.dataset.u) || (s.dataset.u === 'rev' && !revOn()); $('maptip').hidden = true; bigFit(); drawBig(); mapSel(); } else if (G.mode === 'map') { G.mode = 'play'; $('bigmap').hidden = true; BIG.ptr.clear(); } }
 
 /* ---------- input: every action can be moved to another key or controller button (settings) ---------- */
-const ACTS = [['up', 'Gas'], ['down', 'Bremse, rückwärts'], ['left', 'Links lenken'], ['right', 'Rechts lenken'], ['hb', 'Handbremse, Drift'], ['use', 'Aktion'], ['horn', 'Hupe'], ['turbo', 'Mate-Turbo'], ['kit', 'Werkzeugkoffer'], ['yes', 'Auftrag annehmen'], ['no', 'Auftrag ablehnen'], ['cancel', 'Auftrag abbrechen'], ['radio', 'Radio'], ['gps', 'Navi-Ziel wechseln'], ['map', 'Karte'], ['cam', 'Kamera wechseln'], ['pov', 'Fahrersicht an und aus'], ['pause', 'Pause']];
+const ACTS = [['up', 'Gas'], ['down', 'Bremse, rückwärts'], ['left', 'Links lenken'], ['right', 'Rechts lenken'], ['hb', 'Handbremse, Drift'], ['use', 'Aktion'], ['horn', 'Hupe'], ['turbo', 'Mate-Turbo'], ['kit', 'Werkzeugkoffer'], ['yes', 'Auftrag oder Rennen annehmen, Rennen anfragen'], ['no', 'Auftrag oder Rennen ablehnen'], ['cancel', 'Auftrag abbrechen'], ['radio', 'Radio'], ['gps', 'Navi-Ziel wechseln'], ['map', 'Karte'], ['cam', 'Kamera wechseln'], ['pov', 'Fahrersicht an und aus'], ['pause', 'Menü']];
 const DEF_KB = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], hb: ['Space'], use: ['KeyE'], horn: ['KeyH'], turbo: ['KeyT'], kit: ['KeyF'], yes: ['KeyJ'], no: ['KeyN'], cancel: ['KeyX'], radio: ['KeyR'], gps: ['KeyG'], map: ['KeyM'], cam: ['KeyC'], pov: ['KeyV'], pause: ['KeyP'] };
 const DEF_PAD = { up: 'r2', down: 'l2', hb: 'l2', use: 'a', horn: 'b', turbo: 'l1', kit: 'x', yes: 'up', no: 'down', cancel: 'r3', radio: 'right', gps: 'left', map: 'share', cam: 'y', pov: '', pause: 'opt' };
 const HOLD = { up: 1, down: 1, left: 1, right: 1, hb: 1 };
@@ -7684,6 +7696,7 @@ function doAct(a) {
   if (a === 'pause') { if (G.mode === 'map') toggleMap(); else setPause(G.mode === 'play'); return; }
   if (a === 'map') { if (G.mode === 'play' || G.mode === 'map') toggleMap(); return; }
   if (G.mode !== 'play') return;
+  if ((a === 'yes' || a === 'no') && ckRace(a)) return;
   if (a === 'horn') honk(); else if (a === 'use') KEY.use = true; else if (a === 'yes') answerOffer(true); else if (a === 'no') answerOffer(false); else if (a === 'radio') radioNext();
   else if (a === 'phone') openInbox();
   else if (a === 'cancel') dlgCancel(); else if (a === 'turbo') useTurbo(); else if (a === 'kit') useKit(); else if (a === 'pov') togglePov(); else if (a === 'cam') camCycle(); else if (a === 'gps') cycleGps();
@@ -7789,6 +7802,7 @@ function initInput() {
     if (e.code === 'Backquote' || e.code === 'IntlBackslash' || e.key === '^') { if (G.admin) { ADM.open = !ADM.open; renderAdmin(); } return; }
     if (e.code === 'KeyB' && G.admin && !a && G.mode === 'play') { adminAct('garage'); return; }
     if (G.mode === 'map') { if (e.code === 'BracketRight' || e.code === 'NumpadAdd' || e.key === '+') bigZoom(1.4); else if (e.code === 'Slash' || e.code === 'NumpadSubtract' || e.key === '-') bigZoom(1 / 1.4); else if (e.code === 'Digit0') bigFit(); else if (a === 'map' || a === 'pause') toggleMap(); return; }
+    if (G.mode === 'play' && (e.key === '+' || e.key === '-') && ckRace(e.key === '+' ? 'more' : 'less')) return;
     if (a && !HOLD[a]) doAct(a);
   });
   addEventListener('keyup', e => { const a = KBMAP[e.code]; if (a && HOLD[a]) KEY[a] = false; });
@@ -7824,7 +7838,7 @@ function initInput() {
   $('again').onclick = nextNight; $('e-garage').onclick = () => { loadP(); openGarage(null, 'home'); }; $('e-menu').onclick = toTitle; $('resume').onclick = () => setPause(false);
   $('p-menu').onclick = () => { if (G.mode !== 'pause') return; G.mode = 'play'; $('pause').hidden = true; if (!G.admin) saveGame(); toTitle(); };
   $('p-coop').onclick = () => coopMenu(); $('p-net').onclick = () => G.rvk ? rvkInvite($('p-net')) : netInvite(); $('use-hint').onclick = () => { KEY.use = true; }; $('duel-btn').onclick = () => duelAsk(); $('duel-less').onclick = () => duelStep(-1); $('duel-more').onclick = () => duelStep(1); $('duel-no').onclick = () => duelNo();
-  $('p-coopcar').onclick = () => coopCarNext();
+  $('p-coopcar').onclick = () => coopCarNext(); $('p-inbox').onclick = () => { setPause(false); openInbox(); };          // a phone has its own button for the messages, keyboard and controller find them here
   let pe = 0; $('p-end').onclick = () => { if (Date.now() - pe < 4000) { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); } else { pe = Date.now(); $('p-end').textContent = 'Wirklich Feierabend? ' + (TCH.on ? 'Nochmal tippen' : 'Nochmal klicken'); } };
   $('p-skip').onclick = () => { G.mode = 'play'; $('pause').hidden = true; endShift('frueh'); };
   for (const id of ['p-sound', 't-sound']) $(id).onclick = openSound; for (const id of ['p-opts', 't-opts']) $(id).onclick = openOpts; for (const id of ['p-career', 't-career']) $(id).onclick = openCareer; for (const id of ['p-help', 't-help', 'i-help']) $(id).onclick = openHelp; $('h-close').onclick = closeHelp; $('ib-close').onclick = closeInbox; $('ir-prev').onclick = () => { radioPrev(); inboxRadio(); }; $('ir-next').onclick = () => { radioNext(); inboxRadio(); }; $('ir-off').onclick = () => { if (AU.radio) { G.radioLast = AU.radio; radioSet(0); } else radioSet(G.radioLast && radioHas(G.radioLast) ? G.radioLast : 1); inboxRadio(); }; $('phone').addEventListener('click', e => { if (!e.target.closest('#ph-offer')) openInbox(); });
@@ -7995,7 +8009,7 @@ function coopStep(dt) {
   const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < .14 ? 0 : (v - Math.sign(v) * .14) / .86; }, bv = k => { const b = gp.buttons[k]; return b ? Math.max(b.value || 0, b.pressed ? 1 : 0) : 0; };
   const hit = k => { const on = bv(k) > .5, was = CO.btn[k]; CO.btn[k] = on; return on && !was; };
   // R2/RT gas · L2/LT brake and reverse, a short tap while steering at speed drifts (as player one's default) · ✕/A open again · □/X toolkit · L1/R1 Mate turbo · ↑/↓ phone · ○/B horn
-  const lx = ax(0), st = -Math.sign(lx) * Math.pow(Math.abs(lx), 1.5), up = bv(7), dn = bv(6);
+  const off = G.mode !== 'play', lx = off ? 0 : ax(0), st = -Math.sign(lx) * Math.pow(Math.abs(lx), 1.5), up = off ? 0 : bv(7), dn = off ? (PL2.vf > 1.5 ? .35 : 0) : bv(6);
   let thr = up > .04 ? up : 0, hb = false;
   if (dn > .08) { CO.cb += dt; if (CO.cb < .45 && PL2.vf > 7 && Math.abs(st) > .3) hb = true; else thr -= dn; } else CO.cb = 0;
   if (hit(0)) CO.use = true;
@@ -8798,14 +8812,15 @@ function frame(now) {
     G.t += dt;
     if (W.via) { G.titleS += dt * 9; if (G.titleS > W.via.len - 150) G.titleS = 150; const o = W.via.at(G.titleS, 1, 0, {}); PL.x = o.x; PL.y = o.y; }
     stepWorld(dt, false); updCamera(dt, PL.x, PL.y, true);
-  } else if (dlgLive()) { simulate(dt); if (dlgLive() && gap > 55 && gap < 250) simulate(Math.min(.05, gap / 2000)); } else if (G.mode === 'garage') { G.t += dt; if (DG.on) dgFrame(dt); else garageFrame(dt); radioTick(); } else if (G.mode === 'map') { drawBig(); radioTick(); } else if (G.mode === 'dialog' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift') radioTick();
+  } else if (dlgLive()) { simulate(dt); if (dlgLive() && gap > 55 && gap < 250) simulate(Math.min(.05, gap / 2000)); } else if (G.mode === 'garage') { G.t += dt; if (ckGarage()) ckInside(dt); if (G.mode !== 'garage') { } else if (DG.on) dgFrame(dt); else garageFrame(dt); radioTick(); } else if (G.mode === 'map') radioTick(); else if (G.mode === 'dialog' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift') radioTick();
   if (G.mode !== 'play' && G.mode !== 'title' && G.cs && !$('hud').hidden) hud();          // money, goods, Mate: what you buy in a shop window shows at once, not only after closing it
-  netFrame(dt);
+  netFrame(dt); ckFrame();
+  if (G.mode === 'map') drawBig();
   talkFrame(dt);
   placeSkyline(G.t);
   // saver mode: behind a card, a dialog or the pause screen nothing moves, so the picture is drawn once and then left alone
   if (SNOW.pts && G.mode !== 'garage') snowTick(dt);
-  const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage' && !dlgLive();
+  const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage' && !dlgLive() || (G.mode === 'map' && ckOver());          // the big map covers the street: no need to draw it underneath
   if (still && _rm === G.mode) return; _rm = still ? G.mode : '';
   shadowBeat(); coopRender(); if (SPAR) paceTick(gap, performance.now() - t0);
 }
@@ -9211,7 +9226,7 @@ function duelMsg(p, m) {
   if (m.w === 'ask') {
     const bet = clamp(Math.round((+m.bet || 0) / 10) * 10, 10, 1000), mine = rc && rc.id === p.id && rc.st === 'sent', again = rc && rc.id === p.id && rc.st === 'asked';
     if (mine && !m.re && String(NET.id) < String(p.id)) return;          // we both asked at the same moment: one offer stands, the other one answers it
-    if ((rc && !mine && !again) || G.mode !== 'play' || duelMax() < 10 || hyp(p.x - PL.x, p.y - PL.y) > 90) { duelSay(p.id, 'no'); return; }
+    if ((rc && !mine && !again) || (G.mode !== 'play' && !dlgLive()) || duelMax() < 10 || hyp(p.x - PL.x, p.y - PL.y) > 90) { duelSay(p.id, 'no'); return; }
     DUEL.rc = { id: p.id, bet, st: 'asked', until: now + 20000 }; DUEL.bet = Math.max(10, Math.min(bet, duelMax())); DUEL.shown = null; sfx('good');
     toast(m.re ? p.n + ' schlägt ' + eur0(bet) + ' vor. Unten annehmen, anderen Einsatz vorschlagen oder ablehnen.' : p.n + ' fordert dich zum Rennen um ' + eur0(bet) + '. Unten annehmen, anderen Einsatz vorschlagen oder ablehnen.', 'good');
   }
@@ -9268,6 +9283,7 @@ function duelBtn() {
   }
   const key = txt + '|' + cap;
   if (DUEL.shown !== key) { DUEL.shown = key; el.textContent = txt; bar.hidden = !txt; el.disabled = off; $('duel-cap').textContent = cap; $('duel-cap').hidden = !cap; $('duel-less').hidden = $('duel-more').hidden = !pm; $('duel-no').hidden = !no; }
+  ckKeys();
   const cn = $('duel-cnt'), ct = rc && rc.st === 'count' ? String(clamp(Math.ceil((rc.go - now) / 1000), 1, 3)) : rc && rc.st === 'go' && now < rc.go + 900 ? 'Los!' : '';
   if (DUEL.cnt !== ct) { DUEL.cnt = ct; cn.textContent = ct; cn.hidden = !ct; if (ct) sfx(ct === 'Los!' ? 'good' : 'click'); }
 }
@@ -9281,9 +9297,10 @@ function duelVeil(on) { for (const id in RVK.posts) { const q = RVK.posts[id]; i
 /* both said yes: the two cars are put side by side on the road, the first gate stands, and nobody moves until the count is down */
 function duelGo(rc, c, side, secs) {
   const s = c && c.s, g = c && c.g; if (!Array.isArray(s) || s.length < 4 || !Array.isArray(g) || !g.length || g.length > 8 || +c.bet !== rc.bet || G.money < rc.bet) return false;
-  const bx = s[0] / 10, by = s[1] / 10, ha = s[2] / 100, off = clamp(s[3] / 10 || 0, 1.3, 2.4); if (![bx, by, ha].every(isFinite) || hyp(bx - PL.x, by - PL.y) > 160) return false;
+  const bx = s[0] / 10, by = s[1] / 10, ha = s[2] / 100, off = clamp(s[3] / 10 || 0, 1.3, 2.4); if (![bx, by, ha].every(isFinite) || hyp(bx - PL.x, by - PL.y) > 160) return false; if (ckGarage() || (DLG && DLG.kind === 'cop')) return false;
   const gates = g.map(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]) ? duelGate([q[0] / 10, q[1] / 10]) : null); if (gates.some(q => !q)) return false;
   if (secs == null) { secs = (+c.at - Date.now()) / 1000; if (!(secs > 2.4 && secs < 5)) secs = 3.6; }          // by the clock on the wall, so both hear the same "Los!"; a phone whose clock is off counts from the moment the yes arrived
+  ckShut(); if (DLG) { DLG = null; $('dialog').hidden = true; G.mode = 'play'; }          // he said yes while I was looking elsewhere
   const rx = Math.sin(ha), ry = -Math.cos(ha), now = performance.now();
   Object.assign(PL, { x: bx + rx * off * side, y: by + ry * off * side, a: ha, vx: 0, vy: 0, vf: 0, vr: 0, drift: 0 }); CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = ha; SKID.last = null; G.freeze = secs;
   let d = 0, px = bx, py = by; for (const q of gates) { const r = routeBetween(px, py, q.x, q.y); d += r ? r.dist : hyp(q.x - px, q.y - py); px = q.x; py = q.y; }
@@ -9310,7 +9327,7 @@ function duelLost() {
   if (RVK_QUIT && rc.st === 'go') duelStop('Verbindung weg: Das Rennen ist vorbei, dein Einsatz bleibt beim anderen.'); else duelStop('Verbindung weg: Das Rennen ist abgebrochen, du hast deinen Einsatz zurück.', 1);
 }
 /* out on the street for the others: also behind the pause screen, the map or a window. The car then stands where it is, can be seen and can be rammed */
-const netOut = () => G.live && (G.mode === 'play' || (G.rvk && NET.sb && !G.over && (G.mode === 'dialog' || G.mode === 'pause' || G.mode === 'map' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift')));
+const netOut = () => G.live && (G.mode === 'play' || (G.rvk && NET.sb && !G.over && (G.mode === 'dialog' || G.mode === 'pause' || G.mode === 'map' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift' || G.mode === 'inbox')));
 function duelTick() {
   const rc = DUEL.rc; if (!rc) return; const now = performance.now(), p = NET.peers.get(rc.id);
   if (rc.st === 'asked' || rc.st === 'sent') { if (now > rc.until || !p) { if (rc.st === 'sent') toast('Keine Antwort auf dein Rennen.'); DUEL.rc = null; DUEL.shown = null; } return; }
@@ -11962,7 +11979,7 @@ function revTick(dt) {
   const R = G.rev; if (!R) return; if (G.rvk) rvkTick(dt);
   const chased = !!R.chase && G.live && !G.over; if ($('chase-warn').hidden === chased) { $('chase-warn').hidden = !chased; $('chase-edge').hidden = !chased; }
   const L = R.loot;
-  if (L && G.mode === 'play') {
+  if (L && (G.mode === 'play' || ckOver())) {
     L.t -= dt; const c = L.car;
     if (!c.on || L.t <= 0) lootEnd(false);
     else {
@@ -11981,7 +11998,7 @@ function revTick(dt) {
     if (close && PL.speed() < 2.5) { C.box += dt; if (C.box > 1.2) { C.box = 0; dlgAbzug(); return; } } else C.box = 0;      // stopping is your own fault: same as being rammed
     if (!any) abzEnd(false); else if (C.t <= 0 || C.far > (C.loseT || 7)) abzEnd(true);
   }
-  if (R.q.length && G.t > 4 && !DLG && !G.race && !G.heist && !tutBusy()) { R.q.shift()(); return; }
+  if (R.q.length && G.t > 4 && !ckBusy() && !DLG && !G.race && !G.heist && !tutBusy()) { R.q.shift()(); return; }
   if (!revOn()) return;
   if (R.atkT > 0) { R.atkT -= dt; if (R.atkT <= 0) revAttack(); }
   const A = R.atk;
@@ -12707,6 +12724,92 @@ function zzBoot() {
 function zzOther(name) { return !!ZZ && String(name).trim().toLowerCase() !== ZZ.host.name(ZZ.n).toLowerCase(); }
 
 /* ============================================================
+   CONTROLLER AND TIME: what a race against another player needs on a controller, and nothing online that stops the clock.
+   - a race with the buttons that take an order: yes offers or accepts, no declines, left and right change the stake
+   - the map, the menu, the messages, a scratch card, a talk: the city goes on behind them. The car rolls to a stop, the police keep
+     coming, and whoever is caught there finds himself back on the street. Only the workshop is a roof over your head, and nobody gets
+     in there with somebody on his heels. The clock runs in it too
+   Hooked in by controller.py, which bauen.py runs after zuzweit.py. dlgLive() is true for all of it, not just for windows at a pillar.
+   ============================================================ */
+const CK = { aim: 0, rc: null, at: 0, keys: '', on: false, chip: '' };
+
+/* ---------- the clock ---------- */
+/* a window over the running city. Two on one account share the screen: a talk or a scratch card of theirs still stops the game, map and menu do not */
+const ckOver = () => !!(G.rvk && G.live && !G.over && (G.mode === 'map' || G.mode === 'pause' || G.mode === 'inbox' || (!CO.on && (G.mode === 'los' || G.mode === 'talk' || G.mode === 'gift' || G.mode === 'info'))));
+const ckGarage = () => !!(G.rvk && G.live && !G.over && G.mode === 'garage' && GAR_UI.ctx === 'shift');
+const ckBusy = () => G.rvk && G.mode !== 'play';          // eyes elsewhere: no new order rings and the one that rings waits
+/* somebody is after me: no way into the workshop */
+const ckHunted = () => !!(G.rvk && (G.heat > 0 || (G.rev && G.rev.chase) || (G.inkasso && GOONS.some(g => g.on && !g.leave && g.near < 120))));
+/* nobody is at the wheel: roll out gently, then hold. The handbrake at full speed would throw the car across the road */
+function ckRoll() { const v = PL.vf; return Math.abs(v) < 1.5 ? [0, true] : [v > 0 ? -.35 : .35, false]; }
+/* in the workshop: off the street, so no traffic and no police, but the clock, the orders and the Reviere go on */
+function ckInside(dt) { G.clock += dt * .75; revTick(dt); if (ckGarage()) updJobs(dt); }
+/* something on the street needs me now (stopped, caught, wrecked, six o'clock): whatever lies over it goes away */
+function ckShut(all) {
+  if (!G.rvk) return; if (all && ckGarage()) closeGarage(); if (!ckOver()) return;
+  if (!$('opts').hidden) closeOpts(); if (!$('sound').hidden) closeSound(); if (!$('career').hidden) closeCareer(); if (!$('help').hidden) closeHelp(); if (!$('lb').hidden) closeLb();
+  if (G.mode === 'map') toggleMap(); else if (G.mode === 'pause') setPause(false); else if (G.mode === 'inbox') closeInbox(); else if (G.mode === 'talk') talkClear();
+  else if (G.mode === 'info') infoClose(); else if (G.mode === 'gift') closeGift();
+  else if (G.mode === 'los') { if (LOS.cur && !LOS.cur.done) revealLos(); LOS.cur = null; $('los').hidden = true; G.mode = 'play'; }          // the card counts, win or lose
+  G.mode = 'play';
+}
+/* a first-time hint stops nobody in a city that does not wait: it comes as a message and can be read again on the phone */
+function ckTip(it) { sms('Kurz erklärt', it.t + ': ' + it.l.join(' ')); }
+/* over the map, the menu and the workshop: that the city goes on, and who is coming. The messages of the street show there as well */
+function ckFrame() {
+  const over = ckOver(), on = over || ckGarage();
+  if (on !== CK.on) { CK.on = on; document.body.classList.toggle('ck-over', on); const t = $('toasts'); if (on) document.body.append(t); else $('hud').insertBefore(t, $('pops')); }
+  document.body.classList.toggle('ck-map', over && G.mode === 'map');          // the map has its own line at the top
+  let txt = '', bad = false;
+  if (on) {
+    const rc = DUEL.rc; let near = 1e9; for (const c of COPS) if (c.on && c.mode === 'chase') near = Math.min(near, c.near);
+    const C = G.rev && G.rev.chase; let gn = 1e9; if (C) for (const c of C.cars) if (c.on && !c.leave) gn = Math.min(gn, c.near);
+    if (over && G.heat > 0) { bad = true; txt = near < 250 ? 'Polizei hinter dir · ' + m10(near) : 'Die Polizei sucht dich'; }
+    else if (over && C) { bad = true; txt = 'Sie sind hinter dir her' + (gn < 400 ? ' · ' + m10(gn) : ''); }
+    else if (rc && rc.st === 'asked') { const p = NET.peers.get(rc.id); txt = (p ? p.n : 'Jemand') + ' will ein Rennen um ' + eur0(rc.bet) + ' · zurück auf die Straße zum Antworten'; }
+    else txt = over ? 'Die Stadt läuft weiter' : 'Die Uhr läuft weiter';
+  }
+  const key = (bad ? '!' : '') + txt; if (key === CK.chip) return; CK.chip = key; const el = $('ck-chip'); el.textContent = txt; el.hidden = !txt; el.classList.toggle('bad', bad);
+}
+
+/* ---------- a race on the buttons ---------- */
+/* what the bar offers me right now: 'asked' = somebody wants an answer, 'near' = I could offer one */
+function ckRaceSt() {
+  if (!NET.sb || !NET.ws || !G.rvk || !G.live || G.mode !== 'play' || DLG) return ''; const rc = DUEL.rc, now = performance.now();
+  if (rc) return rc.st === 'asked' && now < rc.until ? 'asked' : ''; return now >= DUEL.askT && duelMax() >= 10 && duelNear() ? 'near' : '';
+}
+const ckAim = () => CK.aim > performance.now();
+/* yes, no, less, more: true if the race took the button, false if it means what it always means.
+   Offering takes two presses: the first picks up the bar and gives left and right to the stake, the second sends it. An order that is ringing goes first.
+   A question that has only just come up does not take a press that was meant for the order */
+function ckRace(a) {
+  const st = ckRaceSt(), now = performance.now(); if (!st) return false;
+  if (st === 'asked') {
+    if (now - CK.at < 700) return !G.offer;
+    if (a === 'yes') duelAsk(); else if (a === 'no') duelNo(); else duelStep(a === 'more' ? 1 : -1); return true;
+  }
+  if (!ckAim()) { if (a !== 'yes' || G.offer) return false; CK.aim = now + 8000; sfx('click'); return true; }
+  if (a === 'yes') { CK.aim = 0; duelAsk(); } else if (a === 'no') { CK.aim = 0; sfx('click'); } else { CK.aim = now + 8000; duelStep(a === 'more' ? 1 : -1); }
+  return true;
+}
+/* the controller: which buttons the race has just taken, so they do not change the radio as well */
+function ckPad(hit, B) {
+  const eat = {}, on = (k, a) => { if (k && !eat[k] && hit(k) && ckRace(a)) eat[k] = 1; };
+  on(B.yes || 'up', 'yes'); on(B.no || 'down', 'no'); on('left', 'less'); on('right', 'more'); return eat;
+}
+/* the bar shows which button does what, for the device in use */
+function ckKeys() {
+  const rc = DUEL.rc; if (rc !== CK.rc) { CK.rc = rc; CK.at = performance.now(); if (rc) CK.aim = 0; if (rc && rc.st === 'asked') rumble(.5, .6, 260); }
+  const st = ckRaceSt(), asked = st === 'asked', aim = asked || (st === 'near' && ckAim()), pad = PAD.act, L = PLBL[PAD.kind], off = !st || (TCH.on && !pad);
+  const yes = off || (st === 'near' && !aim && G.offer) ? '' : pad ? L[OPT.pad.yes || 'up'] : hint('yes'), no = off || !aim ? '' : pad ? L[OPT.pad.no || 'down'] : hint('no'), key = [yes, no, aim, pad, off, asked].join('|');
+  if (key === CK.keys) return; CK.keys = key;
+  const set = (el, k) => { if (k) el.dataset.k = k; else delete el.dataset.k; }, bar = $('duel-bar');
+  set($('duel-btn'), yes); set($('duel-no'), no); set($('duel-less'), aim && pad && !off ? '←' : ''); set($('duel-more'), aim && pad && !off ? '→' : '');
+  bar.classList.toggle('ck-quiet', !off && pad && !aim); document.body.classList.toggle('ck-race', asked && !off);
+  const h = $('duel-help'), t = off || asked || !aim ? '' : (pad ? '← → Einsatz' : '− + Einsatz') + ' · ' + yes + ' anfragen · ' + no + ' doch nicht'; h.textContent = t; h.hidden = !t;
+}
+
+/* ============================================================
    FEINSCHLIFF: the small things an online game does without being asked. Nothing here changes a rule.
    - the connection: the live channel comes back by itself for as long as the night lasts, at once when the phone wakes up or the
      network returns, and a small sign says so while the server cannot be reached
@@ -12716,7 +12819,7 @@ function zzOther(name) { return !!ZZ && String(name).trim().toLowerCase() !== ZZ
    - the name above another car carries his clan; a phone's screen stays on while you drive
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '2ddf17baf93c';
+const FS_BUILD = '7e4b7eb4209e';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
@@ -12946,7 +13049,7 @@ function guideStart() {
   for (const k in UNL) if (P.night === UNL[k] && !P.seen['u' + k]) newsCard(k);
 }
 function guideTick(dt) {
-  if (IQ.length && G.mode === 'play' && !DLG && !G.ut && !G.race && G.t > 1.2 && $('info').hidden) { infoShow(IQ.shift()); return; }
+  if (IQ.length && G.mode === 'play' && !DLG && !G.ut && !G.race && G.t > 1.2 && $('info').hidden) { if (G.rvk) ckTip(IQ.shift()); else infoShow(IQ.shift()); return; }
   if (!P || G.admin) return;
   if (G.heat > 0) tipOnce('heat'); if (G.offs > 0) tipOnce('flens'); if (G.inkasso) tipOnce('inkasso');
   if (revOn()) {
@@ -13235,7 +13338,7 @@ function navRoot() {
   for (const id of ['xask', 'gift', 'rvk', 'lb', 'inbox', 'rmres', 'rmenu', 'rek']) if (!$(id).hidden) return $(id);
   return { garage: $('garage'), dialog: $('dialog'), pause: $('pause'), end: $('end'), title: $('title') }[G.mode] || null;
 }
-function navItems(root) { return [...root.querySelectorAll('button, input[type=range], input[type=checkbox], select')].filter(el => !el.disabled && el.id !== 'd-esc' && el.offsetParent !== null && el.getClientRects().length); }      // the close button is ○ on a controller
+function navItems(root) { return [...root.querySelectorAll('button, summary, input[type=range], input[type=checkbox], select')].filter(el => !el.disabled && el.id !== 'd-esc' && el.offsetParent !== null && el.getClientRects().length); }      // the close button is ○ on a controller
 function descr(el) {
   if (el.id) return '#' + el.id;
   let s = ''; for (const k in el.dataset) s += '[data-' + k.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + '="' + String(el.dataset[k]).replace(/"/g, '\\"') + '"]';
@@ -13286,6 +13389,11 @@ function navStep(step, items, cur) {
   else if (sw) { const dir = step === 'd' ? 1 : -1; do j += dir; while (items[j] && items[j].closest('.g-sw') === sw); }
   else if (step === 'd' || step === 'r') j = i + 1; else j = i - 1;
   return items[j] || null;
+}
+/* the right stick scrolls a long window: without it everything between two buttons could not be read on a controller */
+function padScroll(root, d) {
+  const box = [root, ...root.querySelectorAll('.pbox, .cbox, [data-scroll]')].find(el => el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY)); if (!box) return false;
+  box.scrollTop += d; return true;
 }
 function padBack() {
   if (!$('info').hidden) return infoClose(); if (!$('help').hidden) return closeHelp();
@@ -13338,7 +13446,7 @@ function pollPad(dt) {
     else { PAD.thr = (up > .04 ? up : 0) - (dn > .04 ? dn : 0); PAD.hb = !!B.hb && now[B.hb]; }
     if (ry) CAM.uz = clamp(CAM.uz * (1 + ry * dt * 1.1), .7, 1.6);
     if (Math.abs(rx) > .2 && !CAM.pov) { CAM.oy = angDiff(CAM.oy - rx * dt * 2.2, 0); PAD.look = true; } else if (PAD.look) { CAM.oy *= Math.exp(-5 * dt); if (Math.abs(CAM.oy) < .01) { CAM.oy = 0; PAD.look = false; } }   // look around, swings back
-    for (const [a] of ACTS) if (!HOLD[a] && hit(B[a])) doAct(a);
+    const eat = ckPad(hit, B); for (const [a] of ACTS) if (!HOLD[a] && hit(B[a]) && !eat[B[a]]) doAct(a);
     if (hit('pad') && B.map !== 'pad' && !Object.values(B).includes('pad')) doAct('map');
     if (hit('r1') && !Object.values(B).includes('r1')) doAct('turbo');      // R1 fires the turbo too, as long as R1 is not mapped to something else
     if (AU.ctx && AU.ctx.state !== 'running' && !PAD.noSound && G.t > 2) { PAD.noSound = true; toast(TCH.on ? 'Kein Ton? Einmal aufs Spiel tippen, dann läuft das Radio.' : 'Kein Ton? Einmal ins Spiel klicken, dann läuft das Radio.'); }
@@ -13378,8 +13486,9 @@ function pollPad(dt) {
           if (sw) { const b = root.querySelector('[data-tab="' + tabs[(ti + sw + 4) % 4] + '"]'); if (b && !b.disabled) { b.click(); const it = navItems(root).find(e2 => !e2.dataset.tab); if (it) focusEl(it); } }
           if (step) navList(step, root);
         } else if (step && root.id === 'rmenu') navRows(step, root);
+        else if (ry && padScroll(root, ry * 900 * dt)) { }
         else if (step) navMove(step === 'l' ? -1 : step === 'r' ? 1 : 0, step === 'u' ? -1 : step === 'd' ? 1 : 0, root);
-        if (hit('a')) { const el = document.activeElement; if (el && root.contains(el) && (el.tagName === 'BUTTON' || el.type === 'checkbox')) { PAD.focus = descr(el); el.click(); } }
+        if (hit('a')) { const el = document.activeElement; if (el && root.contains(el) && (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY' || el.type === 'checkbox')) { PAD.focus = descr(el); el.click(); } }
         else if (hit('opt') && root.id === 'rmenu') { if (!$('rm-go').disabled) $('rm-go').click(); }
         else if (hit('b') || (hit('opt') && G.mode === 'pause')) padBack();
       }
