@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Gebaut aus werkzeug/clankrieg/zuzweit.html (bauen.py). Hülle für zwei Spieler an einem Rechner: zweimal das Spiel nebeneinander, jeder mit eigenem Konto. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090b14">
+<link rel="icon" href="../icon-192.png">
+<title>Schneetreiben zu zweit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=Rubik+Spray+Paint&display=swap">
+<style>
+:root { --ink: #090b14; --ivory: #ebe2bd; --dim: #a9a48c; --sodium: #ff9f43; --mint: #4be3a4; --red: #ff6b6b; --line: rgba(235, 226, 189, .28); --f-u: "Barlow Condensed", "Arial Narrow", sans-serif; --f-b: Barlow, system-ui, sans-serif; }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--ivory); font: 16px/1.4 var(--f-b); }
+#halves { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #000; }
+.half { position: relative; background: var(--ink); min-width: 0; } .half iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.lost { position: absolute; z-index: 2; left: 50%; top: 12px; transform: translateX(-50%); width: max-content; max-width: 92%; padding: 8px 16px; font: 600 18px var(--f-u); background: rgba(9, 11, 20, .94); border: 1px solid var(--red); border-radius: 4px; }
+#setup { position: fixed; inset: 0; z-index: 5; overflow: auto; background: var(--ink); display: flex; flex-direction: column; align-items: center; padding: 28px 24px; }
+#setup > * { flex-shrink: 0; } #setup::before, #setup::after { content: ""; flex: 1; }
+h1 { margin: 0 0 4px; font: 44px/1.1 "Rubik Spray Paint", var(--f-u); font-weight: 400; } .sub { margin: 0 0 22px; color: var(--dim); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: min(960px, 100%); }
+.col { border-top: 4px solid var(--sodium); background: rgba(235, 226, 189, .05); padding: 16px 20px 20px; } .col + .col { border-color: #3a8dff; }
+h2 { margin: 0 0 12px; font: 700 26px var(--f-u); } .lab { margin: 16px 0 6px; font: 600 16px var(--f-u); color: var(--dim); }
+input[type=text], input[type=password] { width: 100%; margin: 0 0 8px; padding: 10px 12px; font: 17px var(--f-b); color: var(--ivory); background: rgba(9, 11, 20, .8); border: 1px solid var(--line); border-radius: 4px; }
+button { padding: 9px 16px; font: 600 18px var(--f-u); color: var(--ivory); background: rgba(235, 226, 189, .07); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+button:hover { border-color: var(--sodium); } button:focus-visible, input:focus-visible { outline: 2px solid var(--sodium); outline-offset: 1px; } button:disabled { opacity: .45; cursor: default; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .who { font: 600 24px var(--f-u); } .ok { color: var(--mint); } .bad { color: var(--red); }
+.msg { min-height: 22px; margin: 6px 0 0; } .keep { display: flex; gap: 8px; align-items: center; margin: 2px 0 10px; color: var(--dim); } .pad { font: 600 20px var(--f-u); } .small { padding: 5px 12px; font-size: 16px; }
+#go { margin-top: 22px; min-width: 320px; padding: 13px 28px; font-size: 24px; font-weight: 700; color: #15120a; background: var(--sodium); border-color: var(--sodium); } #back { margin-top: 12px; }
+@media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="halves">
+  <div class="half" id="h1"><div class="lost" hidden></div></div>
+  <div class="half" id="h2"><div class="lost" hidden></div></div>
+</div>
+<div id="setup">
+  <h1>Zu zweit</h1>
+  <p class="sub">Ein Bildschirm, jeder mit eigenem Konto, eigenem Geld und eigenem Clan.</p>
+  <div class="cols" id="cols"></div>
+  <button type="button" id="go" disabled>Losfahren</button>
+  <button type="button" id="back" class="small">Allein weiterspielen</button>
+</div>
+<script>
+/*CLOUD*/
+/*CLERR*/
+/*CLKEY*/
+const $ = id => document.getElementById(id), KEEP = 'schnee-zz-spieler2', SES = 'schnee-zz-sitzung';
+const S = { 1: { n: 1, pad: -1, id: '', acc: null, ready: false, wait: true, fr: null }, 2: { n: 2, pad: -1, id: '', acc: null, ready: false, wait: true, fr: null } };
+let playing = false, prev = {}, focused = true, quitting = false;
+const load = (st, k) => { try { const a = JSON.parse(st.getItem(k) || 'null'); return a && a.n && a.p ? a : null; } catch (e) { return null; } };
+const put = (st, k, v) => { try { if (v) st.setItem(k, JSON.stringify(v)); else st.removeItem(k); } catch (e) { } };
+const native = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected);
+const down = g => g.buttons.some(b => b && (b.pressed || b.value > .5));
+
+/* ---------- what the two halves ask for (see zuzweit-kopf.js) ---------- */
+window.ZZP = {
+  KEY: CLKEY, kb: 1,
+  name: n => S[n].acc ? S[n].acc.n : '',
+  pads(n) { const s = S[n]; if (!playing) return []; const g = native().find(g => g.index === s.pad); if (!g) return []; if (s.wait) { if (down(g)) return []; s.wait = false; } return [g]; },      // after a change nothing that is still held counts as a press
+  owns: (n, i) => S[n].pad === i,
+  lost: (n, i) => S[n].pad === i || S[n].was === i,
+  key(e) { const f = S[ZZP.kb].fr; if (!playing || !f) return; const d = f.contentDocument; (d.body || d).dispatchEvent(new f.contentWindow.KeyboardEvent(e.type, { code: e.code, key: e.key, repeat: e.repeat, shiftKey: e.shiftKey, bubbles: true, cancelable: true })); },
+  // player two stays logged in for this visit; on this computer only if the box is ticked
+  keyGet: () => S[2].acc ? JSON.stringify({ n: S[2].acc.n, p: S[2].acc.p }) : null,
+  keySet(v) { if (v) return; put(sessionStorage, SES, null); put(localStorage, KEEP, null); },
+  full() { const d = document, el = d.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; if (d.fullscreenElement || d.webkitFullscreenElement || !rq) return Promise.resolve(); try { return Promise.resolve(rq.call(el, { navigationUI: 'hide' })).catch(() => { }); } catch (e) { return Promise.resolve(); } },
+  ready(n) { S[n].ready = true; draw(); },
+  swap() { const a = S[1], b = S[2]; [a.pad, b.pad] = [b.pad, a.pad]; [a.id, b.id] = [b.id, a.id]; a.wait = b.wait = true; if ((a.pad < 0) !== (b.pad < 0)) ZZP.kb = a.pad < 0 ? 1 : 2; },
+  async quit() { if (quitting) return; quitting = true; await Promise.all([1, 2].map(n => { try { const z = S[n].fr.contentWindow.ZZ; return z && z.save && z.save(); } catch (e) { return null; } })).catch(() => { }); location.href = './'; }
+};
+
+/* ---------- accounts ---------- */
+async function rpc(fn, a) { try { const r = await fetch(CLOUD.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(a) }); return r.ok ? await r.json() : { err: 'netz' }; } catch (e) { return { err: 'netz' }; } }
+async function login(n, name, pin, fresh, keep) {
+  const s = S[n], o = S[3 - n]; name = name.trim(); pin = pin.trim(); if (s.busy) return; s.err = '';
+  if (o.acc && o.acc.n.toLowerCase() === name.toLowerCase()) { s.err = 'Mit diesem Konto spielt schon ' + (n === 1 ? 'Spieler 2.' : 'Spieler 1.'); draw(); return; }
+  s.busy = true; s.err = fresh ? 'Lege Konto an …' : 'Logge ein …'; draw();
+  let r = fresh ? await rpc('schnee_register', { p_name: name, p_pin: pin }) : {}; if (!r || !r.err) r = await rpc('ck_stand', { p_name: name, p_pin: pin, p_seit: 0 });
+  s.busy = false; if (r && r.err) { s.err = r.err === 'netz' ? 'Keine Verbindung zum Server.' : CLERR[r.err] || 'Das hat nicht geklappt (' + r.err + ').'; draw(); return; }
+  s.err = ''; s.acc = { n: name, p: pin };
+  if (n === 1) put(localStorage, CLKEY, s.acc); else { put(sessionStorage, SES, s.acc); put(localStorage, KEEP, keep ? s.acc : null); }
+  start(n); draw();
+}
+function logout(n) {          // only before the start, and only here: the account in the normal game stays as it is
+  const s = S[n]; s.acc = null; s.err = ''; s.ready = false; if (s.fr) { s.fr.remove(); s.fr = null; } if (n === 2) ZZP.keySet(null); draw();
+}
+function start(n) {
+  const s = S[n]; if (s.fr) return; const f = s.fr = document.createElement('iframe'); f.title = 'Spieler ' + n; f.allow = 'autoplay; fullscreen; gamepad; clipboard-write'; f.src = 'index.html?sp=' + n; $('h' + n).append(f);
+}
+
+/* ---------- the page before the start ---------- */
+const kind = id => /054c|sony|playstation|wireless controller|dualshock|dualsense/i.test(id) ? 'PlayStation-Controller' : 'Controller';
+function build() {
+  for (const n of [1, 2]) {
+    const c = document.createElement('div'); c.className = 'col'; c.id = 'c' + n;
+    c.innerHTML = '<h2>' + (n === 1 ? 'Links: Spieler 1' : 'Rechts: Spieler 2') + '</h2><form class="in"><input type="text" class="nm" maxlength="20" placeholder="Name" aria-label="Name" autocomplete="off" autocapitalize="off" spellcheck="false"><input type="password" class="pn" inputmode="numeric" maxlength="8" placeholder="PIN (4 bis 8 Ziffern)" aria-label="PIN" autocomplete="off">' + (n === 2 ? '<label class="keep"><input type="checkbox" class="kp"> Auf diesem Laptop angemeldet bleiben</label>' : '') + '<div class="row"><button type="submit">Einloggen</button><button type="button" class="nw">Neues Konto</button></div></form><div class="row acc"><span class="who"></span><button type="button" class="small out">Anderes Konto</button></div><p class="msg" role="status"></p><div class="lab">Steuerung</div><div class="row"><span class="pad"></span><button type="button" class="small sw"></button></div>';
+    $('cols').append(c); const q = x => c.querySelector(x), go = fresh => login(n, q('.nm').value, q('.pn').value, fresh, n === 2 && q('.kp').checked);
+    q('form').onsubmit = e => { e.preventDefault(); go(false); }; q('.nw').onclick = () => go(true); q('.out').onclick = () => logout(n);
+    q('.sw').onclick = () => { ZZP.swap(); draw(); };
+  }
+}
+const steer = n => S[n].pad >= 0 ? kind(S[n].id) : ZZP.kb === n && S[3 - n].pad >= 0 ? 'Tastatur' : '';
+function draw() {
+  for (const n of [1, 2]) {
+    const s = S[n], q = x => $('c' + n).querySelector(x), t = steer(n);
+    q('form').hidden = !!s.acc; q('.acc').hidden = !s.acc; q('.who').textContent = s.acc ? s.acc.n : ''; q('.pn').value = s.acc ? '' : q('.pn').value;
+    q('.msg').textContent = s.err || (s.acc ? (s.ready ? 'Bereit.' : 'Die Stadt wird gebaut …') : n === 2 ? 'Mit deinem Konto aus dem Spiel, oder ein neues anlegen.' : ''); q('.msg').className = 'msg' + (s.err && !s.busy ? ' bad' : s.acc && s.ready ? ' ok' : '');
+    q('.pad').textContent = t || 'Drück eine Taste auf deinem Controller'; q('.pad').className = 'pad' + (t ? ' ok' : ''); q('.sw').textContent = 'Tauschen'; q('.sw').hidden = n !== 1 || (S[1].pad < 0 && S[2].pad < 0);
+  }
+  const ok = S[1].ready && S[2].ready && steer(1) && steer(2), b = $('go'); b.disabled = !ok;
+  b.textContent = ok ? 'Losfahren' : !S[1].acc || !S[2].acc ? 'Erst beide einloggen' : !S[1].ready || !S[2].ready ? 'Die Stadt wird gebaut …' : 'Erst Controller verbinden';
+}
+function go() {
+  if ($('go').disabled || playing) return; playing = true; S[1].wait = S[2].wait = true; $('setup').hidden = true; ZZP.full();
+  for (const n of [1, 2]) try { S[n].fr.contentWindow.ZZ.wake(); } catch (e) { }
+  S[ZZP.kb].fr.focus();
+}
+
+/* ---------- controllers: whoever presses first sits on the left. With only one, „Tauschen“ gives it to the right and the keyboard to the left ---------- */
+function tick() {
+  requestAnimationFrame(tick); const list = native(), now = {}; let ch = false;
+  for (const n of [1, 2]) { const s = S[n]; if (s.pad >= 0 && !list.some(g => g.index === s.pad)) { s.was = s.pad; s.pad = -1; s.gone = true; ch = true; } }
+  for (const g of list) {
+    const d = now[g.index] = down(g); if (!d || prev[g.index] || g.index === S[1].pad || g.index === S[2].pad) continue;
+    const free = playing ? [1, 2].filter(n => S[n].gone) : [1, 2].filter(n => S[n].pad < 0); if (!free.length) continue;      // during the game only a lost controller gets replaced
+    const n = free.find(n => S[n].gone && S[n].id === g.id) || free[0], s = S[n]; Object.assign(s, { pad: g.index, id: g.id, wait: true, gone: false, was: -1 }); ch = true;
+  }
+  prev = now; if (ch) { draw(); for (const n of [1, 2]) { const l = $('h' + n).querySelector('.lost'); l.hidden = !(playing && S[n].gone); l.textContent = 'Controller getrennt. Wieder verbinden und eine Taste drücken.'; } }
+  const f = document.hasFocus(); if (focused && !f && playing) for (const n of [1, 2]) try { S[n].fr.contentWindow.ZZ.blur(); } catch (e) { } focused = f;
+}
+for (const t of ['keydown', 'keyup']) addEventListener(t, e => { if (playing && !e.ctrlKey && !e.metaKey && !e.altKey && !/^F\d/.test(e.key)) { e.preventDefault(); ZZP.key(e); } });
+$('go').onclick = go; $('back').onclick = () => { location.href = './'; };
+build(); S[1].acc = load(localStorage, CLKEY); { const a = load(sessionStorage, SES), b = load(localStorage, KEEP); S[2].acc = a || b; } if (S[1].acc && S[2].acc && S[1].acc.n.toLowerCase() === S[2].acc.n.toLowerCase()) S[2].acc = null;
+for (const n of [1, 2]) if (S[n].acc) {          // a remembered account: build right away, and check meanwhile whether its PIN still fits
+  start(n); const a = S[n].acc; rpc('ck_stand', { p_name: a.n, p_pin: a.p, p_seit: 0 }).then(r => { if (r && CLERR[r.err] && r.err !== 'netz' && S[n].acc === a && !playing) { logout(n); S[n].err = CLERR[r.err]; draw(); } });
+}
+draw(); tick();
+</script>
+</body>
+</html>

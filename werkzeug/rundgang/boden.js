@@ -1,0 +1,4 @@
+const L=require('./lib'),fs=require('fs');(async()=>{const [,,ROOT,OUT]=process.argv;const {pg,done}=await L(ROOT);fs.mkdirSync(OUT,{recursive:true});
+const n=await pg.evaluate(()=>{moon.castShadow=false;for(const k of ['crown','bush','trunk','post','fir'])if(I[k]&&I[k].ch)for(const c of I[k].ch.values())c.mesh&&c.mesh.layers.set(5);T.size(720,720);window.Q=[];for(let x=-1300;x<1400;x+=240)for(let y=-1380;y<1450;y+=240)Q.push([x,y]);return Q.length});
+for(let i=0;i<n;i++){const u=await pg.evaluate(i=>{const [x,y]=Q[i],o=T.ortho,k=120;o.left=-k;o.right=k;o.top=k;o.bottom=-k;o.near=1;o.far=300;o.updateProjectionMatrix();o.up.set(0,0,-1);o.position.set(x,180,-y);o.lookAt(x,0,-y);T.draw(o,x,y,900);return renderer.domElement.toDataURL('image/png')},i);fs.writeFileSync(OUT+'/'+String(i).padStart(3,'0')+'.png',Buffer.from(u.split(',')[1],'base64'))}
+await done()})()

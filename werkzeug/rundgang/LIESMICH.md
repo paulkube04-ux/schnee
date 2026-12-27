@@ -12,3 +12,8 @@ Macht Bilder von der ganzen Stadt, um sie mit eigenen Augen durchzusehen, und mi
     node leistung.js ../.. index.html              # Handy-Emulation: Dreiecke, Aufrufe, Speicher an 40 Stellen
 
 In den Ansichten `elev` schneidet die Kamera nach 70 m ab. Schwarze oder schräge Kanten ganz hinten sind meistens dieser Schnitt, kein Fehler: mit `spot.js` nachsehen.
+
+Gefälle der Straßen: `../gelaende/gefaelle.py`. Ob irgendwo eine Bodenschicht durch eine andere sticht, zeigt `boden.js`: Bilder senkrecht von oben, vor und
+nach einer Änderung müssen sie gleich aussehen, denn von oben sieht man keine Höhe.
+
+    node boden.js ../.. ordner                     # 144 Bilder, rund 25 s
