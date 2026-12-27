@@ -2771,11 +2771,15 @@ function buildHouses() {
           }
           // where the neighbour ends earlier than this wall, the rest of it stands open to the street or the yard: a wall of its own
           if (h[12]) for (let i = 0; i < h[12].length; i += 3) if (h[12][i] === ei) {
-            const s = h[12][i + 1] / 1000, t = h[12][i + 2] / 1000, x0 = lerp(ax, bx, s), y0 = lerp(ay, by, s), x1 = lerp(ax, bx, t), y1 = lerp(ay, by, t), l = len * (t - s), h0 = hAt(x0, y0), h1 = hAt(x1, y1);
-            if (l > .6) { addEdge(x0, y0, x1, y1); fe.push(x0, y0, x1, y1, inx, iny); } if (kir) { pg.quad(x0, y0, 0, x1, y1, 0, x1, y1, h1, x0, y0, h0, col); continue; }
-            const g = cgb('fas', ax, ay, true), cw = mix3(look.cw, [.36, .34, .32], .2); if (l < 1.8) { fasPlain(g, x0, y0, 0, x1, y1, 0, x1, y1, h1, x0, y0, h0, cw); continue; }
-            const u = (hsh(ax * .37 + bx, ay * .41 + by) * 8) | 0; fasWall(g, x0, y0, x1, y1, 0, 1, 0, E, Object.assign({}, look, { rows: rowsY, u0: u, u1: u + Math.max(1, Math.round(l / bw)), la: lampAt(x0 - inx * 2.5, y0 - iny * 2.5) * .8, lb: lampAt(x1 - inx * 2.5, y1 - iny * 2.5) * .8 }));
-            if (Math.max(h0, h1) > E + .05) fasPlain(g, x0, y0, E, x1, y1, E, x1, y1, h1, x0, y0, h0, cw);
+            const f0 = h[12][i + 1] / 1000, f1 = h[12][i + 2] / 1000, auf = dl0 ? durchOf(dl0, ei).filter(([a, b]) => b > f0 && a < f1) : [], F = [f0, f1]; for (const [a, b] of auf) F.push(clamp(a, f0, f1), clamp(b, f0, f1)); F.sort((a, b) => a - b);
+            for (let q = 0; q + 1 < F.length; q++) {
+              const s = F[q], t = F[q + 1], l = len * (t - s); if (l < .02) continue;
+              const x0 = lerp(ax, bx, s), y0 = lerp(ay, by, s), x1 = lerp(ax, bx, t), y1 = lerp(ay, by, t), h0 = hAt(x0, y0), h1 = hAt(x1, y1), frei = auf.some(([a, b]) => a < (s + t) / 2 && b > (s + t) / 2), b0 = frei ? hg : 0;      // over a gateway the wall starts above it
+              if (l > .6 && !frei) { addEdge(x0, y0, x1, y1); fe.push(x0, y0, x1, y1, inx, iny); } if (kir) { pg.quad(x0, y0, b0, x1, y1, b0, x1, y1, h1, x0, y0, h0, col); continue; }
+              const g = cgb('fas', ax, ay, true), cw = mix3(look.cw, [.36, .34, .32], .2); if (l < 1.8) { fasPlain(g, x0, y0, b0, x1, y1, b0, x1, y1, h1, x0, y0, h0, cw); continue; }
+              const u = (hsh(ax * .37 + bx, ay * .41 + by) * 8) | 0; fasWall(g, x0, y0, x1, y1, 0, 1, b0, E, Object.assign({}, look, { rows: rowsY, u0: u, u1: u + Math.max(1, Math.round(l / bw)), la: lampAt(x0 - inx * 2.5, y0 - iny * 2.5) * .8, lb: lampAt(x1 - inx * 2.5, y1 - iny * 2.5) * .8 }));
+              if (Math.max(h0, h1) > E + .05) fasPlain(g, x0, y0, E, x1, y1, E, x1, y1, h1, x0, y0, h0, cw);
+            }
           }
           continue;
         }
