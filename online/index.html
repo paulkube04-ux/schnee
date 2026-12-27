@@ -1135,7 +1135,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     <div class="o-cam" id="o-cam"></div>
     </section>
     <section class="o-sec" data-ot="grafik">
-    <label class="o-check"><input type="checkbox" id="o-spar"><span><b>Sparmodus</b><small>Weniger Details in der Ferne, keine Kantenglättung. Am Rechner 30 Bilder pro Sekunde, das lässt Luft für anderes, etwa eine Serie nebenher. Auf dem Handy 60, wenn es die ohne Ruckeln schafft, sonst ruhige 30. Auf Handys und schwachen Grafikchips von selbst an. Gilt nach dem Neuladen der Seite.</small></span></label>
+    <label class="o-check"><input type="checkbox" id="o-spar"><span><b>Sparmodus</b><small>Weniger Details in der Ferne, am Rechner keine Kantenglättung. Am Rechner 30 Bilder pro Sekunde, das lässt Luft für anderes, etwa eine Serie nebenher. Auf dem Handy 60, wenn es die ohne Ruckeln schafft, sonst ruhige 30; die Schärfe passt sich dort von selbst an. Auf Handys und schwachen Grafikchips von selbst an. Gilt nach dem Neuladen der Seite.</small></span></label>
     <label class="o-check" id="o-xmas-row" hidden><input type="checkbox" id="o-xmas"><span><b>Weihnachten</b><small>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt in der Kulturbrauerei und ein Geweih fürs Auto. Die Seite lädt dafür neu.</small></span></label>
     <button type="button" id="o-full" class="o-full">Vollbild</button>
     </section>
@@ -2007,8 +2007,9 @@ function mkMaterials() {
 }
 
 function initScene(canvas) {
-  SPAR = sparOn(); crashGuard(canvas); document.body.classList.toggle('spar', SPAR);                                    // weak graphics chip: no edge smoothing, plain pixel density, 30 frames a second
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: !SPAR, powerPreference: SPAR ? 'default' : 'high-performance' });
+  SPAR = sparOn(); crashGuard(canvas); document.body.classList.toggle('spar', SPAR);                                    // weak graphics chip: no edge smoothing, plain pixel density, 30 frames a second; phones: see SHARP
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !SPAR || (sharpInit(), SHARP.aa), powerPreference: SPAR ? 'default' : 'high-performance' });
+  if (SHARP.on) { const gl = renderer.getContext(); if (!LEAN && gl.getParameter(gl.SAMPLES) < 2) SHARP.R[3] = 2; }          // some iPhones ignore the wish for smooth edges: more pixels instead
   renderer.setPixelRatio(SPAR ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = !LEAN; if (LEAN) _q = 0; renderer.shadowMap.type = THREE.PCFShadowMap;
   MAXANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -7559,7 +7560,7 @@ function initInput() {
 }
 function resize() { const cv = $('gl'), w = Math.round(cv.clientWidth || innerWidth), h = Math.round(cv.clientHeight || innerHeight); _rsz = w + 'x' + h;          /* the canvas's real box, not innerWidth: on some phones they disagree after turning, and the picture gets stretched */ document.documentElement.style.setProperty('--hz', clamp(Math.min(h / 640, (CO.split ? w / 2 : w) / 1100), .5, 1).toFixed(3)); const dz = clamp(Math.min(h / 520, w / 620), .6, 1); document.documentElement.style.setProperty('--dz', dz.toFixed(3));
   /* the visible height in the zoomed windows' own units. Safari and Chrome disagree on whether vh inside a zoomed box gets zoomed too, px always does: so windows measure themselves in px */
-  document.documentElement.style.setProperty('--vhz', ((window.visualViewport ? visualViewport.height : innerHeight) / dz).toFixed(1) + 'px'); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; }
+  document.documentElement.style.setProperty('--vhz', ((window.visualViewport ? visualViewport.height : innerHeight) / dz).toFixed(1) + 'px'); if (SHARP.on) { const q = sharpRatio(w, h); if (Math.abs(q - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(q); } renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; _rm = ''; }
 
 
 /* ================= couch co-op =================
@@ -8257,6 +8258,26 @@ let _rsz = '';
 const PHONE = (() => { try { return matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches; } catch (e) { return false; } })();
 const PACE = { fast: false, iv: 16.7, every: 2, raf: 0, n: 0, late: 0, work: 0, t: 0, wait: 2, tries: 0, slow: 0, odd: false }, PACEKEY = 'schnee-online-takt';
 try { if (Date.now() - (+localStorage.getItem(PACEKEY) || 0) < 3 * 864e5) PACE.wait = 1e9; } catch (e) { }          // this phone gave up on 60 three times lately: do not try again for some days
+/* saver mode on a phone: how sharp the picture is. A phone packs two to four real pixels into every plain one, so the plain density looks blocky there.
+   It starts sharp with smooth edges and steps down as soon as the graphics chip drops pictures: speed always goes first. When there is room again it carefully
+   steps back up. lv: step in use, calm: step for the steady 30, up: seconds until the next step up. The result is kept for three days */
+const SHARP = { on: false, aa: false, R: [1, 1.25, 1.5, 1.75], lv: 3, calm: 3, up: 45, gap: 45, dirty: false, seen: false, probe: 0, low: 0 }, SHARPKEY = 'schnee-online-schaerfe', SHARPMAX = 1.35e6;          // never more pixels than this in all: tablets, and memory
+function sharpInit() {
+  const S = SHARP; S.on = SPAR && PHONE; S.aa = S.on && !LEAN; if (!S.on) return; if (LEAN) S.R = [1, 1.25, 1.5, 1.5];          // after a crash: no smooth edges, they cost the most memory
+  try { const o = JSON.parse(localStorage.getItem(SHARPKEY) || 'null'); if (o && Date.now() - o.t < 3 * 864e5) { S.lv = clamp(o.lv | 0, 0, 3); S.calm = clamp(o.calm | 0, 0, 3); if (o.aa === 0) S.aa = false; } } catch (e) { }
+}
+const sharpRatio = (w, h) => Math.max(1, Math.min(window.devicePixelRatio || 1, SHARP.R[SHARP.lv], Math.sqrt(SHARPMAX / Math.max(1, w * h))));
+function sharpSave() { try { localStorage.setItem(SHARPKEY, JSON.stringify({ t: Date.now(), lv: SHARP.lv, calm: SHARP.calm, aa: SHARP.aa || LEAN ? 1 : 0 })); } catch (e) { } }
+function sharpTo(lv) { const S = SHARP; lv = clamp(lv, 0, 3); if (!S.on || lv === S.lv) return false; S.lv = lv; S.dirty = true; if (!PACE.fast) S.calm = lv; sharpSave(); return true; }          // the canvas itself changes at the start of the next picture, else this one would flash black
+function sharpDown(share) { const S = SHARP; if (!S.on || !S.lv) return false; S.gap = Math.min(600, S.gap * 2); S.up = S.gap; return sharpTo(S.lv - (share > .35 ? 2 : 1)); }
+function sharpUp(sec, share) { const S = SHARP; if (!S.on || S.lv > 2 || share > .03) return; S.up -= sec; if (S.up <= 0) { S.up = S.gap; sharpTo(S.lv + 1); } }
+/* the screen seems to refresh only 30 times a second. Either it does (power saving), or the graphics chip is so busy that the browser asks less often.
+   One look at the plain density tells: if the refreshes come back, it was the chip, and 60 pictures come first. If not, the sharp picture returns */
+function sharpProbe(w) {
+  const S = SHARP, P = PACE; if (!S.on || S.probe > 3 || P.iv < 25 || P.wait > 0 || w > 15) return false;
+  if (!S.probe) { S.probe = 1; if (S.lv) { sharpTo(0); return true; } }
+  if (++S.probe > 3) sharpTo(3); return true;
+}
 function paceGo(now) {
   const P = PACE, d = now - P.raf; P.raf = now; if (d > 3 && d < 60) P.iv += (d - P.iv) * (d < P.iv ? .3 : .01);
   P.every = Math.max(1, Math.round((P.fast ? 16.67 : 33.33) / P.iv)); return now - _last >= (P.every - .5) * P.iv;
@@ -8265,9 +8286,13 @@ function paceTick(gap, work) {                      // gap: time since the pictu
   const P = PACE; if (G.mode !== 'play' || gap > 400) { P.n = P.late = P.work = P.t = 0; return; }
   P.odd = !P.odd; P.n++; P.t += gap; P.work += work; if (gap > (P.every + .6) * P.iv) P.late++; if (P.wait < 1e8) P.wait -= gap / 1000;
   const share = P.late / P.n; if (P.fast ? P.t < 2500 && !(P.n > 24 && share > .35) : P.t < 2500) return;
-  const w = P.work / P.n; P.n = P.late = P.work = P.t = 0;
-  if (P.fast) { if (share > .1) { P.fast = false; P.tries++; P.wait = P.tries < 3 ? 40 * P.tries : 1e9; if (P.tries === 3) try { localStorage.setItem(PACEKEY, Date.now()); } catch (e) { } } return; }
-  if (PHONE && P.wait <= 0 && share < .05 && w < 8.5 && P.iv < 25) { P.fast = true; return; }
+  const w = P.work / P.n, sec = P.t / 1000, mid = P.t / P.n; P.n = P.late = P.work = P.t = 0; if (mid < 36) sharpUp(sec, share);
+  if (SHARP.aa && !SHARP.lv && w < 15 && (share > .03 || mid > 37) && ++SHARP.low === 3) { SHARP.aa = false; sharpSave(); }          // tight even at the plain density: from the next start on without smooth edges, exactly as light as before
+  if (P.fast) { if (share > .1) { if (w < 11 && sharpDown(share)) return;          // the processor has time left, so it is the graphics chip: fewer pixels before fewer pictures
+    P.fast = false; sharpTo(SHARP.calm); P.tries++; P.wait = P.tries < 3 ? 40 * P.tries : 1e9; if (P.tries === 3) try { localStorage.setItem(PACEKEY, Date.now()); } catch (e) { } } return; }
+  if (sharpProbe(w)) return;
+  if (PHONE && P.wait <= 0 && share < .05 && w < 8.5 && P.iv < 25) { P.fast = true; if (P.tries && SHARP.lv > 1) sharpTo(1); return; }
+  if (!SHARP.seen) SHARP.seen = true; else if ((share > .15 || mid > 37) && w < 22 && sharpDown(mid > 45 ? 1 : share)) return;          // the first seconds of a night always stutter a little, they do not count
   if (share > .3) { if (++P.slow === 2) shadowsOn(false); } else P.slow = 0;
 }
 /* shadows away without touching the materials: the shadow picture is wiped once and then left alone. Switching them off for real rebuilds every program, and the game stands still for that */
@@ -8278,7 +8303,7 @@ function shadowsOn(on) {
 function frame(now) {
   requestAnimationFrame(frame);
   if (SPAR && !paceGo(now)) return; const t0 = performance.now(), gap = now - _last;
-  { const cv = $('gl'); if (cv.clientWidth + 'x' + cv.clientHeight !== _rsz) resize(); }          // a size change no event told us about                  // saver mode: every other screen refresh, so a series can keep playing next to the game
+  { const cv = $('gl'); if (SHARP.dirty || cv.clientWidth + 'x' + cv.clientHeight !== _rsz) { SHARP.dirty = false; resize(); } }          // a size change no event told us about                  // saver mode: every other screen refresh, so a series can keep playing next to the game
   let dt = Math.min(.05, (now - _last) / 1000 || .016); _last = now;
   pollPad(dt); coopPoll();
   if (G.mode !== _lm) { if (G.mode !== 'play') auQuiet(); _lm = G.mode; }       // no engine drone behind the map or a shop window
@@ -12452,7 +12477,7 @@ function initTouch() {
   document.addEventListener('contextmenu', e => { if (TCH.on && !field(e)) e.preventDefault(); });
   document.addEventListener('dblclick', e => { if (TCH.on && !field(e)) e.preventDefault(); });
   addEventListener('blur', () => { TCH.gas = TCH.brk = false; TCH.st = 0; });
-  const on = () => { TCH.on = true; if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); if (_q === 2 && !SPAR) { _q = 1; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); resize(); } } };
+  const on = () => { TCH.on = true; if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); if (_q === 2 && !SPAR && !PHONE) { _q = 1; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); resize(); } } };
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') on(); }, true);
   if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) on();
   // a tap on a greyed-out window option says why it is out, instead of doing nothing
