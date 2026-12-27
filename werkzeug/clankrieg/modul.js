@@ -33,6 +33,16 @@ function rvkHome(p) { const r = revAt(PL.x, PL.y); return !!(r && r.sv && RVK.st
 /* he is at work in a Revier of my clan and still in it, or its Ticker are on him: they are my eyes, wherever I am myself */
 function rvkWatch(p) { if (!p.h || !G.rvk) return false; const e = ECKEN.find(x => x.id === p.h); return !!(e && e.sv && e.sv.o && rvkMate(e.sv.o) && !rvkMate(p.n)); }
 /* what I send along about myself: the Revier whose owner may see me right now. After a hit there as long as I stay in it; and while its Ticker have me in view, wherever that is. A jammer: only when a Ticker is right behind me. */
+/* what happens to somebody who shuts the page or loses his line in the middle of it: 2 = his stake in a race stays with the other one and
+   a hit he ran from counts as caught, 1 = only the stake, 0 = nothing */
+const RVK_QUIT = 2;
+/* in a race, with a clan's Ticker on my tail, or fresh from a hit and still in that Revier: no slipping away into the end of the night */
+function rvkHot() {
+  if (!G.rvk || !G.live) return false; if (duelOn()) return true;
+  const C = G.rev && G.rev.chase; if (C && C.rid) { const e = ECKEN.find(x => x.id === C.rid); if (e && e.sv && e.sv.o) return true; }
+  const L = RVK.last; if (L && performance.now() - L.t < 90000) { const r = revAt(PL.x, PL.y); if (r && r.id === L.id && r.sv && r.sv.o) return true; }
+  return false;
+}
 function rvkHunt() {
   if (!G.rvk || !G.live) return 0; const C = G.rev && G.rev.chase, see = GAR.stoer ? 60 : 140, L = RVK.last;
   if (C && C.rid) { const e = ECKEN.find(x => x.id === C.rid); if (e && e.sv && e.sv.o && C.cars.some(c => c.on && !c.leave && hyp(c.x - PL.x, c.y - PL.y) < see)) return e.id; }
@@ -116,18 +126,30 @@ function rvkPosts() {
     for (let i = 0; i < lv; i++) { const ring = new THREE.Mesh(RING_GEO, M[0]); ring.scale.set(R * (boss ? .62 : .5), 1, R * (boss ? .62 : .5)); ring.position.y = 2.6 + i * 2.4; ring.renderOrder = 5; g.add(ring); }
   }
 }
-/* my post: the till and the guards */
+/* my post: the till and the Ticker. More of them, faster ones, smarter ones: three rows, each bought on its own */
+const RVK_TP = ['normal', 'schnell', 'sehr schnell'], RVK_KP = ['fahren hinterher', 'schneiden den Weg ab', 'kreisen dich ein'];
 function rvkPost(e) {
-  const k = e.sv || {}, lv = clamp(k.st || 1, 1, 3), ka = rvkKasse(k), full = ka >= rvkRule('kasse_max_h') * rvkRule('kasse_h'), pr = lv < 3 ? rvkRule('stufe' + (lv + 1) + '_eur') : 0, re = () => { if (!DLG && G.mode === 'play' && e.sv && RVK.st && e.sv.o === RVK.st.ich) rvkPost(e); };
-  const call = async (fn, done) => { const r = await rvkCall(fn, { p_ecke: e.id }); if (!G.rvk) return; if (r.err) { toast(RVK_ERR[r.err] || CLERR[r.err] || 'Das hat nicht geklappt.', 'bad'); RVK.t = 0; return; } rvkApply(r); rvkRunners(); done(r); saveGame(); };
+  const k = e.sv || {}, lv = clamp(k.st || 1, 1, 3), tp = clamp(k.tp | 0, 0, 2), kp = clamp(k.kp | 0, 0, 2), ka = rvkKasse(k), full = ka >= rvkRule('kasse_max_h') * rvkRule('kasse_h');
+  const re = () => { if (!DLG && G.mode === 'play' && e.sv && RVK.st && e.sv.o === RVK.st.ich) rvkPost(e); };
+  const call = async (fn, done, art) => { const r = await rvkCall(fn, art ? { p_ecke: e.id, p_art: art } : { p_ecke: e.id }); if (!G.rvk) return; if (r.err) { toast(RVK_ERR[r.err] || CLERR[r.err] || 'Das hat nicht geklappt.', 'bad'); RVK.t = 0; return; } rvkApply(r); rvkRunners(); done(r); saveGame(); };
+  const buy = (label, max, cur, pr, what, fn, art, said) => ({ label: cur < max ? label : label + ': voll ausgebaut', sub: cur < max ? eur0(pr) + ' · ' + what + (G.money < pr ? ' · dafür fehlt dir Geld' : '') : what, dis: cur >= max || G.money < pr, fn: () => call(fn, () => { G.money -= pr; toast(e.n + ': ' + said, 'good'); sfx('good'); re(); }, art) });
   dialog({ kind: 'lager', tag: 'Dein Posten', title: e.n,
     text: 'Du bist hier Boss. Das Revier wirft ' + eur0(rvkRule('kasse_h')) + ' pro Stunde ab, mehr als ' + eur0(rvkRule('kasse_max_h') * rvkRule('kasse_h')) + ' passen nicht in die Kasse.',
-    meta: 'Sicherheit Stufe ' + lv + ' von 3 · ' + (lv === 1 ? 'ein Ticker hängt' : lv + ' Ticker hängen') + ' sich an jeden, der hier abzieht',
+    meta: (lv === 1 ? 'Ein Ticker hängt' : lv + ' Ticker hängen') + ' sich an jeden, der hier abzieht · Tempo: ' + RVK_TP[tp] + ' · Köpfchen: ' + RVK_KP[kp],
     warn: k.w ? ['Wackelt!', 'Verteidige es an der roten Säule, sonst fällt es ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + '.'] : null,
     opts: [
       { label: 'Kasse abholen', sub: ka > 0 ? '+' + eur0(ka) + (full ? ' · voll, mehr passt nicht rein' : '') : 'Noch leer. Komm später wieder', dis: ka < 1, fn: () => call('ck_kasse', r => { const v = Math.max(0, Math.round(+r.eur || 0)); if (v) { G.money += v; G.stats.karEur += v; toast('+' + eur0(v) + ' aus der Kasse ' + e.in + '.', 'good'); sfx('good'); } re(); }) },
-      { label: lv < 3 ? 'Sicherheit ausbauen: Stufe ' + (lv + 1) : 'Sicherheit voll ausgebaut', sub: lv < 3 ? eur0(pr) + ' · ' + (lv + 1) + ' Ticker statt ' + lv + (G.money < pr ? ' · dafür fehlt dir Geld' : '') : 'Drei Ticker, mehr geht nicht', dis: lv >= 3 || G.money < pr, fn: () => call('ck_ausbau', () => { G.money -= pr; toast(e.n + ': Sicherheit Stufe ' + (lv + 1) + '. Wer hier abzieht, hat ' + (lv + 1) + ' Ticker am Heck.', 'good'); sfx('good'); re(); }) },
+      buy('Noch ein Ticker', 3, lv, lv < 3 ? rvkRule('stufe' + (lv + 1) + '_eur') : 0, lv < 3 ? (lv + 1) + ' statt ' + lv + ' jagen den Angreifer' : 'Drei Ticker, mehr geht nicht', 'ck_ausbau', '', (lv + 1) + ' Ticker. Wer hier abzieht, hat sie am Heck.'),
+      buy('Schnellere Ticker', 2, tp, tp < 2 ? rvkRule('tempo' + (tp + 1) + '_eur') : 0, tp < 2 ? 'Stufe ' + (tp + 1) + ' von 2 · bleiben auch an schnellen Autos dran' : 'Sehr schnell, mehr geht nicht', 'ck_ticker', 'tempo', 'Deine Ticker sind jetzt ' + RVK_TP[Math.min(2, tp + 1)] + '.'),
+      buy('Schlauere Ticker', 2, kp, kp < 2 ? rvkRule('kopf' + (kp + 1) + '_eur') : 0, kp < 2 ? 'Stufe ' + (kp + 1) + ' von 2 · ' + (kp ? 'kommen von mehreren Seiten und bleiben länger dran' : 'einer schneidet den Weg ab, statt hinterherzufahren') : 'Kreisen den Angreifer ein, mehr geht nicht', 'ck_ticker', 'kopf', 'Deine Ticker ' + RVK_KP[Math.min(2, kp + 1)] + '.'),
       { label: 'Weiter', esc: 1, fn: () => { } }] });
+}
+/* the Ticker of a Revier a player has built up. Faster: never quite as fast as the attacker's car flat out, so a clean line still gets away.
+   Smarter: every second one drives to where the attacker is heading instead of following, and they hold on longer. A gang's cars stay as they were. */
+function rvkTicker(C) {
+  const e = ECKEN.find(x => x.id === C.rid), k = (e && e.sv && e.sv.o && e.sv) || {}, tp = clamp(k.tp | 0, 0, 2), kp = clamp(k.kp | 0, 0, 2), top = (G.cs && G.cs.vmax) || 27;
+  C.t += kp * 15; C.lose = 130 + kp * 25; C.loseT = 7 + kp * 1.5;
+  C.cars.forEach((c, i) => { c.vmax = Math.max(25, Math.min(25 * (1 + .12 * tp), top * (.9 + .035 * tp))); c.acc = 10.5 * (1 + .1 * tp); c.lead = kp && (kp > 1 ? i > 0 : i === 1) ? 1.2 + kp * (i === 2 ? 1.6 : 1) : 0; c.quick = kp; });
 }
 /* a delivery or a robbed runner: shown at once, the server has the last word. Whoever of the other clan is out right now hears of it */
 function rvkHit(r, d) {
@@ -135,9 +157,9 @@ function rvkHit(r, d) {
   P.rvh[r.id] = Math.max(1, revHold(r) - d);
   const last = RVK.q[RVK.q.length - 1]; if (last && last.r === r && last.d + d <= 8) last.d += d; else RVK.q.push({ r, d });
   const n = RVK.hits[r.id] = (RVK.hits[r.id] || 0) + 1, own = r.sv && r.sv.o, ka = rvkKasse(r.sv);
-  if (own && n === 1) toast(r.n + ' gehört ' + own + '. Sicherheit Stufe ' + rvkGuards(r) + (ka >= 20 ? ', in der Kasse liegen ' + eur0(ka) + '. Bringst du es zum Wackeln, gehört dir die Hälfte.' : '.'));
+  if (own && n === 1) toast(r.n + ' gehört ' + own + '. ' + (rvkGuards(r) === 1 ? 'Ein Ticker passt auf' : rvkGuards(r) + ' Ticker passen auf') + ((r.sv.tp | 0) || (r.sv.kp | 0) ? ' (' + [(r.sv.tp | 0) ? RVK_TP[clamp(r.sv.tp | 0, 0, 2)] : '', (r.sv.kp | 0) ? RVK_KP[clamp(r.sv.kp | 0, 0, 2)] : ''].filter(Boolean).join(', ') + ')' : '') + (ka >= 20 ? ', in der Kasse liegen ' + eur0(ka) + '. Bringst du es zum Wackeln, gehört dir die Hälfte.' : '.'));
   else toast(r.n + ': ' + CREWS[r.crew].kurz + ' nur noch bei ' + P.rvh[r.id] + ' %.', 'good');
-  if (own && d > 0) { const now = performance.now(); RVK.last = { id: r.id, t: now }; if (NET.sb && now > (RVK.hitT[r.id] || 0)) { RVK.hitT[r.id] = now + 6000; netSend({ t: 'e', k: 'hit', e: r.id }); } }          // the alarm goes off at once, jammer or not
+  if (own && d > 0) { const now = performance.now(); RVK.last = { id: r.id, t: now }; if (RVK_QUIT > 1 && (!P.heiss || P.heiss.id !== r.id)) { P.heiss = { id: r.id, t: Date.now() }; rvkSave(); } if (NET.sb && now > (RVK.hitT[r.id] || 0)) { RVK.hitT[r.id] = now + 6000; netSend({ t: 'e', k: 'hit', e: r.id }); } }          // the alarm goes off at once, jammer or not
 }
 /* somebody who is out right now is at work in a Revier of my clan */
 function rvkLive(p, id) {
@@ -167,6 +189,7 @@ async function rvkPoll() {
 }
 function rvkTick(dt) {
   if (!P || !P.rvk || !G.live) return; RVK.sendT -= dt; RVK.t -= dt;
+  if (P.heiss && Date.now() - P.heiss.t > 5000 && !rvkHot()) { delete P.heiss; rvkSave(); }          // got away properly
   if (!RVK.busy) { if (RVK.q.length) { if (RVK.sendT <= 0) rvkSend(); } else if (RVK.t <= 0) rvkPoll(); }
   if (G.t > 10 && !G.rev.atk && !G.rev.chase && !G.race && !G.heist && !DLG) for (const e of ECKEN) if (P.rvw[e.id] && (RVK.snooze[e.id] || 0) < G.t) { rvkAlarm(e); break; }
 }
@@ -232,9 +255,12 @@ async function rvkPlay() {
   let q = r.profil, loc = null; if (!again) try { loc = JSON.parse(localStorage.getItem(rvkKey()) || 'null'); } catch (e) { }
   if (loc && loc.g && loc.rvk && (!q || !q.g || (loc.at || 0) > (q.at || 0))) q = loc;
   const fresh = !q || !q.g; if (fresh) q = rvkProfile(P);
+  const out = { bet: !again && RVK_QUIT ? clamp(q.pfand | 0, 0, 1000) : 0, hot: !again && RVK_QUIT > 1 && q.heiss && Date.now() - q.heiss.t < 6 * 3600e3 ? String(q.heiss.id) : '' }; delete q.pfand; delete q.heiss;          // last time he shut the page in the middle of a race or of a hit
+  if (out.bet) q.money = Math.max(0, (q.money || 0) - out.bet);
   q.rvk = 1; fixProfile(q); G.admin = false; G.rek = false; P = q; GAR = P.g; RVK.p = q; G.rvk = true; REVIERE = ECKEN;
   RVK.q.length = 0; RVK.snooze = {}; RVK.told = {}; RVK.hitT = {}; RVK.liveT = {}; RVK.hits = {}; RVK.t = 25; RVK.sendT = 0; RVK.busy = false; RVK.log = q.rvkLog || 0;
-  rvkApply(st); $('rvk').hidden = true; startShift(false); G.rvk = true; netSbJoin(RVK.code);
+  rvkApply(st); $('rvk').hidden = true; startShift(false); G.rvk = true; G.otT = 0; G.otSaid = 0; netSbJoin(RVK.code);
+  if (out.bet || out.hot) { const e = ECKEN.find(x => x.id === out.hot); setTimeout(() => { if (!G.rvk) return; toast('Du bist letztes Mal mittendrin ausgestiegen. ' + (out.bet ? 'Dein Renneinsatz von ' + eur0(out.bet) + ' ist weg. ' : '') + (e ? 'Beim Abziehen ' + e.in + ' giltst du als erwischt.' : ''), 'bad'); if (e) rvkCall('ck_erwischt', { p_ecke: e.id }).then(() => { RVK.t = 0; }); if (out.bet) saveGame(false); }, 5000); }
   const news = st.log.filter(l => l.id > RVK.log).slice(-5), last = st.log.length ? st.log[st.log.length - 1].id : RVK.log; RVK.log = Math.max(RVK.log, last - news.length);
   if (news.length) setTimeout(() => { if (G.rvk && G.live) { RVK.log = Math.min(RVK.log, news[0].id - 1); rvkFeed(news); RVK.log = Math.max(RVK.log, last); q.rvkLog = RVK.log; } }, 6000); else q.rvkLog = RVK.log = Math.max(RVK.log, last);
   const me = rvkMe(), c = rvkMyClan(), w = rvkRule('welpen'), n = ECKEN.filter(revMine).length;

@@ -46,10 +46,10 @@ rep("else if (ev === 'e') { if (b.k === 'horn') netMsg({ t: 'e', id, k: 'horn' }
 rep("dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); } }", "dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); p.ct = Array.isArray(m.c) ? m.c.slice(0, 6).filter(t => Array.isArray(t) && t.length >= 3) : []; p.ctT = performance.now(); p.j = m.j ? 1 : 0; p.h = typeof m.h === 'string' && m.h.length < 20 ? m.h : 0; } }")
 rep("function netDrop(id) { const p = NET.peers.get(id); if (!p) return; if (p.g) {", "function netDrop(id) { const p = NET.peers.get(id); if (!p) return; if (p.cg) for (const c of p.cg) scene.remove(c.m); if (p.g) {")
 rep("netSend({ t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }); }",
-    "const pk = { t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }; if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; if (GAR && GAR.stoer) pk.j = 1; const h = rvkHunt(); if (h) pk.h = h; } netSend(pk); }")
+    "const pk = { t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), still ? 0 : Math.round(PL.vx * 10), still ? 0 : Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }; if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; if (GAR && GAR.stoer) pk.j = 1; const h = rvkHunt(); if (h) pk.h = h; } netSend(pk); }")
 rep("if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; continue; }", "if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; netCopsShow(p, dt, false); continue; }")
 rep("    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true;\n", "    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true; netCopsShow(p, dt, true);\n")
-rep("function netFrame(dt) {\n  if (!NET.ws) return; if (NET.sb) duelTick();", "function netFrame(dt) {\n  if (!NET.ws) { if (DUEL.shown) duelBtn(); return; } if (NET.sb) { duelTick(); duelBtn(); rvkWatchTick(); }")
+rep("function netFrame(dt) {\n  if (!NET.ws) return; if (NET.sb) duelTick();", "function netFrame(dt) {\n  if (!NET.ws) { if (DUEL.rc) duelLost(); if (DUEL.shown) duelBtn(); return; } if (NET.sb) { duelTick(); duelBtn(); rvkWatchTick(); }")
 rep("/* the others on the minimap, pinned to the rim when they are further away */", """/* whoever is after me goes out with my position, so the others see who I am running from: up to three police cars and up to three
    enforcers (a crew's or a clan's guards, Mischa's collectors), drawn on their screens only. They chase me, nobody else */
 function netCops() {
@@ -113,6 +113,10 @@ function duelMsg(p, m) {
   if (!m || m.to !== NET.id || !G.rvk || !G.live) return; const now = performance.now(), rc = DUEL.rc;
   if (m.k === 'rob') { if (now < (p.robT || 0)) return; p.robT = now + 50000; const a = clamp(Math.round(+m.a || 0), 0, 150); if (a > 0) { G.money += a; toast('Du hast ' + p.n + ' ' + eur0(a) + ' abgezogen.', 'good'); sfx('good'); } return; }
   if (m.k !== 'rc') return;
+  if (m.w === 'fin' && !rc) {          // both through the finish within the time a message takes: the clock decides, and the slower one hands the pot over
+    const w = DUEL.won, ms = +m.ms; DUEL.won = null; if (!w || w.id !== p.id || now - w.t > 5000 || !isFinite(ms) || !(ms < w.ms || (ms === w.ms && String(p.id) < String(NET.id)))) return;
+    G.money = Math.max(0, G.money - w.bet * 2); toast('Fotofinish: ' + p.n + ' war ' + ((w.ms - ms) / 1000).toFixed(2).replace('.', ',') + ' s schneller. ' + eur0(w.bet) + ' weg.', 'bad'); sfx('bad'); return;
+  }
   if (m.w === 'ask') {
     const bet = clamp(Math.round((+m.bet || 0) / 10) * 10, 10, 1000), mine = rc && rc.id === p.id && rc.st === 'sent', again = rc && rc.id === p.id && rc.st === 'asked';
     if (mine && !m.re && String(NET.id) < String(p.id)) return;          // we both asked at the same moment: one offer stands, the other one answers it
@@ -124,7 +128,7 @@ function duelMsg(p, m) {
   else if (m.w === 'yes' && rc.st === 'sent') { if (!duelGo(rc, m, -1)) { duelSay(p.id, 'off'); DUEL.rc = null; DUEL.shown = null; toast('Das Rennen kam nicht zustande.'); } }
   else if (m.w === 'no' && rc.st === 'sent') { DUEL.rc = null; DUEL.shown = null; DUEL.askT = now + 5000; toast(p.n + ' will gerade kein Rennen.'); }
   else if (m.w === 'fin' && rc.st === 'go') duelEnd(false, p);
-  else if (m.w === 'off' && (rc.st === 'go' || rc.st === 'count')) duelStop(p.n + ' ist aus dem Rennen raus. Niemand zahlt.');
+  else if (m.w === 'off' && (rc.st === 'go' || rc.st === 'count')) { if (m.q && RVK_QUIT && rc.st === 'go') { const b = rc.bet; duelStop('', 2); toast(p.n + ' ist ausgestiegen. Der Topf gehört dir: +' + eur0(b) + '.', 'good'); sfx('good'); } else duelStop(p.n + ' ist aus dem Rennen raus. Jeder bekommt seinen Einsatz zurück.', 1); }
 }
 /* the friend who is near enough for a race */
 function duelNear() { let best = null, bd = 45; for (const p of NET.peers.values()) { if (!p.g || !p.g.visible) continue; const d = hyp(p.x - PL.x, p.y - PL.y); if (d < bd) { bd = d; best = p; } } return best; }
@@ -193,31 +197,53 @@ function duelGo(rc, c, side, secs) {
   Object.assign(PL, { x: bx + rx * off * side, y: by + ry * off * side, a: ha, vx: 0, vy: 0, vf: 0, vr: 0, drift: 0 }); CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = ha; SKID.last = null; G.freeze = secs;
   let d = 0, px = bx, py = by; for (const q of gates) { const r = routeBetween(px, py, q.x, q.y); d += r ? r.dist : hyp(q.x - px, q.y - py); px = q.x; py = q.y; }
   Object.assign(rc, { st: 'count', go: now + secs * 1000, until: now + secs * 1000 + Math.max(240000, d * 200), gates, gi: 0, mk: null, dist: d });
-  duelMark(rc); duelVeil(true); DUEL.shown = null; const p = NET.peers.get(rc.id);
+  duelMark(rc); duelVeil(true); DUEL.shown = null; const p = NET.peers.get(rc.id); rc.n = p ? p.n : 'Dein Gegner';
+  G.money -= rc.bet; rc.pot = 1; if (RVK_QUIT && P) { P.pfand = rc.bet; rvkSave(); }          // both stakes lie in the pot from the start: nobody can have spent his by the finish, and whoever walks out leaves it there
   toast('Rennen gegen ' + (p ? p.n : 'deinen Gegner') + ' um ' + eur0(rc.bet) + ': ' + (gates.length === 1 ? 'ein Tor' : gates.length + ' Tore') + ', ' + Math.round(d / 50) * 50 + ' m. Bei 0 geht es los.', 'good'); netChip(); return true;
 }
-function duelStart(rc) { rc.st = 'go'; G.freeze = 0; rumble(.4, .6, 200); netChip(); }
-function duelStop(why) {
-  const rc = DUEL.rc; if (!rc) return; if (rc.mk) { if (G.gpsPick === rc.mk) { G.gpsPick = null; G.routeT = 0; } rmMarker(rc.mk); }
+function duelStart(rc) { rc.st = 'go'; rc.t0 = performance.now(); G.freeze = 0; rumble(.4, .6, 200); netChip(); }
+function duelStop(why, back) {
+  const rc = DUEL.rc; if (!rc) return; if (rc.pot) { if (back) G.money += rc.bet * back; if (P && P.pfand) { delete P.pfand; rvkSave(); } }          // back: 1 = my stake again, 2 = the whole pot
+  if (rc.mk) { if (G.gpsPick === rc.mk) { G.gpsPick = null; G.routeT = 0; } rmMarker(rc.mk); }
   if (rc.st === 'count') G.freeze = 0; DUEL.rc = null; DUEL.shown = null; DUEL.askT = performance.now() + 8000; duelVeil(false); if (why) toast(why); netChip();
 }
-function duelEnd(won, p) {
+function duelEnd(won, p, ms) {
   const rc = DUEL.rc, n = p ? p.n : 'Der andere';
-  if (won) { G.money += rc.bet; toast('Rennen gewonnen! ' + eur0(rc.bet) + ' von ' + n + '.', 'good'); sfx('good'); } else { G.money = Math.max(0, G.money - rc.bet); toast(n + ' war zuerst im Ziel. ' + eur0(rc.bet) + ' weg.', 'bad'); sfx('bad'); }
-  duelStop('');
+  if (won) { DUEL.won = { id: rc.id, ms: ms || 0, bet: rc.bet, t: performance.now() }; toast('Rennen gewonnen! ' + eur0(rc.bet) + ' von ' + n + '.', 'good'); sfx('good'); } else { toast(n + ' war zuerst im Ziel. ' + eur0(rc.bet) + ' weg.', 'bad'); sfx('bad'); }
+  duelStop('', won ? 2 : 0);
 }
+/* my own line is down: a race waits twenty seconds for it, then it is over */
+function duelLost() {
+  const rc = DUEL.rc, now = performance.now(); if (!rc) return; if (rc.st === 'asked' || rc.st === 'sent') { DUEL.rc = null; DUEL.shown = null; return; }
+  if (rc.st === 'count' && now >= rc.go) duelStart(rc); rc.lost = rc.lost || now; if (now - rc.lost < 20000) return;
+  if (RVK_QUIT && rc.st === 'go') duelStop('Verbindung weg: Das Rennen ist vorbei, dein Einsatz bleibt beim anderen.'); else duelStop('Verbindung weg: Das Rennen ist abgebrochen, du hast deinen Einsatz zurück.', 1);
+}
+/* out on the street for the others: also behind the pause screen, the map or a window. The car then stands where it is, can be seen and can be rammed */
+const netOut = () => G.live && (G.mode === 'play' || (G.rvk && NET.sb && !G.over && (G.mode === 'dialog' || G.mode === 'pause' || G.mode === 'map' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift')));
 function duelTick() {
   const rc = DUEL.rc; if (!rc) return; const now = performance.now(), p = NET.peers.get(rc.id);
   if (rc.st === 'asked' || rc.st === 'sent') { if (now > rc.until || !p) { if (rc.st === 'sent') toast('Keine Antwort auf dein Rennen.'); DUEL.rc = null; DUEL.shown = null; } return; }
-  if (!p || !G.live || !G.rvk) { if (p) duelSay(rc.id, 'off'); duelStop('Rennen abgebrochen. Niemand zahlt.'); return; }
+  rc.lost = 0;
+  if (!p || !G.live || !G.rvk) {          // one of us is gone. Before the start everybody takes his stake back; after it, whoever walked out leaves it to the other
+    const me = !G.live || !G.rvk, hard = RVK_QUIT && rc.st === 'go', b = rc.bet, n = rc.n; if (p) duelSay(rc.id, 'off', me ? { q: 1 } : null);
+    if (!hard) duelStop('Rennen abgebrochen. Jeder bekommt seinen Einsatz zurück.', 1); else if (me) duelStop('Du bist aus dem Rennen raus. Dein Einsatz bleibt beim anderen.'); else { duelStop('', 2); toast(n + ' ist ausgestiegen. Der Topf gehört dir: +' + eur0(b) + '.', 'good'); sfx('good'); }
+    return;
+  }
   if (rc.st === 'count') { if (now >= rc.go) duelStart(rc); else G.freeze = Math.max(.02, (rc.go - now) / 1000); return; }
-  if (now > rc.until) { duelSay(rc.id, 'off'); duelStop('Rennen abgelaufen. Niemand zahlt.'); return; }
+  if (now > rc.until) { duelSay(rc.id, 'off'); duelStop('Rennen abgelaufen. Jeder bekommt seinen Einsatz zurück.', 1); return; }
   const n = rc.gates.length;
-  if (gatePassed(PL, rc.gates[rc.gi])) { rc.gi++; if (rc.gi >= n) { duelSay(rc.id, 'fin'); duelEnd(true, p); return; } duelMark(rc); sfx('click'); pop('TOR ' + rc.gi + '/' + n, 'plus'); rc.chipT = 0; }
+  if (gatePassed(PL, rc.gates[rc.gi])) { rc.gi++; if (rc.gi >= n) { const ms = Math.round(now - rc.t0); duelSay(rc.id, 'fin', { ms }); duelEnd(true, p, ms); return; } duelMark(rc); sfx('click'); pop('TOR ' + rc.gi + '/' + n, 'plus'); rc.chipT = 0; }
   if (now > (rc.chipT || 0)) { const g = rc.gates[rc.gi]; rc.chipT = now + 400; rc.txt = 'Rennen gegen ' + p.n + ' · ' + (rc.gi >= n - 1 ? 'Ziel' : 'Tor ' + (rc.gi + 1) + '/' + n) + ' in ' + Math.round(hyp(g.x - PL.x, g.y - PL.y) / 10) * 10 + ' m'; netChip(); }
 }
 ''' + s[b:]
 rep("const DUEL = { robT: 0, askT: 0, rc: null, told: false };", "const DUEL = { robT: 0, askT: 0, rc: null, told: false, shown: '', cnt: '', bet: 100 };")
+# out on the street also behind the pause screen, the map or a window: the car stands, can be seen and can be rammed. And nobody
+# slips away into the end of the night while he races or is being hunted
+rep("const play = G.mode === 'play' && G.live, show = ", "const play = netOut(), still = play && G.mode !== 'play' && !dlgLive(), show = ")
+rep("    if (play && !G.ut && Math.abs(p.x - PL.x) < 9 && Math.abs(p.y - PL.y) < 9) {", "    if (still) { if (hyp(p.x - PL.x, p.y - PL.y) < 3.6 && hyp(p.vx, p.vy) > 6 && now > (NET.bumpS || 0)) { NET.bumpS = now + 500; sfx('crash', .5); rumble(.5, .5, 160); duelRobbed(p); } }\n    else if (play && !G.ut && Math.abs(p.x - PL.x) < 9 && Math.abs(p.y - PL.y) < 9) {")
+rep("function netLeave() { duelStop(''); DUEL.rc = null;", "function netLeave() { if (duelOn()) { const rc = DUEL.rc; duelSay(rc.id, 'off', { q: 1 }); duelStop('', RVK_QUIT && rc.st === 'go' ? 0 : 1); } duelStop('', 1); DUEL.rc = null;")
+rep("if (G.clock >= 30 * 60 && !G.over) { if (G.admin) G.clock = 22 * 60; else endShift('feierabend'); }", "if (G.clock >= 30 * 60 && !G.over) { if (G.admin) G.clock = 22 * 60; else if (G.rvk && rvkHot() && (G.otT = (G.otT || 0) + dt) < 300) { G.clock = 30 * 60; if (!G.otSaid) { G.otSaid = 1; toast(duelOn() ? 'Sechs Uhr. Feierabend ist erst nach dem Rennen.' : 'Sechs Uhr. Feierabend ist erst, wenn du hier raus bist und sie abgeschüttelt hast.'); } } else endShift('feierabend'); }")
+rep("function endShift(why) {\n", "function endShift(why) {\n  if (G.rvk && why === 'frueh' && !G.over && rvkHot()) { toast(duelOn() ? 'Mitten im Rennen macht keiner Feierabend.' : 'Erst raus aus dem Revier und die Ticker abschütteln, dann Feierabend.', 'bad'); return; }\n  if (G.rvk && P) delete P.heiss;\n")
 # during a race between two players only the gates stand in the street, and no pillar opens
 rep("((G.race || (G.rm && G.rm.gates)) && m.type !== 'fin' && m.type !== 'gate' && m.type !== 'pin');", "((G.race || duelOn() || (G.rm && G.rm.gates)) && m.type !== 'fin' && m.type !== 'gate' && m.type !== 'pin');")
 rep("if (G.race) { for (const m of MK) if (m.type !== 'fin' && m.type !== 'pin') m.g.visible = false; } else if (G.rHid) for (const m of MK) m.g.visible = !m.off;", "if (G.race || duelOn()) { for (const m of MK) if (m.type !== 'fin' && m.type !== 'gate' && m.type !== 'pin') m.g.visible = false; } else if (G.rHid) for (const m of MK) m.g.visible = !m.off;")
@@ -257,6 +283,14 @@ rep("function drawBig() {", """function rvkOnline() {
   for (const x of L) { const d = document.createElement('div'), i = document.createElement('i'); i.style.background = '#' + x[2].toString(16).padStart(6, '0'); d.append(i, document.createTextNode(x[0] + ' · ' + (x[1] ? x[1].name : 'ohne Clan'))); el.append(d); }
 }
 function drawBig() {""")
+
+# 10. the Ticker of a player's Revier can be built up at the Posten: faster and smarter (see rvkTicker in modul.js)
+rep("R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false };", "R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false }; if (G.rvk) rvkTicker(R.chase);")
+rep("C.far = C.met && near > 130 ? C.far + dt : 0;", "C.far = C.met && near > (C.lose || 130) ? C.far + dt : 0;")
+rep("if (!any) abzEnd(false); else if (C.t <= 0 || C.far > 7) abzEnd(true);", "if (!any) abzEnd(false); else if (C.t <= 0 || C.far > (C.loseT || 7)) abzEnd(true);")
+rep("      this.re = .5;\n      if (this.loot) {", "      this.re = this.quick ? .5 - .12 * this.quick : .5;\n      if (this.loot) {")
+rep("else { const r = routeBetween(this.x, this.y, PL.x + PL.vx, PL.y + PL.vy); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }\n    }\n    const diff = angDiff(Math.atan2(this.ty - this.y, this.tx - this.x), this.a); let thr = 1, st = clamp(diff * 2.4, -1, 1);\n    if (Math.abs(diff) > 1.3) thr = .35; if (Math.abs(diff) > 1.1 && sp > 16) thr = -.45;\n    if (!this.leave && dP < 8 && PL.speed() < 3)",
+    "else { const ld = 1 + (dP > 45 && this.lead ? this.lead : 0), r = routeBetween(this.x, this.y, PL.x + PL.vx * ld, PL.y + PL.vy * ld); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }          // a Ticker with a head drives to where you are heading\n    }\n    const diff = angDiff(Math.atan2(this.ty - this.y, this.tx - this.x), this.a); let thr = 1, st = clamp(diff * 2.4, -1, 1);\n    if (Math.abs(diff) > 1.3) thr = .35; if (Math.abs(diff) > 1.1 && sp > 16) thr = -.45;\n    if (!this.leave && dP < 8 && PL.speed() < 3)")
 
 os.makedirs(R + 'clans', exist_ok=True)
 open(R + 'clans/index.html', 'w', encoding='utf-8').write(s)

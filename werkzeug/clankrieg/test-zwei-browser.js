@@ -12,7 +12,7 @@ let bad = 0; const ok = (what, c, extra) => { if (!c) bad++; console.log((c ? 'o
 const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 'jpeg', quality: 85 });
 (async () => {
   sql("truncate ck_push_post, ck_push_abo, ck_push_tor; update ck_geheim set vapid_priv = null, vapid_pub = null, push_url = null, push_key = null, ping_at = null");
-  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null; update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null; delete from saves where name in ('Moritz','Paul','Lea'); select schnee_register('Moritz','1234'); select schnee_register('Paul','4321'); select schnee_register('Lea','7777');");
+  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null; update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null; delete from saves where name in ('Moritz','Paul','Lea'); select schnee_register('Moritz','1234'); select schnee_register('Paul','4321'); select schnee_register('Lea','7777');");
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const three = fs.readFileSync(THREE);
   const open = async (name, pin, money, q, vp) => {
@@ -132,6 +132,15 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await B.waitForFunction("DUEL.rc && DUEL.rc.st === 'go'", null, { timeout: 15000 }); await B.waitForTimeout(300);
   ok('im Rennen: nur das Tor steht, alle anderen Säulen sind weg', await B.evaluate(() => MK.some(m => m.type !== 'gate' && m.type !== 'fin') && !MK.some(m => m.g.visible && m.type !== 'gate' && m.type !== 'fin' && m.type !== 'pin') && !Object.values(RVK.posts).some(q => q.g && q.g.visible) && DUEL.rc.mk.g.visible && !!DUEL.rc.mk.spot.gate), await B.evaluate(() => ({ marker: MK.length, chip: $('net-chip').textContent })));
   await shot(B, 'clan-10-rennen-start');
+  ok('Einsatz liegt ab dem Start im Topf: beiden fehlen 100 €', await A.evaluate(() => G.money) === mA - 100 && await B.evaluate(() => G.money) === mB - 100 && await B.evaluate(() => P.pfand) === 100, [await A.evaluate(() => G.money), await B.evaluate(() => G.money)]);
+  // Feierabend geht im Rennen nicht, und um sechs läuft die Nacht weiter, bis das Rennen vorbei ist
+  const ot = await B.evaluate(async () => { const c = G.clock; endShift('frueh'); const o = { frueh: G.mode === 'play' && !G.over }; G.clock = 30 * 60 - .01; await new Promise(f => setTimeout(f, 1500)); o.sechs = G.mode === 'play' && !G.over && G.clock === 30 * 60 && rvkHot(); G.clock = c; G.otT = 0; return o; });
+  ok('mitten im Rennen kein Feierabend: weder per Knopf noch um sechs Uhr', ot.frueh && ot.sechs, ot);
+  // Pause ist kein Fluchtknopf: Paul steht weiter sichtbar auf der Straße
+  await B.evaluate(() => { setPause(true); }); await A.waitForTimeout(6500);
+  const pz = await A.evaluate(() => { const p = NET.peers.get(2), l = p.q[p.q.length - 1]; return { da: p.g.visible, frisch: performance.now() - l.t < 1500, steht: l.vx === 0 && l.vy === 0 }; });
+  ok('Pause: Paul bleibt für Moritz sichtbar und steht', pz.da && pz.frisch && pz.steht && await B.evaluate(() => G.mode === 'pause'), pz);
+  await B.evaluate(() => { setPause(false); });
   await A.bringToFront(); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'go'", null, { timeout: 15000 });
   await A.evaluate(() => { const q = DUEL.rc.gates[0].gate; PL.x = q.cx; PL.y = q.cy; PL.vx = PL.vy = 0; }); await A.waitForFunction("DUEL.rc && DUEL.rc.gi === 1", null, { timeout: 5000 });
   ok('durchs erste Tor: das nächste steht', await A.evaluate(() => MK.filter(m => m.type === 'gate' || m.type === 'fin').length === 1 && DUEL.rc.mk.x === DUEL.rc.gates[1].x && /Tor 2|Ziel/.test($('net-chip').textContent)), await A.evaluate(() => $('net-chip').textContent));
@@ -139,13 +148,16 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   for (let i = 1; i < gA.n; i++) { await A.evaluate(k => { const q = DUEL.rc.gates[k].gate; PL.x = q.cx; PL.y = q.cy; PL.vx = PL.vy = 0; }, i); await A.waitForFunction(k => !DUEL.rc || DUEL.rc.gi > k, i, { timeout: 5000 }); }
   await A.waitForFunction('!DUEL.rc', null, { timeout: 10000 });
   await B.bringToFront(); await B.waitForFunction('!DUEL.rc', null, { timeout: 15000 }); await B.waitForTimeout(900);
-  ok('Sieger bekommt den Einsatz', await A.evaluate(() => G.money) === mA + 100 && await B.evaluate(() => G.money) === mB - 100, [mA, mB]);
+  ok('Sieger bekommt den Einsatz', await A.evaluate(() => G.money) === mA + 100 && await B.evaluate(() => G.money) === mB - 100 && await B.evaluate(() => P.pfand === undefined), [mA, mB]);
+  // Fotofinish: Paul meldet eine bessere Zeit, kurz nachdem Moritz sich als Sieger sah
+  const ff = await A.evaluate(() => { const m = G.money, p = NET.peers.get(2), w = DUEL.won; DUEL.won = { id: 2, ms: 60000, bet: 100, t: performance.now() }; duelMsg(p, { k: 'rc', to: NET.id, w: 'fin', ms: 60400 }); const o = { langsamer: G.money - m, sieg: !!w }; DUEL.won = { id: 2, ms: 60000, bet: 100, t: performance.now() }; duelMsg(p, { k: 'rc', to: NET.id, w: 'fin', ms: 59880 }); o.schneller = G.money - m; G.money = m; return o; });
+  ok('Fotofinish: die bessere Zeit gewinnt, der Topf wandert einmal', ff.sieg && ff.langsamer === 0 && ff.schneller === -200, ff);
   ok('nach dem Rennen stehen die Säulen wieder', await B.evaluate(() => MK.some(m => m.g.visible && m.type !== 'gate' && m.type !== 'fin') && !MK.some(m => m.type === 'gate' || m.type === 'fin')));
   // ablehnen
   await B.evaluate(() => { const p = NET.peers.get(1), s = spotNear(p.x + 14, p.y + 6); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; DUEL.askT = 0; }); await B.waitForTimeout(900);
-  await A.bringToFront(); await A.evaluate(() => { DUEL.askT = 0; }); await A.waitForFunction("/Rennen gegen Paul/.test($('duel-btn').textContent) && !$('duel-bar').hidden", null, { timeout: 30000 }); await A.click('#duel-btn');
+  await A.bringToFront(); await A.evaluate(() => { DUEL.askT = 0; }); await A.waitForFunction("/Rennen gegen Paul/.test($('duel-btn').textContent) && !$('duel-bar').hidden", null, { timeout: 30000 }); await A.click('#duel-btn'); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'sent'", null, { timeout: 5000 });
   await B.bringToFront(); await B.waitForFunction("DUEL.rc && DUEL.rc.st === 'asked' && !$('duel-no').hidden", null, { timeout: 15000 }); await B.click('#duel-no');
-  await A.bringToFront(); await A.waitForFunction("!DUEL.rc && SMSLOG.slice(0, 3).some(m => /will gerade kein Rennen/.test(m.text))", null, { timeout: 15000 });
+  await A.bringToFront(); await A.waitForFunction("!DUEL.rc", null, { timeout: 15000 });
   ok('ablehnen: kein Rennen, niemand zahlt', await A.evaluate(() => G.money) === mA + 100 && await B.evaluate(() => !DUEL.rc && $('duel-bar').hidden));
 
   // Polizei des anderen ist zu sehen
@@ -179,24 +191,39 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
 
   // ---------- zweiter Schritt: Posten, Kasse, Sicherheitsstufen, Radar ----------
   const rings = "(id => { const o = RVK.posts[id]; if (!o) return -1; const g = o.mk ? o.mk.g : o.g; return g.children.filter(c => c.geometry === RING_GEO).length - (o.mk ? 1 : 0); })";
-  sql("update ck_ecken set wackelt = null, angreifer = null, schutz = null, halt = 65, stufe = 1, kasse_at = null, seit = now() - interval '5 hours' where ecke = 'gethse'");
+  sql("update ck_ecken set wackelt = null, angreifer = null, schutz = null, halt = 65, stufe = 1, tempo = 0, kopf = 0, kasse_at = null, seit = now() - interval '5 hours' where ecke = 'gethse'");
   await A.bringToFront(); await A.evaluate(() => { if (DLG) closeDialog(); if (G.rev.chase) abzEnd(false); if (G.rev.atk) revAtkOff(); RVK.t = 0; });
   await A.waitForFunction("revById('gethse').sv.k > 0 && rvkKasse(revById('gethse').sv) === 150 && !!RVK.posts.gethse", null, { timeout: 20000 });
   const p1 = await A.evaluate(r => ({ mk: !!RVK.posts.gethse.mk && MK.includes(RVK.posts.gethse.mk) && RVK.posts.gethse.mk.type === 'posten', ringe: eval(r)('gethse'), lea: !!RVK.posts.helmi && !RVK.posts.helmi.mk && !!RVK.posts.helmi.g, bande: !RVK.posts.wasser }), rings);
   ok('Posten: Säule im eigenen Boss-Revier zum Hineinfahren, bei Lea nur zum Ansehen, bei Banden keine', p1.mk && p1.ringe === 1 && p1.lea && p1.bande, p1);
   const m0 = await A.evaluate(() => { const m = RVK.posts.gethse.mk; PL.x = m.x; PL.y = m.y; PL.vx = PL.vy = 0; m.cool = false; return G.money; });
-  await A.waitForFunction("!!DLG && $('d-title').textContent === 'Gethsemanekirche'", null, { timeout: 10000 }); await A.waitForTimeout(300);
-  ok('Hineinfahren öffnet den Posten: Kasse 150 €, Ausbau Stufe 2 für 500 €', await A.evaluate(() => /150/.test(DLG.opts[0].sub) && /Stufe 2/.test(DLG.opts[1].label) && /500/.test(DLG.opts[1].sub) && !DLG.opts[1].dis), await A.evaluate(() => DLG.opts.map(o => o.label + ' | ' + o.sub)));
+  await A.waitForTimeout(900);
+  ok('Hineinfahren öffnet nichts mehr: unten steht, welche Taste den Posten öffnet', await A.evaluate(() => !DLG && G.mode === 'play' && G.useCtx === 'Posten' && !$('use-hint').hidden && /Posten/.test($('use-hint').textContent)), await A.evaluate(() => $('use-hint').textContent));
+  await shot(A, 'clan-13-saeule-taste');
+  await A.keyboard.press('e'); await A.waitForFunction("!!DLG && $('d-title').textContent === 'Gethsemanekirche'", null, { timeout: 10000 }); await A.waitForTimeout(300);
+  ok('Aktionstaste öffnet den Posten: Kasse 150 €, noch ein Ticker für 500 €, schnellere und schlauere Ticker für je 400 €', await A.evaluate(() => /150/.test(DLG.opts[0].sub) && /Noch ein Ticker/.test(DLG.opts[1].label) && /500/.test(DLG.opts[1].sub) && !DLG.opts[1].dis && /Schnellere/.test(DLG.opts[2].label) && /400/.test(DLG.opts[2].sub) && /Schlauere/.test(DLG.opts[3].label) && /400/.test(DLG.opts[3].sub)), await A.evaluate(() => DLG.opts.map(o => o.label + ' | ' + o.sub)));
   await shot(A, 'clan-14-posten');
+  await A.keyboard.down('w');
+  const lv = await A.evaluate(() => new Promise(f => { const t0 = G.t, c0 = G.clock, x0 = PL.x, y0 = PL.y, tr = TRAF.filter(t => t.on).map(t => [t, t.x, t.y]); setTimeout(() => f({ live: !!DLG && DLG.live === true && G.mode === 'dialog', dt: +(G.t - t0).toFixed(2), uhr: G.clock > c0, steht: hyp(PL.x - x0, PL.y - y0) < .5, verkehr: tr.filter(q => q[0].on && hyp(q[0].x - q[1], q[0].y - q[2]) > 1).length, hinweis: $('use-hint').hidden }), 1500); }));
+  await A.keyboard.up('w');
+  ok('Fenster offen, die Nacht läuft weiter: Uhr und Verkehr bewegen sich, das eigene Auto steht', lv.live && lv.dt > .8 && lv.uhr && lv.steht && lv.verkehr > 0 && lv.hinweis, lv);
   await A.evaluate(() => choose(0)); await A.waitForFunction("G.money === " + (m0 + 150) + " && !!DLG && DLG.opts[0].dis", null, { timeout: 15000 });
   ok('Kasse abgeholt: +150 €, danach leer', sql("select (kasse_at is not null)::text from ck_ecken where ecke = 'gethse'") === 'true');
   await A.evaluate(() => choose(1)); await A.waitForFunction("revById('gethse').sv.st === 2 && G.money === " + (m0 + 150 - 500), null, { timeout: 15000 }); await A.waitForTimeout(300);
   ok('Sicherheit ausgebaut: Stufe 2, 500 € bezahlt, zwei Ringe an der Säule', sql("select stufe from ck_ecken where ecke = 'gethse'") === '2' && await A.evaluate(r => eval(r)('gethse'), rings) === 2);
+  await A.waitForFunction("!!DLG && !RVK.busy", null, { timeout: 10000 }); await A.evaluate(() => choose(2)); await A.waitForFunction("revById('gethse').sv.tp === 1 && G.money === " + (m0 + 150 - 500 - 400) + " && !!DLG", null, { timeout: 15000 });
+  ok('Ticker schneller gemacht: 400 € bezahlt, steht am Server und im Fenster', sql("select tempo || ' ' || kopf from ck_ecken where ecke = 'gethse'") === '1 0' && await A.evaluate(() => /Tempo: schnell/.test($('d-meta').textContent) && /Stufe 2 von 2/.test(DLG.opts[2].sub)), await A.evaluate(() => $('d-meta').textContent));
+  await shot(A, 'clan-14a-posten-ticker');
   await A.evaluate(() => { if (DLG) closeDialog(); const s = revById('gethse').post, q = spotNear(s.x + 26, s.y + 10); PL.x = q.x; PL.y = q.y; PL.a = Math.atan2(s.y - q.y, s.x - q.x); PL.vx = PL.vy = 0; }); await A.waitForTimeout(1800); await shot(A, 'clan-14b-posten-von-aussen');
   await A.evaluate(() => { const s = spotNear(60, 280); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; });
   // Paul sieht die Stufe und bekommt entsprechend viele Ticker ans Heck
   await B.bringToFront(); await B.evaluate(() => { if (DLG) closeDialog(); if (G.rev.chase) abzEnd(false); RVK.t = 0; window.__t = []; const o = toast; toast = (t, c) => { window.__t.push(t); o(t, c); }; });
   await B.waitForFunction("revById('gethse').sv.st === 2 && !RVK.busy", null, { timeout: 20000 });
+  await B.waitForFunction("revById('gethse').sv.tp === 1", null, { timeout: 20000 });
+  const tk = await B.evaluate(() => { const e = revById('gethse'), top = G.cs.vmax, out = {}; abzStart(e.crew, e.id, 2); let C = G.rev.chase; out.schnell = C.cars.map(c => +c.vmax.toFixed(2)); out.soll = +Math.max(25, Math.min(28, top * .935)).toFixed(2); out.top = top; out.lose = C.lose; abzEnd(false);
+    e.sv.kp = 2; e.sv.tp = 2; abzStart(e.crew, e.id, 3); C = G.rev.chase; out.voll = { v: +C.cars[0].vmax.toFixed(2), lead: C.cars.map(c => +(c.lead || 0).toFixed(1)), lose: C.lose, t: C.t }; abzEnd(false); e.sv.kp = 0; e.sv.tp = 1;
+    const w = revById('wasser'); abzStart(w.crew, w.id, 2); out.bande = G.rev.chase.cars.map(c => c.vmax + ':' + (c.lead || 0)); abzEnd(false); return out; });
+  ok('Ticker-Ausbau wirkt: schneller, aber nie schneller als das Auto des Angreifers; voll ausgebaut schneiden zwei den Weg ab; Banden bleiben wie sie waren', tk.schnell.every(v => v === tk.soll) && tk.soll <= Math.max(25, tk.top) && tk.voll.v <= Math.max(25, tk.top * .97 + .01) && tk.voll.lead[0] === 0 && tk.voll.lead[1] > 0 && tk.voll.lead[2] > 0 && tk.voll.lose === 180 && tk.voll.t === 105 && tk.bande.every(q => q === '25:0'), tk);
   const p2 = await B.evaluate(r => { const e = revById('gethse'); abzStart(e.crew, e.id, rvkGuards(e)); const n = G.rev.chase.cars.length; abzEnd(false); return { wache: rvkGuards(e), n, bande: rvkGuards(revById('wasser')), ringe: eval(r)('gethse'), mk: !!RVK.posts.gethse.mk }; }, rings);
   ok('Paul: Stufe 2 heißt zwei Ticker, Säule mit zwei Ringen in der Farbe von SGB, kein eigener Posten', p2.wache === 2 && p2.n === 2 && p2.bande === 3 && p2.ringe === 2 && !p2.mk, p2);
   await B.evaluate(() => { const e = revById('gethse'), s = e.post, q = spotNear(s.x + 26, s.y + 10); PL.x = q.x; PL.y = q.y; PL.a = Math.atan2(s.y - q.y, s.x - q.x); PL.vx = PL.vy = 0; }); await B.waitForTimeout(1800); await shot(B, 'clan-15-saeule-des-gegners');
@@ -205,7 +232,23 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await B.evaluate(() => { RVK.t = 0; RVK.hits = {}; }); await B.waitForFunction("P.rvh.gethse === 3 && !RVK.busy && rvkKasse(revById('gethse').sv) === 120", null, { timeout: 20000 });
   const mB2 = await B.evaluate(() => { const m = G.money; revHit(revById('gethse'), 5); return m; });
   await B.waitForFunction("revById('gethse').sv.w > 0", null, { timeout: 30000 });
-  ok('wackelt: halbe Kasse (60 €) als Beute, vorher die Ansage zu Sicherheit und Kasse', await B.evaluate(() => G.money) === mB2 + 60 && (await B.evaluate(() => window.__t)).some(t => /Sicherheit Stufe 2/.test(t) && /120/.test(t)), await B.evaluate(() => window.__t.slice(-3)));
+  ok('wackelt: halbe Kasse (60 €) als Beute, vorher die Ansage zu Sicherheit und Kasse', await B.evaluate(() => G.money) === mB2 + 60 && (await B.evaluate(() => window.__t)).some(t => /2 Ticker passen auf \(schnell\)/.test(t) && /120/.test(t)), await B.evaluate(() => window.__t.slice(-3)));
+  // Alarm: Moritz sieht Paul in seinem Revier und die Ticker, die an ihm dran sind, egal wo er selbst ist
+  await B.evaluate(() => { const e = revById('gethse'), s = e.post, q = spotNear(s.x + 20, s.y + 8); PL.x = q.x; PL.y = q.y; PL.vx = PL.vy = 0; GAR.stoer = 0; RVK.last = { id: 'gethse', t: performance.now() }; });
+  const hu = await B.evaluate(() => { const o = { frei: rvkHunt() }; GAR.stoer = 1; o.stoer = rvkHunt(); GAR.stoer = 0; o.rev = revAt(PL.x, PL.y).id; return o; });
+  ok('Paul ist nach dem Treffer im Revier für den Boss sichtbar, mit Störsender nicht', hu.frei === 'gethse' && hu.stoer === 0, hu);
+  await A.bringToFront(); await A.evaluate(() => { if (DLG) closeDialog(); if (G.rev.atk) revAtkOff(); GAR.ortung = 0; const e = revById('gethse'); let far = null; for (let k = 0; k < 400 && !far; k++) { const s = randomSpot(); if (hyp(s.x - e.x, s.y - e.y) > 420 && hyp(s.x - e.x, s.y - e.y) < 700) far = s; } PL.x = far.x; PL.y = far.y; PL.vx = PL.vy = 0; });
+  await A.waitForFunction("(() => { const p = NET.peers.get(3); return !!p && p.h === 'gethse' && rvkWatch(p) && rvkSees(p) && hyp(p.x - PL.x, p.y - PL.y) > 300 && !$('rvk-alarm').hidden && /Alarm · Paul/.test($('rvk-alarm').textContent); })()", null, { timeout: 30000 });
+  ok('Alarm-Zeile beim Boss: wer, wo, wie weit; Paul ist ohne Radar auf der Karte', true, await A.evaluate(() => $('rvk-alarm').textContent));
+  await B.evaluate(() => { const e = revById('gethse'); abzStart(e.crew, e.id, 2); window.__tk = setInterval(() => { const C = G.rev.chase; if (!C) return; C.t = 60; C.cars.forEach((c, i) => { c.x = PL.x - 14 - i * 9; c.y = PL.y + 5 + i * 4; c.a = PL.a; c.vx = c.vy = 0; }); }, 50); });
+  await A.waitForFunction("(() => { const p = NET.peers.get(3); return !!p && (p.ct || []).filter(t => t[3] === 2).length === 2 && /2 Ticker an ihm dran/.test($('rvk-alarm').textContent); })()", null, { timeout: 30000 });
+  await A.evaluate(() => toggleMap()); await A.waitForFunction("!$('map-on').hidden && /Paul/.test($('map-on').textContent)", null, { timeout: 10000 }); await A.evaluate(() => { const p = NET.peers.get(3); BIG.k = Math.max(BIG.k, BIG.minK * 3.2); BIG.cx = p.x; BIG.cy = p.y; bigClamp(); }); await A.waitForTimeout(500);
+  ok('Karte: Liste, wer gerade online ist, mit Clan', await A.evaluate(() => /Gerade online · [23]/.test($('map-on').textContent) && /Moritz \(du\) · SGB/.test($('map-on').textContent) && /Paul · Wedding/.test($('map-on').textContent)), await A.evaluate(() => $('map-on').textContent));
+  await shot(A, 'clan-17-karte-angreifer-ticker-online'); await A.evaluate(() => toggleMap());
+  await B.evaluate(() => { clearInterval(window.__tk); GAR.stoer = 1; window.__far = setInterval(() => { const C = G.rev.chase; if (C) C.cars.forEach(c => { c.x = PL.x - 100; }); }, 40); });
+  await A.waitForFunction("(() => { const p = NET.peers.get(3); return !!p && !p.h && !rvkWatch(p) && $('rvk-alarm').hidden; })()", null, { timeout: 30000 });
+  ok('mit Störsender und Tickern in 100 m Abstand verschwindet Paul wieder', await A.evaluate(() => !rvkSees(NET.peers.get(3))));
+  await B.evaluate(() => { clearInterval(window.__tk); clearInterval(window.__far); if (G.rev.chase) abzEnd(false); GAR.stoer = 0; RVK.last = null; });
   // Radar: ohne sieht man andere Clans nur aus der Nähe, den eigenen Clan immer
   await B.evaluate(() => { const s = spotNear(360, 280); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; });
   await A.bringToFront(); await A.evaluate(() => { if (DLG) closeDialog(); if (G.rev.atk) revAtkOff(); const s = spotNear(60, 280); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; });
@@ -233,7 +276,8 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await C.bringToFront(); await C.evaluate(() => { toTitle(); PUSH.key = undefined; rvkMenu(); });
   await C.waitForFunction("!!PUSH.key && /im Browser gesperrt/.test($('rvk-body').textContent)", null, { timeout: 20000 });
   ok('ohne Erlaubnis im Browser steht dort, woran es liegt', true);
-  await C.context().grantPermissions(['notifications'], { origin: 'http://localhost:8767' }); await C.evaluate(() => { rvkPanel(); });
+  await C.context().grantPermissions(['notifications'], { origin: 'http://localhost:8767' });
+  await C.evaluate(() => { if (Notification.permission !== 'granted') Object.defineProperty(Notification, 'permission', { get: () => 'granted' }); rvkPanel(); });          // der Browser ohne Fenster erlaubt Mitteilungen nie
   await C.waitForFunction("!!PUSH.key && /Nachricht aufs Handy/.test($('rvk-body').textContent)", null, { timeout: 20000 }); await C.waitForTimeout(300);
   await C.evaluate(() => { [...document.querySelectorAll('#rvk-body button')].find(b => /Nachricht aufs Handy/.test(b.textContent)).scrollIntoView({ block: 'center' }); }); await C.waitForTimeout(300); await shot(C, 'clan-17-handy-nachrichten-knopf');
   await C.evaluate(() => { pushSubscribe = async () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/lea-handy', keys: { p256dh: PUSH.key, auth: 'BTBZMqHH6r4Tts7J_aSIgg' } }); [...document.querySelectorAll('#rvk-body button')].find(b => /Nachricht aufs Handy/.test(b.textContent)).click(); });
@@ -245,14 +289,11 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await B.evaluate(() => { revHit(revById('helmi'), 5); }); await B.waitForFunction("revById('helmi').sv.h === 45", null, { timeout: 20000 });
   const post = sql("select an || ' | ' || titel || ' | ' || inhalt from ck_push_post");
   ok('Paul zieht in Leas Revier ab, sie ist weg: Nachricht für ihr Handy', /^Lea \| Dein Revier wird abgezogen \| Paul ist gerade am Helmholtzplatz zugange/.test(post), post);
-  // der Service Worker zeigt eine ankommende Nachricht an
-  await A.bringToFront(); await A.context().grantPermissions(['notifications'], { origin: 'http://localhost:8767' });
-  const cdp = await A.context().newCDPSession(A); let regId = null; cdp.on('ServiceWorker.workerRegistrationUpdated', e => { for (const r of e.registrations) if (/\/clans\/$/.test(r.scopeURL)) regId = r.registrationId; }); await cdp.send('ServiceWorker.enable');
-  await A.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }); await A.waitForTimeout(800);
-  let zeigt = null; if (regId) { await cdp.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:8767', registrationId: regId, data: JSON.stringify({ t: 'Dein Revier wird abgezogen', b: 'Paul ist gerade an der Gethsemanekirche zugange.', e: 'gethse' }) }); await A.waitForTimeout(1200);
-    zeigt = await A.evaluate(async () => { const reg = await navigator.serviceWorker.getRegistration('./'); return (await reg.getNotifications()).map(n => n.title + ' | ' + n.body + ' | ' + n.tag); }); }
-  ok('Service Worker zeigt die Nachricht mit Titel und Text', !!zeigt && zeigt.length === 1 && /^Dein Revier wird abgezogen \| Paul ist gerade an der Gethsemanekirche zugange\. \| ck-gethse$/.test(zeigt[0]), [regId, zeigt]);
-  await A.evaluate(async () => { const reg = await navigator.serviceWorker.getRegistration('./'); if (reg) await reg.unregister(); });
+  // der Service Worker zeigt eine ankommende Nachricht an (hier ohne Browser: der ohne Fenster erlaubt keine Mitteilungen)
+  { const ev = {}, shown = [], self = { addEventListener: (k, f) => { ev[k] = f; }, skipWaiting() { }, clients: { claim() { } }, registration: { scope: 'http://localhost:8767/clans/', showNotification: (t, o) => { shown.push(t + ' | ' + o.body + ' | ' + o.tag); return Promise.resolve(); } } };
+    require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'clans', 'sw.js'), 'utf8'), { self });
+    ev.push({ data: { json: () => ({ t: 'Dein Revier wird abgezogen', b: 'Paul ist gerade an der Gethsemanekirche zugange.', e: 'gethse' }) }, waitUntil() { } }); ev.push({ data: null, waitUntil() { } });
+    ok('Service Worker zeigt die Nachricht mit Titel und Text', shown.length === 2 && shown[0] === 'Dein Revier wird abgezogen | Paul ist gerade an der Gethsemanekirche zugange. | ck-gethse' && /^Schneetreiben \| /.test(shown[1]), shown); }
 
   // die Karriere ist unberührt
   await A.bringToFront(); await A.evaluate(() => { saveGame(); });

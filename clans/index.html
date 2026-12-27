@@ -6001,14 +6001,14 @@ class Goon extends Car {
     if (this.loot ? dP > 420 : this.leave && dP > 160 || dP > 600) { this.kill(); return; }
     this.re -= dt;
     if (this.re <= 0) {
-      this.re = .5;
+      this.re = this.quick ? .5 - .12 * this.quick : .5;
       if (this.loot) {                                // the getaway car drives a real route to somewhere far from you
         if (!this.fl || hyp(this.fl.x - this.x, this.fl.y - this.y) < 25) { let f = null; for (let k = 0; k < 30; k++) { const q = randomSpot(); if (hyp(q.x - PL.x, q.y - PL.y) > 380 && (!f || hyp(q.x - this.x, q.y - this.y) < hyp(f.x - this.x, f.y - this.y))) f = q; } this.fl = f || { x: this.x + (this.x - PL.x) * 4, y: this.y + (this.y - PL.y) * 4 }; }
         const r = routeBetween(this.x, this.y, this.fl.x, this.fl.y); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = this.x + (this.x - PL.x); this.ty = this.y + (this.y - PL.y); }
       }
       else if (this.leave) { this.tx = this.x + (this.x - PL.x); this.ty = this.y + (this.y - PL.y); }
       else if (dP < 28) { this.tx = PL.x + PL.vx * .3; this.ty = PL.y + PL.vy * .3; }
-      else { const r = routeBetween(this.x, this.y, PL.x + PL.vx, PL.y + PL.vy); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }
+      else { const ld = 1 + (dP > 45 && this.lead ? this.lead : 0), r = routeBetween(this.x, this.y, PL.x + PL.vx * ld, PL.y + PL.vy * ld); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }          // a Ticker with a head drives to where you are heading
     }
     const diff = angDiff(Math.atan2(this.ty - this.y, this.tx - this.x), this.a); let thr = 1, st = clamp(diff * 2.4, -1, 1);
     if (Math.abs(diff) > 1.3) thr = .35; if (Math.abs(diff) > 1.1 && sp > 16) thr = -.45;
@@ -6641,7 +6641,7 @@ function updJobs(dt) {
   if (G.funkT > 0) G.funkT -= dt;
   navTargets();
   G.routeT -= dt; if (G.routeT <= 0) { G.routeT = .7; calcRoutes(); }
-  if (G.clock >= 30 * 60 && !G.over) { if (G.admin) G.clock = 22 * 60; else endShift('feierabend'); }
+  if (G.clock >= 30 * 60 && !G.over) { if (G.admin) G.clock = 22 * 60; else if (G.rvk && rvkHot() && (G.otT = (G.otT || 0) + dt) < 300) { G.clock = 30 * 60; if (!G.otSaid) { G.otSaid = 1; toast(duelOn() ? 'Sechs Uhr. Feierabend ist erst nach dem Rennen.' : 'Sechs Uhr. Feierabend ist erst, wenn du hier raus bist und sie abgeschüttelt hast.'); } } else endShift('feierabend'); }
 }
 /* what the navi shows: yellow to the fare's destination, blue to the nearest delivery (or the stop to restock on the way), and your own pick */
 function navTargets() {
@@ -7302,6 +7302,8 @@ function startShift(admin) {
   else { if (lent) toast('Pleite? Die Zentrale streckt dir 20 € Wechselgeld vor.'); if (AU.radio && !G.tutor) toast('Radio: ' + radioName() + ' · ' + hint('radio') + ' wechselt den Sender', 'radio'); }
 }
 function endShift(why) {
+  if (G.rvk && why === 'frueh' && !G.over && rvkHot()) { toast(duelOn() ? 'Mitten im Rennen macht keiner Feierabend.' : 'Erst raus aus dem Revier und die Ticker abschütteln, dann Feierabend.', 'bad'); return; }
+  if (G.rvk && P) delete P.heiss;
   chaseOff(); lootOff(); $('atk-warn').hidden = true;
   if (G.over) return; coopNightEnd(); G.over = true; G.mode = 'end'; if (DLG) { DLG = null; $('dialog').hidden = true; }
   if (G.race) endRace(false, null, true); if (G.loot > 0) { if (G.heat > 0) G.loot = 0; else lootSafe('Im Berufsverkehr untergetaucht.'); }          // still being chased at dawn: the bag is gone
@@ -8613,7 +8615,7 @@ function netConnect() {
     if (NET.tries < 6) setTimeout(netConnect, 1500 * ++NET.tries);
   };
 }
-function netLeave() { duelStop(''); DUEL.rc = null; const ws = NET.ws; NET.room = ''; NET.ws = null; NET.id = 0; NET.sb = false; clearInterval(NET.beat); if (ws) try { ws.close(); } catch (e) { } for (const id of [...NET.peers.keys()]) netDrop(id); netChip(); }
+function netLeave() { if (duelOn()) { const rc = DUEL.rc; duelSay(rc.id, 'off', { q: 1 }); duelStop('', RVK_QUIT && rc.st === 'go' ? 0 : 1); } duelStop('', 1); DUEL.rc = null; const ws = NET.ws; NET.room = ''; NET.ws = null; NET.id = 0; NET.sb = false; clearInterval(NET.beat); if (ws) try { ws.close(); } catch (e) { } for (const id of [...NET.peers.keys()]) netDrop(id); netChip(); }
 function netSend(o) {
   const ws = NET.ws; if (!ws || ws.readyState !== 1) return;
   try {
@@ -8724,6 +8726,10 @@ function duelMsg(p, m) {
   if (!m || m.to !== NET.id || !G.rvk || !G.live) return; const now = performance.now(), rc = DUEL.rc;
   if (m.k === 'rob') { if (now < (p.robT || 0)) return; p.robT = now + 50000; const a = clamp(Math.round(+m.a || 0), 0, 150); if (a > 0) { G.money += a; toast('Du hast ' + p.n + ' ' + eur0(a) + ' abgezogen.', 'good'); sfx('good'); } return; }
   if (m.k !== 'rc') return;
+  if (m.w === 'fin' && !rc) {          // both through the finish within the time a message takes: the clock decides, and the slower one hands the pot over
+    const w = DUEL.won, ms = +m.ms; DUEL.won = null; if (!w || w.id !== p.id || now - w.t > 5000 || !isFinite(ms) || !(ms < w.ms || (ms === w.ms && String(p.id) < String(NET.id)))) return;
+    G.money = Math.max(0, G.money - w.bet * 2); toast('Fotofinish: ' + p.n + ' war ' + ((w.ms - ms) / 1000).toFixed(2).replace('.', ',') + ' s schneller. ' + eur0(w.bet) + ' weg.', 'bad'); sfx('bad'); return;
+  }
   if (m.w === 'ask') {
     const bet = clamp(Math.round((+m.bet || 0) / 10) * 10, 10, 1000), mine = rc && rc.id === p.id && rc.st === 'sent', again = rc && rc.id === p.id && rc.st === 'asked';
     if (mine && !m.re && String(NET.id) < String(p.id)) return;          // we both asked at the same moment: one offer stands, the other one answers it
@@ -8735,7 +8741,7 @@ function duelMsg(p, m) {
   else if (m.w === 'yes' && rc.st === 'sent') { if (!duelGo(rc, m, -1)) { duelSay(p.id, 'off'); DUEL.rc = null; DUEL.shown = null; toast('Das Rennen kam nicht zustande.'); } }
   else if (m.w === 'no' && rc.st === 'sent') { DUEL.rc = null; DUEL.shown = null; DUEL.askT = now + 5000; toast(p.n + ' will gerade kein Rennen.'); }
   else if (m.w === 'fin' && rc.st === 'go') duelEnd(false, p);
-  else if (m.w === 'off' && (rc.st === 'go' || rc.st === 'count')) duelStop(p.n + ' ist aus dem Rennen raus. Niemand zahlt.');
+  else if (m.w === 'off' && (rc.st === 'go' || rc.st === 'count')) { if (m.q && RVK_QUIT && rc.st === 'go') { const b = rc.bet; duelStop('', 2); toast(p.n + ' ist ausgestiegen. Der Topf gehört dir: +' + eur0(b) + '.', 'good'); sfx('good'); } else duelStop(p.n + ' ist aus dem Rennen raus. Jeder bekommt seinen Einsatz zurück.', 1); }
 }
 /* the friend who is near enough for a race */
 function duelNear() { let best = null, bd = 45; for (const p of NET.peers.values()) { if (!p.g || !p.g.visible) continue; const d = hyp(p.x - PL.x, p.y - PL.y); if (d < bd) { bd = d; best = p; } } return best; }
@@ -8804,35 +8810,50 @@ function duelGo(rc, c, side, secs) {
   Object.assign(PL, { x: bx + rx * off * side, y: by + ry * off * side, a: ha, vx: 0, vy: 0, vf: 0, vr: 0, drift: 0 }); CAM.x = PL.x; CAM.y = PL.y; CAM.yaw = ha; SKID.last = null; G.freeze = secs;
   let d = 0, px = bx, py = by; for (const q of gates) { const r = routeBetween(px, py, q.x, q.y); d += r ? r.dist : hyp(q.x - px, q.y - py); px = q.x; py = q.y; }
   Object.assign(rc, { st: 'count', go: now + secs * 1000, until: now + secs * 1000 + Math.max(240000, d * 200), gates, gi: 0, mk: null, dist: d });
-  duelMark(rc); duelVeil(true); DUEL.shown = null; const p = NET.peers.get(rc.id);
+  duelMark(rc); duelVeil(true); DUEL.shown = null; const p = NET.peers.get(rc.id); rc.n = p ? p.n : 'Dein Gegner';
+  G.money -= rc.bet; rc.pot = 1; if (RVK_QUIT && P) { P.pfand = rc.bet; rvkSave(); }          // both stakes lie in the pot from the start: nobody can have spent his by the finish, and whoever walks out leaves it there
   toast('Rennen gegen ' + (p ? p.n : 'deinen Gegner') + ' um ' + eur0(rc.bet) + ': ' + (gates.length === 1 ? 'ein Tor' : gates.length + ' Tore') + ', ' + Math.round(d / 50) * 50 + ' m. Bei 0 geht es los.', 'good'); netChip(); return true;
 }
-function duelStart(rc) { rc.st = 'go'; G.freeze = 0; rumble(.4, .6, 200); netChip(); }
-function duelStop(why) {
-  const rc = DUEL.rc; if (!rc) return; if (rc.mk) { if (G.gpsPick === rc.mk) { G.gpsPick = null; G.routeT = 0; } rmMarker(rc.mk); }
+function duelStart(rc) { rc.st = 'go'; rc.t0 = performance.now(); G.freeze = 0; rumble(.4, .6, 200); netChip(); }
+function duelStop(why, back) {
+  const rc = DUEL.rc; if (!rc) return; if (rc.pot) { if (back) G.money += rc.bet * back; if (P && P.pfand) { delete P.pfand; rvkSave(); } }          // back: 1 = my stake again, 2 = the whole pot
+  if (rc.mk) { if (G.gpsPick === rc.mk) { G.gpsPick = null; G.routeT = 0; } rmMarker(rc.mk); }
   if (rc.st === 'count') G.freeze = 0; DUEL.rc = null; DUEL.shown = null; DUEL.askT = performance.now() + 8000; duelVeil(false); if (why) toast(why); netChip();
 }
-function duelEnd(won, p) {
+function duelEnd(won, p, ms) {
   const rc = DUEL.rc, n = p ? p.n : 'Der andere';
-  if (won) { G.money += rc.bet; toast('Rennen gewonnen! ' + eur0(rc.bet) + ' von ' + n + '.', 'good'); sfx('good'); } else { G.money = Math.max(0, G.money - rc.bet); toast(n + ' war zuerst im Ziel. ' + eur0(rc.bet) + ' weg.', 'bad'); sfx('bad'); }
-  duelStop('');
+  if (won) { DUEL.won = { id: rc.id, ms: ms || 0, bet: rc.bet, t: performance.now() }; toast('Rennen gewonnen! ' + eur0(rc.bet) + ' von ' + n + '.', 'good'); sfx('good'); } else { toast(n + ' war zuerst im Ziel. ' + eur0(rc.bet) + ' weg.', 'bad'); sfx('bad'); }
+  duelStop('', won ? 2 : 0);
 }
+/* my own line is down: a race waits twenty seconds for it, then it is over */
+function duelLost() {
+  const rc = DUEL.rc, now = performance.now(); if (!rc) return; if (rc.st === 'asked' || rc.st === 'sent') { DUEL.rc = null; DUEL.shown = null; return; }
+  if (rc.st === 'count' && now >= rc.go) duelStart(rc); rc.lost = rc.lost || now; if (now - rc.lost < 20000) return;
+  if (RVK_QUIT && rc.st === 'go') duelStop('Verbindung weg: Das Rennen ist vorbei, dein Einsatz bleibt beim anderen.'); else duelStop('Verbindung weg: Das Rennen ist abgebrochen, du hast deinen Einsatz zurück.', 1);
+}
+/* out on the street for the others: also behind the pause screen, the map or a window. The car then stands where it is, can be seen and can be rammed */
+const netOut = () => G.live && (G.mode === 'play' || (G.rvk && NET.sb && !G.over && (G.mode === 'dialog' || G.mode === 'pause' || G.mode === 'map' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift')));
 function duelTick() {
   const rc = DUEL.rc; if (!rc) return; const now = performance.now(), p = NET.peers.get(rc.id);
   if (rc.st === 'asked' || rc.st === 'sent') { if (now > rc.until || !p) { if (rc.st === 'sent') toast('Keine Antwort auf dein Rennen.'); DUEL.rc = null; DUEL.shown = null; } return; }
-  if (!p || !G.live || !G.rvk) { if (p) duelSay(rc.id, 'off'); duelStop('Rennen abgebrochen. Niemand zahlt.'); return; }
+  rc.lost = 0;
+  if (!p || !G.live || !G.rvk) {          // one of us is gone. Before the start everybody takes his stake back; after it, whoever walked out leaves it to the other
+    const me = !G.live || !G.rvk, hard = RVK_QUIT && rc.st === 'go', b = rc.bet, n = rc.n; if (p) duelSay(rc.id, 'off', me ? { q: 1 } : null);
+    if (!hard) duelStop('Rennen abgebrochen. Jeder bekommt seinen Einsatz zurück.', 1); else if (me) duelStop('Du bist aus dem Rennen raus. Dein Einsatz bleibt beim anderen.'); else { duelStop('', 2); toast(n + ' ist ausgestiegen. Der Topf gehört dir: +' + eur0(b) + '.', 'good'); sfx('good'); }
+    return;
+  }
   if (rc.st === 'count') { if (now >= rc.go) duelStart(rc); else G.freeze = Math.max(.02, (rc.go - now) / 1000); return; }
-  if (now > rc.until) { duelSay(rc.id, 'off'); duelStop('Rennen abgelaufen. Niemand zahlt.'); return; }
+  if (now > rc.until) { duelSay(rc.id, 'off'); duelStop('Rennen abgelaufen. Jeder bekommt seinen Einsatz zurück.', 1); return; }
   const n = rc.gates.length;
-  if (gatePassed(PL, rc.gates[rc.gi])) { rc.gi++; if (rc.gi >= n) { duelSay(rc.id, 'fin'); duelEnd(true, p); return; } duelMark(rc); sfx('click'); pop('TOR ' + rc.gi + '/' + n, 'plus'); rc.chipT = 0; }
+  if (gatePassed(PL, rc.gates[rc.gi])) { rc.gi++; if (rc.gi >= n) { const ms = Math.round(now - rc.t0); duelSay(rc.id, 'fin', { ms }); duelEnd(true, p, ms); return; } duelMark(rc); sfx('click'); pop('TOR ' + rc.gi + '/' + n, 'plus'); rc.chipT = 0; }
   if (now > (rc.chipT || 0)) { const g = rc.gates[rc.gi]; rc.chipT = now + 400; rc.txt = 'Rennen gegen ' + p.n + ' · ' + (rc.gi >= n - 1 ? 'Ziel' : 'Tor ' + (rc.gi + 1) + '/' + n) + ' in ' + Math.round(hyp(g.x - PL.x, g.y - PL.y) / 10) * 10 + ' m'; netChip(); }
 }
 /* every frame: say where I am, glide the others to where they were a moment ago, and bump into them like into any car */
 function netFrame(dt) {
-  if (!NET.ws) { if (DUEL.shown) duelBtn(); return; } if (NET.sb) { duelTick(); duelBtn(); rvkWatchTick(); }
-  const play = G.mode === 'play' && G.live, show = G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end', now = performance.now();
+  if (!NET.ws) { if (DUEL.rc) duelLost(); if (DUEL.shown) duelBtn(); return; } if (NET.sb) { duelTick(); duelBtn(); rvkWatchTick(); }
+  const play = netOut(), still = play && G.mode !== 'play' && !dlgLive(), show = G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end', now = performance.now();
   if (play) {
-    NET.acc += dt; if (NET.sb ? now - NET.lastT >= 1000 / netSbHz() : NET.acc >= 1 / NET_HZ) { NET.acc = 0; NET.lastT = now;          /* in a round by the clock, so a slow phone still gives its sign of life */ const pk = { t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }; if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; if (GAR && GAR.stoer) pk.j = 1; const h = rvkHunt(); if (h) pk.h = h; } netSend(pk); }
+    NET.acc += dt; if (NET.sb ? now - NET.lastT >= 1000 / netSbHz() : NET.acc >= 1 / NET_HZ) { NET.acc = 0; NET.lastT = now;          /* in a round by the clock, so a slow phone still gives its sign of life */ const pk = { t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), still ? 0 : Math.round(PL.vx * 10), still ? 0 : Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }; if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; if (GAR && GAR.stoer) pk.j = 1; const h = rvkHunt(); if (h) pk.h = h; } netSend(pk); }
     NET.meT -= dt; if (NET.meT <= 0 && GAR) { NET.meT = 1; const t = GAR.cur, paint = GAR.paint && GAR.paint[t] != null ? GAR.paint[t] : CARS[t].col, n = (CL.name || rekName()), key = n + '|' + t + '|' + paint; if (key !== NET.me) { NET.me = key; netSend({ t: 'me', n, c: t, p: paint }); } }
   }
   for (const p of NET.peers.values()) {
@@ -8843,7 +8864,8 @@ function netFrame(dt) {
     if (a === b) { const ex = clamp((rt - a.t) / 1000, 0, .25); p.x = a.x + a.vx * ex; p.y = a.y + a.vy * ex; p.a = a.a; p.z = a.z; p.deck = a.dk === 1; p.fall = a.dk === 2; p.vx = a.vx; p.vy = a.vy; }      // late: carry on for a moment with the speed he had
     else { const k = clamp((rt - a.t) / (b.t - a.t || 1), 0, 1); p.x = a.x + (b.x - a.x) * k; p.y = a.y + (b.y - a.y) * k; p.a = a.a + angDiff(b.a, a.a) * k; p.z = a.z + (b.z - a.z) * k; p.deck = a.dk === 1 && b.dk === 1; p.fall = !p.deck && (a.dk > 0 || b.dk > 0) && p.z > terrH(p.x, p.y) + .05; p.vx = b.vx; p.vy = b.vy; }
     if (!p.deck && !p.fall) p.z = terrH(p.x, p.y);          /* on the street he stands on my ground, hills included; up on the U2 track and while he falls off it, his own height counts */
-    if (play && !G.ut && Math.abs(p.x - PL.x) < 9 && Math.abs(p.y - PL.y) < 9) {
+    if (still) { if (hyp(p.x - PL.x, p.y - PL.y) < 3.6 && hyp(p.vx, p.vy) > 6 && now > (NET.bumpS || 0)) { NET.bumpS = now + 500; sfx('crash', .5); rumble(.5, .5, 160); duelRobbed(p); } }
+    else if (play && !G.ut && Math.abs(p.x - PL.x) < 9 && Math.abs(p.y - PL.y) < 9) {
       const x = p.x, y = p.y, vx = p.vx, vy = p.vy, mine = hyp(PL.vx, PL.vy), imp = carCar(PL, p); p.x = x; p.y = y; p.vx = vx; p.vy = vy;          // I give way on my screen, he does on his: where he really is, only he decides
       if (imp > 4.5 && G.t > NET.bump) { NET.bump = G.t + .4; sparks((PL.x + x) / 2, (PL.y + y) / 2, 6); sfx('crash', clamp(imp / 14, .2, .7)); rumble(.5, .5, 160); if (NET.sb && imp > 6 && hyp(vx, vy) > mine + 2) duelRobbed(p); }
     }
@@ -11469,10 +11491,10 @@ function revTick(dt) {
     C.t -= dt; let near = 1e9, close = false, any = false;
     for (const c of C.cars) if (c.on && !c.leave) { any = true; near = Math.min(near, c.near); if (c.near < 8.5) close = true; }
     if (near < 45) C.met = true;                                     // shaking them off only counts once they have actually caught up
-    C.far = C.met && near > 130 ? C.far + dt : 0;
+    C.far = C.met && near > (C.lose || 130) ? C.far + dt : 0;
     if (C.ram) { C.ram = false; PL.vx *= .2; PL.vy *= .2; CAM.shake = .9; sfx('crash', .8); dlgAbzug(); return; }      // they got you: no running any more
     if (close && PL.speed() < 2.5) { C.box += dt; if (C.box > 1.2) { C.box = 0; dlgAbzug(); return; } } else C.box = 0;      // stopping is your own fault: same as being rammed
-    if (!any) abzEnd(false); else if (C.t <= 0 || C.far > 7) abzEnd(true);
+    if (!any) abzEnd(false); else if (C.t <= 0 || C.far > (C.loseT || 7)) abzEnd(true);
   }
   if (R.q.length && G.t > 4 && !DLG && !G.race && !G.heist && !tutBusy()) { R.q.shift()(); return; }
   if (!revOn()) return;
@@ -11543,7 +11565,7 @@ function abzCars(id) {
 function abzStart(id, rid, n, T) {
   const R = G.rev; if (R.chase) { R.chase.t = Math.max(R.chase.t, 30); return; }
   const cars = abzCars(id).filter(c => !c.loot).slice(0, n || 1); for (const c of cars) { c.leave = false; for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40); }      // cars still driving off from the last chase turn round      // close by: they come from round the corner
-  R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false };
+  R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false }; if (G.rvk) rvkTicker(R.chase);
   toast('Abzieher ' + CREWS[id].gen + ' sind hinter dir her. Häng sie ab!', 'bad'); sfx('heat');
 }
 const chaseOff = () => { $('chase-warn').hidden = true; $('chase-edge').hidden = true; };
@@ -11788,6 +11810,16 @@ function rvkHome(p) { const r = revAt(PL.x, PL.y); return !!(r && r.sv && RVK.st
 /* he is at work in a Revier of my clan and still in it, or its Ticker are on him: they are my eyes, wherever I am myself */
 function rvkWatch(p) { if (!p.h || !G.rvk) return false; const e = ECKEN.find(x => x.id === p.h); return !!(e && e.sv && e.sv.o && rvkMate(e.sv.o) && !rvkMate(p.n)); }
 /* what I send along about myself: the Revier whose owner may see me right now. After a hit there as long as I stay in it; and while its Ticker have me in view, wherever that is. A jammer: only when a Ticker is right behind me. */
+/* what happens to somebody who shuts the page or loses his line in the middle of it: 2 = his stake in a race stays with the other one and
+   a hit he ran from counts as caught, 1 = only the stake, 0 = nothing */
+const RVK_QUIT = 2;
+/* in a race, with a clan's Ticker on my tail, or fresh from a hit and still in that Revier: no slipping away into the end of the night */
+function rvkHot() {
+  if (!G.rvk || !G.live) return false; if (duelOn()) return true;
+  const C = G.rev && G.rev.chase; if (C && C.rid) { const e = ECKEN.find(x => x.id === C.rid); if (e && e.sv && e.sv.o) return true; }
+  const L = RVK.last; if (L && performance.now() - L.t < 90000) { const r = revAt(PL.x, PL.y); if (r && r.id === L.id && r.sv && r.sv.o) return true; }
+  return false;
+}
 function rvkHunt() {
   if (!G.rvk || !G.live) return 0; const C = G.rev && G.rev.chase, see = GAR.stoer ? 60 : 140, L = RVK.last;
   if (C && C.rid) { const e = ECKEN.find(x => x.id === C.rid); if (e && e.sv && e.sv.o && C.cars.some(c => c.on && !c.leave && hyp(c.x - PL.x, c.y - PL.y) < see)) return e.id; }
@@ -11871,18 +11903,30 @@ function rvkPosts() {
     for (let i = 0; i < lv; i++) { const ring = new THREE.Mesh(RING_GEO, M[0]); ring.scale.set(R * (boss ? .62 : .5), 1, R * (boss ? .62 : .5)); ring.position.y = 2.6 + i * 2.4; ring.renderOrder = 5; g.add(ring); }
   }
 }
-/* my post: the till and the guards */
+/* my post: the till and the Ticker. More of them, faster ones, smarter ones: three rows, each bought on its own */
+const RVK_TP = ['normal', 'schnell', 'sehr schnell'], RVK_KP = ['fahren hinterher', 'schneiden den Weg ab', 'kreisen dich ein'];
 function rvkPost(e) {
-  const k = e.sv || {}, lv = clamp(k.st || 1, 1, 3), ka = rvkKasse(k), full = ka >= rvkRule('kasse_max_h') * rvkRule('kasse_h'), pr = lv < 3 ? rvkRule('stufe' + (lv + 1) + '_eur') : 0, re = () => { if (!DLG && G.mode === 'play' && e.sv && RVK.st && e.sv.o === RVK.st.ich) rvkPost(e); };
-  const call = async (fn, done) => { const r = await rvkCall(fn, { p_ecke: e.id }); if (!G.rvk) return; if (r.err) { toast(RVK_ERR[r.err] || CLERR[r.err] || 'Das hat nicht geklappt.', 'bad'); RVK.t = 0; return; } rvkApply(r); rvkRunners(); done(r); saveGame(); };
+  const k = e.sv || {}, lv = clamp(k.st || 1, 1, 3), tp = clamp(k.tp | 0, 0, 2), kp = clamp(k.kp | 0, 0, 2), ka = rvkKasse(k), full = ka >= rvkRule('kasse_max_h') * rvkRule('kasse_h');
+  const re = () => { if (!DLG && G.mode === 'play' && e.sv && RVK.st && e.sv.o === RVK.st.ich) rvkPost(e); };
+  const call = async (fn, done, art) => { const r = await rvkCall(fn, art ? { p_ecke: e.id, p_art: art } : { p_ecke: e.id }); if (!G.rvk) return; if (r.err) { toast(RVK_ERR[r.err] || CLERR[r.err] || 'Das hat nicht geklappt.', 'bad'); RVK.t = 0; return; } rvkApply(r); rvkRunners(); done(r); saveGame(); };
+  const buy = (label, max, cur, pr, what, fn, art, said) => ({ label: cur < max ? label : label + ': voll ausgebaut', sub: cur < max ? eur0(pr) + ' · ' + what + (G.money < pr ? ' · dafür fehlt dir Geld' : '') : what, dis: cur >= max || G.money < pr, fn: () => call(fn, () => { G.money -= pr; toast(e.n + ': ' + said, 'good'); sfx('good'); re(); }, art) });
   dialog({ kind: 'lager', tag: 'Dein Posten', title: e.n,
     text: 'Du bist hier Boss. Das Revier wirft ' + eur0(rvkRule('kasse_h')) + ' pro Stunde ab, mehr als ' + eur0(rvkRule('kasse_max_h') * rvkRule('kasse_h')) + ' passen nicht in die Kasse.',
-    meta: 'Sicherheit Stufe ' + lv + ' von 3 · ' + (lv === 1 ? 'ein Ticker hängt' : lv + ' Ticker hängen') + ' sich an jeden, der hier abzieht',
+    meta: (lv === 1 ? 'Ein Ticker hängt' : lv + ' Ticker hängen') + ' sich an jeden, der hier abzieht · Tempo: ' + RVK_TP[tp] + ' · Köpfchen: ' + RVK_KP[kp],
     warn: k.w ? ['Wackelt!', 'Verteidige es an der roten Säule, sonst fällt es ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + '.'] : null,
     opts: [
       { label: 'Kasse abholen', sub: ka > 0 ? '+' + eur0(ka) + (full ? ' · voll, mehr passt nicht rein' : '') : 'Noch leer. Komm später wieder', dis: ka < 1, fn: () => call('ck_kasse', r => { const v = Math.max(0, Math.round(+r.eur || 0)); if (v) { G.money += v; G.stats.karEur += v; toast('+' + eur0(v) + ' aus der Kasse ' + e.in + '.', 'good'); sfx('good'); } re(); }) },
-      { label: lv < 3 ? 'Sicherheit ausbauen: Stufe ' + (lv + 1) : 'Sicherheit voll ausgebaut', sub: lv < 3 ? eur0(pr) + ' · ' + (lv + 1) + ' Ticker statt ' + lv + (G.money < pr ? ' · dafür fehlt dir Geld' : '') : 'Drei Ticker, mehr geht nicht', dis: lv >= 3 || G.money < pr, fn: () => call('ck_ausbau', () => { G.money -= pr; toast(e.n + ': Sicherheit Stufe ' + (lv + 1) + '. Wer hier abzieht, hat ' + (lv + 1) + ' Ticker am Heck.', 'good'); sfx('good'); re(); }) },
+      buy('Noch ein Ticker', 3, lv, lv < 3 ? rvkRule('stufe' + (lv + 1) + '_eur') : 0, lv < 3 ? (lv + 1) + ' statt ' + lv + ' jagen den Angreifer' : 'Drei Ticker, mehr geht nicht', 'ck_ausbau', '', (lv + 1) + ' Ticker. Wer hier abzieht, hat sie am Heck.'),
+      buy('Schnellere Ticker', 2, tp, tp < 2 ? rvkRule('tempo' + (tp + 1) + '_eur') : 0, tp < 2 ? 'Stufe ' + (tp + 1) + ' von 2 · bleiben auch an schnellen Autos dran' : 'Sehr schnell, mehr geht nicht', 'ck_ticker', 'tempo', 'Deine Ticker sind jetzt ' + RVK_TP[Math.min(2, tp + 1)] + '.'),
+      buy('Schlauere Ticker', 2, kp, kp < 2 ? rvkRule('kopf' + (kp + 1) + '_eur') : 0, kp < 2 ? 'Stufe ' + (kp + 1) + ' von 2 · ' + (kp ? 'kommen von mehreren Seiten und bleiben länger dran' : 'einer schneidet den Weg ab, statt hinterherzufahren') : 'Kreisen den Angreifer ein, mehr geht nicht', 'ck_ticker', 'kopf', 'Deine Ticker ' + RVK_KP[Math.min(2, kp + 1)] + '.'),
       { label: 'Weiter', esc: 1, fn: () => { } }] });
+}
+/* the Ticker of a Revier a player has built up. Faster: never quite as fast as the attacker's car flat out, so a clean line still gets away.
+   Smarter: every second one drives to where the attacker is heading instead of following, and they hold on longer. A gang's cars stay as they were. */
+function rvkTicker(C) {
+  const e = ECKEN.find(x => x.id === C.rid), k = (e && e.sv && e.sv.o && e.sv) || {}, tp = clamp(k.tp | 0, 0, 2), kp = clamp(k.kp | 0, 0, 2), top = (G.cs && G.cs.vmax) || 27;
+  C.t += kp * 15; C.lose = 130 + kp * 25; C.loseT = 7 + kp * 1.5;
+  C.cars.forEach((c, i) => { c.vmax = Math.max(25, Math.min(25 * (1 + .12 * tp), top * (.9 + .035 * tp))); c.acc = 10.5 * (1 + .1 * tp); c.lead = kp && (kp > 1 ? i > 0 : i === 1) ? 1.2 + kp * (i === 2 ? 1.6 : 1) : 0; c.quick = kp; });
 }
 /* a delivery or a robbed runner: shown at once, the server has the last word. Whoever of the other clan is out right now hears of it */
 function rvkHit(r, d) {
@@ -11890,9 +11934,9 @@ function rvkHit(r, d) {
   P.rvh[r.id] = Math.max(1, revHold(r) - d);
   const last = RVK.q[RVK.q.length - 1]; if (last && last.r === r && last.d + d <= 8) last.d += d; else RVK.q.push({ r, d });
   const n = RVK.hits[r.id] = (RVK.hits[r.id] || 0) + 1, own = r.sv && r.sv.o, ka = rvkKasse(r.sv);
-  if (own && n === 1) toast(r.n + ' gehört ' + own + '. Sicherheit Stufe ' + rvkGuards(r) + (ka >= 20 ? ', in der Kasse liegen ' + eur0(ka) + '. Bringst du es zum Wackeln, gehört dir die Hälfte.' : '.'));
+  if (own && n === 1) toast(r.n + ' gehört ' + own + '. ' + (rvkGuards(r) === 1 ? 'Ein Ticker passt auf' : rvkGuards(r) + ' Ticker passen auf') + ((r.sv.tp | 0) || (r.sv.kp | 0) ? ' (' + [(r.sv.tp | 0) ? RVK_TP[clamp(r.sv.tp | 0, 0, 2)] : '', (r.sv.kp | 0) ? RVK_KP[clamp(r.sv.kp | 0, 0, 2)] : ''].filter(Boolean).join(', ') + ')' : '') + (ka >= 20 ? ', in der Kasse liegen ' + eur0(ka) + '. Bringst du es zum Wackeln, gehört dir die Hälfte.' : '.'));
   else toast(r.n + ': ' + CREWS[r.crew].kurz + ' nur noch bei ' + P.rvh[r.id] + ' %.', 'good');
-  if (own && d > 0) { const now = performance.now(); RVK.last = { id: r.id, t: now }; if (NET.sb && now > (RVK.hitT[r.id] || 0)) { RVK.hitT[r.id] = now + 6000; netSend({ t: 'e', k: 'hit', e: r.id }); } }          // the alarm goes off at once, jammer or not
+  if (own && d > 0) { const now = performance.now(); RVK.last = { id: r.id, t: now }; if (RVK_QUIT > 1 && (!P.heiss || P.heiss.id !== r.id)) { P.heiss = { id: r.id, t: Date.now() }; rvkSave(); } if (NET.sb && now > (RVK.hitT[r.id] || 0)) { RVK.hitT[r.id] = now + 6000; netSend({ t: 'e', k: 'hit', e: r.id }); } }          // the alarm goes off at once, jammer or not
 }
 /* somebody who is out right now is at work in a Revier of my clan */
 function rvkLive(p, id) {
@@ -11922,6 +11966,7 @@ async function rvkPoll() {
 }
 function rvkTick(dt) {
   if (!P || !P.rvk || !G.live) return; RVK.sendT -= dt; RVK.t -= dt;
+  if (P.heiss && Date.now() - P.heiss.t > 5000 && !rvkHot()) { delete P.heiss; rvkSave(); }          // got away properly
   if (!RVK.busy) { if (RVK.q.length) { if (RVK.sendT <= 0) rvkSend(); } else if (RVK.t <= 0) rvkPoll(); }
   if (G.t > 10 && !G.rev.atk && !G.rev.chase && !G.race && !G.heist && !DLG) for (const e of ECKEN) if (P.rvw[e.id] && (RVK.snooze[e.id] || 0) < G.t) { rvkAlarm(e); break; }
 }
@@ -11987,9 +12032,12 @@ async function rvkPlay() {
   let q = r.profil, loc = null; if (!again) try { loc = JSON.parse(localStorage.getItem(rvkKey()) || 'null'); } catch (e) { }
   if (loc && loc.g && loc.rvk && (!q || !q.g || (loc.at || 0) > (q.at || 0))) q = loc;
   const fresh = !q || !q.g; if (fresh) q = rvkProfile(P);
+  const out = { bet: !again && RVK_QUIT ? clamp(q.pfand | 0, 0, 1000) : 0, hot: !again && RVK_QUIT > 1 && q.heiss && Date.now() - q.heiss.t < 6 * 3600e3 ? String(q.heiss.id) : '' }; delete q.pfand; delete q.heiss;          // last time he shut the page in the middle of a race or of a hit
+  if (out.bet) q.money = Math.max(0, (q.money || 0) - out.bet);
   q.rvk = 1; fixProfile(q); G.admin = false; G.rek = false; P = q; GAR = P.g; RVK.p = q; G.rvk = true; REVIERE = ECKEN;
   RVK.q.length = 0; RVK.snooze = {}; RVK.told = {}; RVK.hitT = {}; RVK.liveT = {}; RVK.hits = {}; RVK.t = 25; RVK.sendT = 0; RVK.busy = false; RVK.log = q.rvkLog || 0;
-  rvkApply(st); $('rvk').hidden = true; startShift(false); G.rvk = true; netSbJoin(RVK.code);
+  rvkApply(st); $('rvk').hidden = true; startShift(false); G.rvk = true; G.otT = 0; G.otSaid = 0; netSbJoin(RVK.code);
+  if (out.bet || out.hot) { const e = ECKEN.find(x => x.id === out.hot); setTimeout(() => { if (!G.rvk) return; toast('Du bist letztes Mal mittendrin ausgestiegen. ' + (out.bet ? 'Dein Renneinsatz von ' + eur0(out.bet) + ' ist weg. ' : '') + (e ? 'Beim Abziehen ' + e.in + ' giltst du als erwischt.' : ''), 'bad'); if (e) rvkCall('ck_erwischt', { p_ecke: e.id }).then(() => { RVK.t = 0; }); if (out.bet) saveGame(false); }, 5000); }
   const news = st.log.filter(l => l.id > RVK.log).slice(-5), last = st.log.length ? st.log[st.log.length - 1].id : RVK.log; RVK.log = Math.max(RVK.log, last - news.length);
   if (news.length) setTimeout(() => { if (G.rvk && G.live) { RVK.log = Math.min(RVK.log, news[0].id - 1); rvkFeed(news); RVK.log = Math.max(RVK.log, last); q.rvkLog = RVK.log; } }, 6000); else q.rvkLog = RVK.log = Math.max(RVK.log, last);
   const me = rvkMe(), c = rvkMyClan(), w = rvkRule('welpen'), n = ECKEN.filter(revMine).length;

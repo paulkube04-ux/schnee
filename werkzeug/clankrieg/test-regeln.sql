@@ -5,7 +5,7 @@
 \pset format unaligned
 create or replace function t_ok(what text, cond boolean) returns void language plpgsql as $$ begin if cond is not true then raise exception 'FEHLER: %', what; else raise notice 'ok: %', what; end if; end $$;
 truncate ck_log, ck_push_post, ck_push_abo, ck_push_tor; update ck_geheim set vapid_priv = null, vapid_pub = null, push_url = null, push_key = null, ping_at = null; delete from ck_spieler; delete from ck_clans; delete from saves;
-update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null;
+update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null;
 update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null, krone_bis = null;
 select schnee_register('Moritz','1234'), schnee_register('Paul','4321'), schnee_register('Kim','5555'), schnee_register('Lea','7777'), schnee_register('Max','1111'), schnee_register('Ida','2222');
 create temp table v (k text primary key, j jsonb);
@@ -106,6 +106,14 @@ select t_ok('Ausbau nur durch den Boss', ck_ausbau('Lea','7777','helmi')->>'err'
 select t_ok('Stufe 2', (ck_ausbau('Paul','4321','helmi')->>'stufe')::int = 2);
 select t_ok('Stufe 3', (ck_ausbau('Paul','4321','helmi')->>'stufe')::int = 3);
 select t_ok('mehr als 3 geht nicht', ck_ausbau('Paul','4321','helmi')->>'err' = 'stufe_max');
+select t_ok('Ticker ausbauen nur durch den Boss', ck_ticker('Lea','7777','helmi','tempo')->>'err' = 'nicht_boss');
+select t_ok('Ticker: unbekannte Art wird abgewiesen', ck_ticker('Paul','4321','helmi','mauer')->>'err' = 'art');
+select t_ok('Ticker schneller: Stufe 1', (ck_ticker('Paul','4321','helmi','tempo')->>'stufe')::int = 1);
+select t_ok('Ticker schneller: Stufe 2', (ck_ticker('Paul','4321','helmi','tempo')->>'stufe')::int = 2);
+select t_ok('Ticker schneller: mehr als 2 geht nicht', ck_ticker('Paul','4321','helmi','tempo')->>'err' = 'stufe_max');
+select t_ok('Ticker schlauer: Stufe 1', (ck_ticker('Paul','4321','helmi','kopf')->>'stufe')::int = 1);
+select t_ok('Bild zeigt Tempo 2 und Köpfchen 1', (select (x->>'tp')::int = 2 and (x->>'kp')::int = 1 from jsonb_array_elements(ck_bild(null)->'ecken') x where x->>'e' = 'helmi'));
+select t_ok('Preise für den Ticker-Ausbau stehen in den Regeln', (ck_bild(null)->'runde'->'regeln'->>'tempo2_eur')::int = 900 and (ck_bild(null)->'runde'->'regeln'->>'kopf1_eur')::int = 400);
 select t_ok('Stufe steht im Stand, Meldung an den Clan', (select (x->>'st')::int = 3 from jsonb_array_elements(ck_stand('Kim','5555',0)->'ecken') x where x->>'e'='helmi') and (select count(*) from ck_log where art='ausbau' and wer='Paul') = 2);
 -- Beute: wer ein Revier zum Wackeln bringt, nimmt die halbe Kasse mit
 update ck_ecken set seit = now() - interval '4 hours', kasse_at = null, halt = 3, schutz = null where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0;
@@ -116,6 +124,7 @@ select t_ok('die andere Hälfte bleibt dem Boss', (ck_kasse('Paul','4321','helmi
 -- fällt das Revier, beginnt der neue Boss bei Stufe 1
 update ck_ecken set wackelt = now() - interval '25 hours' where ecke='helmi';
 select t_ok('gefallen: neuer Boss, Stufe 1', (select (x->>'o') = 'Max' and (x->>'st')::int = 1 from jsonb_array_elements(ck_stand('Max','1111',0)->'ecken') x where x->>'e'='helmi'));
+select t_ok('gefallen: auch der Ticker-Ausbau ist weg', (select tempo = 0 and kopf = 0 from ck_ecken where ecke = 'helmi'));
 select t_ok('seine Kasse zählt ab der Übernahme: 1 Stunde = 30 €', (ck_kasse('Max','1111','helmi')->>'eur')::int = 30);
 select t_ok('Bandentreffer bringt keine Beute', (ck_treffer('Lea','7777','wasser',5)->>'beute')::int = 0);
 -- zurück auf den Stand davor

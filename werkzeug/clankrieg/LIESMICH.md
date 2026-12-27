@@ -5,9 +5,23 @@ Wer ein Revier holt, ist dort Boss. Reviere anderer Clans wackeln bei 0 % erst 2
 Clan an der roten Säule verteidigen kann.
 
 Dazu: Jedes Revier füllt seinem Boss eine Kasse (30 € pro Stunde, höchstens 12 Stunden), abzuholen an seiner Säule im
-Revier. Dort baut er auch die Sicherheit aus (Stufe 1 bis 3 = so viele Aufpasser jagen einen Angreifer, zu sehen an den
-Ringen der Säule). Wer ein Revier zum Wackeln bringt, nimmt die halbe Kasse mit. Am Auto: Radar (andere Clans auf der
-Karte bis 150 m, 400 m oder überall) und Störsender (fremdes Radar sieht einen nur aus der Nähe).
+Revier. Dort baut er auch seine Ticker aus: bis zu drei (zu sehen an den Ringen der Säule), schneller (nie ganz so schnell
+wie das Auto des Angreifers) und schlauer (schneiden den Weg ab, bleiben länger dran). Wer ein Revier zum Wackeln bringt,
+nimmt die halbe Kasse mit. Am Auto: Radar (andere Clans auf der Karte bis 150 m, 400 m oder überall) und Störsender
+(fremdes Radar und fremde Ticker sehen einen nur aus der Nähe).
+
+Live, solange beide gerade fahren:
+- Zieht jemand in einem Revier des eigenen Clans ab, geht sofort der Alarm los. Der Angreifer ist auf der Karte zu sehen,
+  solange er im Revier ist oder ein Ticker ihn im Blick hat, samt den Tickern. Im eigenen Boss-Revier sieht man jeden,
+  solange man selbst dort ist. Die große Karte listet, wer gerade online ist.
+- Die Verfolger des anderen (Polizei, Ticker, Banden) sind als Geisterwagen zu sehen; sie jagen nur ihn.
+- Rennen: Einsatz wählen, der andere nimmt an, lehnt ab oder schlägt einen anderen vor. Beide stehen bei 3-2-1 nebeneinander
+  auf der Straße, die Tore sieht nur, wer mitfährt, alle anderen Säulen sind solange weg.
+- Säulen öffnen nur auf die Aktionstaste, und hinter einem offenen Fenster läuft die Nacht weiter.
+
+Handy-Nachrichten (Web-Push): `clans/sw.js`, der Push-Teil in `supabase-clankrieg.sql` und die Edge Function
+`supabase/functions/ck-push/`. Ohne `select ck_push_einrichten(<Adresse der Function>, <öffentlicher Schlüssel>)` im SQL
+Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs` prüft Verschlüsselung und Versand.
 
 - `supabase-clankrieg.sql` (im Wurzelordner): Tabellen `ck_…` und Funktionen `ck_…`. Berührt weder Spielstände noch den
   Revierkampf (`rk_…`). Einmal im SQL Editor von Supabase ausführen, erneutes Ausführen schadet nicht.
@@ -16,4 +30,5 @@ Karte bis 150 m, 400 m oder überall) und Störsender (fremdes Radar sieht einen
   Änderungen am Clankrieg gehören in `modul.js` und `bauen.py`, nicht direkt in `clans/index.html`.
 - `test-regeln.sql`: prüft die Regeln gegen eine lokale Wegwerf-Datenbank (leert die Tabellen, nie in Supabase ausführen).
 - `test-zwei-browser.js`: drei Browser (einer im Handyformat) spielen gegen `../revierkampf/supabase-ersatz.js`:
-  gründen, per Link beitreten, Revier holen, Live-Alarm, verteidigen, Rennen mit Countdown, Polizei des anderen, erwischen, Posten mit Kasse und Ausbau, Beute, Radar und Störsender.
+  gründen, per Link beitreten, Revier holen, Live-Alarm, verteidigen, Rennen (Einsatz, Gegenvorschlag, Start, Tore), Verfolger des anderen, erwischen,
+  Posten mit Kasse und Ticker-Ausbau, Fenster live, Beute, Alarm mit Angreifer und Tickern auf der Karte, Online-Liste, Radar und Störsender, Handy-Nachrichten.
