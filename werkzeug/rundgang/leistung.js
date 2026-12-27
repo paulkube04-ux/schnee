@@ -1,0 +1,13 @@
+const { chromium, devices } = require('playwright'), http=require('http'),fs=require('fs'),path=require('path');
+(async()=>{const [,,ROOT,PAGE,LEANQ]=process.argv;
+const srv=http.createServer((q,r)=>fs.readFile(path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/^\/+/,'')),(e,d)=>{r.writeHead(e?404:200,{'Content-Type':/json/.test(q.url)?'application/json':'text/html'});r.end(d)})).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--js-flags=--expose-gc','--enable-precise-memory-info']}),ctx=await b.newContext({...devices['Pixel 7 landscape']}),pg=await ctx.newPage(),u0='http://localhost:'+srv.address().port;
+await pg.route('**/*',r=>{const u=r.request().url();return u.includes('three.min.js')?r.fulfill({body:fs.readFileSync(process.env.THREE || 'three.min.js'),contentType:'application/javascript'}):u.startsWith(u0)?r.continue():r.abort()});
+pg.on('pageerror',e=>console.log('PAGEERR',e.message));
+if(LEANQ)await pg.addInitScript(()=>localStorage.setItem('schneetreiben-absturz',Date.now()));
+const t0=Date.now();await pg.goto(u0+'/'+PAGE);await pg.waitForFunction('window.READY===1||window.READY===-1',null,{timeout:170000});const t=Date.now()-t0;
+const o=await pg.evaluate(()=>{window.requestAnimationFrame=()=>0;let bytes=0;const seen=new Set();scene.traverse(m=>{const g=m.geometry;if(!g||seen.has(g))return;seen.add(g);for(const k in g.attributes){const a=g.attributes[k];bytes+=a.count*a.itemSize*(a.array&&a.array.BYTES_PER_ELEMENT||4)}if(g.index)bytes+=g.index.count*(g.index.array&&g.index.array.BYTES_PER_ELEMENT||4)});
+const pts=[];for(const s of W.streets){const g=s.segs[Math.floor(s.segs.length/2)];if(g&&!g.out)pts.push([(g.ax+g.bx)/2,(g.ay+g.by)/2,g.dx,g.dy])}
+const pick=pts.filter((_,i)=>i%Math.ceil(pts.length/40)===0);let T=[],C=[];for(const [x,y,dx,dy] of pick){camera.position.set(x-dx*8,terrH(x,y)+4.6,-(y-dy*8));camera.lookAt(x+dx*30,terrH(x,y)+2,-(y+dy*30));camera.updateMatrixWorld();typeof lodTick==='function'&&lodTick.length===0&&lodTick();coopRender();T.push(renderer.info.render.triangles);C.push(renderer.info.render.calls)}
+window.gc&&gc();const m=a=>Math.round(a.reduce((p,c)=>p+c,0)/a.length);return{READY,SPAR,LEAN,n:pick.length,dreieckeMittel:m(T),dreieckeMax:Math.max(...T),aufrufeMittel:m(C),aufrufeMax:Math.max(...C),netzeMB:+(bytes/1e6).toFixed(1),heapMB:+(performance.memory.usedJSHeapSize/1e6).toFixed(0),texturen:renderer.info.memory.textures}});
+console.log(ROOT.slice(-6),PAGE,JSON.stringify({ladeMs:t,...o}));await b.close();srv.close()})().catch(e=>{console.error(e);process.exit(1)});

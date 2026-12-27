@@ -28,8 +28,8 @@ const ok = (what, c, extra) => { console.log((c ? 'ok: ' : 'FEHLER: ') + what + 
   await pg.evaluate(() => { [...document.querySelectorAll('#rvk button')].find(x => /Proberunde/.test(x.textContent)).click(); }); await pg.waitForTimeout(200);
   await pg.evaluate(() => { [...document.querySelectorAll('.rvk-eck button')].find(x => x.textContent === 'Kollwitzplatz').click(); }); await pg.waitForTimeout(100);
   await pg.evaluate(() => { document.querySelector('#rvk .rvk-ok').click(); }); await pg.waitForFunction('RVK.view === true');
-  ext.length = 0; await pg.evaluate(async () => { CL.name = 'Test'; CL.pin = '1234'; await cloudPush(); cloudSoon(); CL.name = ''; CL.pin = ''; clearTimeout(CL.t); });
-  ok('Online-Version schreibt die Karriere nie aufs Konto', !ext.some(u => /schnee_save/.test(u)), ext.filter(u => /rpc/.test(u)));
+  ext.length = 0; await pg.evaluate(async () => { CL.name = 'Test'; CL.pin = '1234'; const c0 = cloudCall; window.SY = []; cloudCall = async (fn, a) => { SY.push([fn, a.p_ed]); return { err: 'netz' }; }; await cloudSync(); cloudCall = c0; CL.name = ''; CL.pin = ''; clearTimeout(CL.t); });
+  const sy = await pg.evaluate(() => SY); ok('Online-Version speichert im Konto nur auf ihrem eigenen Platz', sy.length > 0 && sy.every(x => x[0] === 'schnee_sync' && x[1] === 'online'), sy);
   const all = await dump(), off2 = only(all, 'schneetreiben-'), on = Object.keys(all).filter(k => !k.startsWith('schneetreiben-'));
   ok('Offline-Spielstände unverändert, während online gespielt wird', JSON.stringify(off1) === JSON.stringify(off2));
   ok('Online-Version speichert nur unter eigenen Namen', on.length > 0 && on.every(k => k.startsWith('schnee-online-')), on);
