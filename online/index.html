@@ -1544,6 +1544,16 @@ function segNear(minD, maxD, carOnly, out) {
   }
   return null;
 }
+/* a street ahead of the taxi, in the direction it is driving; dir is the way along it that leads back towards the taxi */
+function segAhead(minD, maxD) {
+  const fast = PL.speed() > 4, a = fast ? Math.atan2(PL.vy, PL.vx) : PL.a, fx = Math.cos(a), fy = Math.sin(a);
+  for (let k = 0; k < 30; k++) {
+    const s = segNear(minD, maxD, true); if (!s) continue;
+    const dx = s.ax + s.dx * s.len / 2 - PL.x, dy = s.ay + s.dy * s.len / 2 - PL.y, d = hyp(dx, dy); if (d < minD * .9 || d > maxD * 1.1 || dx * fx + dy * fy < .75 * d) continue;      // cars are put in the middle of the street
+    return { s, dir: s.dx * dx + s.dy * dy < 0 ? 1 : -1 };
+  }
+  return null;
+}
 function randomSpot() {
   const s = pick(W.spotSegs);
   return curbSpot(s, rnd(8, s.len - 8), Math.random() < .5 ? 1 : -1);
@@ -4508,8 +4518,10 @@ class Car {
     if (this.canDrift) {
       // a tap on the handbrake breaks the rear loose; on the throttle with some counter-steer the slide holds
       const slip = Math.abs(vr), spd = Math.abs(vf), want = (hb && spd > 7) || (this.drift > .3 && slip > 2.2 && spd > 6 && thr > 0) || (slip > 6.5 / (this.de || 1) && spd > 15 / (this.de || 1));
-      this.drift += ((want ? 1 : 0) - this.drift) * Math.min(1, dt * (want ? 7 : 1.8));
-      if (slip < 1.2 && !hb) this.drift = Math.max(0, this.drift - dt * 3);
+      // fast cars slide through a corner by themselves (ad, see curveHelp): a slide of limited depth that ends as soon as you straighten up
+      if (hb) this.man = true; else if (this.drift < .2) this.man = false; const ad = this.man ? 0 : this.ad || 0, tame = this.tame && !this.man, to = tame ? ad : want ? 1 : 0;
+      this.drift += (to - this.drift) * Math.min(1, dt * (to > this.drift ? 7 : tame ? 5 : 1.8));
+      if (slip < 1.2 && !hb && !ad) this.drift = Math.max(0, this.drift - dt * 3);
       grip *= 1 - .7 * this.drift;
       if (this.drift > .3 && thr > 0 && vf < vmax) vf += 3.2 * dt * this.drift;
     }
@@ -4517,11 +4529,11 @@ class Car {
     const rl = roll * dt; vf = Math.abs(vf) < rl ? (thr ? vf : 0) : vf - Math.sign(vf) * rl;
     vf -= vf * .03 * dt;
     if (this.z > .3 && !this.deck) { const e = 1.5; vf -= (terrH(this.x + fx * e, this.y + fy * e) - terrH(this.x - fx * e, this.y - fy * e)) / (2 * e) * 8 * dt; }      // uphill costs speed, downhill gives some
-    const vr0 = vr; vr *= Math.exp(-grip * dt);
+    const vr0 = vr; vr *= Math.exp(-grip * dt); if (this.tame && !this.man && vf > 8) vr = clamp(vr, -vf * .36, vf * .36);      // never sideways further than about 20 degrees
     // a slide swings into forward speed instead of dying, but never adds speed: no more than the car had before, and not past its top speed
     if (this.canDrift && this.drift > .2 && vf > 0) vf = Math.min(Math.max(vf, Math.min(s0, vmax * 1.02)), vf + Math.abs(vr0 - vr) * .6 * this.drift);
     this.steer += (st - this.steer) * Math.min(1, dt * (hb ? 13 : 9));
-    const sp = Math.abs(vf); let rate = this.turn * Math.min(1, sp / 3.2) / (1 + Math.max(0, sp - 9) / 24); if (hb) rate *= 1.4; rate *= 1 + .45 * this.drift;
+    const sp = Math.abs(vf); let rate = this.turn * Math.min(1, sp / 3.2) / (1 + Math.max(0, sp - 9) / 24); if (hb) rate *= 1.4; rate *= 1 + (this.tame && !this.man ? ASSI.turn : .45) * this.drift;
     this.a += this.steer * rate * dt * (vf >= 0 ? 1 : -1);
     this.vx = fx * vf + rx * vr; this.vy = fy * vf + ry * vr; this.vf = vf; this.vr = vr;
     this.x += this.vx * dt; this.y += this.vy * dt;
@@ -4537,10 +4549,12 @@ class Car {
     FEN.car = null; if (FEN.k < 1) { this.vx *= FEN.k; this.vy *= FEN.k; }      // a knocked-down fence costs a little speed, nothing more
     if (hit) {
       const l = hyp(nxs, nys) || 1; nxs /= l; nys /= l; const vn = this.vx * nxs + this.vy * nys;
-      if (vn < 0) { this.vx -= vn * 1.22 * nxs; this.vy -= vn * 1.22 * nys; return -vn; }
+      if (vn < 0) { const gl = this.tame && vn > -.7 * this.speed(), b = gl ? 1.02 : 1.22; this.vx -= vn * b * nxs; this.vy -= vn * b * nys; if (gl) this.glance(); return -vn; }
     }
     return 0;
   }
+  /* a fast car that only brushes something turns along it instead of getting caught on it */
+  glance() { const v = this.speed(); if (v > 6 && this.vf > 0) this.a += angDiff(Math.atan2(this.vy, this.vx), this.a) * .3; }
   /* push this car out of a round obstacle that does not give way */
   pushOut(ox, oy, orad, ovx, ovy, om) {
     const bounce = om ? 1.3 * om / (this.mass + om) * 1.6 : 1.3;      // a heavy car loses less speed against a light obstacle
@@ -4580,6 +4594,7 @@ class Car {
         }
       }
     }
+    if (imp > 0 && this.tame && imp < .7 * this.speed()) this.glance();
     return imp;
   }
 }
@@ -5012,6 +5027,9 @@ function truckModel() {
   g.userData.bars = [L, R]; g.userData.nozzle = [4.8, 3.9]; return g;
 }
 const _dc = { tx: 0, ty: 0 };
+/* whoever chases you makes up part of what your car is faster than the plain taxi: nothing in a slow car, a tenth per star for the police,
+   half of it for a gang. A better car always stays the faster one, and the turbo is not counted */
+const pace = (k, v) => G.cs ? Math.max(0, G.cs[v] - BASE[v]) * k : 0;
 class Cop extends Car {
   constructor() {
     super({ acc: 9.6, vmax: 23, grip: 6.3, turn: 2.5 });
@@ -5038,7 +5056,7 @@ class Cop extends Car {
     this.type = type || 'sw'; this.heavy = this.type !== 'sw'; this.g.visible = this.type === 'sw'; this.van.visible = this.type === 'van'; this.truck.visible = this.type === 'ww';
     this.mass = this.type === 'ww' ? 6 : this.type === 'van' ? 2.4 : 1.2;
     this.cl = this.type === 'ww' ? 3.2 : this.type === 'van' ? 1.7 : 1.25; this.cr = this.type === 'ww' ? 1.35 : this.type === 'van' ? 1.12 : 1.0;
-    this.acc = this.type === 'ww' ? 5.5 : this.type === 'van' ? 8 : 9.6; this.grip = this.type === 'ww' ? 7 : 6.3; this.turn = this.type === 'ww' ? 1.7 : this.type === 'van' ? 2.1 : 2.5;
+    this.acc = this.acc0 = this.type === 'ww' ? 5.5 : this.type === 'van' ? 8 : 9.6; this.grip = this.type === 'ww' ? 7 : 6.3; this.turn = this.type === 'ww' ? 1.7 : this.type === 'van' ? 2.1 : 2.5;
     const t = seg.len / 2; this.x = seg.ax + seg.dx * t; this.y = seg.ay + seg.dy * t; this.a = Math.atan2(seg.dy * dir, seg.dx * dir);
     this.civ = this.type === 'sw' && Math.random() < .3; this.revealed = false; this.intercept = Math.random() < .5;
     this.body.material = bodyMat(this.civ ? pick(CARCOL) : 0xc4ccd6); this.stripe.visible = this.barL.visible = this.barR.visible = !this.civ; this.dash.visible = false;
@@ -5071,7 +5089,7 @@ class Cop extends Car {
         if (dP < 30) { this.tx = PL.x + PL.vx * .35; this.ty = PL.y + PL.vy * .35; }
         else { const r = routeBetween(this.x, this.y, gx, gy); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }
       }
-      tx = this.tx; ty = this.ty; thr = 1; this.vmax = (23.5 + G.heat * 1.0 + this.vmaxB) * (this.type === 'ww' ? .72 : this.type === 'van' ? .93 : 1);       // the taxi does 27: on a straight you pull away
+      tx = this.tx; ty = this.ty; thr = 1; const up = this.type === 'ww' ? 0 : G.heat * .1; this.acc = this.acc0 + pace(up, 'acc'); this.vmax = (23.5 + G.heat * 1.0 + this.vmaxB + pace(up, 'vmax')) * (this.type === 'ww' ? .72 : this.type === 'van' ? .93 : 1);       // the taxi does 27: on a straight you pull away
     } else if (this.deck) { deckChase(this, _dc); tx = _dc.tx; ty = _dc.ty; thr = sp < 10.5 ? .6 : 0; this.vmax = 25; this.nn = -1; const ns = nearestSeg(this.x, this.y, true, 3); if (ns) this.pn = ns.seg.a;      // chase over: down again
     } else {
       if (this.nn < 0 || hyp(W.nx[this.nn] - this.x, W.ny[this.nn] - this.y) < 9) {
@@ -5079,7 +5097,7 @@ class Cop extends Car {
         const e = opts.length ? pick(opts) : W.adj[cur][0]; this.pn = cur; this.nn = e ? e.to : cur;
       }
       const dx = W.nx[this.nn] - W.nx[this.pn], dy = W.ny[this.nn] - W.ny[this.pn], l = hyp(dx, dy) || 1;
-      tx = W.nx[this.nn] + dy / l * 1.9; ty = W.ny[this.nn] - dx / l * 1.9; thr = sp < 10.5 ? .6 : 0; this.vmax = 25;
+      tx = W.nx[this.nn] + dy / l * 1.9; ty = W.ny[this.nn] - dx / l * 1.9; thr = sp < 10.5 ? .6 : 0; this.vmax = 25; this.acc = this.acc0;
     }
     const diff = angDiff(Math.atan2(ty - this.y, tx - this.x), this.a);
     st = clamp(diff * 2.4, -1, 1);
@@ -5108,15 +5126,17 @@ class Cop extends Car {
     this.cone.visible = !fl && (!this.civ || G.up.funk >= 2); this.near = dP + (Math.abs((PL.z || 0) - (this.z || 0)) > 2.5 && (PL.deck || this.deck || PL.fall || this.fall) ? 12 : 0);     // police radio, stage 2: the fan of unmarked cars shows too
   }
 }
+const FRONT_T = 18;         // seconds between two that come from ahead
 function spawnCop(minD, maxD) {
   let free = null; for (const c of COPS) if (!c.on) { free = c; break; }
   if (!free) return null;
-  const s = segNear(minD, maxD, true); if (!s) return null;
+  // from three stars on, every few seconds one comes towards you and already knows where you are
+  const front = G.heat >= 3 && G.hot && !PL.deck && G.t > G.frontT ? segAhead(130, 200) : null, s = front ? front.s : segNear(minD, maxD, true); if (!s) return null;
   // the higher the wanted level, the heavier the gear: riot vans from 2 stars (rarely one on patrol), water cannons only from 4
   const n = t => COPS.filter(c => c.on && c.type === t).length; let type = 'sw';
   if (G.heat >= 4 && n('ww') < (G.heat >= 5 ? 2 : 1)) type = 'ww';
   else if ((G.heat >= 2 && n('van') < (G.heat >= 3 ? 2 : 1)) || (G.heat <= 1 && n('van') < 1 && Math.random() < .15)) type = 'van';
-  free.spawn(s, Math.random() < .5 ? 1 : -1, type); return free;
+  free.spawn(s, front ? front.dir : Math.random() < .5 ? 1 : -1, type); if (front) { G.frontT = G.t + FRONT_T; if (!free.civ) free.mode = 'chase'; } return free;
 }
 
 /* ================= game: state, jobs, police, UI, sound ================= */
@@ -5138,7 +5158,7 @@ function resetGame() {
     stats: { fares: 0, fareEur: 0, tips: 0, deliv: 0, kokEur: 0, buy: 0, fines: 0, shop: 0, km: 0, busts: 0, peds: 0, sterni: 0, pfand: 0, stolen: 0, rammed: 0, esc3: 0, blitz: 0, goalEur: 0, driftEur: 0, longDrift: 0, losWin: 0, mischa: 0, raceEur: 0, races: 0, heistEur: 0, lagerEur: 0, miles: 0, vorschuss: 0, mischaEnd: 0, vip: 0, heists: 0, raceWin: 0, karEur: 0, laufEur: 0, newSt: 0, newPoi: 0, favs: 0, mjobs: 0, rob: 0, robEur: 0, abz: 0, abzEur: 0, abzEsc: 0, def: 0, took: 0, lostRv: 0, recr: 0 },
     mate: 0, kit: 0, losN: {}, debt: 0, debtDue: 0, rep: 50, inkasso: false, goonT: 0, wet: 0, debtWarned: false,
     dScore: 0, dTime: 0, dOff: 0,
-    copCd: 0, cleanMin: 0, cleanBest: 0, chaseMax: 0, rbT: 0, radarCd: 0, rivT: 30, goals: [], goalT: 0,
+    copCd: 0, frontT: 0, met: false, hot: false, cleanMin: 0, cleanBest: 0, chaseMax: 0, rbT: 0, radarCd: 0, rivT: 30, goals: [], goalT: 0,
     fare: null, orders: [], hails: [], offer: null, depotSeen: false, gpsMode: 0, gps: null, gpsPick: null, juke: 0, copSayCd: 0, att: 0, seen: false, warnCd: 0, routeT: 0, karma: 0, funkT: 0,
     offs: 0, rt: {}, tg: {}, actOrd: null, declines: 0, slowOffer: false, loot: 0, heist: null, race: null, raceT: 75, bankDone: {}, raced: {}, freeze: 0, rumT: 0, runT: 0, usedTurbo: false, tutor: false, tutS: -1, live: false,
     lauf: 0, laufT: 0, laufMax: 0, laufBest: 0, ups: [], xp0: 0, share: '', closing: false, vipSoon: false, dayHad: false, rev: null,
@@ -5976,11 +5996,12 @@ class Goon extends Car {
     }
     g.visible = false; scene.add(g); this.g = g; this.on = false; this.stun = 0; this.re = 0; this.tx = 0; this.ty = 0; this.rev = 0; this.stuck = 0; this.leave = false; this.sayCd = 0; this.near = 999;
   }
-  spawn(a, b) { const s = segNear(a || 140, b || 260, true); if (!s) return; const t = s.len / 2; this.x = s.ax + s.dx * t; this.y = s.ay + s.dy * t; this.a = Math.atan2(s.dy, s.dx); this.vx = this.vy = 0; this.on = true; this.g.visible = true; this.leave = false; this.stun = 0; }
+  spawn(a, b, ahead) { const f = ahead ? segAhead(a, b) : null, s = f ? f.s : segNear(a || 140, b || 260, true); if (!s) return; const t = s.len / 2; this.x = s.ax + s.dx * t; this.y = s.ay + s.dy * t; this.a = Math.atan2(s.dy, s.dx) + (f && f.dir < 0 ? Math.PI : 0); this.vx = this.vy = 0; this.on = true; this.g.visible = true; this.leave = false; this.stun = 0; }
   kill() { this.on = false; this.g.visible = false; }
   update(dt) {
     if (!this.on) return;
     const dP = hyp(PL.x - this.x, PL.y - this.y), sp = this.speed(); this.near = dP;
+    const up = this.loot || this.leave ? 0 : .5; this.vmax = 25 + pace(up, 'vmax'); this.acc = 10.5 + pace(up, 'acc');      // only while hunting: the getaway car with your things stays catchable
     if (this.loot ? dP > 420 : this.leave && dP > 160 || dP > 600) { this.kill(); return; }
     this.re -= dt;
     if (this.re <= 0) {
@@ -6036,7 +6057,7 @@ function dlgInkasso() {
 }
 
 /* ---------- Mate turbo: carried along (max 3), short and strong, with lots of grip ---------- */
-const TURBO_T = 6;
+const TURBO_T = 6, TURBO_V = .2, TURBO_A = 1.4;      // a fifth more top speed and a strong shove; it ploughs through everything all the same
 function adminRace(sp, mult) {
   if (G.race) endRace(false, null, true); if (G.fare) { rmMarker(G.fare.mk); G.fare = null; } G.heat = 0; G.raced = {};
   const s = spotNear(PL.x, PL.y); let m;
@@ -6177,11 +6198,14 @@ function updPolice(dt) {
   }
   const want = G.heat > 0 ? Math.min(3 + G.heat, 7) : 4;                 // four patrols around you at all times
   G.copT -= dt;
-  if (active < want && G.copT <= 0) { G.copT = 1.0; G.heat > 0 ? spawnCop(120, 240) : spawnCop(170, 380); }
+  // once you have shaken them off, nobody new turns up until that star is gone; and one from ahead only comes while others are on your heels
+  if (G.heat === 0) G.met = false; else if (nearChase < 90) G.met = true;
+  G.hot = nearChase < 110; const quiet = G.heat > 0 && G.met && !G.hot;
+  if (active < want && G.copT <= 0 && !quiet) { G.copT = 1.0; G.heat > 0 ? spawnCop(120, 240) : spawnCop(170, 380); }
   if (G.heat > 0) {
     deckCops(dt);
     if (nearChase > 110) G.escape += dt; else G.escape = Math.max(0, G.escape - dt * 1.5);
-    if (G.escape > 7 + G.heat) { G.heat--; G.escape = 0; toast(G.heat ? 'Fahndung sinkt.' : 'Abgehängt. Die Luft ist rein.', 'good'); if (!G.heat) { sfx('good'); if (G.chaseMax >= 3) { G.stats.esc3++; addXp(20); } G.chaseMax = 0; lootSafe(); } }
+    if (G.escape > 7 + G.heat) { G.heat--; G.escape = 0; G.met = false; toast(G.heat ? 'Fahndung sinkt.' : 'Abgehängt. Die Luft ist rein.', 'good'); if (!G.heat) { sfx('good'); if (G.chaseMax >= 3) { G.stats.esc3++; addXp(20); } G.chaseMax = 0; lootSafe(); } }
     // caught: boxed in and standing still
     if (nearChase < 7.8 && PL.speed() < 2.2) { G.bustT += dt; if (G.bustT > 1.5) { G.bustT = 0; dlgBust(); } } else G.bustT = Math.max(0, G.bustT - dt);
   } else {
@@ -6338,7 +6362,10 @@ function updPfand() {
   for (let i = 0; i < PF.n; i++) {
     if (!PF.on[i]) continue; const dx = PF.x[i] - PL.x, dy = PF.y[i] - PL.y; if (dx * dx + dy * dy > 6.2) continue;
     PF.on[i] = 0; pfSet(i, 0); PF.mesh.instanceMatrix.needsUpdate = PF.glow.instanceMatrix.needsUpdate = true;
-    G.money += .25; G.stats.pfand++; pop('+0,25 € Pfand', 'plus'); sfx('pfand');
+    G.money += .25; G.stats.pfand++;
+    // one bottle in four, by chance, is a full Turbo-Mate; not in races and duels (the number of Mate is agreed there) nor before the tutorial has shown it
+    if (Math.random() < .25 && G.mate < G.mateMax && !G.race && !G.rm && !G.tutor) { G.mate++; pop('+1 Turbo-Mate', 'plus'); sfx('good'); }
+    else { pop('+0,25 € Pfand', 'plus'); sfx('pfand'); }
     if (G.stats.pfand % 10 === 0) toast(G.stats.pfand + ' Flaschen gesammelt. Der Flaschensammler in dir erwacht.', 'good');
   }
 }
@@ -6485,7 +6512,7 @@ function updSkid(dt) {
   SKID.smoke.geometry.attributes.position.needsUpdate = true;
   // score: drift angle times speed while the slide lasts
   const sp = PL.speed(), ang = sp > 1 ? Math.abs(angDiff(Math.atan2(PL.vy, PL.vx), PL.a)) : 0;
-  if (PL.drift > .45 && sp > 7 && ang > .2 && ang < 1.9) { G.dScore += ang * sp * dt * 3; G.dTime += dt; G.dOff = 0; }
+  if (PL.drift > .45 && !PL.tame && sp > 7 && ang > .2 && ang < 1.9) { G.dScore += ang * sp * dt * 3; G.dTime += dt; G.dOff = 0; }
   else if (G.dTime > 0) { G.dOff += dt; if (G.dOff > .45) endDrift(false); }
   const el = $('drift'); el.hidden = G.dTime < .5;
   if (!el.hidden) { setT($('drift-n'), String(Math.round(G.dScore))); setT($('drift-t'), G.dTime.toFixed(1).replace('.', ',') + ' s'); }
@@ -7154,6 +7181,44 @@ function stepWorld(dt, driving) {
   for (const a of ALARM) a.m.visible = a.until > G.t && ((G.t * 5 | 0) & 1) === 1;
   for (const b of BUB) if (b.t > 0) { b.t -= dt; if (b.t <= 0) b.el.style.display = 'none'; }
 }
+/* 0 for the taxi and slower cars, 1 for the really fast ones */
+const fastCar = cs => clamp((cs.vmax - BASE.vmax) / 6, 0, 1);
+/* the steering of a fast car gets calmer the faster it goes, so a thumb on a phone does not throw it across the road */
+const calmTurn = (cs, vf) => cs.turn * (1 - .3 * fastCar(cs) * smooth(16, 32, vf));
+/* help in corners for fast cars: steer hard and hold it, and the car goes into a controlled slide that turns tighter and only sheds a little speed,
+   with the foot still on the gas. A quick flick does nothing, the taxi and slower cars never notice, and the drift button and the turbo take over as before */
+function curveHelp(c, cs, thr, st, off, dt) {
+  const k = fastCar(cs), a = Math.abs(st); c.tame = k > .3 && !off && !c.deck; c.held = off || a < .5 ? 0 : (c.held || 0) + dt; c.ad = 0;
+  if (!k || c.held < .08 || c.deck || thr <= 0) return thr;
+  const in_ = clamp((c.held - .08) / .15, 0, 1); c.ad = ASSI.slide * k * smooth(.5, .9, a) * clamp((c.vf - 13) / 6, 0, 1) * in_;
+  const over = c.vf - 25; if (over <= 0) return thr;
+  return Math.min(thr, thr + (-ASSI.brake / cs.brk - thr) * k * clamp(over / 4, 0, 1) * smooth(.6, 1, a) * in_);
+}
+/* top gear: after four seconds flat out on a main road with only small corrections at the wheel, a fast car finds up to 20 km/h more.
+   A real bend or lifting off ends it. Not in races, where the rivals are matched to your car */
+function topGear(c, cs, thr, st, dt) {
+  const k = G.race || G.rm || c.deck || c.fall ? 0 : fastCar(cs), a = Math.abs(st);
+  if (k) { const q = nearestSeg(c.x, c.y, true, 1); c.offMain = q && q.seg.st.c <= 2 && q.d < q.seg.st.w + 2 ? 0 : (c.offMain || 0) + dt; }      // crossing a side street does not count as leaving
+  if (!k || thr < .8 || c.offMain > .6 || c.vf < cs.vmax * .75 || c.held > .25) c.flat = 0; else if (a < .4) c.flat = (c.flat || 0) + dt;
+  const to = c.flat > 4 ? 5.6 * k : 0, e = c.extra || 0; c.extra = to > e ? Math.min(to, e + 3 * dt) : Math.max(to, e - 5 * dt);
+  return c.extra;
+}
+const ASSI = { brake: .5, side: .8, lane: .22, slide: .6, turn: 1 };
+/* a light hand on the wheel of fast cars: away from parked cars, traffic and walls the car is about to touch, and along the street while you are not steering.
+   It adds to your steering and never takes it over; whoever is chasing you, or you are chasing, can still be rammed */
+function steerHelp(c, cs, st, off) {
+  const k = fastCar(cs), v = c.speed(); if (!k || off || c.deck || c.fall || v < 11 || c.vf < 8) return st;
+  const ux = c.vx / v, uy = c.vy / v, L = 5 + v * .55; let n = 0;                       // n > 0: turn left
+  const see = (x, y, w) => { const dx = x - c.x, dy = y - c.y, f = dx * ux + dy * uy; if (f < 1 || f > L) return; const l = ux * dy - uy * dx, m = w - Math.abs(l); if (m <= 0) return; const q = -(Math.sign(l) || 1) * Math.min(1, m / 1.4) * (1 - f / L); if (Math.abs(q) > Math.abs(n)) n = q; };
+  const x0 = Math.floor(Math.min(c.x, c.x + ux * L) / PC) - 1, x1 = Math.floor(Math.max(c.x, c.x + ux * L) / PC) + 1, y0 = Math.floor(Math.min(c.y, c.y + uy * L) / PC) - 1, y1 = Math.floor(Math.max(c.y, c.y + uy * L) / PC) + 1;
+  for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const arr = W.phash.get(hkey(i, j)); if (arr) for (const p of arr) if (p.car) see(p.x, p.y, 3.1); }
+  for (const t of TRAF) if (t.on && !t.fly && Math.abs(t.x - c.x) < L && Math.abs(t.y - c.y) < L) see(t.x, t.y, 3.2);
+  const w = .24, cw = Math.cos(w), sw = Math.sin(w), a = camRay(c.x, c.y, ux * cw - uy * sw, uy * cw + ux * sw, L), b = camRay(c.x, c.y, ux * cw + uy * sw, uy * cw - ux * sw, L);
+  if (Math.min(a, b) < L * .9) { const q = clamp((a - b) / L, -1, 1); if (Math.abs(q) > Math.abs(n)) n = q; }
+  let add = n * ASSI.side;
+  if (Math.abs(st) < .2 && Math.abs(n) < .15) { const q = nearestSeg(c.x, c.y, true, 1); if (q && q.d < q.seg.st.w + 1) { let d = angDiff(Math.atan2(q.seg.dy, q.seg.dx), Math.atan2(uy, ux)); if (d > Math.PI / 2) d -= Math.PI; else if (d < -Math.PI / 2) d += Math.PI; if (Math.abs(d) < .3) add += clamp(d * 4, -1, 1) * ASSI.lane; } }
+  return clamp(st + add * k, -1, 1);
+}
 function simulate(dt) {
   G.t += dt; G.clock += dt * (G.rm ? 0 : G.rek ? REK.spd : .75); careerTick(dt); revTick(dt); guideTick(dt);
   if (G.admin) { G.money = 999999; if (ADM.turbo) G.turbo = TURBO_T; }
@@ -7161,15 +7226,16 @@ function simulate(dt) {
   if (G.freeze > 0) { G.freeze -= dt; thr = Math.min(thr, 0); hb = true; }                // waiting for the start signal
   const tb = G.turbo > 0 ? 1 : 0, lame = G.dmg > 75 ? .8 : 1; if (tb) G.turbo -= dt;
   // turbo: the car leaps forward, brakes like an anchor, and the tyres bite so hard that it stays on line through corners
-  const cs = G.cs; PL.acc = cs.acc * (1 + tb * 2.6) * lame; PL.vmax = cs.vmax * (1 + tb * .42) * lame; PL.mass = cs.mass * (tb ? 8 : 1); PL.brk = tb ? 2.8 : 1;
+  const cs = G.cs; PL.acc = cs.acc * (1 + tb * TURBO_A) * lame; PL.vmax = (cs.vmax + Math.max(tb * TURBO_V * cs.vmax, topGear(PL, cs, thr, st, dt))) * lame; PL.mass = cs.mass * (tb ? 8 : 1); PL.brk = tb ? 2.8 : cs.brk;
+  thr = curveHelp(PL, cs, thr, st, hb || tb, dt);
   if (G.wet > 0) G.wet -= dt;
-  PL.grip = tb ? (cs.grip + G.grip2) * 3.2 : (cs.grip + G.grip2) * (G.wet > 0 ? .45 : 1); PL.turn = cs.turn * (1 + tb * .25);
+  PL.grip = tb ? (cs.grip + G.grip2) * 3.2 : (cs.grip + G.grip2) * (G.wet > 0 ? .45 : 1); PL.turn = tb ? cs.turn * 1.25 : calmTurn(cs, PL.vf);
   if (tb && !hb) { PL.drift = 0; PL.canDrift = false; } else PL.canDrift = true;
   if (PL.deck && W.via.project(PL.x, PL.y).d > 12) PL.deck = false;
   if (!G.ut) deckEnter(PL);
   const x0 = PL.x, y0 = PL.y; COL.edge = false;
   let imp = 0;
-  if (G.ut) { PL.fall = false; stepUturn(dt); } else { imp = PL.step(dt, thr, st, hb); if (G.t > G.utCd) { if (COL.edge) startUturn(); else gateCheck(); } }
+  if (G.ut) { PL.fall = false; stepUturn(dt); } else { imp = PL.step(dt, thr, steerHelp(PL, cs, st, hb), hb); if (G.t > G.utCd) { if (COL.edge) startUturn(); else gateCheck(); } }
   if (!PL.deck && !PL.fall) PL.z = terrH(PL.x, PL.y);
   const hi = (PL.deck || PL.fall) && PL.z > 1.2;
   imp = Math.max(imp, PL.hitParked());
@@ -7181,7 +7247,7 @@ function simulate(dt) {
     if (i <= 0) continue;
     const dv = i * 1.25 * softHit(i) * PL.mass / (PL.mass + t.mass);
     if (dv > 1.6 || tb) {
-      const dx = t.x - PL.x, dy = t.y - PL.y, d = hyp(dx, dy) || 1, sp = PL.speed() || 1, k = tb ? Math.max(dv, 6 + sp * .35) : dv;
+      const dx = t.x - PL.x, dy = t.y - PL.y, d = hyp(dx, dy) || 1, sp = PL.speed() || 1, k = tb ? Math.max(dv, 9 + sp * .35) : dv;
       t.knock(t.vx + (dx / d * .55 + PL.vx / sp * .45) * k, t.vy + (dy / d * .55 + PL.vy / sp * .45) * k); sparks(t.x, t.y, tb ? 18 : 8);
       if (tb) { sfx('crash', .8); CAM.shake = Math.min(1, CAM.shake + .3); rumble(.6, .5, 160); } else imp = Math.max(imp, i * .75);
       if (Math.random() < .4) say(t.x, t.y, pick(['Bist du irre?!', 'Meine Karre!', 'Ey!!', 'Polizei!!', 'Hast du Tomaten auf den Augen?']));
@@ -7716,15 +7782,15 @@ function coopStep(dt) {
   if (hit(2)) asP2(() => useKit());
   if (G.freeze > 0) { thr = Math.min(thr, 0); hb = true; }
   const cs = P2S.cs, tb = P2S.turbo > 0 ? 1 : 0, lame = P2S.dmg > 75 ? .8 : 1; if (tb) P2S.turbo -= dt;
-  Object.assign(PL2, { acc: cs.acc * (1 + tb * 2.6) * lame, vmax: cs.vmax * (1 + tb * .42) * lame, mass: cs.mass * (tb ? 8 : 1), brk: tb ? 2.8 : 1, grip: tb ? (cs.grip + G.grip2) * 3.2 : cs.grip + G.grip2, turn: cs.turn * (1 + tb * .25), canDrift: !(tb && !hb) });
+  Object.assign(PL2, { acc: cs.acc * (1 + tb * TURBO_A) * lame, vmax: (cs.vmax + Math.max(tb * TURBO_V * cs.vmax, topGear(PL2, cs, thr, st, dt))) * lame, mass: cs.mass * (tb ? 8 : 1), brk: tb ? 2.8 : cs.brk, grip: tb ? (cs.grip + G.grip2) * 3.2 : cs.grip + G.grip2, turn: tb ? cs.turn * 1.25 : calmTurn(cs, PL2.vf), canDrift: !(tb && !hb) });
   if (tb && !hb) PL2.drift = 0;
-  const x0 = PL2.x, y0 = PL2.y, edge = COL.edge; PL2.step(dt, clamp(thr, -1, 1), clamp(st, -1, 1), hb); COL.edge = edge;
+  const x0 = PL2.x, y0 = PL2.y, edge = COL.edge; PL2.step(dt, curveHelp(PL2, cs, clamp(thr, -1, 1), st, hb || tb, dt), steerHelp(PL2, cs, clamp(st, -1, 1), hb), hb); COL.edge = edge;
   let imp = PL2.hitParked();
   for (const t of TRAF) if (t.on && Math.abs(t.x - PL2.x) < 7 && Math.abs(t.y - PL2.y) < 7) {
     if (t.fly) { imp = Math.max(imp, carCar(PL2, t) * .6); continue; }
     const c = Math.cos(t.a) * t.cl, s = Math.sin(t.a) * t.cl, i = Math.max(PL2.pushOut(t.x + c, t.y + s, t.cr, t.vx, t.vy, t.mass), PL2.pushOut(t.x - c, t.y - s, t.cr, t.vx, t.vy, t.mass));
     if (i <= 0) continue;
-    if (tb || i > 6) { const dx = t.x - PL2.x, dy = t.y - PL2.y, d = hyp(dx, dy) || 1, k = tb ? 6 + PL2.speed() * .35 : i; t.knock(t.vx + dx / d * k, t.vy + dy / d * k); sparks(t.x, t.y, 8); }
+    if (tb || i > 6) { const dx = t.x - PL2.x, dy = t.y - PL2.y, d = hyp(dx, dy) || 1, k = tb ? 9 + PL2.speed() * .35 : i; t.knock(t.vx + dx / d * k, t.vy + dy / d * k); sparks(t.x, t.y, 8); }
     else { imp = Math.max(imp, i); if (i > 1.2 && t.stun <= 0) t.stun = 2.6; }
   }
   if (!G.race) for (const tr of TRAINS) if (tr.kind === 'tram') for (const p of tr.pos) {
@@ -8341,7 +8407,7 @@ const CARS = {
   muscle: { n: 'Muscle-Coupé', price: 2600, acc: 15.5, vmax: 35, grip: 6.4, turn: 2.6, stock: 4, armor: .9, mass: 1.15, de: 1.7, col: 0x1d2a4a, pitch: .7, tags: ['Driftmaschine', 'Schnell'], d: 'V8, Heckantrieb, null Vernunft. Driftet fast von allein.' },
   stromer: { n: 'Stromer', price: 3400, acc: 19, vmax: 33, grip: 8.2, turn: 2.8, stock: 6, armor: 1, mass: 1.2, col: 0xd8dbe2, pitch: 2.2, vol: .25, att: .55, tags: ['Flüsterleise', 'Brutaler Antritt'], d: 'Elektro-Limousine. Brutaler Antritt, flüsterleise: Streifen werden später misstrauisch.' },
   schlitten: { n: 'Schlitten vom Weihnachtsmann', price: 0, quest: true, sleigh: true, acc: 14.5, vmax: 32.5, grip: 8.6, turn: 3.0, stock: 10, armor: 1.1, mass: 1.0, offroad: true, att: 1.4, col: 0xc8202a, pitch: 1.5, vol: .45, tags: ['Großer Geschenkesack', 'Gleitet durch den Park', 'Fällt auf'], d: 'Rot und gold, zwei Rentiere vorne dran, Rudolph mit Nase. Gewonnen, nicht gekauft.' },
-  super: { n: 'Supersportler', price: 9000, acc: 22, vmax: 42, grip: 9.6, turn: 3.1, stock: 2, armor: 1.6, mass: .65, att: 1.5, de: 1.2, col: 0xd11a1a, pitch: 1.35, tags: ['Schnellster im Kiez', 'Fällt sofort auf', 'Federleicht: rammt schlecht'], d: 'Italienisch, zwölf Zylinder, flach wie eine Flunder. Jede Streife dreht sich nach dir um. Wer damit rammt, verliert.' },
+  super: { n: 'Supersportler', price: 9000, acc: 25, vmax: 35.3, grip: 11, turn: 3.1, brk: 1.5, stock: 2, armor: 1.6, mass: .65, att: 1.5, de: 1.2, col: 0xd11a1a, pitch: 1.35, tags: ['Schnellster im Kiez', 'Fällt sofort auf', 'Federleicht: rammt schlecht'], d: 'Italienisch, zwölf Zylinder, flach wie eine Flunder. Bremst und klebt wie kein anderer. Jede Streife dreht sich nach dir um. Wer damit rammt, verliert.' },
 };
 const CAR_ORDER = ['taxi', 'roller', 'pappe', 'benz', 'suv', 'kasten', 'hatch', 'pickup', 'muscle', 'stromer', 'super'];
 /* Body shapes, x forward. Every car is a side profile pushed through its width, so hoods, windscreens and tails slope.
@@ -8973,7 +9039,7 @@ function readCode(code) {
 }
 function carStats(t, lv) {
   t = t || GAR.cur; const c = CARS[t], l = lv || GAR.lv[t];
-  return { acc: c.acc * (1 + .1 * l.motor), vmax: c.vmax * (1 + .06 * l.motor), grip: c.grip * (1 + .12 * l.fahrwerk), turn: c.turn * (1 + .06 * l.fahrwerk), armor: c.armor * (1 - .2 * l.panzer), stock: c.stock + 2 * l.fach, hide: l.fach >= 3, att: c.att || 1, de: c.de || 1, pitch: c.pitch || 1, vol: c.vol == null ? 1 : c.vol, mass: c.mass * (1 + .1 * l.panzer), offroad: !!c.offroad, L: SHAPE[t].L };
+  return { acc: c.acc * (1 + .1 * l.motor), vmax: c.vmax * (1 + .06 * l.motor), grip: c.grip * (1 + .12 * l.fahrwerk), turn: c.turn * (1 + .06 * l.fahrwerk), armor: c.armor * (1 - .2 * l.panzer), stock: c.stock + 2 * l.fach, hide: l.fach >= 3, att: c.att || 1, de: c.de || 1, brk: c.brk || 1, pitch: c.pitch || 1, vol: c.vol == null ? 1 : c.vol, mass: c.mass * (1 + .1 * l.panzer), offroad: !!c.offroad, L: SHAPE[t].L };
 }
 function applyCar(paint) {
   G.cs = carStats(); G.maxStock = G.cs.stock; G.stock = Math.min(G.stock, G.maxStock); G.up.funk = GAR.funk; G.up.radar = GAR.blitz; G.mateMax = 2 + GAR.cup + (P.sp && P.sp.lars ? 1 : 0); G.kitMax = 2 + GAR.tool; PL.de = G.cs.de;
@@ -9868,7 +9934,7 @@ class Racer extends Car {
       this.boost--; this.bt = 4.5; say(this.x, this.y, 'Turbo!'); sfx('turbo', clamp(1 - pd / 140, .25, 1));
     }
     const on = this.bt > 0; this.flame.visible = on; this.flame.scale.x = on ? .8 + Math.random() * .5 : 1;
-    this.vmax = this.base * ease * push * (on ? 1.35 : 1); this.acc = this.acc0 * (on ? 2.4 : 1); this.grip = this.grip0 * (on ? 1.8 : 1);
+    this.vmax = this.base * ease * push * (on ? 1.17 : 1); this.acc = this.acc0 * (on ? 1.75 : 1); this.grip = this.grip0 * (on ? 1.8 : 1);
     const diff = angDiff(Math.atan2(ty - this.y, tx - this.x), this.a); let thr = 1, st = clamp(diff * 2.6, -1, 1);
     const cf = this.trait === 'kurve' ? .5 : this.trait === 'speed' ? 1.4 : this.trait === 'wendig' ? .6 : 1, vc = this.vmax * (1 - (.62 - hd * .45) * cf * clamp(this.corner / 1.5, 0, 1)), dc = this.apx && this.corner ? hyp(this.apx[0] - this.x, this.apx[1] - this.y) : 999;
     if (this.corner > .45 && sp > vc && dc < 6 + (sp * sp - vc * vc) / 15) thr = -1;                    // brake for the corner
@@ -11420,7 +11486,7 @@ function abzCars(id) {
 }
 function abzStart(id, rid, n, T) {
   const R = G.rev; if (R.chase) { R.chase.t = Math.max(R.chase.t, 30); return; }
-  const cars = abzCars(id).filter(c => !c.loot).slice(0, n || 1); for (const c of cars) { c.leave = false; for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40); }      // cars still driving off from the last chase turn round      // close by: they come from round the corner
+  const cars = abzCars(id).filter(c => !c.loot).slice(0, n || 1); for (const c of cars) { c.leave = false; for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40, cars.length > 1 && c === cars[0]); }      // cars still driving off from the last chase turn round      // close by: they come from round the corner, and when there are several, one of them from ahead
   R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false };
   toast('Abzieher ' + CREWS[id].gen + ' sind hinter dir her. Häng sie ab!', 'bad'); sfx('heat');
 }
@@ -12077,8 +12143,8 @@ function chapList() {                                   // the career page: the 
 const HELP = [
   { u: 'taxi', t: 'Taxi', l: () => ['Gelbe Säule: Fahrgast. Reinfahren, dann geht das Fenster auf.', 'Die gelbe Linie führt zum Ziel. Wer schnell und ohne Kratzer ankommt, bekommt Trinkgeld.', 'Am Ende jeder Nacht zeigt der Bon, was übrig bleibt.'] },
   { u: 'taxi', t: 'Päckchen und Mischa', l: () => ['Ware gibt es an den Tickern (lila Säulen). Bestellungen kommen aufs Handy, ' + hint('yes') + ' nimmt an.', 'Blaue Säule: Kunde. Reinfahren, übergeben. Zu spät zahlt weniger.', 'Auf K kaufen geht, aber Mischa will sein Geld bis zur genannten Uhrzeit. Sonst schickt er sein Inkasso.'] },
-  { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
-  { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
+  { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Je schneller dein Auto, desto schneller ihre Wagen. Ab drei Sternen kommen dir auch welche entgegen.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
+  { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Schnelle Autos driften in scharfen Kurven von selbst: einfach auf dem Gas bleiben und lenken.', 'Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo. Mit etwas Glück steckt auch in einer Pfandflasche am Straßenrand eine.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
   { u: 'ziele', t: 'Ziele und Respekt', l: () => NEWS.ziele.l },
   { u: 'lauf', t: 'VIPs', l: () => NEWS.lauf.l },
   { u: 'rennen', t: 'Rennen', l: () => NEWS.rennen.l },
