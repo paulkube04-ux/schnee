@@ -6331,7 +6331,7 @@ function updHeli(dt) {
   if (want && hyp(HELI.x - PL.x, HELI.y - PL.y) < 18) G.escape = 0;
 }
 /* ---------- Pfandflaschen: 25 cents each, lying around the whole district ---------- */
-const PF = { n: 160, x: new Float32Array(160), y: new Float32Array(160), on: new Uint8Array(160) };
+const PF = { n: 160, x: new Float32Array(160), y: new Float32Array(160), on: new Uint8Array(160), k: 0, hit: 0, due: false };
 function pfSet(i, s) {
   _dummy.rotation.set(0, 0, 0); _dummy.position.set(PF.x[i], 0, -PF.y[i]); _dummy.scale.setScalar(s || .0001); _dummy.updateMatrix(); PF.mesh.setMatrixAt(i, _dummy.matrix);
   _dummy.position.y = .3; _dummy.scale.set(s ? 5 : .0001, 1, s ? 5 : .0001); _dummy.updateMatrix(); PF.glow.setMatrixAt(i, _dummy.matrix);
@@ -6352,8 +6352,10 @@ function updPfand() {
     if (!PF.on[i]) continue; const dx = PF.x[i] - PL.x, dy = PF.y[i] - PL.y; if (dx * dx + dy * dy > 6.2) continue;
     PF.on[i] = 0; pfSet(i, 0); PF.mesh.instanceMatrix.needsUpdate = PF.glow.instanceMatrix.needsUpdate = true;
     G.money += .25; G.stats.pfand++;
-    // one bottle in four, by chance, is a full Turbo-Mate; not in races and duels (the number of Mate is agreed there) nor before the tutorial has shown it
-    if (Math.random() < .25 && G.mate < G.mateMax && !G.race && !G.rm && !G.tutor) { G.mate++; pop('+1 Turbo-Mate', 'plus'); sfx('good'); }
+    // one bottle in every four is a full Turbo-Mate, which one is chance: so it is a quarter, and never more than six duds in a row.
+    // With the cup holder full, in races and duels (the number of Mate is agreed there) and before the tutorial has shown it, it waits for the next bottle
+    if (PF.k % 4 === 0) PF.hit = Math.random() * 4 | 0; if (PF.k++ % 4 === PF.hit) PF.due = true;
+    if (PF.due && G.mate < G.mateMax && !G.race && !G.rm && !G.tutor) { PF.due = false; G.mate++; pop('+1 Turbo-Mate', 'plus'); sfx('good'); }
     else { pop('+0,25 € Pfand', 'plus'); sfx('pfand'); }
     if (G.stats.pfand % 10 === 0) toast(G.stats.pfand + ' Flaschen gesammelt. Der Flaschensammler in dir erwacht.', 'good');
   }
