@@ -18,7 +18,7 @@ Koordinaten in Dezimetern. Erzeugen:
 
 Geschätzt, nicht gemessen: Das Baualter gibt es nur je Block. Welches Haus im Block welches ist, folgt aus der Geschosshöhe
 (Gründerzeit rund 3,8 m, Nachkrieg um 3 m). In Mitte fehlen die Eingänge in den Daten, dort setzt das Spiel eine Tür in die Hausmitte.
-Fassadenfarben, Tore, Erker und Eckerker sind per `hsh` verteilt. Fehlt `kiez.json`, sieht das Spiel aus wie vorher.
+Tore, Erker, Balkone, Ecktürme und Giebel sind per `hsh` verteilt; Farben, Bauart und Wandbilder kommen aus `../farben/` (`farbe`, `stil`, `hof`, `brand`, `bild`). Fehlt `kiez.json`, sieht das Spiel aus wie vorher.
 
 ## Zäune, Mauern, Hecken (2026-12-23)
 
@@ -35,5 +35,5 @@ Im Spiel baut `fenceRun()` daraus Zäune und Hecken, die beim Durchfahren umfall
 * `../robo/rand.py` schreibt `rand.json` (`rand`): die Grenzmauer zwischen den Straßensperren. Im Spiel: `buildRand()`, `inKiez()`.
 * `../gelaende/huegel.py` schreibt `huegel.json` (`huegel`): 21 Parks und Friedhöfe aus dem Höhenmodell DGM1. Im Spiel: `initTerrain()`, `drape()`.
 * `../gelaende/mauerpark.py` schreibt direkt in `kiez.json` (`mp`): `h` = Gelände von Mauerpark, Jahnstadion und Rückseite der Max-Schmeling-Halle (Gitter wie `huegel`, aus DGM1, Stadion im Stand 2022 vor dem Abriss), `s` = Säulenpappeln und Säuleneichen der ganzen Karte mit Höhe (Baumbestand Berlin). `kiez.py` übernimmt einen vorhandenen Schlüssel `mp`. Halle, Stadion, Mauer, Bearpit und Plätze stehen mit ihren gemessenen Lagen in `index.html` (`MPK`, `MPPLATZ`).
-* `kiez.py` übernimmt alle drei; danach immer `../farben/uebernehmen.py`.
+* `kiez.py` übernimmt alle drei; danach immer `../farben/uebernehmen.py`, `../farben/putz.py` und `../farben/waende.py`.
 * `../parks/parks.py` schreibt direkt in `kiez.json` (`pk`): fehlende Parkbäume, Plätze, Wiesen, Wege und Hecken, siehe `../parks/LIESMICH.md`. `kiez.py` lässt den Schlüssel stehen.
