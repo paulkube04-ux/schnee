@@ -38,3 +38,6 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   ein anderer als in der offenen Seite, bietet das Menü „Neue Version laden“ an. Im Clan-Menü: Neuigkeiten, „zuletzt da“, erste Schritte,
   Regeln eingeklappt. Über fremden Autos steht der Clan. Beim Fahren bleibt der Handy-Bildschirm an.
 - `test-feinschliff.js`: prüft das mit vier Browsern (einer im Handyformat), Aufbau wie `test-zwei-browser.js`.
+- Zu zweit an einem Rechner, jeder mit eigenem Konto: `clans/zu-zweit.html` (gebaut aus `zuzweit.html`) zeigt `clans/index.html` zweimal
+  nebeneinander (`?sp=1`, `?sp=2`). `zuzweit-kopf.js` trennt die Hälften (Speicher, Controller, Fokus, Tastatur, Vollbild), `zuzweit.js` hat die
+  Knöpfe, `zuzweit.py` setzt beides ein. Spieler 2 speichert auf dem Rechner unter `zz:<name>:…`. Test: `test-zuzweit.js`.
