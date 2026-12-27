@@ -1136,7 +1136,7 @@ body.spar * { backdrop-filter: none !important; -webkit-backdrop-filter: none !i
     </section>
     <section class="o-sec" data-ot="grafik">
     <label class="o-check"><input type="checkbox" id="o-spar"><span><b>Sparmodus</b><small>Weniger Details in der Ferne, keine Kantenglättung. Am Rechner 30 Bilder pro Sekunde, das lässt Luft für anderes, etwa eine Serie nebenher. Auf dem Handy 60, wenn es die ohne Ruckeln schafft, sonst ruhige 30. Auf Handys und schwachen Grafikchips von selbst an. Gilt nach dem Neuladen der Seite.</small></span></label>
-    <label class="o-check"><input type="checkbox" id="o-xmas"><span><b>Weihnachten</b><small>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt in der Kulturbrauerei und ein Geweih fürs Auto. Die Seite lädt dafür neu.</small></span></label>
+    <label class="o-check" id="o-xmas-row" hidden><input type="checkbox" id="o-xmas"><span><b>Weihnachten</b><small>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt in der Kulturbrauerei und ein Geweih fürs Auto. Die Seite lädt dafür neu.</small></span></label>
     <button type="button" id="o-full" class="o-full">Vollbild</button>
     </section>
     <section class="o-sec" data-ot="steuer">
@@ -4029,7 +4029,7 @@ function buildViaduct() {
   W.viaMesh = new THREE.Mesh(gb.build(), MAT.via); W.viaMesh.castShadow = true; W.viaMesh.receiveShadow = true; scene.add(W.viaMesh);
 }
 
-/* ---------- Weihnachten (switch in the settings, asked once): snow on roofs and lawns, some trees turn into firs with fairy
+/* ---------- Weihnachten (only while XMAS_SEASON is true; switch in the settings, asked once): snow on roofs and lawns, some trees turn into firs with fairy
    lights, snow falling, a Christmas tree and market stalls in the Kulturbrauerei, antlers and a red nose on your car.
    Built once when the page loads, into the city's own meshes and instanced boxes; the snow is one more draw call. */
 function firGeo() {
@@ -4164,7 +4164,7 @@ function xmasCar(S, t, topped) {                           // antlers on the roo
   return g;
 }
 function xmasAsk() {                                       // once: would you like the Christmas version?
-  if (OPT.xq || G.mode !== 'title' || !$('opts').hidden) return;
+  if (!XMAS_SEASON || OPT.xq || G.mode !== 'title' || !$('opts').hidden) return;
   $('xask').hidden = false;
 }
 /* ---------- hills: the Windmühlenberg under the water tower and the hill in the Mauerpark, where the wall stands on top.
@@ -7327,7 +7327,8 @@ try { const o = JSON.parse(localStorage.getItem('schnee-online-opt') || '{}'); i
   OPT.mob = o.mob; OPT.xmas = !!o.xmas; OPT.xq = !!o.xq;
   if (!o.mob && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) { OPT.spar = true; OPT.fake = false; OPT.mob = 1; try { localStorage.setItem('schnee-online-opt', JSON.stringify(OPT)); } catch (e) { } }      // phones and tablets: saving mode on and the real shop names, once (afterwards the player decides)
 } catch (e) { }
-const XMAS = !!OPT.xmas;                         // Weihnachten: read once, the world is built with it
+const XMAS_SEASON = false;                       // the Christmas event; true brings it all back (switch in the settings, question at the start, snow, market, races)
+const XMAS = XMAS_SEASON && !!OPT.xmas;          // read once, the world is built with it. What was won (sleigh, hat) stays in the garage either way
 function goFull(asked) {
   const d = document, el = d.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
   if (d.fullscreenElement || d.webkitFullscreenElement || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone) { if (asked && d.exitFullscreen) d.exitFullscreen(); return; }
@@ -7407,7 +7408,7 @@ function renderOpts() {
   for (const sec of document.querySelectorAll('.o-sec')) sec.hidden = sec.dataset.ot !== OPT_TAB;
   $('o-cam').innerHTML = CAMNAME.map((n, i) => '<button type="button" data-cam="' + i + '"' + (CAM.mode === i ? ' class="on"' : '') + '>' + n + '</button>').join('');
   $('o-admin').disabled = G.mode !== 'title'; $('o-admin-note').textContent = G.mode === 'title' ? '' : 'Geht nur aus dem Hauptmenü.';
-  $('o-pro').checked = OPT.pro; $('o-fake').checked = OPT.fake; $('o-xmas').checked = !!OPT.xmas; $('o-spar').checked = sparOn();
+  $('o-pro').checked = OPT.pro; $('o-fake').checked = OPT.fake; $('o-xmas').checked = !!OPT.xmas; $('o-xmas-row').hidden = !XMAS_SEASON; $('o-spar').checked = sparOn();
   const has = !G.admin && !!readSlot(SLOT), menu = G.mode === 'title';
   $('o-save-note').textContent = G.admin ? 'Im Admin-Modus gibt es keinen Spielstand.' : 'Gewählt ist Spielstand ' + SLOT + ': ' + (has ? slotLine(P) : 'leer') + '. Der Code enthält alles daraus: Geld, Autos, Tuning, Lager, Sender. In einer anderen Kopie des Spiels oder auf einem anderen Gerät hier einfügen und laden.' + (menu ? '' : ' Laden geht nur im Hauptmenü.');
   renderBak(); $('o-export').disabled = !has; $('o-import').disabled = !menu || G.admin; $('o-import').textContent = 'In Spielstand ' + SLOT + ' laden'; delete $('o-import').dataset.sure;
