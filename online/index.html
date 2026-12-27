@@ -9089,9 +9089,9 @@ function netPos(p, d, r, near) {
   if (![s.x, s.y, s.a, s.vx, s.vy, s.z].every(isFinite)) return;
   if (isFinite(d[7])) {                             // versions before this one do not say when: then it counts as fresh from the road
     const ts = +d[7]; if (Array.isArray(r) && (r[0] | 0) === NET.id && !near) { const rtt = now - r[1] - r[2]; if (rtt >= 0 && rtt < 3000) p.rtt = Math.min(rtt, (p.rtt === undefined ? rtt : p.rtt) + 2); }
-    const c = near ? p.ckN || (p.ckN = {}) : p.ck || (p.ck = {}), off = netClock(c, ts, now); p.rTs = ts; p.rAt = now;
+    const c = near ? p.ckN || (p.ckN = {}) : p.ck || (p.ck = {}); if (ts < c.ts && c.ts - ts < 2000) return; c.ts = ts;          // overtaken on the way
+    const off = netClock(c, ts, now); p.rTs = ts; p.rAt = now;
     s.at = ts + off - (near ? 0 : clamp((p.rtt === undefined ? 80 : p.rtt) / 2, 0, 200));
-    if (p.s && s.at < p.s.at - 1 && p.s.at - s.at < 2000) return;          // overtaken on the way
   }
   netTake(p, s); p.q.push(s); if (p.q.length > 3) p.q.shift();
 }
@@ -9101,12 +9101,12 @@ function netHeight(p, s, dt) {
   if (s.dk) { p.fall = s.dk === 2; p.z = p.air ? p.z + (s.z - p.z) * clamp(dt * 14, 0, 1) : s.z; p.air = true; return; }
   if (p.air && p.z > g + .05) { p.fall = true; p.z = Math.max(g, p.z - 16 * dt); } else { p.fall = p.air = false; p.z = g; }
 }
-/* how often I may and must speak, in ms: [at the earliest, at the latest]. The free plan of the database carries a hundred messages a second,
+/* how often I may and must speak, in ms: [at the earliest, at the latest], and how many metres off are fine from afar. The free plan of the database carries a hundred messages a second,
    counted once for the sender and once for everybody who gets it, so the more of us are out, the longer everybody waits */
 function netPace(now) {
   let n = 1, m = 1, any = false; const sp = hyp(PL.vx, PL.vy);
   for (const p of NET.peers.values()) if (now - (p.heard || p.rAt || 0) < 6000 || !NET.sb) { n++; any = true; if (now - (p.loc || -1e9) > 1000 && hyp(p.x - PL.x, p.y - PL.y) < 300) m++; }
-  if (!any) return [4000, 4000]; if (m < 2) return sp < .5 ? [2000, 2000] : [500, 500];
+  if (!any) return [4000, 4000]; if (m < 2) return [500, sp < .5 ? 2000 : 500, 3];
   const lo = clamp(m * n * 1000 / 70, 50, 600); return [lo, Math.max(lo, sp < .5 ? 1000 : 220)];
 }
 function netPk(still) {
@@ -9117,8 +9117,8 @@ function netPk(still) {
 function netTell(still) {
   const t = _last, now = performance.now(), dt = clamp((t - (NET.tT || 0)) / 1000, .001, .25), sp = hyp(PL.vx, PL.vy), c = Math.atan2(PL.vy, PL.vx), g = clamp(dt * 18, 0, 1); NET.tT = t;
   NET.w += (clamp(angDiff(PL.a, NET.pa) / dt, -5, 5) - NET.w) * g; NET.k += ((sp > 2 ? clamp(angDiff(c, NET.pc) / dt, -3, 3) : 0) - NET.k) * g; NET.pa = PL.a; NET.pc = c;
-  const [lo, hi] = netPace(now), el = now - NET.lastT; let near = false; for (const p of NET.peers.values()) if (now - (p.loc || -1e9) < 3000) near = true;
-  const due = !NET.lastT || el >= hi || (el >= lo && NET.sent && netOff(NET.sent, PL, t) > .12); if (!due && !near) return; const pk = netPk(still);
+  const [lo, hi, tol] = netPace(now), el = now - NET.lastT; let near = false; for (const p of NET.peers.values()) if (now - (p.loc || -1e9) < 3000) near = true;
+  const due = !NET.lastT || el >= hi || (el >= lo && NET.sent && netOff(NET.sent, PL, t) > (tol || .12)); if (!due && !near) return; const pk = netPk(still);
   if (NET.loc) try { NET.loc.postMessage(Object.assign({ i: NET.id }, pk)); } catch (e) { }
   if (!due) return; const d = pk.d; NET.lastT = now; NET.sent = { at: t, x: d[0] / 10, y: d[1] / 10, a: d[2] / 100, vx: d[3] / 10, vy: d[4] / 10, w: d[8] / 100, k: d[9] / 100 };
   const L = [...NET.peers.values()].filter(p => p.rAt); if (L.length) { const p = L[NET.rN++ % L.length]; pk.r = [p.id, p.rTs, Math.round(performance.now() - p.rAt)]; }
