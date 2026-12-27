@@ -158,6 +158,8 @@ function duelTick() {
 ''' + s[b:]
 rep("const DUEL = { robT: 0, askT: 0, rc: null, told: false };", "const DUEL = { robT: 0, askT: 0, rc: null, told: false, shown: '', cnt: '' };")
 
+exec(open(os.path.join(H, 'zuzweit.py'), encoding='utf-8').read())          # zwei Spieler an einem Rechner, jeder mit eigenem Konto
+
 os.makedirs(R + 'clans', exist_ok=True)
 open(R + 'clans/index.html', 'w', encoding='utf-8').write(s)
 m = open(R + 'online/manifest.webmanifest', encoding='utf-8').read().replace('Schneetreiben Online', 'Schneetreiben Clankrieg').replace('Schnee Online', 'Clankrieg')
