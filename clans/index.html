@@ -12950,7 +12950,7 @@ const rvkClan = id => (RVK.st && id != null && RVK.st.clans.find(c => c.id === i
 const rvkMyClan = () => { const me = rvkMe(); return me ? rvkClan(me.clan) : null; };
 const rvkSame = (a, b) => { const x = rvkWho(a), y = rvkWho(b); return !!(x && y && x.clan != null && x.clan === y.clan); };
 const rvkMate = n => !!RVK.st && (n === RVK.st.ich || rvkSame(n, RVK.st.ich));          // somebody of my clan, me included
-const rvkRule = k => { const r = RVK.st && RVK.st.runde && RVK.st.runde.regeln; return r && typeof r[k] === 'number' ? r[k] : { fall_h: 24, schutz_h: 24, welpen: 1, halten: 50, erwischt: 25, clan_max: 3, boss_max: 3, clan_rev_max: 5, welpen_banden: 3, erholung: 1, geld1_eur: 500, geld2_eur: 1200, geld_plus: 25, strasse1_eur: 400, strasse2_eur: 900, strasse_knast: 40, strasse_lager_h: 12, outfit_eur: 150, kasse_h: 20, kasse_max_h: 24, kasse_lauf: 10, beute: 50, lauf_aus_min: 5, lager_h: 48, knast_t: 3, kaution: 300, lauf_gast: 1, bunker: 25, bunker_halt: 10, bunker_min: 20, stufe2_eur: 500, stufe3_eur: 1200 }[k]; };
+const rvkRule = k => { const r = RVK.st && RVK.st.runde && RVK.st.runde.regeln; return r && typeof r[k] === 'number' ? r[k] : { fall_h: 24, schutz_h: 24, welpen: 1, halten: 50, erwischt: 25, clan_max: 3, boss_max: 3, clan_rev_max: 5, welpen_banden: 3, erholung: 1, geld1_eur: 500, geld2_eur: 1200, geld_plus: 25, strasse1_eur: 400, strasse2_eur: 900, strasse_knast: 40, strasse_lager_h: 12, outfit_eur: 150, kasse_h: 20, kasse_max_h: 24, kasse_lauf: 10, beute: 50, lauf_aus_min: 5, lauf_hilfe: 60, lager_h: 48, knast_t: 3, kaution: 300, lauf_gast: 1, bunker: 25, bunker_halt: 10, bunker_min: 20, stufe2_eur: 500, stufe3_eur: 1200 }[k]; };
 const rvkGen = n => /[sxzß]$/i.test(n) ? n + '’' : n + 's';
 const rvkKey = () => RVK_KEY + CL.name.toLowerCase();
 const rvkHeld = () => { const me = RVK.st && RVK.st.ich; return RVK.st ? RVK.st.ecken.filter(k => k.o === me || (k.w && k.a === me)).length : 0; };          // what I am boss of, and what is about to fall to me
@@ -13304,22 +13304,24 @@ function rvkLaufTick(dt) {
     if (G.mode === 'play' && G.t > (RVK.lsay || 0) && d < 13 && PL.speed() < 6) { RVK.lsay = G.t + 14; say(r.x, r.y, rvkLow(k) ? 'Boss, wir haben nichts mehr zu verkaufen.' : rvkJail(k) >= 0 ? 'Die Bullen haben ' + ((L.list[rvkJail(k)] || {}).name || 'einen von uns') + ' mitgenommen.' : k && k.o === RVK.st.ich && rvkKasse(k) >= rvkRule('kasse_max_h') * rvkKasseH(k) * .6 ? 'Boss, die Kasse ist gut voll. Hol sie mal ab.' : pick(RVK_SAY)); }
   } }
 }
-/* robbing one of them: what he carries is yours, his Revier loses a little, he is out for a while, and the others come after you */
+/* robbing one of them: what he carries is yours, his Revier loses a little, he is out for a while, and the others come after you.
+   Where nobody else is on duty he often calls somebody over all the same (rule lauf_hilfe, per cent), so a lone runner is no free lunch */
+const rvkHelp = g => g > 0 ? g : Math.random() * 100 < rvkRule('lauf_hilfe') ? 1 : 0;
 function rvkLaufDlg(r) {
   const e = r.e, k = e.sv || {}, free = G.maxStock - G.stock, n = Math.min(free, r.loot), g = rvkGuards(e) - 1, min = Math.round(rvkRule('lauf_aus_min'));
   if (!rvkCan(e)) { toast(e.n + ': ' + rvkWhy(e) + '. Hier ist gerade nichts zu holen.'); return; }
   dialog({ kind: 'gang', tag: 'Läufer von ' + k.o, title: r.name, text: '„' + pick(['Ich arbeite für ' + k.o + '. Fass mich an und du hast ein Problem.', 'Falscher Kiez, Kollege.', 'Was guckst du? Fahr weiter.']) + '“',
-    warn: [g > 0 ? (g === 1 ? 'Ein Läufer jagt dich dann' : g + ' Läufer jagen dich dann') : 'Gerade passt sonst keiner auf', (g > 0 ? 'Packen sie dich, ist das Geld dieser Nacht weg. ' : '') + 'Er selbst fällt ' + min + ' Minuten aus.'],
+    warn: [g > 0 ? (g === 1 ? 'Ein Läufer jagt dich dann' : g + ' Läufer jagen dich dann') : rvkRule('lauf_hilfe') > 0 ? 'Kann sein, dass er Hilfe ruft' : 'Gerade passt sonst keiner auf', (g > 0 || rvkRule('lauf_hilfe') > 0 ? 'Packen sie dich, ist das Geld dieser Nacht weg. ' : '') + 'Er selbst fällt ' + min + ' Minuten aus.'],
     meta: e.n + ' · ' + (CREWS[e.crew] || {}).kurz + ' bei ' + revHold(e) + ' %',
     opts: [{ label: 'Abziehen', sub: (n ? n + ' Päckchen und ' : '') + eur0(r.cash), fn: () => rvkLaufRob(r) }, { label: 'Weiterfahren', esc: 1, fn: () => { } }] });
 }
 function rvkLaufRob(r) {
   const e = r.e; if (!rvkCan(e) || rvkOut(e.sv, r.i) || (r.gone || 0) > rvkNow()) return;
-  const n = Math.min(G.maxStock - G.stock, r.loot), g = rvkGuards(e) - 1;
+  const n = Math.min(G.maxStock - G.stock, r.loot), g = rvkGuards(e) - 1, help = rvkHelp(g);
   G.stock += n; G.stats.rob++; G.stats.robEur += r.cash; earn(r.cash); addXp(12); r.gone = rvkNow() + rvkRule('lauf_aus_min') * 60; r.loot = 1 + (Math.random() * 2 | 0); r.cash = Math.round(rnd(30, 95) / 5) * 5;
   if (r.mk) { rmMarker(r.mk); r.mk = null; } r.fig.g.visible = false; say(PL.x, PL.y, pick(['Das gibt Ärger!', 'Das hört ' + e.sv.o + '!', 'Ey! Das ist Diebstahl!', 'Das wirst du bereuen!']));
   if (G.seen) addHeat(1, 'Überfall vor den Augen der Streife.');
-  RVK.hl = r.i; rvkHit(e, 5); RVK.hl = null; if (g > 0) abzStart(e.crew, e.id, g);          // through rvkHit like every hit, with a note which of them it was
+  RVK.hl = r.i; rvkHit(e, 5); RVK.hl = null; if (help > 0) { abzStart(e.crew, e.id, help); if (g < 1) toast('Er hat Hilfe gerufen. Einer ist hinter dir her.'); }          // through rvkHit like every hit, with a note which of them it was
 }
 /* on both maps: a small dot in my clan's colour for every runner */
 function rvkLaufMini(g, tx) {
@@ -14234,7 +14236,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '79b1efafe299';
+const FS_BUILD = '416c56ad85f7';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */

@@ -55,12 +55,12 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   // die anderen zwei auch: beim letzten jagt keiner mehr
   await B.bringToFront(); await B.evaluate(() => { if (G.rev.chase) abzEnd(false); if (DLG) closeDialog(); });
   for (const i of [1, 2]) {
-    await near(i); await B.evaluate(k => { if (G.rev.chase) abzEnd(false); if (DLG) closeDialog(); const r = RVK.lauf.gethse.list[k]; G.stock = 0; openMarker(r.mk); window.__w = DLG && DLG.warn ? DLG.warn[0] : ''; choose(0); }, i);
+    await near(i); await B.evaluate(k => { if (G.rev.chase) abzEnd(false); if (DLG) closeDialog(); const r = RVK.lauf.gethse.list[k]; G.stock = 0; openMarker(r.mk); window.__w = DLG && DLG.warn ? DLG.warn[0] : ''; const R = Math.random; Math.random = () => 0; choose(0); Math.random = R; }, i);
     await B.waitForFunction(k => { const s = revById('gethse').sv; return !!(s.x && +s.x[k] > rvkNow()); }, i, { timeout: 30000 });
     if (i === 1) { ok('zweiter Läufer: nur noch einer jagt', await B.evaluate(() => G.rev.chase && G.rev.chase.cars.length === 1 && /Ein Läufer jagt dich dann/.test(window.__w)), await B.evaluate(() => window.__w)); }
   }
-  const s4 = await B.evaluate(() => ({ jagd: !!G.rev.chase, w: window.__w, wache: rvkGuards(revById('gethse')) }));
-  ok('dritter Läufer: keiner passt mehr auf, niemand jagt', !s4.jagd && /Gerade passt sonst keiner auf/.test(s4.w) && s4.wache === 0 && sql("select halt from ck_ecken where ecke = 'gethse'") === '85', s4);
+  const s4 = await B.evaluate(() => { const R = Math.random, o = { jagd: G.rev.chase ? G.rev.chase.cars.length : 0, w: window.__w, wache: rvkGuards(revById('gethse')) }; Math.random = () => .99; o.nie = rvkHelp(0); Math.random = () => 0; o.doch = rvkHelp(0); o.zwei = rvkHelp(2); Math.random = R; if (G.rev.chase) abzEnd(false); return o; });
+  ok('dritter Läufer: sonst passt keiner auf, er ruft Hilfe und einer jagt (Regel lauf_hilfe, nicht jedes Mal)', s4.jagd === 1 && /Kann sein, dass er Hilfe ruft/.test(s4.w) && s4.wache === 0 && s4.nie === 0 && s4.doch === 1 && s4.zwei === 2 && sql("select halt from ck_ecken where ecke = 'gethse'") === '85', s4);
 
   // der Bunker: ein Viertel der Kasse, alle drei jagen (auch die abgezogenen), danach leer
   await B.evaluate(() => { const p = RVK.posts.gethse.mk; PL.x = p.x; PL.y = p.y; PL.vx = PL.vy = 0; }); await B.waitForTimeout(600);

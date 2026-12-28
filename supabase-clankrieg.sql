@@ -146,6 +146,7 @@ returns jsonb language sql immutable as $$
     'fang_max', 400,      -- höchstens so viel bringt ein Läufer von einem erwischten Angreifer heim
     'fang_topf', 1500,    -- und mehr als so viel davon liegt nie in einer Kasse
     'lauf_aus_min', 5,    -- so viele Minuten fällt ein abgezogener Läufer aus: er bringt nichts und jagt niemanden
+    'lauf_hilfe', 60,     -- passt sonst keiner auf, ruft der abgezogene Läufer mit so viel Prozent trotzdem einen Verfolger (0 = nie)
     'bunker', 25,         -- so viel Prozent der Kasse nimmt mit, wer den Bunker ausräumt
     'bunker_halt', 10,    -- und so viele Punkte verliert das Revier dabei
     'bunker_min', 20,     -- danach ist der Bunker so viele Minuten leer

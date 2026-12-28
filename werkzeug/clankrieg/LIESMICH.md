@@ -123,6 +123,9 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   (`rvkLaufRob`), hat die übrigen hinter sich, der Abgezogene fällt fünf Minuten aus (`ck_lauf_aus`, Feld `x` im Bild). Der Posten eines
   fremden Reviers ist der Bunker (Markertyp `bunker`, `ck_bunker`): ein Viertel der Kasse, das Revier verliert 10, alle Läufer jagen.
   In Bandenrevieren stehen zwei Läufer. Test: `test-laeufer.js` (Datenbank `lauf`, Ersatzserver auf 8791).
+- Passt beim Abziehen eines Läufers sonst keiner auf (Revier mit einem Läufer, oder die anderen fallen gerade aus), ruft er trotzdem
+  oft einen Verfolger: Regel `lauf_hilfe` in Prozent (60, 0 = nie, 100 = immer), `rvkHelp` in `modul.js`. Das Fenster sagt dann
+  "Kann sein, dass er Hilfe ruft".
 - Knast (Stück c): Beim ersten Besuch eines Bosses am Tag nimmt die Polizei mit `knast_chance` Prozent je Läufer einen mit (`ck_knast_wurf`
   in `ck_stand`, nie am ersten Tag eines neuen Spielers). Feld `j` im Bild. Solange er sitzt: 10 € pro Stunde weniger, ein Verteidiger weniger.
   Raus an der Wache (Markertyp `wache`, Eberswalder Straße): Kaution oder rausholen und die Polizei abhängen (`ck_knast_raus`).
