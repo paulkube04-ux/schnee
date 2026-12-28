@@ -72,6 +72,10 @@ Das amtliche 3D-Modell trägt 3 m ein, wo keine Höhe gemessen wurde (31 Häuser
 das Modell älter ist als der Dachausbau. `python3 hoehen.py [Ordner mit bDOM-Kacheln]` hebt sie auf die Höhe aus dem Oberflächenmodell (bDOM, April 2026) und passt die
 Brandwände der Nachbarn an. Danach `heilen.py`, `fugen.py`, `../farben/putz.py` und der Prüfroboter.
 
+Bei 35 Häusern (zum Beispiel den Plattenbauten in der Rosenthaler Straße) hatte die im Spiel verbreiterte Straße das hohe Vorderhaus ganz abgeschnitten, übrig blieb der niedrige
+Hofanbau. `python3 vorderhaus.py [Ordner mit bDOM-Kacheln]` gibt dem Rest die Höhe des Vorderhauses und passt die Brandwände an. Einmal nach `hoehen.py` laufen lassen, danach wie oben.
+`heilen.py` würfelt bei jedem Lauf die Reihenfolge der Dachpunkte neu, der Vergleich zeigt dann Tausende geänderte Häuser, auch wenn man nichts sieht.
+
 ## Kirchen (2026-12-27)
 
 * `kirchplatz.py 13539` hängt drei echte Nachbarhäuser an, die neben der Elias- und der Herz-Jesu-Kirche fehlten (dort war früher alles frei gehalten).
