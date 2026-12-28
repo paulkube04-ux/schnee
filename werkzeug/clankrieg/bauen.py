@@ -325,6 +325,7 @@ exec(open(os.path.join(H, 'zuzweit.py'), encoding='utf-8').read())          # zw
 exec(open(os.path.join(H, 'controller.py'), encoding='utf-8').read())          # Rennen per Controller, und nichts hält online die Zeit an
 exec(open(os.path.join(H, 'fahrt.py'), encoding='utf-8').read())          # the deciding run for a wobbling Revier; before the small things, whose stamp has to cover it
 exec(open(os.path.join(H, 'rekord.py'), encoding='utf-8').read())          # the two record laps, driven with the run from fahrt.py
+exec(open(os.path.join(H, 'faden.py'), encoding='utf-8').read())          # what to do next, the title page, the clan menu on a phone, the rules in five lines
 exec(open(os.path.join(H, 'feinschliff.py'), encoding='utf-8').read())          # the small things: connection, second device, new version, clan menu
 
 os.makedirs(R + 'clans', exist_ok=True)
