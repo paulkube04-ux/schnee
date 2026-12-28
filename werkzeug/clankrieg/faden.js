@@ -24,7 +24,6 @@ function fdTarget() {
   FD.ziel = best ? best.id : ''; return best;
 }
 const fdNear = list => list.filter(m => m && !m.off).sort((a, b) => hyp(a.x - PL.x, a.y - PL.y) - hyp(b.x - PL.x, b.y - PL.y))[0] || null;
-/* how to go on with it: { h: heading, t: what, s: how, f: bar 0..1, mk: where } */
 /* is there something to get in the bunker of that Revier right now */
 const fdBunker = k => rvkKasse(k) * rvkRule('bunker') / 100 >= 20 && !(k.b && k.b + rvkRule('bunker_min') * 60 > rvkNow());
 /* the nearest runner of another clan's Revier who is out there, also from further away than one can see: the line leads to where he walks */
@@ -32,6 +31,7 @@ function fdLauf(e) {
   let b = null, bd = 1e9; for (const r of (RVK.lauf[e.id] || { list: [] }).list) { const d = hyp(r.x - PL.x, r.y - PL.y); if (rvkAway(e.sv, r.i) || (r.gone || 0) > rvkNow() || !(r.x || r.y) || d >= bd) continue; bd = d; b = r; }
   if (!b) return null; const m = b.weg || (b.weg = { type: 'runner', nav: 1, ref: { name: b.name } }); m.x = b.x; m.y = b.y; return m;
 }
+/* how to go on with it: { h: heading, t: what, s: how, f: bar 0..1, mk: where } */
 function fdStep() {
   const E = id => ECKEN.find(x => x.id === id), hot = G.heat > 0 || (G.rev && (G.rev.chase || G.rev.loot));
   const L = G.rev && G.rev.loot; if (L) return { h: 'Dein Zeug ist weg', t: 'Zurückholen', s: 'Ramm den Wagen mit dem roten Pfeil', mk: { x: L.car.x, y: L.car.y, dot: 1 } };
@@ -93,7 +93,7 @@ function fdSpot(k) {
 }
 /* a hit: this is the one we are after now; the first Revier counts double (the server takes 8 at most) */
 function fdHit(r, d) {
-  if (d > 0 && !revMine(r)) { const z = ECKEN.find(e => e.id === FD.ziel); if (!z || revMine(z) || revHold(r) - d < revHold(z)) FD.ziel = r.id; }          // a hit elsewhere on the way does not take us off the one that is nearly ours
+  if (d > 0 && !revMine(r)) { const z = ECKEN.find(e => e.id === FD.ziel) || fdTarget(); if (!z || revMine(z) || revHold(r) - d < revHold(z) - 10) FD.ziel = r.id; }          // a hit or two elsewhere on the way do not take us off the one we are after
   if (!(d > 0) || !fdFirst(r)) return d;
   if (!FD.said) { FD.said = true; toast('Euer erstes Revier: Alles zählt doppelt.', 'good'); } return Math.min(8, d * 2);
 }
