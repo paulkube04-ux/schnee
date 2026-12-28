@@ -200,6 +200,45 @@ update ck_ecken set bunker_at = now() - interval '21 minutes', halt = 1 where ec
 insert into v values ('bu2', ck_bunker('Max','1111','helmi'));
 select t_ok('Bunker: nach 20 Minuten wieder, aber zum Wackeln bringt er nichts', (j->>'ok')::boolean and (select halt = 1 and wackelt is null from ck_ecken where ecke='helmi')) from v where k='bu2';
 update ck_ecken set halt = 100, bunker_at = null, aus = '{}'::jsonb, fang = 0 where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0 where name = 'Max';
+-- Stück c. Knast: neue Spieler haben am ersten Tag Ruhe; danach schaut die Polizei einmal am Tag vorbei
+update ck_ecken set seit = now() - interval '4 hours', kasse_at = null, lager_at = null, knast_at = null, gast = null, gast_at = null, stufe = 2 where ecke='helmi';
+update ck_stadt set regeln = regeln || '{"knast_chance":100}';
+insert into v values ('kn0', ck_stand('Paul','4321',0));
+select t_ok('Knast: am ersten Tag schaut noch keiner vorbei', (select knast_at is null from ck_ecken where ecke='helmi') and (select knast_tag = (now() at time zone 'Europe/Berlin')::date from ck_spieler where name='Paul')) from v where k='kn0';
+select t_ok('Kasse vorher: 4 Stunden mal 30 €', ck_kasse_eur(e, r, now()) = 120) from ck_ecken e, ck_stadt r where e.ecke='helmi';
+update ck_spieler set knast_tag = knast_tag - 1 where name='Paul';
+insert into v values ('kn1', ck_stand('Paul','4321',0));
+select t_ok('Knast: am nächsten Tag sitzt einer, steht im Bild und in den Nachrichten', (select jsonb_array_length(x->'j') = 2 and (x->'j'->>0)::int in (0, 1) from jsonb_array_elements(j->'ecken') x where x->>'e' = 'helmi') and (select art = 'knast' and ecke = 'helmi' and wer = 'Paul' from ck_log order by id desc limit 1)) from v where k='kn1';
+insert into v values ('kn2', ck_stand('Paul','4321',0));
+select t_ok('Knast: am selben Tag kein zweites Mal', (select count(*) from ck_log where art='knast') = 1);
+select t_ok('Knast: solange er sitzt, 20 statt 30 € die Stunde', ck_kasse_eur(e, r, now()) = 80) from ck_ecken e, ck_stadt r where e.ecke='helmi';
+select t_ok('Knast: Fremde holen ihn nicht raus', ck_knast_raus('Max','1111','helmi','kaution')->>'err' = 'nicht_boss');
+insert into v values ('kn3', ck_knast_raus('Lea','7777','helmi','kaution'));
+select t_ok('Knast: ein Clankollege löst ihn aus, die Kasse zählt wieder voll', (j->>'ok')::boolean and (select x->'j' = 'null'::jsonb or not x ? 'j' from jsonb_array_elements(j->'ecken') x where x->>'e' = 'helmi') and (select ck_kasse_eur(e, r, now()) = 120 from ck_ecken e, ck_stadt r where e.ecke='helmi')) from v where k='kn3';
+select t_ok('Knast: zweimal rausholen geht nicht', ck_knast_raus('Paul','4321','helmi','flucht')->>'err' = 'keiner_sitzt');
+update ck_ecken set knast_at = now() - interval '73 hours', knast_lauf = 0, seit = now() - interval '80 hours', kasse_at = now() - interval '4 hours', lager_at = now() where ecke='helmi';
+select t_ok('Knast: nach drei Tagen ist er von selbst frei', not ck_knast(e, r, now()) and ck_kasse_eur(e, r, now()) = 120) from ck_ecken e, ck_stadt r where e.ecke='helmi';
+update ck_ecken set knast_at = now() - interval '1 hour', seit = now() - interval '4 hours', kasse_at = null, stufe = 1 where ecke='helmi';
+select t_ok('Knast: sitzt der einzige Läufer, bleibt die halbe Kasse', ck_kasse_eur(e, r, now()) = 40) from ck_ecken e, ck_stadt r where e.ecke='helmi';
+update ck_ecken set knast_at = null, lager_at = null, stufe = 2 where ecke='helmi'; update ck_stadt set regeln = regeln - 'knast_chance';
+-- Nachschub: das Lager reicht zwei Tage ab Übernahme oder letzter Lieferung, danach füllt sich die Kasse halb so schnell
+select t_ok('Lager: ein neuer Boss fängt mit vollem Lager an', (select (x->>'l')::bigint between ck_sek(now()) + 44 * 3600 - 5 and ck_sek(now()) + 44 * 3600 + 5 from jsonb_array_elements(ck_bild(0)->'ecken') x where x->>'e' = 'helmi'));
+update ck_ecken set seit = now() - interval '60 hours', kasse_at = now() - interval '4 hours', lager_at = null where ecke='helmi';
+select t_ok('Lager leer: 15 statt 30 € die Stunde', ck_kasse_eur(e, r, now()) = 60) from ck_ecken e, ck_stadt r where e.ecke='helmi';
+select t_ok('Nachschub: Fremde nicht', ck_nachschub('Max','1111','helmi')->>'err' = 'nicht_boss');
+insert into v values ('ns', ck_nachschub('Lea','7777','helmi'));
+select t_ok('Nachschub: ein Clankollege bringt ihn, das Lager reicht wieder 48 Stunden, die Kasse zählt voll', (j->>'ok')::boolean and (select (x->>'l')::bigint between ck_sek(now()) + 48 * 3600 - 5 and ck_sek(now()) + 48 * 3600 + 5 from jsonb_array_elements(j->'ecken') x where x->>'e' = 'helmi') and (select ck_kasse_eur(e, r, now()) = 120 from ck_ecken e, ck_stadt r where e.ecke='helmi') and (select art = 'nachschub' and wer = 'Lea' from ck_log order by id desc limit 1)) from v where k='ns';
+-- der dritte Läufer: mit der Regel lauf_gast nur nach einem Gefallen
+update ck_stadt set regeln = regeln || '{"lauf_gast":1}';
+select t_ok('dritter Läufer: ohne Gefallen nicht zu kaufen', ck_ausbau('Paul','4321','helmi')->>'err' = 'kein_gast');
+select t_ok('Gefallen: nur der Boss', ck_gefallen('Lea','7777','helmi','Kalle')->>'err' = 'nicht_boss');
+insert into v values ('gf', ck_gefallen('Paul','4321','helmi',' <b>Kalle</b> '));
+select t_ok('Gefallen: der Name steht im Bild, ohne Unfug', (select x->>'g' = 'bKalleb' from jsonb_array_elements(j->'ecken') x where x->>'e' = 'helmi')) from v where k='gf';
+select t_ok('Gefallen: nur einer wartet', ck_gefallen('Paul','4321','helmi','Mehmet')->>'err' = 'gast_da');
+insert into v values ('gf2', ck_ausbau('Paul','4321','helmi'));
+select t_ok('dritter Läufer: eingestellt, der Platz am Posten ist wieder frei', (j->>'stufe')::int = 3 and (select gast is null and stufe = 3 from ck_ecken where ecke='helmi')) from v where k='gf2';
+select t_ok('Gefallen: bei drei Läufern ist kein Platz mehr', ck_gefallen('Paul','4321','helmi','Mehmet')->>'err' = 'kein_platz');
+update ck_stadt set regeln = regeln - 'lauf_gast'; update ck_ecken set stufe = 2, gast = null, gast_at = null, lager_at = null, knast_at = null where ecke='helmi';
 -- Beute: wer ein Revier zum Wackeln bringt, nimmt die halbe Kasse mit
 update ck_ecken set seit = now() - interval '4 hours', kasse_at = null, halt = 3, schutz = null, stufe = 2 where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0;
 insert into v values ('beute', ck_treffer('Max','1111','helmi',5));

@@ -138,6 +138,9 @@ function fsLine(l) {
     case 'erwischt': return l.wer + ' wird in ' + n + ' erwischt.';
     case 'gestellt': return l.wer + ' wird in ' + n + ' vom Boss gestellt und rückt alles raus.';
     case 'bunker': return l.wer + ' räumt in ' + n + ' den Bunker aus: ' + l.wert + ' €.';
+    case 'knast': return 'Die Polizei nimmt in ' + n + ' einen Läufer von ' + l.wer + ' mit.';
+    case 'frei': return l.ziel === 'flucht' ? l.wer + ' holt seinen Läufer raus und hängt die Polizei ab.' : l.wer + ' zahlt Kaution, sein Läufer ist wieder draußen.';
+    case 'gefallen': return l.ziel + ' läuft jetzt in ' + n + ' für ' + l.wer + '.';
     case 'fang': return 'Läufer bringen in ' + n + ' ' + l.wert + ' € von ' + l.wer + ' heim.';
     case 'krone': return l.wer + ' ist Clan der Woche.';
     case 'clan_neu': return l.wer + ' gründet den Clan ' + l.ziel + '.';
