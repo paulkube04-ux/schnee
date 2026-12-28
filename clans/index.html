@@ -2892,7 +2892,7 @@ function roofRow(r, sts, w, E, R, D, hAt, slope, rg, giebel) {
    axes on five storeys, bays on axes 1 and 6 from the first to the third floor with a terrace on top, balconies on 2 and 5, round-headed dormers over 1 and 6.
    Axes count from the left as one stands before the house, 1-9 then A-Z, "2-3" is one part over two axes; storeys count from 0, the ground floor.
    Long blocks: "44x4*18+13" = 44 axes, the 18 seen in the photo begin after the 13th and repeat to both sides */
-const SOCKEL = { w: '#e3dfd4', c: '#d9c9a8', g: '#a3a19b', d: '#4c4a4b', m: '#8f7c66', r: '#b75f47', o: '#cc8a5a', y: '#d8b76c', b: '#7397bb', p: '#cf9f92', n: '#97a985', k: '#5c9e98' };
+const SOCKEL = { w: '#e3dfd4', c: '#d9c9a8', g: '#a3a19b', d: '#4c4a4b', m: '#8f7c66', r: '#b75f47', o: '#cc8a5a', y: '#d8b76c', b: '#7397bb', p: '#cf9f92', n: '#97a985', k: '#5c9e98', h: '#84abd2', l: '#a898a8', i: '#ccd084' };
 function bauPlan(s) {
   const z = c => c > '9' ? c.charCodeAt(0) - 55 : +c, o = { n: 1, f: 0, u: null, t: [] }, m = /^(\d+)x(\d+)(?:\*(\d+))?(?:\+(\d+))?/.exec(s); if (!m) return null; o.n = +m[1]; o.f = +m[2];
   for (const w of s.split(' ').slice(1)) {
@@ -2921,10 +2921,13 @@ function bauTeile(gb, rg, P, ax, ay, bx, by, inx, iny, L, E, gf, fh, fl, w, dreh
       if (h1 < E - .5 || ris) kiste(I.stuck, s, d * .55, h1, iw * 2 + .3, .3, d + .3, w.th);
       if (/t/.test(t.s) && h1 < E - 1) { gitter(s, d, h1 + .3, iw * 2, d); }
     } else if (t.k === 'B' || t.k === 'S') {        // balconies one over the other: iron railings, or solid parapets
-      const d = neu ? 1.5 : 1.2, wd = Math.min(W * .94, n * 3.4), fest = t.s === '' && t.k === 'S', bc = t.c ? hx3(t.c) : neu && w.kind !== 6 ? hx3(mix3(w.cw, [1, 1, 1], .25)) : hx3(mix3(w.cw, [1, 1, 1], .12));
+      const d = neu ? 1.5 : 1.2, wd = Math.min(W * .94, n * 3.4), fest = t.k === 'S', rund = /[rs]/.test(t.s), mb = rund ? wd * .54 : wd, bc = t.c ? hx3(t.c) : neu && w.kind !== 6 ? hx3(mix3(w.cw, [1, 1, 1], .25)) : hx3(mix3(w.cw, [1, 1, 1], .12));
       for (let k = v; k <= h; k++) {
-        const z = FB(k) + .1; if (fest) { kiste(I.stuck, s, d / 2, z - .1, wd, 1.12, d, bc); continue; }
-        kiste(I.stuck, s, d / 2, z - .1, wd, .2, d, hx3(mix3(w.cw, [0, 0, 0], .16))); gitter(s, d - .03, z + .1, wd, d);
+        const z = FB(k) + .1, hh = fest ? 1.12 : .2, fc = fest ? bc : hx3(mix3(w.cw, [0, 0, 0], .16)); kiste(I.stuck, s, d / 2, z - .1, mb, hh, d, fc); if (!fest) gitter(s, d - .03, z + .1, mb, rund ? 0 : d);
+        if (rund) for (const j of [-1, 1]) {      // a round one: the front, and a slanting piece back to the wall on either side
+          const x0 = mb / 2, x1 = wd / 2, y1 = d * .3, al = Math.atan2(d - y1, x1 - x0), len = Math.hypot(d - y1, x1 - x0), th = d * .5, an = ang - j * al * Math.sign(iny * -dx + inx * dy), m = at(s + j * ((x0 + x1) / 2 - Math.sin(al) * th / 2), (d + y1) / 2 - Math.cos(al) * th / 2);
+          I.stuck.add(m[0], m[1], z - .1, an, len, hh, th, fc); if (!fest) { const g = at(s + j * (x0 + x1) / 2, (d + y1) / 2 - .03); I.gel.add(g[0], g[1], z + .1, an, len, 1, 1, IRON); }
+        }
       }
     } else if (t.k === 'L') {                       // loggias: the dark of the recess, a parapet before it
       const wd = Math.min(W * .9, n * 3.6); for (let k = v; k <= h; k++) { const z = FB(k); kiste(hsh(s * 3.1 + ax, k * 2.7) < .3 ? I.ebox : I.deco, s, .01, z + .2, wd, fh - .55, .05, hsh(s * 3.1 + ax, k * 2.7) < .3 ? 0xc9a566 : 0x24262e); kiste(I.stuck, s, .1, z + .05, wd + .1, 1.05, .22, hx3(t.c || hell)); }
@@ -13027,7 +13030,7 @@ function zzOther(name) { return !!ZZ && String(name).trim().toLowerCase() !== ZZ
    - the name above another car carries his clan; a phone's screen stays on while you drive
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = 'a609cbe22fd7';
+const FS_BUILD = '691aa2d7f107';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */

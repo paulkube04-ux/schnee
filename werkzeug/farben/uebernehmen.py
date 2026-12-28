@@ -24,7 +24,7 @@ for k, v in Hc.items():
     if .17 < real[0] < .45 and real[1] > .2: why['Laub'] += 1; continue               # strong green is a tree, not a wall
     if .5 < real[0] < .95 and real[1] > .3: why['Himmel, Plane'] += 1; continue
     s = min(.6, s * 1.2); l = min(.94, max(.58, l))                       # the game's calm range: neither glaring white nor black
-    if k in GS and not PASST[GS[k]](FALT(h), s): why['passt nicht zum Augenschein'] += 1; continue
+    if GS.get(k) in PASST and not PASST[GS[k]](FALT(h), s): why['passt nicht zum Augenschein'] += 1; continue
     out[int(k)] = int(''.join('%02x' % int(round(x * 255)) for x in colorsys.hsv_to_rgb(h, s, l)), 16); why['ok'] += 1
 if 'neu' in sys.argv[2:]:
     B = json.load(open(HERE + '/farbe.json')); out = [(B[i] if i < len(B) else 0) or v for i, v in enumerate(out)]
