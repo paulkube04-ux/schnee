@@ -3,7 +3,7 @@ import re as _re
 rep('/* the career page: every territory, who holds it', open(os.path.join(H, 'faden.js'), encoding='utf-8').read() + '\n/* the career page: every territory, who holds it')
 # the box at the top right that shows the career's next goal shows the clan's
 rep('<span id="ziel-s"></span></div>', '<span id="ziel-s"></span><div id="ziel-b" hidden><b id="ziel-f"></b></div></div>')
-rep("function goalHud() {\n", "function goalHud() {\n  if (G.rvk) { fdHud(); return; } $('ziel-b').hidden = true; $('ziel').classList.remove('hot'); setT($('ziel').firstElementChild, 'Nächstes Ziel');\n")
+rep("function goalHud() {\n", "function goalHud() {\n  if (G.rvk) { fdHud(); return; } $('ziel-b').hidden = $('fd-heute').hidden = true; $('ziel').classList.remove('hot'); setT($('ziel').firstElementChild, 'Nächstes Ziel');\n")
 # the navi: the next step while nothing else is on; one press more on the button switches it off
 rep("  if (G.race) { taxi = snow = null; nav = G.race.fin; }\n", "  FD.auto = false; if (!nav && !taxi && !snow && !G.race && G.rvk && !duelOn()) { nav = fdNav(); FD.auto = !!nav; }\n  if (G.race) { taxi = snow = null; nav = G.race.fin; }\n")
 rep("G.gpsMode = (G.gpsMode + 1) % 4; G.gpsPick = null; G.routeT = 0; toast('Navi: ' + ['aus (nur Aufträge)',", "if (G.rvk && !G.gpsMode && !G.gpsPick && !P.fdAus) { P.fdAus = 1; G.routeT = 0; toast('Navi: aus (nur Aufträge)'); return; } G.gpsMode = (G.gpsMode + 1) % 4; if (!G.gpsMode) P.fdAus = 0; G.gpsPick = null; G.routeT = 0; toast('Navi: ' + [G.rvk ? 'nächster Schritt' : 'aus (nur Aufträge)',")
@@ -12,6 +12,17 @@ rep("rt = G.rt, nv = G.tg.nav;", "rt = G.rt, nv = G.rvk && FD.auto ? null : G.tg
 # calls from the Revier we are after, and what a hit there is worth
 rep("  for (let k = 0; k < 30; k++) {\n    const spot = randomSpot(), d = hyp(spot.x - PL.x, spot.y - PL.y); if (d < (near ? 160 : 240)", "  for (let k = 0; k < 30; k++) {\n    const spot = (G.rvk && !near && fdSpot(k)) || randomSpot(), d = hyp(spot.x - PL.x, spot.y - PL.y); if (d < (near ? 160 : 240)")
 rep("function rvkHit(r, d) {\n", "function rvkHit(r, d) {\n  d = fdHit(r, d);\n")
+# the gangs forgive (fdCars, fdHead): fewer cars at first, a head start, and what is worn down stays worn down
+rep("function abzStart(id, rid, n, T) {\n", "function abzStart(id, rid, n, T) {\n  n = fdCars(rid, n);\n")
+rep("if (G.rvk) rvkTicker(R.chase);", "if (G.rvk) { rvkTicker(R.chase); fdHead(R.chase); }")
+rep("    if (C.ram) { C.ram = false;", "    if (C.ram && G.t < (C.frei || 0)) C.ram = false; if (C.ram) { C.ram = false;")
+rep("  if (G.rvk) { if (rvkCan(r)) { P.rvh", "  if (fdGang(r)) { toast('Erwischt. ' + r.n + ' bleibt aber bei ' + revHold(r) + ' %.', 'bad'); return; }\n  if (G.rvk) { if (rvkCan(r)) { P.rvh")
+rep('<span id="rkw" hidden>', '<span id="fd-heute" hidden></span><span id="rkw" hidden>')
+# the big moments, and what to do when they drive off with your things, in two sentences
+rep('<div id="chase-edge" hidden></div>', '<div id="chase-edge" hidden></div>\n<div id="fd-feier" role="status" hidden><small></small><b></b><span></span></div>')
+rep("function banner(tag, title, text, cls) {\n", "function banner(tag, title, text, cls) {\n  if (G.rvk) fdFeier(tag, title, text);\n")
+s, _n = _re.subn(r"const rvkLootWarn = \(\) => \[[^\n]*\];\n", "const rvkLootWarn = () => ['Er haut mit deinen Sachen ab!', 'Ramm ihn, bis seine Leiste leer ist, das sind etwa ' + lootNeed() + ' harte Treffer. Je schneller du bist, desto mehr kriegst du zurück: erst 70 %, später 30 %.'];\n", s)
+assert _n == 1, 'Der Text zum Zurückholen ist nicht da, wo faden.py ihn erwartet'
 # a new player starts with a few packets in the boot: the first calls can be answered at once
 rep("  if (fresh) saveGame(false);\n", "  FD.said = false; if (fresh) { G.stock = Math.min(G.maxStock, Math.max(G.stock, 4)); saveGame(false); }\n")
 # the long message at the start of a night: the box says it better
@@ -38,6 +49,11 @@ s = _p.sub(lambda m: """  for (const [h, t] of [
 
 rep("#start-why { margin: 6px 0 0;", """#ziel-b { height: 5px; margin-top: 6px; border-radius: 3px; background: rgba(235, 226, 189, .14); overflow: hidden; } #ziel-b[hidden] { display: none; } #ziel-f { display: block; height: 100%; margin: 0; background: var(--sodium); transition: width .4s; }
 #ziel.hot .lab { color: #ff5a4d; } #ziel.hot b { color: #fff; }
+#fd-feier { position: fixed; left: 0; right: 0; top: 25%; z-index: 6; pointer-events: none; text-align: center; color: #fff; font-family: var(--f-u); text-shadow: 0 2px 0 rgba(0, 0, 0, .55), 0 0 26px rgba(0, 0, 0, .8); animation: fdf 3.3s both; }
+#fd-feier[hidden] { display: none; } #fd-feier small { display: block; font-size: 17px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--fc); } #fd-feier b { display: block; font-size: clamp(40px, 13vh, 84px); line-height: 1; font-weight: 800; text-transform: uppercase; } #fd-feier span { display: inline-block; margin-top: 6px; padding: 3px 14px; font-size: clamp(17px, 5vh, 26px); font-weight: 700; background: var(--fc); color: #0b0e1a; text-shadow: none; }
+/* somebody is behind me: small and out of the way of the road */ #fd-feier.eng { top: max(62px, 15%); } #fd-feier.eng small { display: none; } #fd-feier.eng b { font-size: clamp(24px, 6.5vh, 40px); } #fd-feier.eng span { margin-top: 3px; font-size: clamp(14px, 3.8vh, 19px); }
+@keyframes fdf { 0% { opacity: 0; transform: scale(1.7); } 9% { opacity: 1; transform: scale(.96); } 13% { transform: scale(1); } 86% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.04); } } @media (prefers-reduced-motion: reduce) { #fd-feier { animation: none; } }
+#fd-heute { color: var(--mint); letter-spacing: 0; text-transform: none; white-space: nowrap; }
 #fd-end { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid var(--sodium); font: 600 17px var(--f-u); } #fd-end[hidden] { display: none; }
 .fd-solo { margin: 14px 0 6px; } #t-rvk { margin-top: 0; background: var(--mint); color: #0b0e1a; } #t-rvk b { font-size: 26px; } #start { background: none; color: var(--sodium); border: 1px solid var(--sodium); }
 body.touch.clan #ziel #ziel-t { font-size: 17px; } body.touch.clan #ziel #ziel-s { font-size: 14px; color: var(--ivory); white-space: normal; }

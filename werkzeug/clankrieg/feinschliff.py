@@ -44,6 +44,10 @@ rep(".fs-steps { margin:", """.fs-job { margin: 10px 0 0; padding: 8px 10px 9px;
 .fs-bar { height: 5px; margin-top: 7px; border-radius: 3px; background: rgba(235, 226, 189, .12); overflow: hidden; } .fs-bar b { display: block; height: 100%; background: var(--sodium); } .fs-job.ok .fs-bar b { background: var(--mint); }
 .fs-steps { margin:""")
 
+# another runner through a favour: the career's favour, ended our way
+rep("  favOff(); G.favDone = true; P.fav[f.id] = 1; G.stats.favs++; addXp(40); sfx('good');", "  if (F.rvk) { fsFavDone(F); return; }\n  favOff(); G.favDone = true; P.fav[f.id] = 1; G.stats.favs++; addXp(40); sfx('good');")
+rep("function favFail(why) { const F = G.fav; if (!F) return; favOff(); G.favDone = true; toast(why + ' Vielleicht fragt sie oder er ein andermal wieder.', 'bad'); sfx('bad'); }", "function favFail(why) { const F = G.fav; if (!F) return; favOff(); G.favDone = true; toast(why + (F.rvk && FS.favN < 2 ? ' Später in der Nacht fragt noch jemand.' : ' Vielleicht fragt sie oder er ein andermal wieder.'), 'bad'); sfx('bad'); }")
+
 # a stamp on this build, and the same stamp in a small file next to the page: how a running game notices that it is out of date
 h = hashlib.sha1(s.encode('utf-8')).hexdigest()[:12]
 rep("const FS = { bad: 0,", "const FS_BUILD = '" + h + "';\nconst FS = { bad: 0,")
