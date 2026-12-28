@@ -17,6 +17,7 @@ rep("else if (!rc && now >= DUEL.askT) {", "else if (!rc && !EF.on && now >= DUE
 rep("else if (play && !G.ut && Math.abs(p.x - PL.x) < 9", "else if (play && !EF.on && !G.ut && Math.abs(p.x - PL.x) < 9")
 rep("careerTick(dt); revTick(dt);", "careerTick(dt); if (!EF.on) revTick(dt); else fsTick(dt);")
 rep("updJobs(dt); if (G.mode === 'play') checkMarkers(dt);", "if (EF.on) efNav(dt); else updJobs(dt); if (G.mode === 'play') checkMarkers(dt);")
+rep("function favTick(dt) {\n", "function favTick(dt) {\n  if (EF.on) return;          // a favour already running waits the minute, and does not write over the time to beat\n")
 rep("updPfand(); updBlitz();", "if (!EF.on) { updPfand(); updBlitz(); }")
 rep("updGoals(dt); updSkid(dt); updMafia(dt);", "if (!EF.on) updGoals(dt); updSkid(dt); if (!EF.on) updMafia(dt);")
 rep("updBiz(dt); updStory(dt);", "if (!EF.on) updBiz(dt); updStory(dt);")

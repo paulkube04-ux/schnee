@@ -12841,7 +12841,7 @@ function rvkSpots() {
 function rvkWacheDlg() {
   const e = rvkSat()[0]; if (!e) return; const nm = rvkJailName(e), pr = rvkRule('kaution');
   dialog({ kind: 'lager', tag: 'Wache', title: nm + ' sitzt',
-    text: 'Läuft sonst für dich ' + e.in + '. Bis dahin bringt das Revier weniger, und einer weniger passt auf.', meta: 'Nach ' + rvkRule('knast_t') + ' Tagen kommt jeder von selbst frei',
+    text: 'Solange bringt ' + e.n + ' weniger Geld.', meta: 'Nach ' + rvkRule('knast_t') + ' Tagen kommt jeder von selbst frei',
     opts: [
       { label: 'Kaution zahlen', sub: eur0(pr) + ' · sofort frei' + (G.money < pr ? ' · dafür fehlt dir Geld' : ''), dis: G.money < pr || !!RVK.kauf, fn: () => rvkFree(e, 'kaution', pr, nm) },
       { label: 'Rausholen', sub: G.heat > 0 ? 'Nicht, solange sie dich schon suchen' : 'Gratis · dann jagen dich die Bullen. Häng sie ab', dis: G.heat > 0, fn: () => rvkBreak(e, nm) },
@@ -12865,7 +12865,7 @@ function rvkBreakTick() {
 function rvkGrossDlg() {
   const mine = ECKEN.filter(e => e.sv && e.sv.o === RVK.st.ich).sort((a, b) => a.sv.l - b.sv.l), e = mine[0]; if (!e) return;
   dialog({ kind: 'lager', tag: 'Großhändler', title: 'Nachschub',
-    text: 'Eine Ladung füllt das Lager eines deiner Reviere für ' + Math.round(rvkRule('lager_h') / 24) + ' Tage. Lad sie an deinem Posten ab.', meta: mine.map(x => x.n + ': ' + rvkStockTxt(x.sv)).join(' · '),
+    text: 'Bring eine Ladung zu deinem Posten. Dann ist das Lager für ' + Math.round(rvkRule('lager_h') / 24) + ' Tage voll.', meta: mine.map(x => x.n + ': ' + rvkStockTxt(x.sv)).join(' · '),
     opts: [
       { label: 'Ladung einpacken', sub: G.nach ? 'Du hast schon eine an Bord' : 'Gratis · am knappsten ist ' + e.n, dis: !!G.nach, fn: () => { G.nach = true; toast('Nachschub an Bord. Ab zu deinem Posten.', 'good'); sfx('good'); rvkSpots(); } },
       { label: 'Weiter', esc: 1, fn: () => { } }] });
@@ -12908,15 +12908,15 @@ function rvkPost(e) {
     if (!G.rvk) return; if (r.err) { toast(RVK_ERR[r.err] || CLERR[r.err] || 'Das hat nicht geklappt.', 'bad'); RVK.t = 0; return; } rvkApply(r); rvkRunners(); done(r); saveGame(); };
   const buy = (label, max, cur, pr, what, fn, art, said) => ({ label: cur < max ? label : label + ': voll ausgebaut', sub: cur < max ? eur0(pr) + ' · ' + what + (G.money < pr ? ' · dafür fehlt dir Geld' : '') : what, dis: cur >= max || G.money < pr || !!RVK.kauf, fn: () => call(fn, () => { toast(e.n + ': ' + said, 'good'); sfx('good'); re(); }, art, pr) });
   dialog({ kind: 'lager', tag: 'Dein Posten', title: e.n,
-    text: 'Du bist hier Boss. ' + (lv === 1 ? 'Dein Läufer bringt ' : 'Deine ' + lv + ' Läufer bringen ') + eur0(proH) + ' pro Stunde, mehr als ' + eur0(rvkRule('kasse_max_h') * proH) + ' passen nicht in die Kasse. Was sie erwischten Angreifern abnehmen, kommt obendrauf.',
-    meta: (lv === 1 ? 'Ein Läufer hängt' : lv + ' Läufer hängen') + ' sich an jeden, der hier abzieht · Tempo: ' + RVK_TP[tp] + ' · Köpfchen: ' + RVK_KP[kp] + ' · Lager: ' + rvkStockTxt(k),
+    text: (lv === 1 ? 'Dein Läufer bringt ' : 'Deine ' + lv + ' Läufer bringen ') + eur0(proH) + ' pro Stunde. In die Kasse passen ' + eur0(rvkRule('kasse_max_h') * proH) + '.',
+    meta: 'Tempo: ' + RVK_TP[tp] + ' · Lager: ' + rvkStockTxt(k),
     warn: k.w ? ['Wackelt!', 'Verteidige es an der roten Säule, sonst fällt es ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + '.'] : jail >= 0 ? [rvkJailName(e) + ' sitzt im Knast', 'Die Wache steht auf der Karte. Bis dahin bringt das Revier weniger.'] : rvkLow(k) ? ['Lager leer', 'Die Kasse füllt sich nur halb so schnell. Hol Nachschub beim Großhändler.'] : rvkOuts(k) ? [rvkOuts(k) === 1 ? 'Ein Läufer fällt gerade aus' : rvkOuts(k) + ' Läufer fallen gerade aus', 'Abgezogen. In ein paar Minuten sind sie wieder da und passen wieder auf.'] : null,
     opts: [
       { label: 'Kasse abholen', sub: ka > 0 ? '+' + eur0(ka) + (fang ? ' · davon ' + eur0(fang) + ' von erwischten Angreifern' : '') + (full ? ' · voll, mehr passt nicht rein' : '') : 'Noch leer. Komm später wieder', dis: ka < 1, fn: () => call('ck_kasse', r => { const v = Math.max(0, Math.round(+r.eur || 0)); if (v) { G.money += v; G.stats.karEur += v; toast('+' + eur0(v) + ' aus der Kasse ' + e.in + '.', 'good'); sfx('good'); } re(); }) },
-      gast && lv === 2 && !k.g ? { label: 'Dritter Läufer', sub: 'Nicht zu kaufen. Tu jemandem hier im Kiez einen Gefallen', dis: true, fn: () => { } } :
-      buy(gast && lv === 2 ? k.g + ' einstellen' : 'Noch ein Läufer', 3, lv, lv < 3 ? rvkRule('stufe' + (lv + 1) + '_eur') : 0, lv < 3 ? '+' + eur0(rvkRule('kasse_lauf')) + ' pro Stunde, und ' + (lv + 1) + ' statt ' + lv + ' jagen den Angreifer' : 'Drei Läufer, mehr kannst du nicht kaufen', 'ck_ausbau', '', (lv + 1) + ' Läufer. Wer hier abzieht, hat sie am Heck.'),
-      buy('Schnellere Läufer', 2, tp, tp < 2 ? rvkRule('tempo' + (tp + 1) + '_eur') : 0, tp < 2 ? 'Stufe ' + (tp + 1) + ' von 2 · bleiben auch an schnellen Autos dran' : 'Sehr schnell, mehr geht nicht', 'ck_ticker', 'tempo', 'Deine Läufer sind jetzt ' + RVK_TP[Math.min(2, tp + 1)] + '.'),
-      buy('Schlauere Läufer', 2, kp, kp < 2 ? rvkRule('kopf' + (kp + 1) + '_eur') : 0, kp < 2 ? 'Stufe ' + (kp + 1) + ' von 2 · ' + (kp ? 'kommen von mehreren Seiten und bleiben länger dran' : 'einer schneidet den Weg ab, statt hinterherzufahren') : 'Kreisen den Angreifer ein, mehr geht nicht', 'ck_ticker', 'kopf', 'Deine Läufer ' + RVK_KP[Math.min(2, kp + 1)] + '.'),
+      gast && lv === 2 && !k.g ? { label: 'Dritter Läufer', sub: 'Erst jemandem hier einen Gefallen tun', dis: true, fn: () => { } } :
+      buy(gast && lv === 2 ? k.g + ' einstellen' : 'Noch ein Läufer', 3, lv, lv < 3 ? rvkRule('stufe' + (lv + 1) + '_eur') : 0, lv < 3 ? '+' + eur0(rvkRule('kasse_lauf')) + ' pro Stunde' : 'Drei Läufer, mehr geht nicht', 'ck_ausbau', '', (lv + 1) + ' Läufer. Wer hier abzieht, hat sie am Heck.'),
+      buy('Schnellere Läufer', 2, tp, tp < 2 ? rvkRule('tempo' + (tp + 1) + '_eur') : 0, tp < 2 ? 'Stufe ' + (tp + 1) + ' von 2' : 'Sehr schnell, mehr geht nicht', 'ck_ticker', 'tempo', 'Deine Läufer sind jetzt ' + RVK_TP[Math.min(2, tp + 1)] + '.'),
+      buy('Schlauere Läufer', 2, kp, kp < 2 ? rvkRule('kopf' + (kp + 1) + '_eur') : 0, kp < 2 ? 'Stufe ' + (kp + 1) + ' von 2 · ' + (kp ? 'kreisen ihn ein' : 'schneiden den Weg ab') : 'Kreisen den Angreifer ein, mehr geht nicht', 'ck_ticker', 'kopf', 'Deine Läufer ' + RVK_KP[Math.min(2, kp + 1)] + '.'),
       { label: 'Weiter', esc: 1, fn: () => { } }] });
 }
 /* the Läufer of a Revier a player has built up. Faster: never quite as fast as the attacker's car flat out, so a clean line still gets away.
@@ -13631,6 +13631,7 @@ function efClock(ms) {
   const R = EF.R; if (!R || !R.go || R.over || G.mode === 'play') return; R.t += Math.max(0, ms) / 1000; for (let n = R.rec.length - 1; n !== R.rec.length;) { n = R.rec.length; ghRecord(R); } ghPlace(R);
 }
 function efTick(dt) {
+  FS.favT = Math.max(FS.favT || 0, 5);          // nobody from the Kiez asks for a favour while I am on the run
   const R = EF.R; if (!R || R.over) return; G.dmg = 0; const play = G.mode === 'play'; if (!play && !dlgLive()) return;
   const i = R.i, n = R.gates.length, name = (R.x ? '' : 'Entscheidungsfahrt: ') + R.r.n, goal = R.x ? R.x.ziel : i.seite === 'v' ? 'zu schlagen ' : 'bisher ';
   if (!R.go) {
@@ -13795,9 +13796,9 @@ function fdStep() {
   const typ = t => fdNear(MK.filter(m => m.type === t)), own = ECKEN.filter(e => e.sv && e.sv.o === RVK.st.ich).sort((a, b) => a.sv.l - b.sv.l), post = e => RVK.posts[e.id] && RVK.posts[e.id].mk;
   /* the store before the till: with a full store everything in the till counts in full */
   if (G.nach && own[0]) return { h: 'Nachschub an Bord', t: 'Abladen', s: 'An der Säule ' + own[0].in, mk: post(own[0]) };
-  for (const e of own) if (rvkLow(e.sv) && typ('nachschub')) return { h: 'Lager leer, halbe Kasse', t: 'Nachschub holen', s: 'Beim Großhändler', mk: typ('nachschub') };
+  for (const e of own) if (rvkLow(e.sv) && typ('nachschub')) return { h: 'Lager leer', t: 'Nachschub holen', s: 'Beim Großhändler', mk: typ('nachschub') };
   let kb = null, kv = 0; for (const e of own) { const v = rvkKasse(e.sv); if (v > kv) { kv = v; kb = e; } }
-  if (kb && kv >= 150) return { h: 'Deine Kasse ist voll', t: eur0(kv) + ' abholen', s: 'An der Säule ' + kb.in, mk: post(kb) };
+  if (kb && kv >= 150) return { h: 'Geld in der Kasse', t: eur0(kv) + ' abholen', s: 'An der Säule ' + kb.in, mk: post(kb) };
   /* my own people: one of them sits in jail, or somebody waits at the post to be hired */
   if (RVK.raus) return { h: 'Er ist raus', t: 'Bullen abhängen', s: 'Dann läuft ' + RVK.raus.nm + ' wieder' };
   for (const e of own) if (rvkJail(e.sv) >= 0 && typ('wache') && !hot) return { h: 'Läufer im Knast', t: rvkJailName(e) + ' rausholen', s: 'An der Wache', mk: typ('wache') };
@@ -13889,7 +13890,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '5835810be227';
+const FS_BUILD = '56af3c41cef4';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
@@ -14329,6 +14330,7 @@ const favRoom = () => lagerOwn().reduce((n, l) => n + 2 - P.lager[l.id].run, 0) 
 const favOpen = () => P && !G.admin && !G.tutor && lagerOpen() && lagerOwn().length > 0 && favRoom() > 0 && FAVORS.some(f => !P.fav[f.id]);
 function favStart() { G.fav = null; G.favT = favOpen() ? rnd(70, 200) : 0; G.favDone = false; }
 function favTick(dt) {
+  if (EF.on) return;          // a favour already running waits the minute, and does not write over the time to beat
   const F = G.fav;
   if (!F) {
     if (G.favT > 0 && !G.favDone && !G.race && !G.heist && G.heat === 0) { G.favT -= dt; if (G.favT <= 0) favNew(); }

@@ -131,6 +131,7 @@ function efClock(ms) {
   const R = EF.R; if (!R || !R.go || R.over || G.mode === 'play') return; R.t += Math.max(0, ms) / 1000; for (let n = R.rec.length - 1; n !== R.rec.length;) { n = R.rec.length; ghRecord(R); } ghPlace(R);
 }
 function efTick(dt) {
+  FS.favT = Math.max(FS.favT || 0, 5);          // nobody from the Kiez asks for a favour while I am on the run
   const R = EF.R; if (!R || R.over) return; G.dmg = 0; const play = G.mode === 'play'; if (!play && !dlgLive()) return;
   const i = R.i, n = R.gates.length, name = (R.x ? '' : 'Entscheidungsfahrt: ') + R.r.n, goal = R.x ? R.x.ziel : i.seite === 'v' ? 'zu schlagen ' : 'bisher ';
   if (!R.go) {
