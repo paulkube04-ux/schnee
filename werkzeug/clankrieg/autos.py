@@ -16,7 +16,7 @@ def autos(s):
     rep("if (p.h.c.mesh) { _pv.set(p.x, 0, -p.y); _pq.setFromAxisAngle(_py, p.a); _ps.set(p.sx, p.sy, p.sz || 1); _pm4.compose(_pv, _pq, _ps); p.h.c.mesh.setMatrixAt(p.h.i, _pm4); p.h.c.mesh.instanceMatrix.needsUpdate = true; }",
         "if (p.ox || p.oy || p.oa) { const g = Math.exp(-8 * dt); p.ox *= g; p.oy *= g; p.oa *= g; if (Math.abs(p.ox) + Math.abs(p.oy) + Math.abs(p.oa) < .02) p.ox = p.oy = p.oa = 0; }          // online: gliding to where somebody else has put it\n    parkedDraw(p);")
     rep("if (Math.abs(p.vx) + Math.abs(p.vy) + Math.abs(p.va) < .05) { p.on = false; p.vx = p.vy = p.va = 0; PARKED_ACTIVE.splice(k, 1); }", "if (Math.abs(p.vx) + Math.abs(p.vy) + Math.abs(p.va) < .05 && !p.ox && !p.oy && !p.oa) { p.on = false; p.vx = p.vy = p.va = 0; PARKED_ACTIVE.splice(k, 1); }")
-    rep("  netFrame(dt);\n", "  netFrame(dt); pksTick();\n")
+    rep("  netFrame(dt);\n", "  pksTick(); netFrame(dt);\n")          # davor, damit die Zeile dahinter für controller.py bleibt, wie sie ist
     rep("function duelMsg(p, m) {\n", "function duelMsg(p, m) {\n  if (m && pksMsg(p, m)) return;\n")
     return s
 if __name__ == '__main__':
