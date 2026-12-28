@@ -3,7 +3,7 @@
 // node test-faden.js <Repo-Ordner> <Bilder-Ordner>   · Aufbau wie test-fahrt.js
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), { execSync } = require('child_process');
-const ROOT = process.argv[2], OUT = process.argv[3], PORT = 8768, THREE = '/tmp/mp/node_modules/three/build/three.min.js';
+const ROOT = process.argv[2], OUT = process.argv[3], PORT = 8773, THREE = '/tmp/mp/node_modules/three/build/three.min.js';
 const sql = q => execSync('/usr/lib/postgresql/16/bin/psql -h /tmp/pg -p 5544 -U postgres -d postgres -At -c ' + JSON.stringify(q)).toString().trim();
 http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');

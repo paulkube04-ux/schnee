@@ -2,7 +2,7 @@
 // Zeigt, wie schnell ein neuer Spieler vorankommt, woran er hängen bleibt und was er verliert. Kein Test: Die Zahlen schwanken, zwei bis drei Läufe vergleichen.
 // node messfahrer.js <Repo-Ordner> <Nächte> <Tempo in m/s, 20> <Port von supabase-ersatz.js> <Datenbank> [Port]   · leert die ck_-Tabellen · LOG=1 zeigt jede Meldung
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'), { execSync } = require('child_process');
-const ROOT = process.argv[2], N = +process.argv[3], TOP = +process.argv[4], SH = process.argv[5], DB = process.argv[6], PORT = +(process.argv[7] || 8772), THREE = '/tmp/mp/node_modules/three/build/three.min.js';
+const ROOT = process.argv[2], N = +process.argv[3], TOP = +process.argv[4], SH = process.argv[5], DB = process.argv[6], PORT = +(process.argv[7] || 8774), THREE = '/tmp/mp/node_modules/three/build/three.min.js';
 const sql = q => execSync('psql -h /tmp/pg -p 5544 -U postgres -d ' + DB + ' -At -c ' + JSON.stringify(q)).toString().trim();
 http.createServer((req, res) => { const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '')); fs.readFile(p, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': p.endsWith('.html') ? 'text/html' : p.endsWith('.json') ? 'application/json' : 'application/octet-stream' }); res.end(d); }); }).listen(PORT);
 const BOT = `window.NB = { log: [], tg: null, pts: null, i: 0, stuck: 0, rev: 0, off: 0, use: 0, fluchtT: 0, n: { rob: 0, del: 0, caught: 0, dlg: {} } };
