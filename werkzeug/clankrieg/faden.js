@@ -33,9 +33,9 @@ function fdStep() {
   const typ = t => fdNear(MK.filter(m => m.type === t)), own = ECKEN.filter(e => e.sv && e.sv.o === RVK.st.ich).sort((a, b) => a.sv.l - b.sv.l), post = e => RVK.posts[e.id] && RVK.posts[e.id].mk;
   /* the store before the till: with a full store everything in the till counts in full */
   if (G.nach && own[0]) return { h: 'Nachschub an Bord', t: 'Abladen', s: 'An der Säule ' + own[0].in, mk: post(own[0]) };
-  for (const e of own) if (rvkLow(e.sv) && typ('nachschub')) return { h: 'Lager leer, halbe Kasse', t: 'Nachschub holen', s: 'Beim Großhändler', mk: typ('nachschub') };
+  for (const e of own) if (rvkLow(e.sv) && typ('nachschub')) return { h: 'Lager leer', t: 'Nachschub holen', s: 'Beim Großhändler', mk: typ('nachschub') };
   let kb = null, kv = 0; for (const e of own) { const v = rvkKasse(e.sv); if (v > kv) { kv = v; kb = e; } }
-  if (kb && kv >= 150) return { h: 'Deine Kasse ist voll', t: eur0(kv) + ' abholen', s: 'An der Säule ' + kb.in, mk: post(kb) };
+  if (kb && kv >= 150) return { h: 'Geld in der Kasse', t: eur0(kv) + ' abholen', s: 'An der Säule ' + kb.in, mk: post(kb) };
   /* my own people: one of them sits in jail, or somebody waits at the post to be hired */
   if (RVK.raus) return { h: 'Er ist raus', t: 'Bullen abhängen', s: 'Dann läuft ' + RVK.raus.nm + ' wieder' };
   for (const e of own) if (rvkJail(e.sv) >= 0 && typ('wache') && !hot) return { h: 'Läufer im Knast', t: rvkJailName(e) + ' rausholen', s: 'An der Wache', mk: typ('wache') };
