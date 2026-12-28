@@ -3,6 +3,12 @@
 import os
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.normpath(os.path.join(H, '..', '..')) + os.sep
 s = open(R + 'online/index.html', encoding='utf-8').read()
+if 'function netLook' not in s:          # die Autos der anderen mit ihrer ganzen Optik: läuft erst nur im Clankrieg. Für /online/: git apply werkzeug/clankrieg/optik.patch, danach ist diese Stelle überflüssig
+    import subprocess, tempfile
+    with tempfile.TemporaryDirectory() as T:
+        os.makedirs(T + '/online'); open(T + '/online/index.html', 'w', encoding='utf-8').write(s)
+        subprocess.run(['git', 'apply', '--include=online/index.html', os.path.join(H, 'optik.patch')], cwd=T, check=True, env={**os.environ, 'GIT_CEILING_DIRECTORIES': os.path.dirname(T)})
+        s = open(T + '/online/index.html', encoding='utf-8').read()
 mod = open(os.path.join(H, 'modul.js'), encoding='utf-8').read()
 n = [0]
 def rep(old, new, count=1):
@@ -49,7 +55,7 @@ rep("  return pk;\n}\n/* every picture: am I still", "  if (NET.sb) { const c = 
 rep("    netTell(false);\n", "    netTell(still);\n")
 rep("Math.max(lo, sp < .5 ? 1000 : 220)];", "Math.max(lo, NET.cops ? 120 : sp < .5 ? 1000 : 220)];")          # with somebody after me the others need to hear more often: my own car alone does not tell when his turns
 rep("if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; p.tl = 0; continue; }", "if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; p.tl = 0; netCopsShow(p, false); continue; }")
-rep("    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true;\n", "    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true; netCopsShow(p, true);\n")
+rep("    place(p.g, p.x, p.y, p.a, p.z); netBody(p, dt); p.g.visible = true;\n", "    place(p.g, p.x, p.y, p.a, p.z); netBody(p, dt); p.g.visible = true; netCopsShow(p, true);\n")
 rep("function netFrame(dt) {\n  if (!NET.ws) return; if (NET.sb) duelTick();", "function netFrame(dt) {\n  if (!NET.ws) { if (DUEL.rc) duelLost(); if (DUEL.shown) duelBtn(); return; } if (NET.sb) { duelTick(); duelBtn(); rvkWatchTick(); }")
 rep("/* the others on the minimap, pinned to the rim when they are further away */", """/* whoever is after me goes out with my position, so the others see who I am running from: up to three police cars and up to three
    enforcers (a crew's or a clan's guards, Mischa's collectors), drawn on their screens only. They chase me, nobody else */
