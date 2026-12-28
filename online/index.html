@@ -364,6 +364,18 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 .rd-card { background: rgba(10, 12, 24, .9); border: 2px solid var(--mint); border-radius: 8px; padding: 14px 26px 16px; text-align: center; box-shadow: 0 0 28px rgba(0, 0, 0, .5); }
 .rd-h { font: 700 44px var(--f-d, var(--f-u)); letter-spacing: .04em; color: var(--mint); text-transform: uppercase; line-height: 1.05; }
 .rd-p { font-size: 26px; font-weight: 700; margin-top: 4px; } .rd-s { font-size: 17px; opacity: .8; margin-top: 6px; } .rd-s:empty { display: none; }
+/* a race is won (winShow): lettering over the road, high enough that the car stays in sight */
+#win-c { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 55; }
+.win { position: fixed; z-index: 46; pointer-events: none; text-align: center; font-family: var(--f-u); color: var(--ivory); padding: 0 12px; animation: win-in .55s cubic-bezier(.2, 1.6, .4, 1) both; }
+.win.out { opacity: 0; transform: translateY(-24px); transition: opacity .45s, transform .45s; }
+.win-h { font: 400 clamp(46px, 7.4vw, 104px)/1 var(--f-d); color: #ffd23d; text-shadow: 0 0 34px rgba(255, 176, 31, .55), 0 4px 0 #6b3300, 0 6px 18px rgba(0, 0, 0, .85); }
+.win-n { font-size: clamp(40px, 5.4vw, 76px); font-weight: 700; line-height: 1.05; margin-top: 6px; color: var(--mint); font-variant-numeric: tabular-nums; text-shadow: 0 3px 14px rgba(0, 0, 0, .95), 0 0 3px #000; }
+.win-n.win-p { font-size: clamp(26px, 3.2vw, 44px); } .win-n.hit { animation: win-hit .4s ease-out; }
+.win-s { font-size: clamp(17px, 1.7vw, 24px); font-weight: 600; margin-top: 4px; text-shadow: 0 2px 8px #000, 0 0 3px #000; }
+.win-sm .win-h { font-size: 46px; } .win-sm .win-n { font-size: 40px; } .win-sm .win-n.win-p { font-size: 25px; } .win-sm .win-s { font-size: 17px; }
+@keyframes win-in { 0% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes win-hit { 40% { transform: scale(1.18); color: #fff; } }
+@media (prefers-reduced-motion: reduce) { .win, .win-n.hit { animation: none; } }
 #p2layer { position: fixed; inset: 0; pointer-events: none; font-family: var(--f-u); color: var(--ivory); }
 #p2line { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #090b14; box-shadow: 0 0 0 1px rgba(235, 226, 189, .16); }
 #p2hud { position: absolute; top: 10px; left: calc(50% + 12px); width: min(250px, calc(25vw - 20px)); background: rgba(11, 14, 26, .82); border: 1px solid var(--line); border-left: 4px solid #3a8dff; border-radius: 4px; padding: 6px 12px 8px; backdrop-filter: blur(5px); zoom: .9; }
@@ -5616,6 +5628,14 @@ function sfx(k, v) {
   else if (k === 'alarm') for (let i = 0; i < 8; i++) tone(m, 'square', i % 2 ? 760 : 980, t + i * .16, .15, .035);
   else if (k === 'bad') tone(m, 'sawtooth', 220, t, .3, .1, 105, 900);
   else if (k === 'good') { tone(m, 'triangle', 660, t, .1, .14); tone(m, 'triangle', 880, t + .09, .1, .14); tone(m, 'triangle', 1320, t + .18, .2, .14); }
+  else if (k === 'win') {          // fanfare: run-up, a full chord with a drum under it, then glitter. v 1: coins while the money counts up. The radio steps back meanwhile
+    AU.rad.gain.setTargetAtTime(VOL.r * .3, t, .05); AU.rad.gain.setTargetAtTime(VOL.r, t + 2.1, .35);
+    [392, 523.3, 659.3].forEach((f, i) => { tone(m, 'sawtooth', f, t + i * .12, .2, .09, 0, 2400); tone(m, 'triangle', f * 2, t + i * .12, .16, .06); });
+    const u = t + .4; tone(m, 'sine', 130, u, .5, .4, 42); nz(m, u, 1.3, .1, 'highpass', 6000); tone(m, 'triangle', 130.8, u, 1.3, .16);
+    [523.3, 659.3, 784, 1046.5].forEach((f, i) => { tone(m, 'sawtooth', f, u, 1.5, .055, 0, 2800); tone(m, 'sawtooth', f * 1.005, u, 1.4, .035, 0, 2200); if (i > 1) tone(m, 'triangle', f, u + .02, 1.7, .06); });
+    if (v) { for (let i = 0; i < 10; i++) tone(m, 'square', 880 * Math.pow(2, i / 12), t + .54 + i * .083, .05, .03, 0, 4000); tone(m, 'square', 1568, t + 1.38, .08, .07); tone(m, 'square', 2093, t + 1.46, .3, .07); }
+    [2093, 2637, 3136, 4186, 3136, 4186].forEach((f, i) => tone(m, 'sine', f, t + 1.5 + i * .09, .4, .035));
+  }
   else if (k === 'click') tone(m, 'square', 900, t, .03, .05);
   else if (k === 'kit') { for (let j = 0; j < 5; j++) tone(m, 'square', 1500 - j * 90, t + j * .06, .025, .06); nz(m, t + .32, .18, .12, 'bandpass', 2600); }
   else if (k === 'turbo') { nz(m, t, .7, .35, 'bandpass', 900); tone(m, 'sawtooth', 120, t, .6, .14, 480, 1600); tone(m, 'square', 880, t + .05, .25, .05, 1760); }
@@ -5848,6 +5868,44 @@ function toastLife(d) {
 }
 function pop(text, cls) {
   const d = document.createElement('div'); d.className = 'pop ' + (cls || ''); d.textContent = text; $('pops').appendChild(d); setTimeout(() => d.remove(), 1700);
+}
+/* ---------- a race is won: confetti, a big "Gewonnen!", the money counting up and a fanfare. The game runs on underneath and nothing here takes a tap ---------- */
+const WIN = { P: [], raf: 0, last: 0, cv: null }, WINCOL = ['#ffd23d', '#ff4f9a', '#4be3a4', '#9fe6ff', '#b56bff', '#ff9f43', '#ffffff'];
+const winSide = () => !CO.on ? 0 : CTX2 ? 2 : 1;                       // 0: the whole screen, 1 and 2: a player's half in co-op
+const winArea = side => side ? splitBox(side, innerWidth, innerHeight) : [0, 0, innerWidth, innerHeight];          // side by side or one above the other
+const winCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* o.eur: what was won, counted up · o.big: a prize instead of money · o.sub: the small line below */
+function winShow(o) {
+  const side = winSide(), [x, y, w, h] = winArea(side), old = $('win' + side); if (old) old.remove();
+  const box = document.createElement('div'); box.id = 'win' + side; box.className = 'win'; box.setAttribute('role', 'status'); Object.assign(box.style, { left: x + 'px', width: w + 'px', top: y + h * (h < 500 ? .26 : .19) + 'px' });
+  const line = (c, t) => { const d = document.createElement('div'); d.className = c; d.textContent = t; box.append(d); return d; };
+  line('win-h', 'Gewonnen!'); const n = o.eur > 0 ? line('win-n', '+' + eur0(0)) : o.big ? line('win-n win-p', o.big) : null; if (o.sub) line('win-s', o.sub);
+  if (w < 620 || (side && h < 450)) box.classList.add('win-sm'); document.body.append(box);
+  if (o.eur > 0) {
+    const t0 = performance.now() + 520, step = () => { const k = winCalm() ? 1 : clamp((performance.now() - t0) / 850, 0, 1); n.textContent = '+' + eur0(Math.round(o.eur * (1 - (1 - k) * (1 - k)))); if (k < 1) { if (box.isConnected) requestAnimationFrame(step); } else n.classList.add('hit'); };
+    step();
+  }
+  setTimeout(() => box.classList.add('out'), 3600); setTimeout(() => box.remove(), 4100);
+  winBurst(side); sfx('win', o.eur > 0 ? 1 : 0); rumble(.5, .8, 160); setTimeout(() => rumble(.8, 1, 380), 520);
+}
+/* two cannons in the lower corners and one behind the lettering. Half as many scraps on a phone */
+function winBurst(side) {
+  if (winCalm()) return; const [x, y, w, h] = winArea(side), m = TCH.on ? .5 : side ? .7 : 1, v = Math.sqrt(h * 900);
+  const shot = (n, px, py, a, sp, f, late) => { for (let i = 0; i < n * m; i++) { const b = a + rnd(-sp, sp), s = v * f * rnd(.55, 1.15); WIN.P.push({ x: px, y: py, vx: Math.cos(b) * s, vy: Math.sin(b) * s, w: rnd(6, 12), h: rnd(4, 8), a: rnd(0, TAU), va: rnd(-7, 7), f: rnd(0, TAU), vf: rnd(7, 15), t: -late - rnd(0, .12), T: rnd(2.4, 3.6), c: pick(WINCOL), r: [x, y, w, h] }); } };
+  shot(90, x, y + h, -1.08, .3, 1.35, 0); shot(90, x + w, y + h, -Math.PI + 1.08, .3, 1.35, 0); shot(80, x + w / 2, y + h * .3, -Math.PI / 2, 1.5, .62, .5);
+  if (!WIN.cv) { WIN.cv = document.createElement('canvas'); WIN.cv.id = 'win-c'; WIN.cv.setAttribute('aria-hidden', 'true'); }
+  if (!WIN.raf) { document.body.append(WIN.cv); WIN.last = performance.now(); WIN.raf = requestAnimationFrame(winDraw); }
+}
+function winDraw(now) {
+  const cv = WIN.cv, g = cv.getContext('2d'), dt = Math.min(.05, Math.max(0, (now - WIN.last) / 1000)); WIN.last = now;
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; } else g.clearRect(0, 0, cv.width, cv.height);
+  WIN.P = WIN.P.filter(p => p.t < p.T && p.y < p.r[1] + p.r[3] + 30);
+  for (const p of WIN.P) {
+    p.t += dt; if (p.t < 0) continue; const k = Math.exp(-1.5 * dt); p.vx *= k; p.vy = p.vy * k + 620 * dt; p.f += p.vf * dt; p.a += p.va * dt; p.x += (p.vx + Math.sin(p.f * .6) * 38) * dt; p.y += p.vy * dt;
+    if (p.x < p.r[0] || p.x > p.r[0] + p.r[2] || p.y < p.r[1] || p.y > p.r[1] + p.r[3]) continue;              // stays in its own half
+    g.save(); g.globalAlpha = clamp((p.T - p.t) / .5, 0, 1); g.translate(p.x, p.y); g.rotate(p.a); g.scale(1, Math.cos(p.f)); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+  }
+  if (WIN.P.length) WIN.raf = requestAnimationFrame(winDraw); else { WIN.raf = 0; cv.remove(); }
 }
 function earn(v, why) { v = +v; if (!isFinite(v)) return; G.money += v; pop('+' + eur(v), 'plus'); sfx('cash'); if (why) toast(why + ' +' + eur(v), 'good'); }
 function pay(v, kind) { v = Math.min(v, Math.max(0, G.money)); G.money -= v; if (v > 0) pop('−' + eur(v), 'minus'); if (kind) G.stats[kind] += v; return v; }
@@ -8315,7 +8373,8 @@ function coopRaceTick(dt) {
   if (p1 || p2) {
     const w = p1 && (!p2 || d1 <= d2) ? 1 : 2; CO.wins = CO.wins || [0, 0, 0]; CO.wins[w]++;
     const txt = 'Spieler ' + w + ' gewinnt das Wettrennen! Stand ' + CO.wins[1] + ' : ' + CO.wins[2];
-    sfx('cash'); coopRaceEnd(null); toast(txt, 'good'); asP2(() => toast(txt, w === 2 ? 'good' : '')); return;
+    const won = () => winShow({ sub: 'Stand ' + CO.wins[1] + ' : ' + CO.wins[2] });
+    coopRaceEnd(null); if (w === 1) { won(); asP2(() => toast(txt)); } else { asP2(won); toast(txt); } return;
   }
   if (R.t > 300) coopRaceEnd('Wettrennen: Zeit um, keiner da. Unentschieden.');
 }
@@ -8709,7 +8768,8 @@ function rmDone(R, i) {
   const q = R.pl[i], box = $('rm-done' + i); if (!q || !q.done) { box.hidden = true; return; }
   const times = [1, 2].map(k => R.pl[k] && R.pl[k].done).concat([R.opp && R.opp.done]).filter(t => t), place = times.filter(t => t < q.done).length + 1;
   const o = R.pl[i === 1 ? 2 : 1], rest = o && !o.done ? 'Spieler ' + (i === 1 ? 2 : 1) + ' fährt noch · Tor ' + Math.min(o.gi + 1, R.gates.length) + '/' + R.gates.length : '';
-  setT(box.querySelector('.rd-p'), 'Platz ' + place + ' · ' + rmTime(q.done)); setT(box.querySelector('.rd-s'), rest); box.hidden = false;
+  setT(box.querySelector('.rd-p'), 'Platz ' + place + ' · ' + rmTime(q.done)); setT(box.querySelector('.rd-s'), rest); setT(box.querySelector('.rd-h'), place === 1 ? 'Gewonnen!' : 'Im Ziel');
+  if (box.hidden && place === 1) { winBurst(i); sfx('win', 0); } box.hidden = false;
 }
 const rmDoneOff = () => { $('rm-done1').hidden = true; $('rm-done2').hidden = true; };
 function rmFinish() {
@@ -8720,12 +8780,13 @@ function rmFinish() {
   list.sort((a, b) => a.t - b.t); all[id] = list.slice(0, 20); try { localStorage.setItem(RM_TIMES_KEY, JSON.stringify(all)); } catch (e) { }
   rows.sort((a, b) => (a.t || 1e9) - (b.t || 1e9));
   const win = rows[0], rec = marks.length && all[id][0] && marks.includes(all[id][0]);
-  $('rr-h').textContent = rec ? 'Streckenrekord!' : win && win.t ? win.n + ' gewinnt' : 'Zeit um'; $('rr-sub').textContent = R.cfg.track.n;
+  const beat = R.opp && !R.pl[2] && R.pl[1].done && win.t === R.pl[1].done;          // alone against the computer
+  $('rr-h').textContent = rec ? 'Streckenrekord!' : beat ? 'Gewonnen!' : win && win.t ? win.n + ' gewinnt' : 'Zeit um'; $('rr-sub').textContent = R.cfg.track.n;
   const el = $('rr-list'); el.textContent = '';
   rows.forEach((r, k) => { const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'), c = document.createElement('td'); a.textContent = (k + 1) + '.'; b.textContent = r.n + ' · ' + (CARS[r.car] ? CARS[r.car].n : r.car); c.textContent = r.t ? rmTime(r.t) : 'nicht im Ziel'; tr.append(a, b, c); el.append(tr); });
   rmBestRows($('rr-best'), all[id], marks[0]);
   $('rr-gh').hidden = true; if (R.pl[1] && R.pl[1].done && R.cfg.mode !== 'duo') ghSave(R, R.pl[1].done); ghDone(R);
-  sfx(rec ? 'cash' : 'good'); G.mode = 'end'; G.freeze = 0; setTask(''); $('hud').hidden = true; rmDoneOff(); $('rmres').hidden = false;
+  if (rec || beat) { winBurst(0); sfx('win', 0); } else if (!WIN.raf) sfx('good'); G.mode = 'end'; G.freeze = 0; setTask(''); $('hud').hidden = true; rmDoneOff(); $('rmres').hidden = false;
 }
 function rmQuit() {
   const R = G.rm; if (!R) return;
@@ -9453,7 +9514,7 @@ function duelStop(why) {
 }
 function duelEnd(won, p) {
   const rc = DUEL.rc, n = p ? p.n : 'Der andere';
-  if (won) { G.money += rc.bet; toast('Rennen gewonnen! ' + eur0(rc.bet) + ' von ' + n + '.', 'good'); sfx('good'); } else { G.money = Math.max(0, G.money - rc.bet); toast(n + ' war zuerst am Ziel. ' + eur0(rc.bet) + ' weg.', 'bad'); sfx('bad'); }
+  if (won) { G.money += rc.bet; winShow({ eur: rc.bet, sub: 'von ' + n }); } else { G.money = Math.max(0, G.money - rc.bet); toast(n + ' war zuerst am Ziel. ' + eur0(rc.bet) + ' weg.', 'bad'); sfx('bad'); }
   duelStop('');
 }
 function duelTick() {
@@ -10334,7 +10395,7 @@ function talk(who, lines, done) {
   if (G.mode !== 'talk') TALK.prev = G.mode;
   TALK.q = lines; TALK.i = 0; TALK.n = 0; TALK.shown = -1; TALK.who = who; TALK.done = done || null; G.mode = 'talk';
   for (const k in KEY) KEY[k] = false;
-  $('talk').hidden = false; document.body.classList.add('talking'); $('talk-name').textContent = (CHARS[who] || CHARS.kalle).n; drawFace($('talk-face'), who); $('talk-text').textContent = ''; sfx('ring');
+  $('talk').hidden = false; document.body.classList.add('talking'); $('talk-name').textContent = (CHARS[who] || CHARS.kalle).n; drawFace($('talk-face'), who); $('talk-text').textContent = ''; if (!WIN.raf) sfx('ring');          // not into the fanfare
 }
 function talkNext() {
   if (!TALK.q) return; const line = TALK.q[TALK.i];
@@ -10790,11 +10851,11 @@ function endRace(win, msg, silent) {
   G.stats.races++;
   if (rc.sp) {
     const sp = rc.sp;
-    if (win) { sfx('good'); pop('GEWONNEN', 'plus'); P.sp[sp.id] = 1; P.wins++; G.stats.raceWin++; jobDone('sp', 0); talk(sp.ch, sp.win, () => { sp.give(); if (!sp.xmas) toast('Gewonnen: ' + sp.prize + '.', 'good'); if (!sp.base && !sp.xmas) revBossRace(sp.ch); saveGame(); }); }
+    if (win) { winShow({ big: sp.xmas ? '' : sp.prize.split(':')[0], sub: 'gegen ' + vsName(rc) }); P.sp[sp.id] = 1; P.wins++; G.stats.raceWin++; jobDone('sp', 0); talk(sp.ch, sp.win, () => { sp.give(); if (!sp.xmas) toast('Gewonnen: ' + sp.prize + '.', 'good'); if (!sp.base && !sp.xmas) revBossRace(sp.ch); saveGame(); }); }
     else { sfx('bad'); laufEnd('Rennen verloren.'); talk(sp.ch, [sp.lose, rc.mate0 < rc.mateMax && rc.rule !== 'noturbo' ? mateTip(rc) : pick(['Kleiner Tipp: Fahr mal in die Garage und schraub an deiner Karre. Motor, Reifen, Turbo-Mate. So gewinnst du gegen mich nie.', 'Weißte, woran’s liegt? An der Kiste. Ab in die Garage, Tuning, dann reden wir weiter.', 'Mit dem Serienmotor? Echt jetzt? Geh mal in die Garage, bevor du wiederkommst.'])]); }                 // one try a night: the marker is back tomorrow
     return;
   }
-  if (win) { P.wins++; G.stats.raceWin++; G.stats.raceEur += rc.stake; earn(rc.stake * 2, 'Rennen gewonnen!'); jobDone('race', rc.stake); revRacer(rc.R); pop('GEWONNEN', 'plus'); say(rc.opp.x, rc.opp.y, pick(['Glück jehabt!', 'Revanche!', 'Nich schlecht, Taxi.'])); }
+  if (win) { P.wins++; G.stats.raceWin++; G.stats.raceEur += rc.stake; G.money += rc.stake * 2; winShow({ eur: rc.stake, sub: 'gegen ' + vsName(rc) + (rc.stake ? ' · Einsatz zurück' : '') }); jobDone('race', rc.stake); revRacer(rc.R); say(rc.opp.x, rc.opp.y, pick(['Glück jehabt!', 'Revanche!', 'Nich schlecht, Taxi.'])); }
   else { G.stats.raceEur -= rc.stake; sfx('bad'); laufEnd('Rennen verloren.'); toast((msg || 'Verloren.') + (rc.stake ? ' ' + eur0(rc.stake) + ' Einsatz weg.' : ''), 'bad'); if (rc.mate0 < rc.mateMax) { say(PL.x, PL.y, '„Mit halbleerem Becherhalter? Na dann.“'); setTimeout(() => toast('Tipp: ' + mateTip(rc)), 2500); } else { say(PL.x, PL.y, pick(['„Schraub mal an deiner Karre, Alter. Garage, Tuning.“', '„Mit der Kiste? Ab in die Garage!“'])); setTimeout(() => toast('Tipp: In der Garage unter „Tuning“ wird dein Auto schneller und griffiger.'), 2500); } }
 }
 
