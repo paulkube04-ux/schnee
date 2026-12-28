@@ -3,11 +3,14 @@
 import os
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.normpath(os.path.join(H, '..', '..')) + os.sep
 s = open(R + 'online/index.html', encoding='utf-8').read()
-if 'function netLook' not in s:          # die Autos der anderen mit ihrer ganzen Optik: läuft erst nur im Clankrieg. Für /online/: git apply werkzeug/clankrieg/optik.patch, danach ist diese Stelle überflüssig
+# Was erst nur im Clankrieg läuft. Für /online/: git apply werkzeug/clankrieg/<name>.patch, danach ist die Zeile hier überflüssig
+for kenn, name in (('function netLook', 'optik.patch'),          # die Autos der anderen mit ihrer ganzen Optik
+                   ('function copYield', 'bremsen.patch')):      # Streifen bremsen vor dir, kein Stern, wenn sie dich anfahren
+    if kenn in s: continue
     import subprocess, tempfile
     with tempfile.TemporaryDirectory() as T:
         os.makedirs(T + '/online'); open(T + '/online/index.html', 'w', encoding='utf-8').write(s)
-        subprocess.run(['git', 'apply', '--include=online/index.html', os.path.join(H, 'optik.patch')], cwd=T, check=True, env={**os.environ, 'GIT_CEILING_DIRECTORIES': os.path.dirname(T)})
+        subprocess.run(['git', 'apply', '--include=online/index.html', os.path.join(H, name)], cwd=T, check=True, env={**os.environ, 'GIT_CEILING_DIRECTORIES': os.path.dirname(T)})
         s = open(T + '/online/index.html', encoding='utf-8').read()
 exec(open(os.path.join(H, 'autos.py'), encoding='utf-8').read().split('if __name__')[0]); s = autos(s)          # shoved cars
 mod = open(os.path.join(H, 'modul.js'), encoding='utf-8').read()
