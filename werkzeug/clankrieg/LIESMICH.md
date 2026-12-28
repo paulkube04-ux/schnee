@@ -95,7 +95,7 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   Uhr, Verkehr und Polizei weiter, das Auto rollt aus. Wird man dort angehalten, geht das Fenster darüber zu (`ckShut`). In der Werkstatt läuft
   nur die Uhr, und mit Verfolgern kommt man nicht hinein. `dlgLive()` ist jetzt für all das wahr, `netOut()` kennt auch die Nachrichten.
 - `test-controller.js`: prüft das mit nachgestelltem Controller, zwei Teile (`rennen`, `zeit`), die gleichzeitig laufen können.
-- `basis.html` gibt es nicht mehr: Was die Menüs für den Controller brauchen (Nachrichten im Menü, Scrollen, Textfelder), setzt `controller.py` ein,
+- `basis.html` gibt es nicht mehr: Was die Menüs für den Controller brauchen (Textfelder, Links; Nachrichten im Menü und Scrollen bringt das Spiel selbst mit, Test: `test-menue.js`, ohne Datenbank), setzt `controller.py` ein,
   gebaut wird direkt aus `online/index.html`. `controller.js` hat auch die Bildschirmtastatur (`ckType`) und hebt die Rennleiste über die Auftragszeilen (`ckLift`).
 - `test-geraete.js`: geht jeden Bildschirm und jede Aktion durch, `handy` nur mit Fingern (vier Größen), `controller` nur mit Controller. Neue Fenster und
   Knöpfe dort in die Liste eintragen. Findet verdeckte, zu kleine und nicht erreichbare Knöpfe.
