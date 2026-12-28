@@ -40,6 +40,15 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('Menü: Regeln eingeklappt', await A.evaluate(() => { const d = document.querySelector('#rvk .fs-fold'); return !!d && !d.open && d.querySelectorAll('p').length >= 2 && d.nextElementSibling === null; }));
   await shot(A, 'fs-1-menue');
   await menu(B); await shot(B, 'fs-2-menue-handy');
+  // the job of the day and the clan's job of the week, in the menu
+  ok('Menü: Tagesauftrag offen, noch keine Flamme', await A.evaluate(() => { const b = document.querySelector('#rvk .fs-job'); return !!b && /Tagesauftrag/i.test(b.textContent) && /0\/\d+/.test(b.textContent) && !b.textContent.includes('🔥'); }));
+  await A.waitForFunction('FS.wk && FS.wk.ok', null, { timeout: 10000 }); await A.waitForTimeout(300);
+  await A.evaluate(() => fsWeek()); await A.waitForTimeout(300);
+  ok('Menü: Clan-Aufgabe 0/5 mit beiden Namen', await A.evaluate(() => { const b = document.querySelectorAll('#rvk .fs-job')[1]; return !!b && b.textContent.includes('0/5') && b.textContent.includes('Moritz 0') && b.textContent.includes('Lea 0'); }));
+  sql("insert into ck_log (wer, art, ecke) values ('Lea','nimmt','helmi'),('Lea','haelt','helmi'),('Moritz','wackelt','gethse'),('Paul','nimmt','koll'); update ck_spieler set flamme = 4, flamme_tag = (now() at time zone 'Europe/Berlin')::date where name = 'Lea'");
+  await A.evaluate(() => fsWeek()); await A.waitForTimeout(300);
+  ok('Menü: Clan-Aufgabe zählt nur den eigenen Clan, Leas Flamme steht am Namen', await A.evaluate(() => { const b = document.querySelectorAll('#rvk .fs-job')[1].textContent; return b.includes('3/5') && b.includes('Lea 2') && b.includes('Moritz 1') && [...document.querySelectorAll('#rvk .rvk-row b')].some(x => x.textContent === 'Lea 🔥 4'); }), await A.evaluate(() => document.querySelectorAll('#rvk .fs-job')[1].textContent));
+  await shot(A, 'fs-7-auftraege');
   ok('keine neue Version: kein Knopf', await A.evaluate(() => !document.querySelector('.fs-neu') && typeof FS_BUILD === 'string' && FS_BUILD.length === 12));
   fs.writeFileSync(VT, 'abcdef012345\n'); await A.evaluate(() => fsVer()); await A.waitForTimeout(300);
   ok('neue Version: Knopf im Menü', await A.evaluate(() => { const b = document.querySelector('#rvk-body > .fs-neu'); return !!b && b === $('rvk-body').firstElementChild; }));
@@ -71,6 +80,26 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   for (let i = 0; i < 4; i++) { await B.bringToFront(); await B.waitForTimeout(600); await A.bringToFront(); await A.waitForTimeout(600); }
   ok('Paul danach wieder zu sehen', await A.evaluate(() => [...NET.peers.values()].some(p => p.n === 'Paul' && p.g.visible)));
   ok('Paul: Moritz weiter da, kein Rauswurf bei fremdem Konto', await B.evaluate(() => G.rvk && G.live && [...NET.peers.values()].some(p => p.n === 'Moritz')));
+  // the job of the day in the night: done once, the flame grows from day to day and goes out after a day left out
+  ok('Nacht: Tagesauftrag statt Schichtziel', await A.evaluate(() => $('fs-gl').textContent === 'Tagesauftrag' && G.goals.length === 1 && G.goals[0].tag && P.tag.d === fsDate() && $('goals').textContent.includes('0/')));
+  const m0 = await A.evaluate(() => G.money);
+  await A.evaluate(() => { if (P.tag.id === 'weak') fsHit(P.tag.id === 'weak' ? 30 : 0); else G.stats[G.goals[0].g.s] += 9; }); await A.waitForFunction('P.tag.ok === true && P.tag.fl === 1', null, { timeout: 10000 }).catch(async () => console.log('STAND', await A.evaluate(() => JSON.stringify([P.tag, G.goals.map(g => [g.tag, g.done, g.g.v()]), G.mode, G.live, G.rvk, !!DLG, document.hidden])))); await A.waitForTimeout(600);
+  ok('geschafft: 150 €, Flamme 1, Punkte für den Clan', await A.evaluate(m => G.money === m + 150 && $('fs-gl').textContent === 'Tagesauftrag · 🔥 1' && $('goals').textContent.includes('erledigt'), m0) && sql("select flamme || '/' || punkte::int from ck_spieler where name = 'Moritz'") === '1/6', sql("select flamme || '/' || punkte from ck_spieler where name = 'Moritz'"));
+  await shot(A, 'fs-8-tagesauftrag-geschafft');
+  ok('zweimal am selben Tag zählt nicht', (await A.evaluate(() => rvkCall('ck_tag', {}))).punkte === 0 && sql("select flamme from ck_spieler where name = 'Moritz'") === '1');
+  sql("update ck_spieler set flamme_tag = flamme_tag - 1 where name = 'Moritz'");
+  await A.evaluate(() => { P.tag.d = P.tag.last = fsDate(-1); fsGoal(); renderGoals(); });
+  ok('nächster Tag: neuer Auftrag, Flamme bleibt', await A.evaluate(() => !P.tag.ok && P.tag.n === 0 && !G.goals[0].done && $('fs-gl').textContent === 'Tagesauftrag · 🔥 1'));
+  await A.evaluate(() => { if (P.tag.id === 'weak') fsHit(30); else G.stats[G.goals[0].g.s] += 9; }); await A.waitForFunction('P.tag.ok === true && P.tag.fl === 2', null, { timeout: 10000 });
+  await A.waitForTimeout(1500);
+  ok('zweiter Tag in Folge: Flamme 2', sql("select flamme from ck_spieler where name = 'Moritz'") === '2');
+  ok('ein Tag ausgelassen: Flamme aus', await A.evaluate(() => { const t = Object.assign({}, P.tag, { last: fsDate(-2) }); return fsFlame(t) === 0 && fsFlame(P.tag) === 2; }));
+  // the clan's job of the week pays everybody once
+  sql("insert into ck_log (wer, art, ecke) values ('Lea','nimmt','koll'),('Moritz','haelt','gethse')");
+  const m1 = await A.evaluate(() => G.money); await A.evaluate(() => fsWeek().then(fsWeekPay)); await A.waitForFunction('P.wk > 0', null, { timeout: 8000 });
+  await A.evaluate(() => fsWeek().then(fsWeekPay)); await A.waitForTimeout(500);
+  ok('Clan-Aufgabe geschafft: 400 €, nur einmal', await A.evaluate(m => G.money === m + 400, m1));
+
   // the same account on a second device
   const D = await open('Moritz', '1234', 2600); await D.waitForTimeout(1200); await menu(D); await D.bringToFront(); await D.evaluate(() => rvkPlay()); await D.waitForFunction("G.mode === 'play' && G.rvk === true", null, { timeout: 40000 });
   for (let i = 0; i < 8 && await A.evaluate(() => G.live); i++) { await D.bringToFront(); await D.waitForTimeout(900); await A.bringToFront(); await A.waitForTimeout(900); }

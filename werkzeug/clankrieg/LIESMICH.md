@@ -92,3 +92,8 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   Zweige „flüssige Mitspieler“ (PR 79) und „Controller und Zeit“ (PR 80), die für `online/` selbst noch nicht freigegeben sind
   (freigegeben war nur der Clankrieg). Neu erzeugen: `git merge-file basis.html <online aus main> <online aus dem Zweig>` je Zweig.
   Sind beide PRs in main, `basis.html` löschen, dann baut `bauen.py` wieder direkt aus `online/index.html`.
+- Tagesauftrag, Flamme und Clan-Aufgabe (auch in `feinschliff.js`): In einer Clan-Nacht ist das Schichtziel der Auftrag des Tages (für alle
+  derselbe, gilt bis Mitternacht Berliner Zeit, 150 €). Jeder geschaffte Tag in Folge lässt die Flamme wachsen und bringt dem Clan Punkte.
+  Clan-Aufgabe der Woche: zusammen 5 Reviere holen, zum Wackeln bringen oder verteidigen, dann 400 € für jeden. Der Server-Teil dazu ist
+  `supabase-clankrieg-aufgabe.sql` (zwei Spalten, Funktionen `ck_tag` und `ck_aufgabe`), einmal nach `supabase-clankrieg.sql` ausführen.
+  Solange er fehlt, zählt das Gerät die Flamme selbst und die Clan-Aufgabe bleibt unsichtbar.

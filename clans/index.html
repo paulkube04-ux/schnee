@@ -628,6 +628,10 @@ body.efmode #sign, body.efmode #rvk-alarm, body.efmode #net-chip, body.efmode #t
 #fs-chip { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); padding: 4px 14px 5px; font: 600 14px var(--f-u); letter-spacing: .02em; color: var(--ivory); background: rgba(11, 14, 26, .88); border: 1px solid #ff6b6b; border-radius: 16px; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .fs-neu { border-color: var(--mint); color: var(--mint); margin: 0 0 10px; }
 .fs-news { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; margin: 0; padding: 5px 0; border-bottom: 1px solid rgba(235, 226, 189, .08); font: 15px/1.3 var(--f-b); } .fs-news small { color: var(--dim); font-size: 13px; white-space: nowrap; }
+.fs-job { margin: 10px 0 0; padding: 8px 10px 9px; border: 1px solid var(--line); border-radius: 4px; background: rgba(235, 226, 189, .04); font-family: var(--f-u); } .fs-job.ok { border-color: var(--mint); }
+.fs-job-h, .fs-job-t { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .fs-job-h { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); } .fs-job-h b { font-size: 17px; letter-spacing: 0; color: var(--sodium); }
+.fs-job-t { font-size: 18px; font-weight: 600; margin-top: 2px; } .fs-job-t b { color: var(--sodium); white-space: nowrap; } .fs-job.ok .fs-job-t b { color: var(--mint); } .fs-job small { display: block; margin-top: 5px; font: 13px var(--f-b); color: var(--dim); }
+.fs-bar { height: 5px; margin-top: 7px; border-radius: 3px; background: rgba(235, 226, 189, .12); overflow: hidden; } .fs-bar b { display: block; height: 100%; background: var(--sodium); } .fs-job.ok .fs-bar b { background: var(--mint); }
 .fs-steps { margin: 6px 0 2px; padding-left: 22px; font: 15px/1.4 var(--f-b); } .fs-steps li { margin: 3px 0; }
 .fs-fold { margin-top: 14px; } .fs-fold summary { cursor: pointer; padding: 8px 0; font: 600 16px var(--f-u); color: var(--dim); } .fs-fold[open] summary { color: var(--ivory); }
 #start-why { margin: 6px 0 0; font-size: 13px; opacity: .7; text-align: center; overflow-wrap: anywhere; }
@@ -971,7 +975,7 @@ body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
     <div id="watch" hidden><div class="lab">Im Blick der Streife</div><div class="bar"><b id="att"></b></div></div>
     <div id="kit" class="inv"><span class="lab">Werkzeug</span><span id="kit-c"></span><kbd data-act="kit">F</kbd></div>
     <div id="mate"><span class="lab">Turbo-Mate</span><span id="mate-c"></span><kbd data-act="turbo">T</kbd><div class="bar"><b id="turbo-bar"></b></div></div>
-    <div class="lab gl">Schichtziel</div>
+    <div class="lab gl" id="fs-gl">Schichtziel</div>
     <div id="goals"></div>
   </div>
   <div id="mapwrap">
@@ -6780,11 +6784,13 @@ const GOALPOOL = [
   { id: 'tips', t: '30 € Trinkgeld kassieren', n: 30, v: () => Math.floor(G.stats.tips), pay: 60 },
 ];
 function pickGoals() {
+  if (P && P.rvk) { fsGoal(); renderGoals(); return; }
   const pool = GOALPOOL.filter(g => !(taxiOff() && (g.id === 'fares' || g.id === 'tips' || g.id === 'ram'))); G.goals = [];
   if (P && !G.tutor && unl('ziele')) /* one shift goal a night, from the second night on */ for (let i = 0; i < 1; i++) G.goals.push({ g: pool.splice(Math.random() * pool.length | 0, 1)[0], done: false });
   renderGoals();
 }
 function renderGoals() {
+  fsLabel();
   const box = $('goals'); box.textContent = '';
   for (const it of G.goals) {
     const d = document.createElement('div'); d.className = 'goal' + (it.done ? ' done' : '');
@@ -6797,7 +6803,7 @@ function renderGoals() {
 function updGoals(dt) {
   G.cleanMin += dt * .75; G.cleanBest = Math.max(G.cleanBest, G.cleanMin);
   G.goalT -= dt; if (G.goalT > 0) return; G.goalT = .5;
-  for (const it of G.goals) if (!it.done && it.g.v() >= it.g.n) { it.done = true; G.stats.goalEur += it.g.pay; earn(it.g.pay, 'Schichtziel geschafft: ' + it.g.t); sfx('good'); addXp(15); }
+  for (const it of G.goals) if (!it.done && it.g.v() >= it.g.n) { it.done = true; if (it.tag) { fsDayDone(it); continue; } G.stats.goalEur += it.g.pay; earn(it.g.pay, 'Schichtziel geschafft: ' + it.g.t); sfx('good'); addXp(15); }
   renderGoals();
 }
 
@@ -12678,7 +12684,7 @@ function rvkLootEnd(L, got) {
 /* a delivery or a robbed runner: shown at once, the server has the last word. Whoever of the other clan is out right now hears of it */
 function rvkHit(r, d) {
   if (!rvkCan(r)) { if (!RVK.told[r.id]) { RVK.told[r.id] = 1; toast(r.n + ' (' + CREWS[r.crew].kurz + '): ' + rvkWhy(r) + '. Hier ist gerade nichts zu holen.'); } return; }
-  P.rvh[r.id] = Math.max(1, revHold(r) - d);
+  P.rvh[r.id] = Math.max(1, revHold(r) - d); fsHit(d);
   const last = RVK.q[RVK.q.length - 1]; if (last && last.r === r && last.d + d <= 8) last.d += d; else RVK.q.push({ r, d });
   const n = RVK.hits[r.id] = (RVK.hits[r.id] || 0) + 1, own = r.sv && r.sv.o, ka = rvkKasse(r.sv);
   if (own && n === 1) toast(r.n + ' gehört ' + own + '. ' + (rvkGuards(r) === 1 ? 'Ein Läufer passt auf' : rvkGuards(r) + ' Läufer passen auf') + ((r.sv.tp | 0) || (r.sv.kp | 0) ? ' (' + [(r.sv.tp | 0) ? RVK_TP[clamp(r.sv.tp | 0, 0, 2)] : '', (r.sv.kp | 0) ? RVK_KP[clamp(r.sv.kp | 0, 0, 2)] : ''].filter(Boolean).join(', ') + ')' : '') + (ka >= 20 ? ', in der Kasse liegen ' + eur0(ka) + '. Bringst du es zum Wackeln, gehört dir die Hälfte.' : '.'));
@@ -12709,7 +12715,7 @@ async function rvkFlush() { const q = RVK.q.splice(0); for (const it of q) { awa
 async function rvkPoll() {
   RVK.busy = true; RVK.t = 25; const r = await rvkCall('ck_stand', { p_seit: RVK.log }); RVK.busy = false;
   fsPoll(!r.err); if (r.err || !G.rvk) return; if (r.gast) { toast('Du bist nicht mehr im Clan.', 'bad'); toTitle(); return; }
-  rvkApply(r); rvkRunners(); rvkFeed(r.log);
+  rvkApply(r); rvkRunners(); rvkFeed(r.log); fsWeekPoll();
 }
 function rvkTick(dt) {
   fsTick(dt);
@@ -13331,11 +13337,12 @@ function rkPanel(add, btn) {
    - one account, one car: whoever starts a night on a second device ends the night on the first one
    - a new version of the game: said in the menu, with a button that loads it
    - the clan menu: what happened in the city lately, who was here when, first steps for a clan without a Revier, the rules folded away
-   - the name above another car carries his clan; a phone's screen stays on while you drive
+   - the name above another car carries his clan
+   - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '9edac98e68ed';
-const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
+const FS_BUILD = 'ee0cc76dda9a';
+const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
 function fsAgo(sec) {
@@ -13370,7 +13377,7 @@ function fsTick(dt) {
     FS.twT -= dt; if (up && FS.twT <= 0) { FS.twT = 12; netSend({ t: 'e', k: 'tw', b: FS.born }); }
   } else FS.wsT = 0;
   FS.verT -= dt; if (FS.verT <= 0) { FS.verT = 300; fsVer(); }
-  fsWake(live && G.mode === 'play'); fsChip();
+  if (live) fsDayTick(dt); fsWake(live && G.mode === 'play'); fsChip();
 }
 /* ---------- one account, one car ----------
    Two devices in the same account would be the same number on the wire, invisible to each other, and would overwrite each other's save.
@@ -13396,7 +13403,7 @@ async function fsVer() {
 }
 /* ---------- a phone's screen stays on while you drive ---------- */
 function fsWake(want) {
-  if (!navigator.wakeLock || FS.wakeBusy) return;
+  if (!navigator.wakeLock || FS.wakeBusy || typeof wakeKeep === 'function') return;          // the game underneath does it itself once it has wakeKeep()
   if (want && !FS.wake && !document.hidden) { FS.wakeBusy = true; navigator.wakeLock.request('screen').then(w => { FS.wake = w; w.addEventListener('release', () => { if (FS.wake === w) FS.wake = null; }); }, () => { }).then(() => { FS.wakeBusy = false; }); }
   else if (!want && FS.wake) { const w = FS.wake; FS.wake = null; try { w.release(); } catch (e) { } }
 }
@@ -13406,6 +13413,50 @@ function fsTag(c2, n, col) {
   c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.lineJoin = 'round'; c2.strokeStyle = 'rgba(11,14,26,.9)';
   const put = (t, y, px, lw, fill) => { c2.font = '600 ' + px + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; c2.lineWidth = lw; c2.strokeText(t, 128, y, 250); c2.fillStyle = fill; c2.fillText(t, 128, y, 250); };
   if (c) { put(c.name.toUpperCase(), 13, 19, 5, '#ebe2bd'); put(n, 42, 32, 7, hex); } else put(n, 32, 34, 7, hex);
+}
+/* ---------- one job a day, and the flame ----------
+   In a clan night the shift goal is the job of the day: the same one for everybody on that day, and it carries over from night to night until
+   midnight in Berlin. Done: money, points for the clan, and the flame grows by one. A day left out puts it out.
+   The server keeps the flame (ck_tag, supabase-clankrieg-aufgabe.sql); until that is set up, this device counts by itself. */
+const FS_DAY = [{ id: 'weak', t: 'Fremde Reviere um 25 % schwächen', n: 25 }, { id: 'deliv', t: '6 Lieferungen', n: 6, s: 'deliv' }, { id: 'fares', t: '5 Fahrgäste', n: 5, s: 'fares' }], FS_PAY = 150;
+const fsDate = off => new Date((rvkNow() + (off || 0) * 86400) * 1000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+const fsDayDef = (d, noTaxi) => { const pool = FS_DAY.filter(x => !(noTaxi && x.id === 'fares')); return pool[Math.floor(Date.parse(d) / 864e5) % pool.length]; };
+const fsFlame = t => t && (t.last === fsDate() || t.last === fsDate(-1)) ? t.fl | 0 : 0;
+/* today's job in this save: a new day starts a new one, the flame stays if yesterday was done */
+function fsDay(q) {
+  const d = fsDate(), o = q.tag || {}; if (o.d === d && o.id) return o;
+  const def = fsDayDef(d, !!(q.seen && q.seen.taxiEnd)); return q.tag = { d, id: def.id, n: 0, ok: false, last: o.last || '', fl: o.fl | 0 };
+}
+function fsGoal() {
+  const t = fsDay(P), def = FS_DAY.find(x => x.id === t.id) || FS_DAY[0]; FS.sPrev = def.s && G.stats ? G.stats[def.s] | 0 : null;
+  G.goals = [{ tag: true, done: !!t.ok, g: { id: 'tag', t: def.t, n: def.n, s: def.s, v: () => P.tag ? P.tag.n : 0, pay: FS_PAY } }];
+}
+function fsLabel() { const el = $('fs-gl'); if (!el) return; const f = P && P.rvk ? fsFlame(P.tag) : 0; el.textContent = P && P.rvk ? 'Tagesauftrag' + (f ? ' · 🔥 ' + f : '') : 'Schichtziel'; }
+function fsHit(d) { const t = P && P.tag; if (t && t.id === 'weak' && !t.ok && d > 0) t.n += d; }
+function fsDayTick(dt) {
+  const it = G.goals && G.goals[0]; if (!it || !it.tag || !P.tag) return;
+  const s = it.g.s; if (s && !it.done) { const cur = G.stats[s] | 0; if (FS.sPrev == null || cur < FS.sPrev) FS.sPrev = cur; P.tag.n += cur - FS.sPrev; FS.sPrev = cur; }
+  FS.dayT -= dt; if (FS.dayT <= 0) { FS.dayT = 20; if (P.tag.d !== fsDate()) { fsGoal(); renderGoals(); } }          // midnight came while driving
+}
+async function fsDayDone(it) {
+  const t = P.tag, d = fsDate(); t.ok = true; t.fl = (t.last === fsDate(-1) ? t.fl | 0 : 0) + 1; t.last = d;
+  G.stats.goalEur += FS_PAY; earn(FS_PAY); sfx('good'); renderGoals(); saveGame();
+  const r = await rvkCall('ck_tag', {}); if (r && r.ok && r.flamme > 0) { t.fl = r.flamme; RVK.t = Math.min(RVK.t, 2); }
+  if (!G.rvk || P.tag !== t) return; renderGoals(); saveGame();
+  banner('Tagesauftrag geschafft', '🔥 ' + t.fl + (t.fl === 1 ? ' Tag' : ' Tage in Folge'), '+' + eur0(FS_PAY) + (r && r.punkte > 0 ? ' · +' + r.punkte + ' Punkte für deinen Clan' : '') + ' · Morgen wieder, dann wächst die Flamme.', 'rank');
+}
+/* ---------- one job a week for the whole clan (ck_aufgabe): take, shake or defend Reviere, all together ---------- */
+async function fsWeek() {
+  const r = await rvkCall('ck_aufgabe', {}); if (!r || !r.ok || !Array.isArray(r.wer)) { FS.wk = null; return; }
+  FS.wk = r; if (!$('rvk').hidden) rvkPanel();
+}
+function fsWeekPoll() { const now = performance.now(); if (now < (FS.wkP || 0)) return; FS.wkP = now + 120000; fsWeek().then(fsWeekPay); }          // every couple of minutes while driving
+const FS_WPAY = 400;
+/* the reward, once a week in every member's own save, the first time he drives after the clan got there */
+function fsWeekPay() {
+  const w = FS.wk; if (!w || !G.rvk || !G.live || !P || !P.rvk || P.wk === w.woche) return;
+  if (w.wer.reduce((a, x) => a + (x.n | 0), 0) < w.ziel) return;
+  P.wk = w.woche; earn(FS_WPAY); saveGame(); banner('Clan-Aufgabe geschafft', (rvkMyClan() || { name: 'Dein Clan' }).name, '+' + eur0(FS_WPAY) + ' für jeden im Clan. Sonntag 20 Uhr gibt es eine neue.', 'kiez');
 }
 /* ---------- the clan menu ---------- */
 function fsLine(l) {
@@ -13432,6 +13483,20 @@ function fsPanel() {
   const B = $('rvk-body'), st = RVK.st, el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
   if (FS.neu) { const b = el('button', 'rvk-wide fs-neu', 'Neue Version da · jetzt laden'); b.type = 'button'; b.onclick = () => location.reload(); B.prepend(b); }
   const mine = st && rvkAcc() ? rvkMyClan() : null; if (!mine) return;
+  const go = B.querySelector('.rvk-go'), bar = (n, z) => { const o = el('div', 'fs-bar'), i = el('b'); i.style.width = Math.round(100 * Math.min(1, n / z)) + '%'; o.append(i); return o; };
+  if (go) {
+    let q = RVK.p; if (!q) try { q = JSON.parse(localStorage.getItem(rvkKey()) || 'null'); } catch (e) { }
+    const d = fsDate(), tg = q && q.tag && q.tag.d === d ? q.tag : null, def = tg ? FS_DAY.find(x => x.id === tg.id) : fsDayDef(d, !!(q && q.seen && q.seen.taxiEnd)), fl = fsFlame(q && q.tag), ok = !!(tg && tg.ok);
+    const box = el('div', 'fs-job' + (ok ? ' ok' : '')), h = el('div', 'fs-job-h'); h.append(el('span', '', 'Tagesauftrag'), el('b', '', fl ? '🔥 ' + fl : ''));
+    const l = el('div', 'fs-job-t'); l.append(el('span', '', def.t), el('b', '', ok ? 'erledigt' : Math.min(def.n, tg ? tg.n : 0) + '/' + def.n)); box.append(h, l, bar(ok ? 1 : tg ? tg.n : 0, def.n)); go.before(box);
+    const w = FS.wk; if (w && w.woche === st.runde.woche) {
+      const n = w.wer.reduce((a, x) => a + (x.n | 0), 0), done = n >= w.ziel, b2 = el('div', 'fs-job' + (done ? ' ok' : '')), h2 = el('div', 'fs-job-h'); h2.append(el('span', '', 'Clan-Aufgabe der Woche'), el('b', '', done ? '+' + eur0(FS_WPAY) + ' für jeden' : ''));
+      const l2 = el('div', 'fs-job-t'); l2.append(el('span', '', w.ziel + ' Reviere holen oder verteidigen'), el('b', '', done ? 'geschafft' : n + '/' + w.ziel));
+      b2.append(h2, l2, bar(n, w.ziel), el('small', '', w.wer.map(x => x.name + ' ' + (x.n | 0)).join(' · '))); go.before(b2);
+      for (const x of w.wer) if (x.flamme > 0 && x.name !== st.ich) for (const r of B.querySelectorAll('.rvk-row b')) if (r.textContent.split(' · ')[0] === x.name) { r.textContent += ' 🔥 ' + x.flamme; break; }
+    }
+    if (performance.now() > FS.wkT) { FS.wkT = performance.now() + 20000; fsWeek(); }
+  }
   /* the long explanation at the end goes behind one line; whoever wants it opens it, and it stays open while the menu is */
   const ps = []; for (let x = B.lastElementChild; x && x.tagName === 'P' && x.className === 'o-note'; x = x.previousElementSibling) ps.unshift(x);
   if (ps.length) { const d = el('details', 'fs-fold'); d.open = FS.open; d.ontoggle = () => { FS.open = d.open; }; d.append(el('summary', '', 'So funktioniert der Clankrieg')); ps[0].before(d); for (const p of ps) d.append(p); }
@@ -13443,7 +13508,6 @@ function fsPanel() {
     const d = B.querySelector('.fs-fold'); if (d) d.before(f); else B.append(f);
   }
   /* a clan without a Revier: the three steps to the first one, right above the button */
-  const go = B.querySelector('.rvk-go');
   if (go && !st.ecken.some(k => k.o && rvkMate(k.o))) {
     const o = el('ol', 'fs-steps'); for (const t of ['Nacht starten und in ein Revier der Banden fahren. Auf der Karte siehst du, wem was gehört.', 'Dort Bestellungen ausliefern und die Läufer der Bande abziehen. Jedes Mal hält die Bande das Revier weniger fest.', 'Bei 0 % gehört es euch, und du bist dort Boss.']) o.append(el('li', '', t));
     go.before(el('div', 'lab', 'Euer erstes Revier'), o);
