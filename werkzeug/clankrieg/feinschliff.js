@@ -137,6 +137,7 @@ function fsLine(l) {
     case 'haelt': return l.wer + ' verteidigt ' + n + (l.ziel ? ' gegen ' + l.ziel : '') + '.';
     case 'erwischt': return l.wer + ' wird in ' + n + ' erwischt.';
     case 'gestellt': return l.wer + ' wird in ' + n + ' vom Boss gestellt und rückt alles raus.';
+    case 'bunker': return l.wer + ' räumt in ' + n + ' den Bunker aus: ' + l.wert + ' €.';
     case 'fang': return 'Läufer bringen in ' + n + ' ' + l.wert + ' € von ' + l.wer + ' heim.';
     case 'krone': return l.wer + ' ist Clan der Woche.';
     case 'clan_neu': return l.wer + ' gründet den Clan ' + l.ziel + '.';
