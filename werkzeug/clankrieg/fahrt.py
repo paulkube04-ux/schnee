@@ -4,7 +4,7 @@ rep('/* the career page: every territory, who holds it', open(os.path.join(H, 'f
 # in the night: the list of fights, the pillar at the start line, and the offer to the attacker as soon as the Revier wobbles
 rep("function rvkTick(dt) {\n", "function rvkTick(dt) {\n  efWatch(dt);\n")
 rep("function rvkAlarm(r) {\n", "function rvkAlarm(r) {\n  RVK.snooze[r.id] = 1e9; return;          // the red pillar of a wobbling Revier is the start line of the deciding run now (fahrt.js)\n")
-rep("zu verteidigen. Sonst bist du dort Boss.', 'kiez'); sfx('good');", "eure Zeit zu schlagen. Sonst bist du dort Boss.', 'kiez'); sfx('good'); EF.ask = { r, t: 3.5 };")
+rep("es zu verteidigen. Sonst bist du dort Boss.', 'kiez'); sfx('good');", "eure Zeit zu schlagen. Sonst bist du dort Boss.', 'kiez'); sfx('good'); EF.ask = { r, t: 3.5 };")
 rep("else if (m.type === 'fight') dlgFight();", "else if (m.type === 'fight') { if (m.ref && m.ref.ef) efOffer(m.ref.r); else dlgFight(); }")
 rep("const useName = m => USE_N[m.type] || 'Öffnen';", "const useName = m => m.ref && m.ref.ef ? 'Entscheidungsfahrt' : USE_N[m.type] || 'Öffnen';")
 rep("RVK.q.length = 0; RVK.snooze = {}; RVK.told = {};", "EF.key = ''; EF.ask = null; EF.said = {}; RVK.q.length = 0; RVK.snooze = {}; RVK.told = {};")
@@ -12,7 +12,7 @@ rep("function toTitle() {\n", "function toTitle() {\n  if (G.rvk) efOff();\n")
 
 # during a run: no jobs, no money, no police, no trams, no bumping into others; everything the deciding run counts as is a race
 rep("const duelOn = () => !!(", "const duelOn = () => EF.on || !!(")
-rep("|| G.mode !== 'play' || duelMax() < 10 ||", "|| EF.on || G.mode !== 'play' || duelMax() < 10 ||")
+rep("if ((rc && !mine && !again) || ", "if (EF.on || (rc && !mine && !again) || ")
 rep("else if (!rc && now >= DUEL.askT) {", "else if (!rc && !EF.on && now >= DUEL.askT) {")
 rep("else if (play && !G.ut && Math.abs(p.x - PL.x) < 9", "else if (play && !EF.on && !G.ut && Math.abs(p.x - PL.x) < 9")
 rep("careerTick(dt); revTick(dt);", "careerTick(dt); if (!EF.on) revTick(dt); else fsTick(dt);")
@@ -27,7 +27,7 @@ rep("const hide = G.race && tr.kind === 'tram';", "const hide = (G.race || EF.on
 rep("if (!G.race && !hi) for (const tr of TRAINS)", "if (!G.race && !EF.on && !hi) for (const tr of TRAINS)")
 
 rep("G.clock += dt * (G.rm ? 0 :", "G.clock += dt * (G.rm && !EF.on ? 0 :")
-rep("\n  netFrame(dt);\n  talkFrame(dt);\n", "\n  efClock(gap); netFrame(dt);\n  talkFrame(dt);\n")
+rep("  pollPad(dt); coopPoll();\n", "  pollPad(dt); coopPoll(); efClock(gap);\n")
 
 # the screen: no job rows, the line on the road runs on to the gate after next, the ghost on the small map (it has that from race mode)
 rep("const f = G.race ? null : G.fare, o = G.race ? null : G.actOrd,", "const f = G.race || EF.on ? null : G.fare, o = G.race || EF.on ? null : G.actOrd,")

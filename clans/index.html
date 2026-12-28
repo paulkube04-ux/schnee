@@ -613,8 +613,6 @@ body.touch #rvk-alarm { zoom: var(--hz, 1); top: calc(8px / var(--hz, 1)); } bod
 #duel-cnt { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); font: 700 130px var(--f-u); color: #fff; text-shadow: 0 0 34px rgba(0, 0, 0, .85), 0 0 8px rgba(0, 0, 0, .9); pointer-events: none; }
 #t-zz b { font-size: 18px; } html.zz #cl-out { display: none; }
 html.zz #hud > :not(.arrow):not(#bubbles):not(#pops):not(#touch) { zoom: .74; } html.zz #status .gl, html.zz #goals, html.zz #radio { display: none; } html.zz #phone { bottom: auto; top: 180px; } html.zz #speedo { left: auto; right: 22px; bottom: 26px; }          /* half a screen: laid out like the split screen on one account */
-.rvk-row.ef-row { margin: 0 0 6px; padding: 9px 12px; border: 1px solid rgba(255, 210, 61, .45); border-radius: 6px; background: rgba(255, 210, 61, .06); } .rvk-row.ef-v { border-color: rgba(255, 59, 59, .6); background: rgba(255, 59, 59, .1); }
-body.efmode #sign, body.efmode #rvk-alarm, body.efmode #net-chip, body.efmode #t-mate, body.efmode #t-phone { display: none !important; }          /* nothing on the screen that has to wait anyway */
 #duel-btn[data-k]::before { content: attr(data-k); display: inline-block; min-width: 22px; margin-right: 9px; padding: 0 6px 1px; border-radius: 5px; background: rgba(9, 11, 20, .85); color: var(--mint); font-size: 16px; text-align: center; }
 #duel-no[data-k]::after { content: attr(data-k); margin-left: 5px; } #duel-no[data-k] { width: auto; padding: 0 12px; border-radius: 19px; }
 #duel-less[data-k], #duel-more[data-k] { font-size: 0; } #duel-less[data-k]::before, #duel-more[data-k]::before { content: attr(data-k); font-size: 19px; }
@@ -625,6 +623,8 @@ body.efmode #sign, body.efmode #rvk-alarm, body.efmode #net-chip, body.efmode #t
 body.ck-over > #toasts { position: fixed !important; top: 52px !important; left: 50% !important; right: auto !important; bottom: auto !important; transform: translateX(-50%) !important; align-items: center !important; width: min(560px, 80vw) !important; z-index: 73; pointer-events: none; }
 body.ck-map #ck-chip { top: 54px; } body.ck-map > #toasts { top: 94px !important; }
 body.ck-over .screen { backdrop-filter: none; }
+.rvk-row.ef-row { margin: 0 0 6px; padding: 9px 12px; border: 1px solid rgba(255, 210, 61, .45); border-radius: 6px; background: rgba(255, 210, 61, .06); } .rvk-row.ef-v { border-color: rgba(255, 59, 59, .6); background: rgba(255, 59, 59, .1); }
+body.efmode #sign, body.efmode #rvk-alarm, body.efmode #net-chip, body.efmode #t-mate, body.efmode #t-phone { display: none !important; }          /* nothing on the screen that has to wait anyway */
 #fs-chip { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); padding: 4px 14px 5px; font: 600 14px var(--f-u); letter-spacing: .02em; color: var(--ivory); background: rgba(11, 14, 26, .88); border: 1px solid #ff6b6b; border-radius: 16px; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .fs-neu { border-color: var(--mint); color: var(--mint); margin: 0 0 10px; }
 .fs-news { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; margin: 0; padding: 5px 0; border-bottom: 1px solid rgba(235, 226, 189, .08); font: 15px/1.3 var(--f-b); } .fs-news small { color: var(--dim); font-size: 13px; white-space: nowrap; }
@@ -7549,8 +7549,8 @@ function renderTitle() {
   $('t-garage').hidden = P.tut < 2; careerTitle();
 }
 function toTitle() {
-  ckShut(true);
   if (G.rvk) efOff();
+  ckShut(true);
   titleTop();
   chaseOff(); lootOff(); $('atk-warn').hidden = true;
   coopEnd();
@@ -8821,7 +8821,7 @@ function frame(now) {
   if (SPAR && !paceGo(now)) return; const t0 = performance.now(), gap = now - _last;
   { const cv = $('gl'); if (SHARP.dirty || cv.clientWidth + 'x' + cv.clientHeight !== _rsz) { SHARP.dirty = false; resize(); } }          // a size change no event told us about                  // saver mode: every other screen refresh, so a series can keep playing next to the game
   let dt = Math.min(.05, (now - _last) / 1000 || .016); _last = now;
-  pollPad(dt); coopPoll();
+  pollPad(dt); coopPoll(); efClock(gap);
   if (G.mode !== _lm) { if (G.mode !== 'play' && !dlgLive()) auQuiet(); _lm = G.mode; }
   if (DLG && (G.mode === 'end' || G.mode === 'title')) { DLG = null; $('dialog').hidden = true; }          // the night ended behind an open window       // no engine drone behind the map or a shop window
   if (G.mode === 'play') {
@@ -8835,7 +8835,7 @@ function frame(now) {
     stepWorld(dt, false); updCamera(dt, PL.x, PL.y, true);
   } else if (dlgLive()) { simulate(dt); if (dlgLive() && gap > 55 && gap < 250) simulate(Math.min(.05, gap / 2000)); } else if (G.mode === 'garage') { G.t += dt; if (ckGarage()) ckInside(dt); if (G.mode !== 'garage') { } else if (DG.on) dgFrame(dt); else garageFrame(dt); radioTick(); } else if (G.mode === 'map') radioTick(); else if (G.mode === 'dialog' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift') radioTick();
   if (G.mode !== 'play' && G.mode !== 'title' && G.cs && !$('hud').hidden) hud();          // money, goods, Mate: what you buy in a shop window shows at once, not only after closing it
-  efClock(gap); netFrame(dt); ckFrame();
+  netFrame(dt); ckFrame();
   if (G.mode === 'map') drawBig();
   talkFrame(dt);
   placeSkyline(G.t);
@@ -9336,7 +9336,7 @@ function duelMsg(p, m) {
   if (m.w === 'ask') {
     const bet = clamp(Math.round((+m.bet || 0) / 10) * 10, 10, 1000), mine = rc && rc.id === p.id && rc.st === 'sent', again = rc && rc.id === p.id && rc.st === 'asked';
     if (mine && !m.re && String(NET.id) < String(p.id)) return;          // we both asked at the same moment: one offer stands, the other one answers it
-    if ((rc && !mine && !again) || EF.on || (G.mode !== 'play' && !dlgLive()) || duelMax() < 10 || hyp(p.x - PL.x, p.y - PL.y) > 90) { duelSay(p.id, 'no'); return; }
+    if (EF.on || (rc && !mine && !again) || (G.mode !== 'play' && !dlgLive()) || duelMax() < 10 || hyp(p.x - PL.x, p.y - PL.y) > 90) { duelSay(p.id, 'no'); return; }
     DUEL.rc = { id: p.id, bet, st: 'asked', until: now + 20000 }; DUEL.bet = Math.max(10, Math.min(bet, duelMax())); DUEL.shown = null; sfx('good');
     toast(m.re ? p.n + ' schlägt ' + eur0(bet) + ' vor. Unten annehmen, anderen Einsatz vorschlagen oder ablehnen.' : p.n + ' fordert dich zum Rennen um ' + eur0(bet) + '. Unten annehmen, anderen Einsatz vorschlagen oder ablehnen.', 'good');
   }
@@ -12700,7 +12700,7 @@ async function rvkSend() {
   if (res.err) { RVK.t = 0; return; }                              // refused (protected meanwhile, already wobbling): the next state says why
   rvkApply(res); rvkRunners(); if (!G.live) return;
   if (res.art === 'nimmt') { const v = 100, mate = res.erbe && res.erbe !== res.ich ? res.erbe : ''; G.money += v; G.stats.karEur += v; G.stats.took++; banner('Revier übernommen', r.n, '+' + eur0(v) + ' · ' + (mate ? 'Du hältst schon ' + rvkRule('boss_max') + ', Boss ist hier jetzt ' + mate + ' aus deinem Clan. ' : 'Du bist hier jetzt Boss. ') + rvkRule('schutz_h') + ' Stunden lang kann es euch niemand nehmen', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); saveGame(); }
-  else if (res.art === 'wackelt') { const k = r.sv, b = Math.max(0, Math.round(+res.beute || 0)); if (b) { G.money += b; G.stats.karEur += b; } banner('Revier wackelt', r.n, (b ? '+' + eur0(b) + ' aus der Kasse. ' : '') + (k.o || 'Der Boss') + ' und sein Clan haben bis ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + ' Zeit, es eure Zeit zu schlagen. Sonst bist du dort Boss.', 'kiez'); sfx('good'); EF.ask = { r, t: 3.5 }; if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); }
+  else if (res.art === 'wackelt') { const k = r.sv, b = Math.max(0, Math.round(+res.beute || 0)); if (b) { G.money += b; G.stats.karEur += b; } banner('Revier wackelt', r.n, (b ? '+' + eur0(b) + ' aus der Kasse. ' : '') + (k.o || 'Der Boss') + ' und sein Clan haben bis ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + ' Zeit, eure Zeit zu schlagen. Sonst bist du dort Boss.', 'kiez'); sfx('good'); EF.ask = { r, t: 3.5 }; if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); }
   else if (res.art === 'eine_reicht') toast(r.n + ' ist sturmreif. Aber bei diesem Clan wackelt schon ein Revier, und mehr als eins auf einmal geht nicht.');
   else if (res.art === 'voll') toast(r.n + ' ist sturmreif. Aber ' + (res.clan_voll ? 'euer Clan hält schon ' + rvkRule('clan_rev_max') + ' Reviere, mehr geht nicht.' : 'in deinem Clan hat gerade niemand mehr Platz für ein Revier.') + ' Gebt erst eins ab.');
 }
@@ -12976,6 +12976,92 @@ function zzBoot() {
 /* each half belongs to the account it was opened for: its storage carries that name, and the same account in both halves would be one player in two cars */
 function zzOther(name) { return !!ZZ && String(name).trim().toLowerCase() !== ZZ.host.name(ZZ.n).toLowerCase(); }
 
+/* ============================================================
+   CONTROLLER AND TIME: what a race against another player needs on a controller, and nothing online that stops the clock.
+   - a race with the buttons that take an order: yes offers or accepts, no declines, left and right change the stake
+   - the map, the menu, the messages, a scratch card, a talk: the city goes on behind them. The car rolls to a stop, the police keep
+     coming, and whoever is caught there finds himself back on the street. Only the workshop is a roof over your head, and nobody gets
+     in there with somebody on his heels. The clock runs in it too
+   Hooked in by controller.py, which bauen.py runs after zuzweit.py. dlgLive() is true for all of it, not just for windows at a pillar.
+   ============================================================ */
+const CK = { aim: 0, rc: null, at: 0, keys: '', on: false, chip: '' };
+
+/* ---------- the clock ---------- */
+/* a window over the running city. Two on one account share the screen: a talk or a scratch card of theirs still stops the game, map and menu do not */
+const ckOver = () => !!(G.rvk && G.live && !G.over && (G.mode === 'map' || G.mode === 'pause' || G.mode === 'inbox' || (!CO.on && (G.mode === 'los' || G.mode === 'talk' || G.mode === 'gift' || G.mode === 'info'))));
+const ckGarage = () => !!(G.rvk && G.live && !G.over && G.mode === 'garage' && GAR_UI.ctx === 'shift');
+const ckBusy = () => G.rvk && G.mode !== 'play';          // eyes elsewhere: no new order rings and the one that rings waits
+/* somebody is after me: no way into the workshop */
+const ckHunted = () => !!(G.rvk && (G.heat > 0 || (G.rev && G.rev.chase) || (G.inkasso && GOONS.some(g => g.on && !g.leave && g.near < 120))));
+/* nobody is at the wheel: roll out gently, then hold. The handbrake at full speed would throw the car across the road */
+function ckRoll() { const v = PL.vf; return Math.abs(v) < 1.5 ? [0, true] : [v > 0 ? -.35 : .35, false]; }
+/* in the workshop: off the street, so no traffic and no police, but the clock, the orders and the Reviere go on */
+function ckInside(dt) { G.clock += dt * .75; revTick(dt); if (ckGarage()) updJobs(dt); }
+/* something on the street needs me now (stopped, caught, wrecked, six o'clock): whatever lies over it goes away */
+function ckShut(all) {
+  if (!G.rvk) return; if (all && ckGarage()) closeGarage(); if (!ckOver()) return;
+  if (!$('opts').hidden) closeOpts(); if (!$('sound').hidden) closeSound(); if (!$('career').hidden) closeCareer(); if (!$('help').hidden) closeHelp(); if (!$('lb').hidden) closeLb();
+  if (G.mode === 'map') toggleMap(); else if (G.mode === 'pause') setPause(false); else if (G.mode === 'inbox') closeInbox(); else if (G.mode === 'talk') talkClear();
+  else if (G.mode === 'info') infoClose(); else if (G.mode === 'gift') closeGift();
+  else if (G.mode === 'los') { if (LOS.cur && !LOS.cur.done) revealLos(); LOS.cur = null; $('los').hidden = true; G.mode = 'play'; }          // the card counts, win or lose
+  G.mode = 'play';
+}
+/* a first-time hint stops nobody in a city that does not wait: it comes as a message and can be read again on the phone */
+function ckTip(it) { sms('Kurz erklärt', it.t + ': ' + it.l.join(' ')); }
+/* over the map, the menu and the workshop: that the city goes on, and who is coming. The messages of the street show there as well */
+function ckFrame() {
+  const over = ckOver(), on = over || ckGarage();
+  if (on !== CK.on) { CK.on = on; document.body.classList.toggle('ck-over', on); const t = $('toasts'); if (on) document.body.append(t); else $('hud').insertBefore(t, $('pops')); }
+  document.body.classList.toggle('ck-map', over && G.mode === 'map');          // the map has its own line at the top
+  let txt = '', bad = false;
+  if (on) {
+    const rc = DUEL.rc; let near = 1e9; for (const c of COPS) if (c.on && c.mode === 'chase') near = Math.min(near, c.near);
+    const C = G.rev && G.rev.chase; let gn = 1e9; if (C) for (const c of C.cars) if (c.on && !c.leave) gn = Math.min(gn, c.near);
+    if (over && G.heat > 0) { bad = true; txt = near < 250 ? 'Polizei hinter dir · ' + m10(near) : 'Die Polizei sucht dich'; }
+    else if (over && C) { bad = true; txt = 'Sie sind hinter dir her' + (gn < 400 ? ' · ' + m10(gn) : ''); }
+    else if (rc && rc.st === 'asked') { const p = NET.peers.get(rc.id); txt = (p ? p.n : 'Jemand') + ' will ein Rennen um ' + eur0(rc.bet) + ' · zurück auf die Straße zum Antworten'; }
+    else txt = over ? 'Die Stadt läuft weiter' : 'Die Uhr läuft weiter';
+  }
+  const key = (bad ? '!' : '') + txt; if (key === CK.chip) return; CK.chip = key; const el = $('ck-chip'); el.textContent = txt; el.hidden = !txt; el.classList.toggle('bad', bad);
+}
+
+/* ---------- a race on the buttons ---------- */
+/* what the bar offers me right now: 'asked' = somebody wants an answer, 'near' = I could offer one */
+function ckRaceSt() {
+  if (!NET.sb || !NET.ws || !G.rvk || !G.live || G.mode !== 'play' || DLG) return ''; const rc = DUEL.rc, now = performance.now();
+  if (rc) return rc.st === 'asked' && now < rc.until ? 'asked' : ''; return now >= DUEL.askT && duelMax() >= 10 && duelNear() ? 'near' : '';
+}
+const ckAim = () => CK.aim > performance.now();
+/* yes, no, less, more: true if the race took the button, false if it means what it always means.
+   Offering takes two presses: the first picks up the bar and gives left and right to the stake, the second sends it. An order that is ringing goes first.
+   A question that has only just come up does not take a press that was meant for the order */
+function ckRace(a) {
+  const st = ckRaceSt(), now = performance.now(); if (!st) return false;
+  if (st === 'asked') {
+    if (now - CK.at < 700) return !G.offer;
+    if (a === 'yes') duelAsk(); else if (a === 'no') duelNo(); else duelStep(a === 'more' ? 1 : -1); return true;
+  }
+  if (!ckAim()) { if (a !== 'yes' || G.offer) return false; CK.aim = now + 8000; sfx('click'); return true; }
+  if (a === 'yes') { CK.aim = 0; duelAsk(); } else if (a === 'no') { CK.aim = 0; sfx('click'); } else { CK.aim = now + 8000; duelStep(a === 'more' ? 1 : -1); }
+  return true;
+}
+/* the controller: which buttons the race has just taken, so they do not change the radio as well */
+function ckPad(hit, B) {
+  const eat = {}, on = (k, a) => { if (k && !eat[k] && hit(k) && ckRace(a)) eat[k] = 1; };
+  on(B.yes || 'up', 'yes'); on(B.no || 'down', 'no'); on('left', 'less'); on('right', 'more'); return eat;
+}
+/* the bar shows which button does what, for the device in use */
+function ckKeys() {
+  const rc = DUEL.rc; if (rc !== CK.rc) { CK.rc = rc; CK.at = performance.now(); if (rc) CK.aim = 0; if (rc && rc.st === 'asked') rumble(.5, .6, 260); }
+  const st = ckRaceSt(), asked = st === 'asked', aim = asked || (st === 'near' && ckAim()), pad = PAD.act, L = PLBL[PAD.kind], off = !st || (TCH.on && !pad);
+  const yes = off || (st === 'near' && !aim && G.offer) ? '' : pad ? L[OPT.pad.yes || 'up'] : hint('yes'), no = off || !aim ? '' : pad ? L[OPT.pad.no || 'down'] : hint('no'), key = [yes, no, aim, pad, off, asked].join('|');
+  if (key === CK.keys) return; CK.keys = key;
+  const set = (el, k) => { if (k) el.dataset.k = k; else delete el.dataset.k; }, bar = $('duel-bar');
+  set($('duel-btn'), yes); set($('duel-no'), no); set($('duel-less'), aim && pad && !off ? '←' : ''); set($('duel-more'), aim && pad && !off ? '→' : '');
+  bar.classList.toggle('ck-quiet', !off && pad && !aim); document.body.classList.toggle('ck-race', asked && !off);
+  const h = $('duel-help'), t = off || asked || !aim ? '' : (pad ? '← → Einsatz' : '− + Einsatz') + ' · ' + yes + ' anfragen · ' + no + ' doch nicht'; h.textContent = t; h.hidden = !t;
+}
+
 /* ---------- the deciding run (Entscheidungsfahrt) ----------
    A wobbling Revier is driven for, not clicked for. Everybody of both clans has three tries at the same lap through exactly this Kiez,
    all in the same loan car: the attackers set a time, the defenders have to beat it before the 24 hours are up. The best attacker drives along
@@ -13104,12 +13190,12 @@ function efGuide(pts, T) {
 }
 /* when the ghost went through each gate */
 function efSplits(path, gates, T) { const o = []; let i = 0; for (const g of gates) { let j = i; while (j < path.length && !gatePassed({ x: path[j][0] / 10, y: path[j][1] / 10 }, g)) j++; if (j >= path.length) { o.push(null); continue; } o.push(j * GH_DT); i = j; } o[o.length - 1] = T; return o; }
-/* every picture: behind a window, the map or the pause menu the car stands, but the clock and the ghost go on; also while the phone was in the pocket */
+/* every picture: behind a window, the map or the menu nobody is at the wheel, but the clock and the ghost go on; also while the phone was in the pocket */
 function efClock(ms) {
-  const R = EF.R; if (!R || !R.go || R.over || G.mode === 'play') return; R.t += Math.max(0, ms) / 1000; if (R.rec.length) while (R.rec.length < 3000 && R.t >= R.rec.length * GH_DT) R.rec.push(R.rec[R.rec.length - 1]); ghPlace(R);
+  const R = EF.R; if (!R || !R.go || R.over || G.mode === 'play') return; R.t += Math.max(0, ms) / 1000; for (let n = R.rec.length - 1; n !== R.rec.length;) { n = R.rec.length; ghRecord(R); } ghPlace(R);
 }
 function efTick(dt) {
-  const R = EF.R; if (!R || R.over) return; G.dmg = 0; if (G.mode !== 'play') return;          // efClock counts on
+  const R = EF.R; if (!R || R.over) return; G.dmg = 0; const play = G.mode === 'play'; if (!play && !dlgLive()) return;
   const i = R.i, n = R.gates.length, name = (R.x ? '' : 'Entscheidungsfahrt: ') + R.r.n, goal = R.x ? R.x.ziel : i.seite === 'v' ? 'zu schlagen ' : 'bisher ';
   if (!R.go) {
     const c = Math.max(1, Math.ceil(G.freeze)); setTask(name, G.freeze > 0 ? 'Start in ' + c + ' …' : 'Los!', 0);
@@ -13117,7 +13203,7 @@ function efTick(dt) {
     if (G.freeze <= 0) { R.go = true; pop('LOS!', 'plus'); sfx('good'); rumble(.4, .6, 200); }
     return;
   }
-  R.t += dt; ghRecord(R); ghPlace(R);
+  if (play) { R.t += dt; ghRecord(R); ghPlace(R); }          // otherwise efClock counts
   if (gatePassed(PL, R.gates[R.gi])) {
     const sp = R.split[R.gi]; R.gi++; const left = i.ziel - i.zeit, d = sp == null ? 0 : R.t - sp - left; if (R.gi >= n) return efFinish(R);
     efMark(R); sfx('click'); pop('TOR ' + R.gi + '/' + n + (sp == null ? '' : ' · ' + (d < 0 ? '−' : '+') + efD(d)), d <= 0 ? 'plus' : 'minus');
@@ -13239,92 +13325,6 @@ function rkPanel(add, btn) {
 }
 
 /* ============================================================
-   CONTROLLER AND TIME: what a race against another player needs on a controller, and nothing online that stops the clock.
-   - a race with the buttons that take an order: yes offers or accepts, no declines, left and right change the stake
-   - the map, the menu, the messages, a scratch card, a talk: the city goes on behind them. The car rolls to a stop, the police keep
-     coming, and whoever is caught there finds himself back on the street. Only the workshop is a roof over your head, and nobody gets
-     in there with somebody on his heels. The clock runs in it too
-   Hooked in by controller.py, which bauen.py runs after zuzweit.py. dlgLive() is true for all of it, not just for windows at a pillar.
-   ============================================================ */
-const CK = { aim: 0, rc: null, at: 0, keys: '', on: false, chip: '' };
-
-/* ---------- the clock ---------- */
-/* a window over the running city. Two on one account share the screen: a talk or a scratch card of theirs still stops the game, map and menu do not */
-const ckOver = () => !!(G.rvk && G.live && !G.over && (G.mode === 'map' || G.mode === 'pause' || G.mode === 'inbox' || (!CO.on && (G.mode === 'los' || G.mode === 'talk' || G.mode === 'gift' || G.mode === 'info'))));
-const ckGarage = () => !!(G.rvk && G.live && !G.over && G.mode === 'garage' && GAR_UI.ctx === 'shift');
-const ckBusy = () => G.rvk && G.mode !== 'play';          // eyes elsewhere: no new order rings and the one that rings waits
-/* somebody is after me: no way into the workshop */
-const ckHunted = () => !!(G.rvk && (G.heat > 0 || (G.rev && G.rev.chase) || (G.inkasso && GOONS.some(g => g.on && !g.leave && g.near < 120))));
-/* nobody is at the wheel: roll out gently, then hold. The handbrake at full speed would throw the car across the road */
-function ckRoll() { const v = PL.vf; return Math.abs(v) < 1.5 ? [0, true] : [v > 0 ? -.35 : .35, false]; }
-/* in the workshop: off the street, so no traffic and no police, but the clock, the orders and the Reviere go on */
-function ckInside(dt) { G.clock += dt * .75; revTick(dt); if (ckGarage()) updJobs(dt); }
-/* something on the street needs me now (stopped, caught, wrecked, six o'clock): whatever lies over it goes away */
-function ckShut(all) {
-  if (!G.rvk) return; if (all && ckGarage()) closeGarage(); if (!ckOver()) return;
-  if (!$('opts').hidden) closeOpts(); if (!$('sound').hidden) closeSound(); if (!$('career').hidden) closeCareer(); if (!$('help').hidden) closeHelp(); if (!$('lb').hidden) closeLb();
-  if (G.mode === 'map') toggleMap(); else if (G.mode === 'pause') setPause(false); else if (G.mode === 'inbox') closeInbox(); else if (G.mode === 'talk') talkClear();
-  else if (G.mode === 'info') infoClose(); else if (G.mode === 'gift') closeGift();
-  else if (G.mode === 'los') { if (LOS.cur && !LOS.cur.done) revealLos(); LOS.cur = null; $('los').hidden = true; G.mode = 'play'; }          // the card counts, win or lose
-  G.mode = 'play';
-}
-/* a first-time hint stops nobody in a city that does not wait: it comes as a message and can be read again on the phone */
-function ckTip(it) { sms('Kurz erklärt', it.t + ': ' + it.l.join(' ')); }
-/* over the map, the menu and the workshop: that the city goes on, and who is coming. The messages of the street show there as well */
-function ckFrame() {
-  const over = ckOver(), on = over || ckGarage();
-  if (on !== CK.on) { CK.on = on; document.body.classList.toggle('ck-over', on); const t = $('toasts'); if (on) document.body.append(t); else $('hud').insertBefore(t, $('pops')); }
-  document.body.classList.toggle('ck-map', over && G.mode === 'map');          // the map has its own line at the top
-  let txt = '', bad = false;
-  if (on) {
-    const rc = DUEL.rc; let near = 1e9; for (const c of COPS) if (c.on && c.mode === 'chase') near = Math.min(near, c.near);
-    const C = G.rev && G.rev.chase; let gn = 1e9; if (C) for (const c of C.cars) if (c.on && !c.leave) gn = Math.min(gn, c.near);
-    if (over && G.heat > 0) { bad = true; txt = near < 250 ? 'Polizei hinter dir · ' + m10(near) : 'Die Polizei sucht dich'; }
-    else if (over && C) { bad = true; txt = 'Sie sind hinter dir her' + (gn < 400 ? ' · ' + m10(gn) : ''); }
-    else if (rc && rc.st === 'asked') { const p = NET.peers.get(rc.id); txt = (p ? p.n : 'Jemand') + ' will ein Rennen um ' + eur0(rc.bet) + ' · zurück auf die Straße zum Antworten'; }
-    else txt = over ? 'Die Stadt läuft weiter' : 'Die Uhr läuft weiter';
-  }
-  const key = (bad ? '!' : '') + txt; if (key === CK.chip) return; CK.chip = key; const el = $('ck-chip'); el.textContent = txt; el.hidden = !txt; el.classList.toggle('bad', bad);
-}
-
-/* ---------- a race on the buttons ---------- */
-/* what the bar offers me right now: 'asked' = somebody wants an answer, 'near' = I could offer one */
-function ckRaceSt() {
-  if (!NET.sb || !NET.ws || !G.rvk || !G.live || G.mode !== 'play' || DLG) return ''; const rc = DUEL.rc, now = performance.now();
-  if (rc) return rc.st === 'asked' && now < rc.until ? 'asked' : ''; return now >= DUEL.askT && duelMax() >= 10 && duelNear() ? 'near' : '';
-}
-const ckAim = () => CK.aim > performance.now();
-/* yes, no, less, more: true if the race took the button, false if it means what it always means.
-   Offering takes two presses: the first picks up the bar and gives left and right to the stake, the second sends it. An order that is ringing goes first.
-   A question that has only just come up does not take a press that was meant for the order */
-function ckRace(a) {
-  const st = ckRaceSt(), now = performance.now(); if (!st) return false;
-  if (st === 'asked') {
-    if (now - CK.at < 700) return !G.offer;
-    if (a === 'yes') duelAsk(); else if (a === 'no') duelNo(); else duelStep(a === 'more' ? 1 : -1); return true;
-  }
-  if (!ckAim()) { if (a !== 'yes' || G.offer) return false; CK.aim = now + 8000; sfx('click'); return true; }
-  if (a === 'yes') { CK.aim = 0; duelAsk(); } else if (a === 'no') { CK.aim = 0; sfx('click'); } else { CK.aim = now + 8000; duelStep(a === 'more' ? 1 : -1); }
-  return true;
-}
-/* the controller: which buttons the race has just taken, so they do not change the radio as well */
-function ckPad(hit, B) {
-  const eat = {}, on = (k, a) => { if (k && !eat[k] && hit(k) && ckRace(a)) eat[k] = 1; };
-  on(B.yes || 'up', 'yes'); on(B.no || 'down', 'no'); on('left', 'less'); on('right', 'more'); return eat;
-}
-/* the bar shows which button does what, for the device in use */
-function ckKeys() {
-  const rc = DUEL.rc; if (rc !== CK.rc) { CK.rc = rc; CK.at = performance.now(); if (rc) CK.aim = 0; if (rc && rc.st === 'asked') rumble(.5, .6, 260); }
-  const st = ckRaceSt(), asked = st === 'asked', aim = asked || (st === 'near' && ckAim()), pad = PAD.act, L = PLBL[PAD.kind], off = !st || (TCH.on && !pad);
-  const yes = off || (st === 'near' && !aim && G.offer) ? '' : pad ? L[OPT.pad.yes || 'up'] : hint('yes'), no = off || !aim ? '' : pad ? L[OPT.pad.no || 'down'] : hint('no'), key = [yes, no, aim, pad, off, asked].join('|');
-  if (key === CK.keys) return; CK.keys = key;
-  const set = (el, k) => { if (k) el.dataset.k = k; else delete el.dataset.k; }, bar = $('duel-bar');
-  set($('duel-btn'), yes); set($('duel-no'), no); set($('duel-less'), aim && pad && !off ? '←' : ''); set($('duel-more'), aim && pad && !off ? '→' : '');
-  bar.classList.toggle('ck-quiet', !off && pad && !aim); document.body.classList.toggle('ck-race', asked && !off);
-  const h = $('duel-help'), t = off || asked || !aim ? '' : (pad ? '← → Einsatz' : '− + Einsatz') + ' · ' + yes + ' anfragen · ' + no + ' doch nicht'; h.textContent = t; h.hidden = !t;
-}
-
-/* ============================================================
    FEINSCHLIFF: the small things an online game does without being asked. Nothing here changes a rule.
    - the connection: the live channel comes back by itself for as long as the night lasts, at once when the phone wakes up or the
      network returns, and a small sign says so while the server cannot be reached
@@ -13334,7 +13334,7 @@ function ckKeys() {
    - the name above another car carries his clan; a phone's screen stays on while you drive
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '15277681ff0d';
+const FS_BUILD = '9edac98e68ed';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */

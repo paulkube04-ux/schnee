@@ -126,12 +126,12 @@ function efGuide(pts, T) {
 }
 /* when the ghost went through each gate */
 function efSplits(path, gates, T) { const o = []; let i = 0; for (const g of gates) { let j = i; while (j < path.length && !gatePassed({ x: path[j][0] / 10, y: path[j][1] / 10 }, g)) j++; if (j >= path.length) { o.push(null); continue; } o.push(j * GH_DT); i = j; } o[o.length - 1] = T; return o; }
-/* every picture: behind a window, the map or the pause menu the car stands, but the clock and the ghost go on; also while the phone was in the pocket */
+/* every picture: behind a window, the map or the menu nobody is at the wheel, but the clock and the ghost go on; also while the phone was in the pocket */
 function efClock(ms) {
-  const R = EF.R; if (!R || !R.go || R.over || G.mode === 'play') return; R.t += Math.max(0, ms) / 1000; if (R.rec.length) while (R.rec.length < 3000 && R.t >= R.rec.length * GH_DT) R.rec.push(R.rec[R.rec.length - 1]); ghPlace(R);
+  const R = EF.R; if (!R || !R.go || R.over || G.mode === 'play') return; R.t += Math.max(0, ms) / 1000; for (let n = R.rec.length - 1; n !== R.rec.length;) { n = R.rec.length; ghRecord(R); } ghPlace(R);
 }
 function efTick(dt) {
-  const R = EF.R; if (!R || R.over) return; G.dmg = 0; if (G.mode !== 'play') return;          // efClock counts on
+  const R = EF.R; if (!R || R.over) return; G.dmg = 0; const play = G.mode === 'play'; if (!play && !dlgLive()) return;
   const i = R.i, n = R.gates.length, name = (R.x ? '' : 'Entscheidungsfahrt: ') + R.r.n, goal = R.x ? R.x.ziel : i.seite === 'v' ? 'zu schlagen ' : 'bisher ';
   if (!R.go) {
     const c = Math.max(1, Math.ceil(G.freeze)); setTask(name, G.freeze > 0 ? 'Start in ' + c + ' …' : 'Los!', 0);
@@ -139,7 +139,7 @@ function efTick(dt) {
     if (G.freeze <= 0) { R.go = true; pop('LOS!', 'plus'); sfx('good'); rumble(.4, .6, 200); }
     return;
   }
-  R.t += dt; ghRecord(R); ghPlace(R);
+  if (play) { R.t += dt; ghRecord(R); ghPlace(R); }          // otherwise efClock counts
   if (gatePassed(PL, R.gates[R.gi])) {
     const sp = R.split[R.gi]; R.gi++; const left = i.ziel - i.zeit, d = sp == null ? 0 : R.t - sp - left; if (R.gi >= n) return efFinish(R);
     efMark(R); sfx('click'); pop('TOR ' + R.gi + '/' + n + (sp == null ? '' : ' · ' + (d < 0 ? '−' : '+') + efD(d)), d <= 0 ? 'plus' : 'minus');
