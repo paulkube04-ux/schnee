@@ -141,7 +141,8 @@ Bei 0 % bekommt es der Clan mit dem größten Anteil, Boss wird dort, von wem am
 Treffer, ebenso wenn der führende Clan keinen Platz hat. Wer ein Revier eines Spielers zum Wackeln bringt, bekommt von der Beute nur
 den Teil, der dem Anteil seines Clans entspricht. Alle Anteile zusammen sind nie mehr, als dem Revier gerade fehlt: Erholt es sich,
 schrumpfen sie im gleichen Maß (`ck_anteil_norm`), wer erwischt oder gestellt wird, verliert von seinem eigenen. Nach Übernahme,
-Verteidigung oder Fall sind sie weg. Der Bunker zählt mit.
+Verteidigung oder Fall sind sie weg. Der Bunker zählt mit. Es gilt nur, was seit dem letzten Besitzerwechsel gesammelt wurde
+(`anteil_at` gegen `seit`, `ck_anteil_von`): Wer ein Revier von Hand umsetzt, muss die Anteile nicht eigens leeren.
 
 - Im Bild: Feld `an` je Revier, `[[Clan, Prozent], …]`, der größte zuerst. Antwort von `ck_treffer`: `sieger` und `fremd`.
 - Im Spiel: Balken unter dem Namen auf der großen Karte (`rvkBar`, eingehängt nach faden.py), einmal ein Hinweis, wer vorn liegt

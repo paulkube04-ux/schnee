@@ -85,6 +85,12 @@ update ck_spieler set tat_at = null where name = 'Ida';
 insert into v values ('7', ck_bunker('Ida','2222','oder'));
 select t_ok('Ida räumt den Bunker aus: 10 Punkte Anteil', (j->>'ok')::boolean and t_an('oder') = jsonb_build_array(jsonb_build_array(:ab, 10))) from v where k='7';
 
+-- Anteile von vor dem letzten Besitzerwechsel gelten nicht, auch wenn jemand ein Revier von Hand umgesetzt hat
+update ck_ecken set anteil = '{"Kim": 60}'::jsonb, anteil_at = now() - interval '2 days', seit = now() - interval '1 day', halt = 8 where ecke='zion';
+select t_ok('alte Anteile stehen nicht im Bild', t_an('zion') is null or t_an('zion') = 'null'::jsonb);
+insert into v values ('z', t_hit('Moritz','1234','zion',1));
+select t_ok('alte Anteile entscheiden nichts: Moritz nimmt das Revier', j->>'art' = 'nimmt' and j->>'erbe' = 'Moritz' and not (j->>'fremd')::boolean and (select wem from ck_ecken where ecke='zion') = 'Moritz') from v where k='z';
+
 -- abgeschaltet gilt wieder der letzte Treffer
 update ck_stadt set regeln = regeln || jsonb_build_object('anteile', 0);
 select t_hit('Kim','5555','wasser',3)->>'ok';

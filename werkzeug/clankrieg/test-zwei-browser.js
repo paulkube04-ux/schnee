@@ -140,7 +140,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('mitten im Rennen kein Feierabend: weder per Knopf noch um sechs Uhr', ot.frueh && ot.sechs, ot);
   // Pause ist kein Fluchtknopf: Paul steht weiter sichtbar auf der Straße
   await B.evaluate(() => { setPause(true); }); await A.waitForTimeout(6500);
-  const pz = await A.evaluate(() => { const p = [...NET.peers.values()].find(x => x.n === 'Paul'), l = p.q[p.q.length - 1]; return { da: p.g.visible, frisch: performance.now() - l.t < 1500, steht: l.vx === 0 && l.vy === 0 }; });
+  const pz = await A.evaluate(() => { const p = [...NET.peers.values()].find(x => x.n === 'Paul'), l = p.q[p.q.length - 1]; return { da: p.g.visible, frisch: performance.now() - l.t < 2600, steht: l.vx === 0 && l.vy === 0 }; });          // a standing car reports every second, every two when nobody is near (netPace), plus one slow frame here
   ok('Pause: Paul bleibt für Moritz sichtbar und steht', pz.da && pz.frisch && pz.steht && await B.evaluate(() => G.mode === 'pause'), pz);
   await B.evaluate(() => { setPause(false); });
   await A.bringToFront(); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'go'", null, { timeout: 15000 });
