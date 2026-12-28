@@ -33,7 +33,7 @@ function ckTip(it) { sms('Kurz erklärt', it.t + ': ' + it.l.join(' ')); }
 /* over the map, the menu and the workshop: that the city goes on, and who is coming. The messages of the street show there as well */
 /* the race bar and the rows of the running job share the bottom of the screen: the bar goes on top of them */
 function ckLift() {
-  if ((CK.lt = (CK.lt || 0) + 1) % 6) return; const j = $('job').getBoundingClientRect(), row = [...$('job').children].some(e => e.offsetHeight), up = row && !$('duel-bar').hidden, y = up ? Math.round(innerHeight - j.top + 8) + 'px' : '';
+  if ((CK.lt = (CK.lt || 0) + 1) % 6) return; const row = [...$('job').children].some(e => !e.hidden), up = row && !$('duel-bar').hidden, y = up ? Math.round(innerHeight - $('job').getBoundingClientRect().top + 8) + 'px' : '';
   document.body.classList.toggle('ck-job', row); document.body.classList.toggle('ck-lift', up); if (CK.ly !== y) { CK.ly = y; $('duel-bar').style.bottom = y; }
 }
 function ckFrame() {
