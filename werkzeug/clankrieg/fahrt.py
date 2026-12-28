@@ -27,7 +27,7 @@ rep("const hide = G.race && tr.kind === 'tram';", "const hide = (G.race || EF.on
 rep("if (!G.race && !hi) for (const tr of TRAINS)", "if (!G.race && !EF.on && !hi) for (const tr of TRAINS)")
 
 rep("G.clock += dt * (G.rm ? 0 :", "G.clock += dt * (G.rm && !EF.on ? 0 :")
-rep("\n  netFrame(dt);\n  talkFrame(dt);\n", "\n  efClock(gap); netFrame(dt);\n  talkFrame(dt);\n")
+rep("  pollPad(dt); coopPoll();\n", "  pollPad(dt); coopPoll(); efClock(gap);\n")
 
 # the screen: no job rows, the line on the road runs on to the gate after next, the ghost on the small map (it has that from race mode)
 rep("const f = G.race ? null : G.fare, o = G.race ? null : G.actOrd,", "const f = G.race || EF.on ? null : G.fare, o = G.race || EF.on ? null : G.actOrd,")
