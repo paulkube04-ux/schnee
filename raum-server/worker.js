@@ -57,9 +57,9 @@ export class Raum {
     r.n++; this.rate.set(ws, r); if (r.n > MAX_PER_SEC) return;
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (!m || typeof m !== 'object') return;
-    if (m.t === 's') {                                               // where I am: a handful of whole numbers, passed on as they are
-      if (!Array.isArray(m.d) || m.d.length > 8 || !m.d.every(v => Number.isFinite(v) && Math.abs(v) < 1e7)) return;
-      this.others(ws, { t: 's', id: me.id, d: m.d.map(v => Math.round(v)) });
+    if (m.t === 's') {                                               // where I am: a handful of numbers, passed on as they are
+      if (!Array.isArray(m.d) || m.d.length > 12 || !m.d.every(v => Number.isFinite(v) && Math.abs(v) < 1e10)) return;
+      this.others(ws, { t: 's', id: me.id, d: m.d.map(v => Math.round(v * 10) / 10), r: Array.isArray(m.r) ? m.r.slice(0, 3).map(v => +v || 0) : undefined });
     } else if (m.t === 'me') {                                       // my name, car and paint
       me.n = cleanName(m.n) || 'Fahrer ' + me.id; me.c = cleanCar(m.c); me.p = cleanPaint(m.p);
       ws.serializeAttachment(me); this.others(ws, Object.assign({ t: 'in' }, me));
