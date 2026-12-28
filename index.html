@@ -5502,7 +5502,7 @@ function resetGame() {
     stats: { fares: 0, fareEur: 0, tips: 0, deliv: 0, kokEur: 0, buy: 0, fines: 0, shop: 0, km: 0, busts: 0, peds: 0, sterni: 0, pfand: 0, stolen: 0, rammed: 0, esc3: 0, blitz: 0, goalEur: 0, driftEur: 0, longDrift: 0, losWin: 0, mischa: 0, raceEur: 0, races: 0, heistEur: 0, lagerEur: 0, miles: 0, vorschuss: 0, mischaEnd: 0, vip: 0, heists: 0, raceWin: 0, karEur: 0, laufEur: 0, newSt: 0, newPoi: 0, favs: 0, mjobs: 0, rob: 0, robEur: 0, abz: 0, abzEur: 0, abzEsc: 0, def: 0, took: 0, lostRv: 0, recr: 0 },
     mate: 0, kit: 0, losN: {}, debt: 0, debtDue: 0, rep: 50, inkasso: false, goonT: 0, wet: 0, debtWarned: false,
     dScore: 0, dTime: 0, dOff: 0,
-    copCd: 0, bump: 0, frontT: 0, met: false, hot: false, cleanMin: 0, cleanBest: 0, chaseMax: 0, rbT: 0, radarCd: 0, rivT: 30, goals: [], goalT: 0,
+    copCd: 0, copHitT: -99, bustCd: 0, bump: 0, frontT: 0, met: false, hot: false, cleanMin: 0, cleanBest: 0, chaseMax: 0, rbT: 0, radarCd: 0, rivT: 30, goals: [], goalT: 0,
     fare: null, orders: [], hails: [], offer: null, depotSeen: false, gpsMode: 0, gps: null, gpsPick: null, juke: 0, copSayCd: 0, att: 0, seen: false, warnCd: 0, routeT: 0, karma: 0, funkT: 0,
     offs: 0, rt: {}, tg: {}, actOrd: null, declines: 0, slowOffer: false, loot: 0, heist: null, race: null, raceT: 75, bankDone: {}, raced: {}, freeze: 0, rumT: 0, runT: 0, usedTurbo: false, tutor: false, tutS: -1, live: false,
     lauf: 0, laufT: 0, laufMax: 0, laufBest: 0, ups: [], xp0: 0, share: '', closing: false, vipSoon: false, dayHad: false, rev: null,
@@ -6433,8 +6433,7 @@ function updMafia(dt) {
   const want = G.rep < 10 || G.debt > 300 ? 2 : 1, on = GOONS.filter(g2 => g2.on && !g2.leave).length;
   G.goonT -= dt; if (on < want && G.goonT <= 0) { G.goonT = 25; const g2 = GOONS.find(g2 => !g2.on); if (g2) g2.spawn(); }
   // caught: they box you in
-  let close = false; for (const g2 of GOONS) if (g2.on && !g2.leave && g2.near < 8.5) close = true;
-  if (close && PL.speed() < 2.5) { G.bustT += dt; if (G.bustT > 1.2) { G.bustT = 0; dlgInkasso(); } }
+  if (boxedIn(GOONS, g2 => !g2.leave, dt)) dlgInkasso();
 }
 function dlgInkasso() {
   const fee = Math.round(G.debt + 100 + G.debt * .3), all = G.money;
@@ -6444,7 +6443,7 @@ function dlgInkasso() {
     opts: [
       { label: 'Zahlen', sub: eur0(fee), dis: G.money < fee, fn: () => { pay(fee, 'buy'); G.stats.mischa += fee; done(); toast('Bezahlt. Mischa ist wieder dein Freund. Fast.'); } },
       { label: 'Alles geben, was du hast', sub: eur(all) + (G.stock ? ' und ' + G.stock + ' Päckchen' : '') + ', dazu eine Delle', dis: G.money >= fee, fn: () => { G.stats.mischa += all; pay(all, 'buy'); G.stock = 0; G.orders.slice().forEach(dropOrder); G.dmg = Math.min(95, G.dmg + 6 * G.cs.armor); done(); toast('Sie nehmen alles und treten noch gegen die Tür.', 'bad'); sfx('crash', .6); } },
-      { label: 'Gas geben', sub: 'die sind nicht zimperlich', fn: () => { G.dmg = Math.min(95, G.dmg + 4 * G.cs.armor); CAM.shake = .8; sfx('crash', .7); for (const g2 of GOONS) if (g2.on) g2.stun = 2.2; PL.vx = Math.cos(PL.a) * 12; PL.vy = Math.sin(PL.a) * 12; toast('Rammstoß zum Abschied. Weg hier!', 'bad'); } },
+      { label: 'Gas geben', sub: 'die sind nicht zimperlich', fn: () => { G.dmg = Math.min(95, G.dmg + 4 * G.cs.armor); CAM.shake = .8; G.bustCd = G.t + 1.5; sfx('crash', .7); for (const g2 of GOONS) if (g2.on) g2.stun = 2.2; PL.vx = Math.cos(PL.a) * 12; PL.vy = Math.sin(PL.a) * 12; toast('Rammstoß zum Abschied. Weg hier!', 'bad'); } },
     ]
   });
 }
@@ -6600,7 +6599,7 @@ function updPolice(dt) {
     if (nearChase > 110) G.escape += dt; else G.escape = Math.max(0, G.escape - dt * 1.5);
     if (G.escape > 7 + G.heat * .5) { G.heat--; G.escape = 0; G.met = false; toast(G.heat ? 'Fahndung sinkt.' : 'Abgehängt. Die Luft ist rein.', 'good'); if (!G.heat) { sfx('good'); if (G.chaseMax >= 3) { G.stats.esc3++; addXp(20); } G.chaseMax = 0; lootSafe(); } }
     // caught: boxed in and standing still
-    if (nearChase < 7.8 && PL.speed() < 2.2) { G.bustT += dt; if (G.bustT > 1.5) { G.bustT = 0; dlgBust(); } } else G.bustT = Math.max(0, G.bustT - dt);
+    if (boxedIn(COPS, c => c.mode === 'chase', dt)) dlgBust();
   } else {
     // patrols only react to what happens inside their fan: above 70 km/h their attention fills up, below it drains again
     // unmarked cars watch just the same, but you get no warning from them
@@ -6620,46 +6619,55 @@ function updPolice(dt) {
     break;
   }
 }
+/* caught: one car next to you has you once you stand still. With two or more around you it goes faster, and crawling back and forth between them does not help */
+function boxedIn(list, on, dt) {
+  let n = 0; for (const c of list) if (c.on && on(c) && c.near < 8.5) n++;
+  if (n && G.t > (G.bustCd || 0) && G.turbo <= 0 && PL.speed() < (n > 2 ? 5.5 : n > 1 ? 4.5 : 2.5)) { G.bustT += dt; if (G.bustT > (n > 2 ? .5 : n > 1 ? .8 : 1.3)) { G.bustT = 0; return true; } }
+  else if (n || list === COPS || G.heat === 0) G.bustT = Math.max(0, G.bustT - dt * (n > 1 ? .4 : 1));
+  return false;
+}
+/* the police station at the Mauerpark end of Eberswalder Straße: whoever is arrested walks out here */
+let WACHE = null;
+function wacheSpot() {
+  if (WACHE) return WACHE; const y0 = REV.fD ? REV.fD(-420) : 240, x = (REV.fS ? REV.fS(y0) : -420) - 230;
+  return WACHE = spotNear(x, REV.fD ? REV.fD(x) : y0);
+}
+/* was it the police who wrecked the car? */
+const copWreck = () => G.heat > 0 && (G.t - G.copHitT < 8 || COPS.some(c => c.on && c.mode === 'chase' && c.near < 25));
+/* arrested: every cent you carry and the goods in the car are gone, an hour later you stand in front of the station. Everything else is only a check (dlgBust) or a tow (checkWreck) */
+function arrest(why) {
+  const bank = !!G.heist || G.loot > 0, loot = G.loot, had = G.stock, hide = had > 0 && !bank && G.cs.hide && Math.random() < .6, law = !bank && anwalt(), cash = Math.max(0, G.money);
+  G.stats.busts++; laufEnd('Verhaftet.'); G.loot = 0; G.bustT = 0;
+  if (G.heist) { const h = G.heist; G.heist = null; setTask(''); mkShow(h.b.mk, false); }      // caught while the safe is still opening: the money stays in the bank
+  const lost = pay(law ? Math.round(cash / 2) : cash, 'fines'); if (had && !hide) { G.stock = 0; G.orders.slice().forEach(dropOrder); }
+  if (G.fare) { rmMarker(G.fare.mk); G.fare = null; }
+  if (G.rev) { abzEnd(false); lootEnd(false); }
+  G.heat = 0; G.escape = 0; G.chaseMax = 0; G.att = 0; G.offs = 0; G.met = false; G.turbo = 0; G.copT = 6; G.clock += 60; if (why === 'wreck') G.dmg = 35;
+  for (const l of [COPS, GOONS, ABZL]) for (const c of l) if (c.on) c.kill(); G.goonT = Math.max(G.goonT, 20);
+  const s = wacheSpot(), g = s.seg; PL.x = g.ax + g.dx * s.t + g.dy * 1.9; PL.y = g.ay + g.dy * s.t - g.dx * 1.9; PL.a = Math.atan2(s.seg.dy, s.seg.dx); PL.vx = PL.vy = 0; PL.deck = PL.fall = PL.jump = false; PL.z = terrH(PL.x, PL.y); CAM.x = PL.x; CAM.y = PL.y; sfx('bad'); rumble(.8, .8, 400);
+  const gone = [loot ? 'die Beute (' + eur0(loot) + ')' : '', lost > 0 ? (law ? 'dein halbes Geld (' : 'dein ganzes Geld (') + eur(lost) + ')' : '', had && !hide ? had + ' Päckchen' : ''].filter(Boolean);
+  dialog({ kind: 'cop', tag: 'Verhaftet', title: 'Wache am Mauerpark',
+    text: (why === 'wreck' ? 'Die Polizei hat deine Karre geschrottet und dich mitgenommen.' : why === 'bank' ? 'Kein Entkommen nach dem Bankraub. Handschellen, Blaulicht, Wache.' : 'Fünf Sterne, umstellt. Da gibt es nichts mehr zu verhandeln.') + ' Eine Stunde später bist du wieder draußen' + (why === 'wreck' ? ', die Karre ist notdürftig geflickt.' : '.'),
+    meta: (gone.length ? 'Weg: ' + gone.join(', ') + '.' : 'Bei dir war nichts zu holen.') + (hide ? ' Das Geheimfach haben sie nicht gefunden.' : '') + (law ? ' Dein Anwalt hat die Hälfte gerettet.' : ''),
+    opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] });
+}
 function dlgBust() {
+  if (G.heist || G.loot > 0) return arrest('bank'); if (G.heat >= 5) return arrest('five');      // nothing to talk about: no bribe, no running
   G.stats.busts++;
-  // caught while the safe is still opening: nothing comes out of it any more, the money stays in the bank
-  const robbing = !!G.heist; if (G.heist) { const h = G.heist; G.heist = null; setTask(''); mkShow(h.b.mk, false); }
-  const had = G.stock, hide = G.cs.hide && Math.random() < .6, loot = G.loot;
+  const had = G.stock, hide = G.cs.hide && Math.random() < .6;
   const calm = () => { G.heat = 0; G.escape = 0; G.chaseMax = 0; for (const c of COPS) if (c.on) { c.mode = 'patrol'; const ns = nearestSeg(c.x, c.y, true, 3); if (ns) { c.nn = -1; c.pn = ns.seg.a; } } };
   const book = (extra) => {
     laufEnd('Erwischt.');                               // being booked ends the run; talking your way out or driving off does not
-    // caught after a bank job: the loot, every cent you carry and all the goods in the car are seized. What sits in the warehouse stays yours
-    if (loot || robbing) {
-      const cash = Math.max(0, G.money), goods = G.stock; G.loot = 0; G.stats.busts++;
-      if (cash > 0) pay(cash, 'fines'); G.stock = 0; G.orders.slice().forEach(dropOrder); addPts(4, 'Bankraub'); sfx('bad');
-      toast('Alles beschlagnahmt: ' + (loot ? 'die Beute (' + eur0(loot) + '), ' : '') + 'dein ganzes Geld (' + eur(cash) + ')' + (goods ? ' und ' + goods + (goods === 1 ? ' Päckchen' : ' Päckchen') + ' aus dem Auto' : '') + '. Das Lager haben sie nicht gefunden.', 'bad');
-      calm(); return;
-    }
     if (had && !hide) { repChange(-10, 'Die Bullen haben MEINE Ware? Dit wirst du mir ersetzen.'); G.debt += had * 20; if (!G.debtDue) G.debtDue = G.clock + 90; G.stock = 0; G.orders.slice().forEach(dropOrder); const f = fine(350 + had * 50); addPts(3 + extra, 'Ware im Kofferraum'); toast('Ware weg, ' + eur0(f) + ' Strafe. Onkel Mischa wird nicht begeistert sein.', 'bad'); sfx('bad'); }
     else { fine(60); addPts(1 + extra, 'Verkehrskontrolle'); toast(had ? 'Sie haben das Geheimfach nicht gefunden. 60 € Verwarngeld.' : 'Nichts gefunden. 60 € Verwarngeld.', had ? 'good' : ''); }
     calm();
   };
-  // after a bank job there is nothing to talk about: no bribe, no running. You are arrested on the spot
-  if (!loot && !robbing && G.heat >= 5) {          // five stars: more is not possible, and nobody lets you drive off again
-    const m0 = G.money, s0 = G.stock; book(1); const lost = Math.round((m0 - G.money) * 100) / 100, gone = s0 - G.stock;
-    dialog({ kind: 'cop', tag: 'Festnahme', title: 'Polizei Berlin, Abschnitt 15', text: '„Hände aufs Lenkrad! Aussteigen, langsam!“ Fünf Sterne, die halbe Hundertschaft steht um dein Auto. Diesmal gibt es nichts zu verhandeln.',
-      meta: (gone ? gone + ' Päckchen beschlagnahmt, ' : hide && had ? 'Das Geheimfach haben sie nicht gefunden. ' : '') + eur(lost) + ' Strafe.',
-      opts: [{ label: 'Weiter', esc: 1, fn: () => { } }] });
-    return;
-  }
-  if (loot || robbing) {
-    const cash = Math.max(0, G.money), goods = G.stock; book(0);
-    dialog({ kind: 'cop', tag: 'Festnahme', title: 'Polizei Berlin, Abschnitt 15', text: '„Hände aufs Lenkrad! Aussteigen, langsam!“ Zwei Wagen quer vor dir, einer hinter dir. Diesmal gibt es nichts zu verhandeln.',
-      meta: 'Beschlagnahmt: ' + (loot ? 'die Beute (' + eur0(loot) + '), ' : '') + 'dein ganzes Geld (' + eur(cash) + ')' + (goods ? ' und ' + goods + ' Päckchen aus dem Auto' : '') + '. Das Lager haben sie nicht gefunden.',
-      opts: [{ label: 'Weiter', esc: 1, fn: () => { } }] });
-    return;
-  }
   dialog({
-    kind: 'cop', tag: 'Verkehrskontrolle', title: COPS.some(c => c.on && c.civ && c.near < 15) ? 'Zivilfahnder, LKA Berlin' : 'Polizei Berlin, Abschnitt 15', text: '„Schönen guten Abend. Führerschein, Fahrzeugpapiere. Und machen Sie bitte mal den Kofferraum auf.“', meta: (loot ? 'Auf dem Rücksitz: eine Sporttasche mit ' + eur0(loot) + '. ' : '') + (had ? 'Im Kofferraum: ' + had + ' Päckchen' + (G.cs.hide ? ' (Geheimfach)' : '') : 'Der Kofferraum ist sauber.'),
+    kind: 'cop', tag: 'Verkehrskontrolle', title: COPS.some(c => c.on && c.civ && c.near < 15) ? 'Zivilfahnder, LKA Berlin' : 'Polizei Berlin, Abschnitt 15', text: '„Schönen guten Abend. Führerschein, Fahrzeugpapiere. Und machen Sie bitte mal den Kofferraum auf.“', meta: (had ? 'Im Kofferraum: ' + had + ' Päckchen' + (G.cs.hide ? ' (Geheimfach)' : '') : 'Der Kofferraum ist sauber.'),
     opts: [
       { label: 'Kooperieren', sub: had ? 'Das wird teuer' : 'Du hast nichts zu verbergen', fn: () => book(0) },
-      { label: 'Einen Schein rüberschieben', sub: loot || robbing ? 'Mit Bankgeld im Auto? Keine Chance' : '200 €, fifty-fifty', dis: G.money < 200 || loot > 0 || robbing, fn: () => { pay(200, 'fines'); if (Math.random() < .5) { toast('„Schönen Abend noch.“', 'good'); calm(); } else { toast('„Bestechung. Auch noch.“', 'bad'); book(1); } } },
-      { label: 'Vollgas', sub: 'Fahndung steigt', fn: () => { G.heatCd = 0; addHeat(1, 'Flucht aus der Kontrolle!'); for (const c of COPS) if (c.on) { c.rev = 0; c.vx = c.vy = 0; c.re = 1.6; c.tx = c.x; c.ty = c.y; } PL.vx = Math.cos(PL.a) * 13; PL.vy = Math.sin(PL.a) * 13; } },
+      { label: 'Einen Schein rüberschieben', sub: '200 €, fifty-fifty', dis: G.money < 200, fn: () => { pay(200, 'fines'); if (Math.random() < .5) { toast('„Schönen Abend noch.“', 'good'); calm(); } else { toast('„Bestechung. Auch noch.“', 'bad'); book(1); } } },
+      { label: 'Vollgas', sub: 'Fahndung steigt', fn: () => { G.heatCd = 0; addHeat(1, 'Flucht aus der Kontrolle!'); G.bustCd = G.t + 1.5; for (const c of COPS) if (c.on) { c.rev = 0; c.vx = c.vy = 0; c.re = 1.2; c.tx = c.x; c.ty = c.y; } PL.vx = Math.cos(PL.a) * 13; PL.vy = Math.sin(PL.a) * 13; } },
     ]
   });
 }
@@ -6677,6 +6685,7 @@ function crash(imp) {
 function checkWreck() {
   if (tutBusy() && G.dmg > 70) G.dmg = 70;                          // the rental survives the introduction, whatever you do to it
   if (G.dmg >= 100 && G.mode === 'play') {
+    if (copWreck()) return arrest('wreck');                         // wrecked by the police: arrested, not towed
     const w = POI.werk.slice().sort((a, b) => hyp(a.x - PL.x, a.y - PL.y) - hyp(b.x - PL.x, b.y - PL.y))[0];
     dialog({ kind: 'werk', tag: 'Totalschaden', title: 'Die Karre ist hin', text: 'Es qualmt aus der Haube. Der Abschlepper kommt in zwanzig Minuten. Sagt er.', meta: G.fare ? 'Dein Fahrgast steigt wortlos aus.' : '',
       opts: (G.kit ? [{ label: 'Werkzeugkoffer auspacken', sub: 'flickt ein Drittel, du fährst einfach weiter', fn: () => useKit(true) }] : []).concat([{ label: 'Abschleppen lassen', sub: '120 € und eine halbe Stunde', fn: () => { pay(120, 'shop'); G.clock += 30; G.dmg = 35; laufEnd('Abgeschleppt.'); if (G.loot > 0) { toast('Beim Abschleppen ist die Sporttasche weg. Der Fahrer guckt sehr unschuldig.', 'bad'); G.loot = 0; } if (G.heist) { G.heist = null; setTask(''); } G.heat = 0; G.chaseMax = 0; if (G.fare) { rmMarker(G.fare.mk); G.fare = null; } PL.x = w.x; PL.y = w.y; PL.vx = PL.vy = 0; CAM.x = PL.x; CAM.y = PL.y; toast('Notdürftig geflickt. ' + w.name + ' kann mehr.'); } }]) });
@@ -6687,7 +6696,7 @@ const COP_DMG = { sw: 1.15, van: 1.9, ww: 3.1, rb: .9 }, COP_CAP = { sw: 15, van
 const COP_OUCH = { sw: 'Die Streife rammt dich. Das geht richtig auf die Karre.', van: 'Die Wanne hat dich erwischt. Autsch.', ww: 'Der Wasserwerfer walzt dich platt.', rb: 'Durch die Sperre. Das hat gesessen.' };
 function copHit(i, type, m) {
   if (i < 2.5 || G.t < G.copCd) return;
-  G.copCd = G.t + .5;
+  G.copCd = G.t + .5; G.copHitT = G.t;
   const d = Math.min(COP_CAP[type], (i - 2.5) * COP_DMG[type]) * G.cs.armor * clamp(Math.sqrt((m || 1.2) / G.cs.mass), .8, 1.2) * (G.turbo > 0 ? .2 : 1);
   if (!(G.admin && ADM.god)) G.dmg = Math.min(100, G.dmg + d);
   CAM.shake = Math.min(1, CAM.shake + .2 + d / 25); sfx('crash', clamp(.5 + d / 20, .5, 1)); rumble(.55 + d / 25, .9, 220 + d * 10);
@@ -12124,11 +12133,11 @@ const NEWS = {
   bank: { t: 'Sparkassen', l: [
     'An den drei Sparkassen (goldene Säulen) kannst du nachts einbrechen.',
     'Danach jagt dich die Polizei. Die Beute gehört dir erst, wenn du alle Sterne abgeschüttelt hast.',
-    'Wirst du erwischt, ist alles weg: Beute, Kasse und die Ware im Auto. Bei fünf Sternen bist du sofort festgenommen.'] },
+    'Wirst du erwischt, ist alles weg: Beute, Kasse und die Ware im Auto. Bei fünf Sternen bist du sofort verhaftet.'] },
 };
 /* ---------- the short card the first time something happens ---------- */
 const TIPS = {
-  heat: ['Fahndung', 'Die Polizei ist hinter dir her. Die Sterne oben rechts zeigen, wie sehr. Fahr weg, bis dich keine Streife mehr sieht, dann gehen die Sterne von allein weg.'],
+  heat: ['Fahndung', 'Die Polizei ist hinter dir her. Die Sterne oben rechts zeigen, wie sehr. Fahr weg, bis dich keine Streife mehr sieht, dann gehen die Sterne von allein weg. Rammt sie dich kaputt, wirst du verhaftet: Geld und Ware im Auto sind weg.'],
   flens: ['Bußgeld', 'Rote Ampeln und Blitzer kosten Geld. Ab dem vierten Verstoß in einer Nacht kennt die Polizei dein Kennzeichen, dann gibt jeder weitere einen Stern. Am nächsten Abend ist alles vergessen.'],
   vip: ['Ein VIP', 'Die weiße Säule ist ein VIP. Er zahlt das Zweieinhalbfache, ist aber bald weg. Steht auf der Karte als weißer Punkt.'],
   fremd: ['Fremdes Revier', 'Du bist jetzt im Revier einer Bande. Lieferungen zahlen hier mehr, aber die Bande sieht das nicht gern. Die Prozentzahl am Straßenschild zeigt, wie stark sie hier ist.'],
