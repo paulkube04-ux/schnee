@@ -311,7 +311,6 @@ rep("else { const r = routeBetween(this.x, this.y, PL.x + PL.vx, PL.y + PL.vy); 
 
 # 11. runners and the way home with the loot. A hunting car makes up a share of what the attacker's car has over a plain one (this.up, set per Revier in rvkTicker);
 #     the one that drives off with his things heads for the post of its Revier, and what comes back depends on how fast he is stopped (rvkLoot…, modul.js)
-rep("const up = this.loot || this.leave ? 0 : .5;", "const up = this.leave ? 0 : this.up != null ? this.up : this.loot ? 0 : .5;")
 rep("function lootEnd(got) {\n  const L = G.rev && G.rev.loot; if (!L) return;", "function lootEnd(got) {\n  const L = G.rev && G.rev.loot; if (!L) return; if (G.rvk && L.home) return rvkLootEnd(L, got);")
 rep("G.rev.loot = { car: lc, n, cash, crew: C.crew, t: 45, T: 45, hp: 1 }; }", "G.rev.loot = { car: lc, n, cash, crew: C.crew, t: 45, T: 45, hp: 1 }; if (G.rvk) rvkLoot(G.rev.loot, C); }")
 rep("warn: G.rev.loot ? ['Einer haut mit deinen Sachen ab!',", "warn: G.rev.loot && G.rev.loot.home ? rvkLootWarn() : G.rev.loot ? ['Einer haut mit deinen Sachen ab!',")
