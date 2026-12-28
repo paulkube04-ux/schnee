@@ -50,7 +50,7 @@ async function rkGo(s, e) {
   if (!efStart(r, { id: res.id, f: Object.assign({ ziel: res.f.zeit }, res.f) }, RK_KURS[s], x)) { efStop(); toast('Die Strecke lässt sich hier nicht aufbauen. Lade die Seite neu.', 'bad'); }
 }
 function rkQuit(R) {
-  dialog({ kind: 'race', tag: 'Rekordstrecke', title: 'Fahrt abbrechen?', text: R.x.e ? 'Deine ' + eur0(R.x.e) + ' bleiben dann im Topf.' : 'Du hast nichts gesetzt, du verlierst nichts.', opts: [{ label: 'Weiterfahren', sub: 'Die Uhr stand solange', esc: 1, fn: () => { } }, { label: 'Von vorn', sub: R.x.e ? 'ohne Einsatz' : '', fn: () => rkGo(R.r.id, 0) }, { label: 'Abbrechen', fn: () => efStop() }] });
+  dialog({ kind: 'race', tag: 'Rekordstrecke', title: 'Fahrt abbrechen?', text: R.x.e ? 'Deine ' + eur0(R.x.e) + ' bleiben dann im Topf.' : 'Du hast nichts gesetzt, du verlierst nichts.', opts: [{ label: 'Weiterfahren', sub: 'Die Uhr läuft', esc: 1, fn: () => { } }, { label: 'Von vorn', sub: R.x.e ? 'ohne Einsatz' : '', fn: () => rkGo(R.r.id, 0) }, { label: 'Abbrechen', fn: () => efStop() }] });
 }
 function rkResult(R, res, t) {
   const s = R.r.id, i = R.i, f = RK.f[s] = res.f, d = t - i.zeit, best = !res.rekord && f.mein != null && Math.abs(f.mein - t) < .006 && (i.mein == null || t < i.mein), g = +res.gewinn || 0; if (g) rkCash(g);

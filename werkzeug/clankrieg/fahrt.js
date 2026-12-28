@@ -2,7 +2,8 @@
    A wobbling Revier is driven for, not clicked for. Everybody of both clans has three tries at the same lap through exactly this Kiez,
    all in the same loan car: the attackers set a time, the defenders have to beat it before the 24 hours are up. The best attacker drives along
    as a ghost car. Counting, comparing and deciding happens on the server (ck_fahrt, ck_fahrt_los, ck_fahrt_fertig in supabase-clankrieg.sql).
-   While it lasts the night stands still for the driver: no police, no traffic, no jobs, no clock. Afterwards his own car stands where it stood. */
+   While it lasts the driver is left alone: no police, no traffic, no jobs. Nothing stops the clock, neither that of the night nor that of the run,
+   whatever window is open. Afterwards his own car stands where it stood. */
 /* the laps: start (also the finish), then the gates in the middle of a block, set so that the shortest way from one to the next is the lap itself.
    Lengths and the times to beat while nobody has driven are in the SQL (ck_fahrt_strecke). */
 const EF_KURS = {
@@ -125,8 +126,12 @@ function efGuide(pts, T) {
 }
 /* when the ghost went through each gate */
 function efSplits(path, gates, T) { const o = []; let i = 0; for (const g of gates) { let j = i; while (j < path.length && !gatePassed({ x: path[j][0] / 10, y: path[j][1] / 10 }, g)) j++; if (j >= path.length) { o.push(null); continue; } o.push(j * GH_DT); i = j; } o[o.length - 1] = T; return o; }
+/* every picture: behind a window, the map or the pause menu the car stands, but the clock and the ghost go on; also while the phone was in the pocket */
+function efClock(ms) {
+  const R = EF.R; if (!R || !R.go || R.over || G.mode === 'play') return; R.t += Math.max(0, ms) / 1000; if (R.rec.length) while (R.rec.length < 3000 && R.t >= R.rec.length * GH_DT) R.rec.push(R.rec[R.rec.length - 1]); ghPlace(R);
+}
 function efTick(dt) {
-  const R = EF.R; if (!R || R.over) return; G.dmg = 0; if (G.mode !== 'play') return;          // a window is open: the car stands and so does the clock
+  const R = EF.R; if (!R || R.over) return; G.dmg = 0; if (G.mode !== 'play') return;          // efClock counts on
   const i = R.i, n = R.gates.length, name = (R.x ? '' : 'Entscheidungsfahrt: ') + R.r.n, goal = R.x ? R.x.ziel : i.seite === 'v' ? 'zu schlagen ' : 'bisher ';
   if (!R.go) {
     const c = Math.max(1, Math.ceil(G.freeze)); setTask(name, G.freeze > 0 ? 'Start in ' + c + ' …' : 'Los!', 0);
@@ -145,7 +150,7 @@ function efTick(dt) {
 /* giving up costs the try: said before, not after */
 function efQuit() {
   const R = EF.R; if (!R || R.over) return; const i = R.i; if (R.x) return R.x.quit(R);
-  dialog({ kind: 'gang', tag: 'Entscheidungsfahrt', title: 'Fahrt abbrechen?', text: 'Der Versuch ist dann weg. ' + (i.rest > 0 ? 'Du hast danach noch ' + efLeft(i) + '.' : 'Es war dein letzter.'), opts: [{ label: 'Weiterfahren', sub: 'Die Uhr stand solange', esc: 1, fn: () => { } }, { label: 'Abbrechen', fn: () => efStop() }] });
+  dialog({ kind: 'gang', tag: 'Entscheidungsfahrt', title: 'Fahrt abbrechen?', text: 'Der Versuch ist dann weg. ' + (i.rest > 0 ? 'Du hast danach noch ' + efLeft(i) + '.' : 'Es war dein letzter.'), opts: [{ label: 'Weiterfahren', sub: 'Die Uhr läuft', esc: 1, fn: () => { } }, { label: 'Abbrechen', fn: () => efStop() }] });
 }
 async function efFinish(R) {
   R.over = true; const t = Math.round(R.t * 100) / 100; rmMarker(R.mk); if (G.gpsPick === R.mk) G.gpsPick = null; pop('IM ZIEL ' + efT(t), t < R.i.ziel ? 'plus' : 'minus'); sfx('good'); rumble(.4, .6, 200); G.freeze = 1e9; setTask('Im Ziel: ' + efT(t), 'Die Zeit wird gemeldet …', 1);

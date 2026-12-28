@@ -8,7 +8,8 @@ Entscheidungsfahrt: Wackelt ein Revier, wird darum gefahren. Eine feste Runde du
 Leihauto. Wer angreift, legt eine Zeit vor; wer verteidigt, muss sie in 24 Stunden schlagen, dann steht das Revier wieder bei 50 %.
 Sonst fällt es. Jeder aus beiden Clans hat drei Versuche, die beste Zeit fährt als Geisterwagen mit. Hat noch keiner vorgelegt,
 gilt eine Vorgabe. Je Sicherheitsstufe über 1 bekommt der Verteidiger 1,5 Sekunden dazu. Start an der roten Säule oder direkt aus
-dem Clan-Menü. Solange einer fährt, steht für ihn die Nacht: keine Polizei, kein Verkehr, das eigene Auto wartet, wo es stand.
+dem Clan-Menü. Solange einer fährt, hat er seine Ruhe: keine Polizei, kein Verkehr, das eigene
+Auto wartet, wo es stand. Die Uhren laufen weiter, auch hinter Karte, Fenster und Pause.
 
 Rekordstrecken: zwei feste Runden (Kastanienrunde, Alleenring), gefahren gegen den Geisterwagen dessen, der gerade den Rekord hält,
 wieder alle im gleichen Leihauto. Wer 50 € setzt und den Rekord schlägt, bekommt den Topf der Strecke. Dort liegen alle verlorenen

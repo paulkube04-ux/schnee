@@ -40,7 +40,7 @@ const { BOT, LANGSAM, NORMAL, SCHNELL } = require(path.join(ROOT, 'werkzeug/clan
   // Moritz (Handy) hält die Gethsemanekirche, Paul (Laptop) greift an
   const A = await open('Moritz', '1234', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), B = await open('Paul', '4321');
   for (const [pg, n, p, c] of [[A, 'Moritz', '1234', 'SGB'], [B, 'Paul', '4321', 'Wölfe']]) await pg.evaluate(a => cloudCall('ck_gruenden', a), { p_name: n, p_pin: p, p_clan: c, p_car: 'taxi' });
-  sql("update ck_spieler set naechte = 3; update ck_ecken set wem = 'Moritz', halt = 4, stufe = 2, seit = now() - interval '1 day' where ecke = 'gethse'");
+  sql("update ck_spieler set naechte = 3; update ck_ecken set wem = 'Moritz', halt = 4, ruhe_at = now(), stufe = 2, seit = now() - interval '1 day' where ecke = 'gethse'");
   const ack = (pg, k) => pg.waitForFunction(k, null, { timeout: 30000 }), vor = () => sql("update ck_fahrt_versuch set at = at - interval '3 minutes' where t is null"), dlg = pg => pg.evaluate(() => $('dialog').hidden ? '' : $('dialog').innerText.replace(/\s+/g, ' '));
   const drive = async (pg, p) => { const r = await pg.evaluate(p => efDrive(p, EF.R.gates.length - 1), p); vor(); const f = await pg.evaluate(p => efDrive(p, 99), p); return r + '/' + f; };
 
@@ -56,7 +56,7 @@ const { BOT, LANGSAM, NORMAL, SCHNELL } = require(path.join(ROOT, 'werkzeug/clan
   ok('Vorgabe fährt als Geist mit', await B.evaluate(() => EF.R.ghost.name === 'Vorgabe' && EF.R.split.every(x => x > 0) && Math.abs(EF.R.ghost.path.length * .1 - 72) < 1));
   ok('Schild, Alarm und Nebensachen sind weg, kein Tipp platzt dazwischen', await B.evaluate(async () => { P.seen.tvip = 0; tipOnce('vip'); await new Promise(f => setTimeout(f, 700)); const r = getComputedStyle($('sign')).display === 'none' && G.mode === 'play' && IQ.length === 1; IQ.length = 0; return r; }));
   const c0 = await B.evaluate(() => G.clock); await B.evaluate(p => efDrive(p, 1), NORMAL); await B.waitForTimeout(500); await shot(B, 'ef-3-unterwegs');
-  ok('die Nacht steht solange', await B.evaluate(c => G.clock === c && Math.abs(G.dmg) < .01, c0));
+  ok('die Uhr der Nacht läuft weiter, das Auto nimmt keinen Schaden', await B.evaluate(c => G.clock > c + 5 && Math.abs(G.dmg) < .01, c0), await B.evaluate(c => [G.clock, c], c0));
   ok('Paul im Ziel', await drive(B, NORMAL) === '3/Ziel' || await B.evaluate(() => EF.R.over)); await ack(B, "G.mode === 'dialog'"); t = await dlg(B); await shot(B, 'ef-4-vorgelegt');
   ok('Zeit steht', /Vorgelegt: 1:0\d,\d/i.test(t) && t.includes('noch 2 Versuche') && sql("select name || ' ' || (t between 60 and 72) from ck_fahrt_zeit") === 'Paul true', t);
   await B.evaluate(() => choose(0)); await B.waitForTimeout(300);
@@ -71,7 +71,7 @@ const { BOT, LANGSAM, NORMAL, SCHNELL } = require(path.join(ROOT, 'werkzeug/clan
   ok('gegen Pauls Geisterwagen', await A.evaluate(() => EF.R.ghost.name === 'Paul' && EF.R.i.weg.length > 500)); await A.evaluate(p => efDrive(p, 1), LANGSAM); await A.waitForTimeout(400); await shot(A, 'ef-6-handy-unterwegs');
   // Pause: abbrechen wird erst gefragt, die Uhr steht
   await A.evaluate(() => setPause(true)); ok('Pause: Knopf Fahrt abbrechen', await A.evaluate(() => !$('p-end').hidden && $('p-end').textContent === 'Fahrt abbrechen')); await A.evaluate(() => $('p-end').click()); await ack(A, "G.mode === 'dialog'"); const r0 = await A.evaluate(() => EF.R.t); await A.waitForTimeout(500);
-  ok('Nachfrage, Uhr steht', (await dlg(A)).includes('Der Versuch ist dann weg. Du hast danach noch 2 Versuche.') && await A.evaluate(t => EF.R.t === t, r0)); await A.evaluate(() => choose(0));
+  ok('Nachfrage, die Uhr läuft dabei weiter', (await dlg(A)).includes('Der Versuch ist dann weg. Du hast danach noch 2 Versuche.') && await A.evaluate(t => EF.R.t > t + .4 && Math.abs(EF.R.rec.length - EF.R.t * 10) < 3, r0)); await A.evaluate(() => choose(0));
   await drive(A, LANGSAM); await ack(A, "G.mode === 'dialog'"); t = await dlg(A); await shot(A, 'ef-7-zu-langsam');
   ok('zu langsam: Abstand und Rest', /\d+,\d s zu langsam/i.test(t) && t.includes('Du hast noch 2 Versuche') && t.includes('Nochmal fahren'), t); ok('Revier wackelt weiter', sql("select halt || ' ' || (wackelt is not null) from ck_ecken where ecke = 'gethse'") === '0 true');
   // nochmal, diesmal schnell, und im Ziel ist das Netz weg

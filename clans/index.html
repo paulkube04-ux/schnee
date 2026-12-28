@@ -7443,7 +7443,7 @@ function steerHelp(c, cs, st, off) {
   return clamp(st + add * k, -1, 1);
 }
 function simulate(dt) {
-  G.t += dt; G.clock += dt * (G.rm ? 0 : G.rek ? REK.spd : .75); careerTick(dt); if (!EF.on) revTick(dt); else fsTick(dt); guideTick(dt);
+  G.t += dt; G.clock += dt * (G.rm && !EF.on ? 0 : G.rek ? REK.spd : .75); careerTick(dt); if (!EF.on) revTick(dt); else fsTick(dt); guideTick(dt);
   if (G.admin) { G.money = 999999; if (ADM.turbo) G.turbo = TURBO_T; }
   let thr = clamp((KEY.up ? 1 : 0) - (KEY.down ? 1 : 0) + PAD.thr + TCH.thr, -1, 1), hb = !!KEY.hb || PAD.hb || TCH.hb, st = clamp((KEY.left ? 1 : 0) - (KEY.right ? 1 : 0) + PAD.st + TCH.st, -1, 1);
   if (G.mode === 'dialog') { thr = 0; st = 0; hb = true; }                // a window is open: the car stands, the night goes on
@@ -8804,7 +8804,7 @@ function frame(now) {
     stepWorld(dt, false); updCamera(dt, PL.x, PL.y, true);
   } else if (dlgLive()) { simulate(dt); if (dlgLive() && gap > 55 && gap < 250) simulate(Math.min(.05, gap / 2000)); } else if (G.mode === 'garage') { G.t += dt; if (DG.on) dgFrame(dt); else garageFrame(dt); radioTick(); } else if (G.mode === 'map') { drawBig(); radioTick(); } else if (G.mode === 'dialog' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift') radioTick();
   if (G.mode !== 'play' && G.mode !== 'title' && G.cs && !$('hud').hidden) hud();          // money, goods, Mate: what you buy in a shop window shows at once, not only after closing it
-  netFrame(dt);
+  efClock(gap); netFrame(dt);
   talkFrame(dt);
   placeSkyline(G.t);
   // saver mode: behind a card, a dialog or the pause screen nothing moves, so the picture is drawn once and then left alone
@@ -12722,7 +12722,8 @@ function zzOther(name) { return !!ZZ && String(name).trim().toLowerCase() !== ZZ
    A wobbling Revier is driven for, not clicked for. Everybody of both clans has three tries at the same lap through exactly this Kiez,
    all in the same loan car: the attackers set a time, the defenders have to beat it before the 24 hours are up. The best attacker drives along
    as a ghost car. Counting, comparing and deciding happens on the server (ck_fahrt, ck_fahrt_los, ck_fahrt_fertig in supabase-clankrieg.sql).
-   While it lasts the night stands still for the driver: no police, no traffic, no jobs, no clock. Afterwards his own car stands where it stood. */
+   While it lasts the driver is left alone: no police, no traffic, no jobs. Nothing stops the clock, neither that of the night nor that of the run,
+   whatever window is open. Afterwards his own car stands where it stood. */
 /* the laps: start (also the finish), then the gates in the middle of a block, set so that the shortest way from one to the next is the lap itself.
    Lengths and the times to beat while nobody has driven are in the SQL (ck_fahrt_strecke). */
 const EF_KURS = {
@@ -12845,8 +12846,12 @@ function efGuide(pts, T) {
 }
 /* when the ghost went through each gate */
 function efSplits(path, gates, T) { const o = []; let i = 0; for (const g of gates) { let j = i; while (j < path.length && !gatePassed({ x: path[j][0] / 10, y: path[j][1] / 10 }, g)) j++; if (j >= path.length) { o.push(null); continue; } o.push(j * GH_DT); i = j; } o[o.length - 1] = T; return o; }
+/* every picture: behind a window, the map or the pause menu the car stands, but the clock and the ghost go on; also while the phone was in the pocket */
+function efClock(ms) {
+  const R = EF.R; if (!R || !R.go || R.over || G.mode === 'play') return; R.t += Math.max(0, ms) / 1000; if (R.rec.length) while (R.rec.length < 3000 && R.t >= R.rec.length * GH_DT) R.rec.push(R.rec[R.rec.length - 1]); ghPlace(R);
+}
 function efTick(dt) {
-  const R = EF.R; if (!R || R.over) return; G.dmg = 0; if (G.mode !== 'play') return;          // a window is open: the car stands and so does the clock
+  const R = EF.R; if (!R || R.over) return; G.dmg = 0; if (G.mode !== 'play') return;          // efClock counts on
   const i = R.i, n = R.gates.length, name = (R.x ? '' : 'Entscheidungsfahrt: ') + R.r.n, goal = R.x ? R.x.ziel : i.seite === 'v' ? 'zu schlagen ' : 'bisher ';
   if (!R.go) {
     const c = Math.max(1, Math.ceil(G.freeze)); setTask(name, G.freeze > 0 ? 'Start in ' + c + ' …' : 'Los!', 0);
@@ -12865,7 +12870,7 @@ function efTick(dt) {
 /* giving up costs the try: said before, not after */
 function efQuit() {
   const R = EF.R; if (!R || R.over) return; const i = R.i; if (R.x) return R.x.quit(R);
-  dialog({ kind: 'gang', tag: 'Entscheidungsfahrt', title: 'Fahrt abbrechen?', text: 'Der Versuch ist dann weg. ' + (i.rest > 0 ? 'Du hast danach noch ' + efLeft(i) + '.' : 'Es war dein letzter.'), opts: [{ label: 'Weiterfahren', sub: 'Die Uhr stand solange', esc: 1, fn: () => { } }, { label: 'Abbrechen', fn: () => efStop() }] });
+  dialog({ kind: 'gang', tag: 'Entscheidungsfahrt', title: 'Fahrt abbrechen?', text: 'Der Versuch ist dann weg. ' + (i.rest > 0 ? 'Du hast danach noch ' + efLeft(i) + '.' : 'Es war dein letzter.'), opts: [{ label: 'Weiterfahren', sub: 'Die Uhr läuft', esc: 1, fn: () => { } }, { label: 'Abbrechen', fn: () => efStop() }] });
 }
 async function efFinish(R) {
   R.over = true; const t = Math.round(R.t * 100) / 100; rmMarker(R.mk); if (G.gpsPick === R.mk) G.gpsPick = null; pop('IM ZIEL ' + efT(t), t < R.i.ziel ? 'plus' : 'minus'); sfx('good'); rumble(.4, .6, 200); G.freeze = 1e9; setTask('Im Ziel: ' + efT(t), 'Die Zeit wird gemeldet …', 1);
@@ -12954,7 +12959,7 @@ async function rkGo(s, e) {
   if (!efStart(r, { id: res.id, f: Object.assign({ ziel: res.f.zeit }, res.f) }, RK_KURS[s], x)) { efStop(); toast('Die Strecke lässt sich hier nicht aufbauen. Lade die Seite neu.', 'bad'); }
 }
 function rkQuit(R) {
-  dialog({ kind: 'race', tag: 'Rekordstrecke', title: 'Fahrt abbrechen?', text: R.x.e ? 'Deine ' + eur0(R.x.e) + ' bleiben dann im Topf.' : 'Du hast nichts gesetzt, du verlierst nichts.', opts: [{ label: 'Weiterfahren', sub: 'Die Uhr stand solange', esc: 1, fn: () => { } }, { label: 'Von vorn', sub: R.x.e ? 'ohne Einsatz' : '', fn: () => rkGo(R.r.id, 0) }, { label: 'Abbrechen', fn: () => efStop() }] });
+  dialog({ kind: 'race', tag: 'Rekordstrecke', title: 'Fahrt abbrechen?', text: R.x.e ? 'Deine ' + eur0(R.x.e) + ' bleiben dann im Topf.' : 'Du hast nichts gesetzt, du verlierst nichts.', opts: [{ label: 'Weiterfahren', sub: 'Die Uhr läuft', esc: 1, fn: () => { } }, { label: 'Von vorn', sub: R.x.e ? 'ohne Einsatz' : '', fn: () => rkGo(R.r.id, 0) }, { label: 'Abbrechen', fn: () => efStop() }] });
 }
 function rkResult(R, res, t) {
   const s = R.r.id, i = R.i, f = RK.f[s] = res.f, d = t - i.zeit, best = !res.rekord && f.mein != null && Math.abs(f.mein - t) < .006 && (i.mein == null || t < i.mein), g = +res.gewinn || 0; if (g) rkCash(g);
@@ -12985,7 +12990,7 @@ function rkPanel(add, btn) {
    - the name above another car carries his clan; a phone's screen stays on while you drive
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = 'e0003f40cc84';
+const FS_BUILD = '776e429c4dc4';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */

@@ -847,7 +847,7 @@ begin
     update public.ck_fahrt_versuch set t = round(p_t, 2) where id = v.id;
     if offen and v.seite = 'v' and t < v.ziel then
       sieg := true;
-      update public.ck_ecken set halt = public.ck_zahl(r.regeln, 'halten')::int, wackelt = null, angreifer = null where ecke = e.ecke;
+      update public.ck_ecken set halt = public.ck_zahl(r.regeln, 'halten')::int, wackelt = null, angreifer = null, ruhe_at = now() where ecke = e.ecke;
       insert into public.ck_log (wer, art, ecke, ziel, wert) values (w.nm, 'haelt', e.ecke, e.angreifer, round((v.ziel - t) * 100)::int);
       perform public.ck_push(e.angreifer, 'Verteidigt', (public.ck_ecke_text(e.ecke)).n || ' bleibt bei ' || e.wem || '. ' || w.nm || ' war in der Entscheidungsfahrt schneller.', e.ecke, 43200);
     elsif offen and v.seite = 'a' and t < ((public.ck_fahrt_info(e, r, w.nm, 'a', false))->>'zeit')::numeric then
