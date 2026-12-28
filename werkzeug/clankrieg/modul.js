@@ -153,8 +153,12 @@ const RVK_TP = ['normal', 'schnell', 'sehr schnell'], RVK_KP = ['fahren hinterhe
 function rvkPost(e) {
   const k = e.sv || {}, lv = clamp(k.st || 1, 1, 3), tp = clamp(k.tp | 0, 0, 2), kp = clamp(k.kp | 0, 0, 2), ka = rvkKasse(k), fang = Math.max(0, k.f | 0), proH = rvkKasseH(k), full = ka - fang >= rvkRule('kasse_max_h') * proH;
   const re = () => { if (!DLG && G.mode === 'play' && e.sv && RVK.st && e.sv.o === RVK.st.ich) rvkPost(e); };
-  const call = async (fn, done, art) => { const r = await rvkCall(fn, art ? { p_ecke: e.id, p_art: art } : { p_ecke: e.id }); if (!G.rvk) return; if (r.err) { toast(RVK_ERR[r.err] || CLERR[r.err] || 'Das hat nicht geklappt.', 'bad'); RVK.t = 0; return; } rvkApply(r); rvkRunners(); done(r); saveGame(); };
-  const buy = (label, max, cur, pr, what, fn, art, said) => ({ label: cur < max ? label : label + ': voll ausgebaut', sub: cur < max ? eur0(pr) + ' · ' + what + (G.money < pr ? ' · dafür fehlt dir Geld' : '') : what, dis: cur >= max || G.money < pr, fn: () => call(fn, () => { G.money -= pr; toast(e.n + ': ' + said, 'good'); sfx('good'); re(); }, art) });
+  /* a purchase is paid before the server is asked and comes back if it says no: the window may be opened again while the answer is under way, and it must not sell twice what the money is good for once */
+  const call = async (fn, done, art, pr) => {
+    if (pr) { if (RVK.kauf || G.money < pr) { toast(RVK.kauf ? 'Moment, der letzte Kauf läuft noch.' : 'Dafür reicht dein Geld nicht.', 'bad'); sfx('bad'); return; } RVK.kauf = true; G.money -= pr; }
+    const r = await rvkCall(fn, art ? { p_ecke: e.id, p_art: art } : { p_ecke: e.id }); if (pr) { RVK.kauf = false; if (!r || r.err) G.money += pr; }
+    if (!G.rvk) return; if (r.err) { toast(RVK_ERR[r.err] || CLERR[r.err] || 'Das hat nicht geklappt.', 'bad'); RVK.t = 0; return; } rvkApply(r); rvkRunners(); done(r); saveGame(); };
+  const buy = (label, max, cur, pr, what, fn, art, said) => ({ label: cur < max ? label : label + ': voll ausgebaut', sub: cur < max ? eur0(pr) + ' · ' + what + (G.money < pr ? ' · dafür fehlt dir Geld' : '') : what, dis: cur >= max || G.money < pr || !!RVK.kauf, fn: () => call(fn, () => { toast(e.n + ': ' + said, 'good'); sfx('good'); re(); }, art, pr) });
   dialog({ kind: 'lager', tag: 'Dein Posten', title: e.n,
     text: 'Du bist hier Boss. ' + (lv === 1 ? 'Dein Läufer bringt ' : 'Deine ' + lv + ' Läufer bringen ') + eur0(proH) + ' pro Stunde, mehr als ' + eur0(rvkRule('kasse_max_h') * proH) + ' passen nicht in die Kasse. Was sie erwischten Angreifern abnehmen, kommt obendrauf.',
     meta: (lv === 1 ? 'Ein Läufer hängt' : lv + ' Läufer hängen') + ' sich an jeden, der hier abzieht · Tempo: ' + RVK_TP[tp] + ' · Köpfchen: ' + RVK_KP[kp],
@@ -321,7 +325,7 @@ async function rvkPoll() {
   rvkApply(r); rvkRunners(); rvkFeed(r.log);
 }
 function rvkTick(dt) {
-  if (!P || !P.rvk || !G.live) return; RVK.sendT -= dt; RVK.t -= dt; rvkLaufTick(dt); rvkLootTick();
+  if (!P || !P.rvk || !G.live) return; RVK.sendT -= dt; RVK.t -= dt; rvkLaufTick(dt); rvkLootTick(); if (G.money < 0) G.money = 0;          // nobody is ever in the red here, whatever went wrong
   if (P.heiss && Date.now() - P.heiss.t > 5000 && !rvkHot()) { delete P.heiss; rvkSave(); }          // got away properly
   if (!RVK.busy) { if (RVK.q.length) { if (RVK.sendT <= 0) rvkSend(); } else if (RVK.t <= 0) rvkPoll(); }
   if (G.t > 10 && !G.rev.atk && !G.rev.chase && !G.race && !G.heist && !DLG) for (const e of ECKEN) if (P.rvw[e.id] && (RVK.snooze[e.id] || 0) < G.t) { rvkAlarm(e); break; }

@@ -111,18 +111,18 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await B.waitForFunction("(() => { const p = NET.peers.get(1); return p && p.g.visible && hyp(p.x - PL.x, p.y - PL.y) < 40; })()", null, { timeout: 30000 });
   await A.bringToFront(); await A.waitForFunction("/Rennen gegen Paul · 100 €/.test($('duel-btn').textContent) && !$('duel-bar').hidden", null, { timeout: 30000 });
   const mA = await A.evaluate(() => G.money), mB = await B.evaluate(() => G.money);
-  await A.click('#duel-more'); await A.waitForFunction("/Rennen gegen Paul · 150 €/.test($('duel-btn').textContent)", null, { timeout: 5000 });
+  await A.click('#duel-more'); await A.waitForFunction("/Rennen gegen Paul · 150 €/.test($('duel-btn').textContent)", null, { timeout: 12000 });
   await shot(A, 'clan-8-rennen-knopf');
-  await A.click('#duel-btn'); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'sent' && DUEL.rc.bet === 150 && $('duel-btn').disabled", null, { timeout: 5000 });
+  await A.click('#duel-btn'); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'sent' && DUEL.rc.bet === 150 && $('duel-btn').disabled", null, { timeout: 12000 });
   await B.bringToFront(); await B.waitForFunction("/Moritz will ein Rennen um 150 €/.test($('duel-cap').textContent) && $('duel-btn').textContent === 'Annehmen' && !$('duel-no').hidden", null, { timeout: 15000 });
   await shot(B, 'clan-9-rennen-annehmen');
-  await B.click('#duel-less'); await B.waitForFunction("$('duel-btn').textContent === '100 € vorschlagen'", null, { timeout: 5000 }); await shot(B, 'clan-9b-rennen-gegenvorschlag');
-  await B.click('#duel-btn'); await B.waitForFunction("DUEL.rc && DUEL.rc.st === 'sent' && DUEL.rc.bet === 100", null, { timeout: 5000 });
+  await B.click('#duel-less'); await B.waitForFunction("$('duel-btn').textContent === '100 € vorschlagen'", null, { timeout: 12000 }); await shot(B, 'clan-9b-rennen-gegenvorschlag');
+  await B.click('#duel-btn'); await B.waitForFunction("DUEL.rc && DUEL.rc.st === 'sent' && DUEL.rc.bet === 100", null, { timeout: 12000 });
   await A.bringToFront(); await A.waitForFunction("/Paul will ein Rennen um 100 €/.test($('duel-cap').textContent) && $('duel-btn').textContent === 'Annehmen'", null, { timeout: 15000 });
   ok('Einsatz wählen und gegenbieten: 150 € angeboten, 100 € zurück', true, await A.evaluate(() => SMSLOG.slice(0, 1).map(m => m.text)));
   await A.keyboard.down('w');          // Gas steht schon, wenn die Ampel kommt: auf einem langsamen Rechner vergeht sonst der halbe Countdown
   const cnt = await A.evaluate(() => new Promise(f => { $('duel-btn').click(); const t0 = performance.now(), iv = setInterval(() => { const rc = DUEL.rc; if (rc && rc.st === 'count' && performance.now() < rc.go - 700) { clearInterval(iv); setTimeout(() => f({ st: DUEL.rc && DUEL.rc.st, v: PL.speed(), fr: G.freeze }), 500); } else if (performance.now() - t0 > 6000) { clearInterval(iv); f({ st: rc && rc.st, v: 99, fr: 0 }); } }, 40); }));
-  await A.waitForFunction("DUEL.rc && (DUEL.rc.st === 'count' || DUEL.rc.st === 'go')", null, { timeout: 5000 });
+  await A.waitForFunction("DUEL.rc && (DUEL.rc.st === 'count' || DUEL.rc.st === 'go')", null, { timeout: 12000 });
   const gA = await A.evaluate(() => ({ x: PL.x, y: PL.y, a: PL.a, v: PL.speed(), fr: G.freeze, n: DUEL.rc.gates.length, g: DUEL.rc.gates.map(q => [Math.round(q.x * 10), Math.round(q.y * 10)]), mk: DUEL.rc.mk && DUEL.rc.mk.type, d: Math.round(DUEL.rc.dist) }));
   await A.keyboard.up('w');
   await B.bringToFront(); await B.waitForFunction("DUEL.rc && (DUEL.rc.st === 'count' || DUEL.rc.st === 'go') && !!DUEL.rc.mk", null, { timeout: 15000 });
@@ -144,10 +144,10 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('Pause: Paul bleibt für Moritz sichtbar und steht', pz.da && pz.frisch && pz.steht && await B.evaluate(() => G.mode === 'pause'), pz);
   await B.evaluate(() => { setPause(false); });
   await A.bringToFront(); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'go'", null, { timeout: 15000 });
-  await A.evaluate(() => { const q = DUEL.rc.gates[0].gate; PL.x = q.cx; PL.y = q.cy; PL.vx = PL.vy = 0; }); await A.waitForFunction("DUEL.rc && DUEL.rc.gi === 1", null, { timeout: 5000 });
+  await A.evaluate(() => { const q = DUEL.rc.gates[0].gate; PL.x = q.cx; PL.y = q.cy; PL.vx = PL.vy = 0; }); await A.waitForFunction("DUEL.rc && DUEL.rc.gi === 1", null, { timeout: 12000 });
   ok('durchs erste Tor: das nächste steht', await A.evaluate(() => MK.filter(m => m.type === 'gate' || m.type === 'fin').length === 1 && DUEL.rc.mk.x === DUEL.rc.gates[1].x && /Tor 2|Ziel/.test($('net-chip').textContent)), await A.evaluate(() => $('net-chip').textContent));
   await A.evaluate(() => { const s = DUEL.rc.gates[1].gate; PL.x = s.cx - s.dx * 30; PL.y = s.cy - s.dy * 30; PL.a = Math.atan2(s.dy, s.dx); PL.vx = PL.vy = 0; CAM.yaw = PL.a; }); await A.waitForTimeout(700); await shot(A, 'clan-10b-rennen-tor');
-  for (let i = 1; i < gA.n; i++) { await A.evaluate(k => { const q = DUEL.rc.gates[k].gate; PL.x = q.cx; PL.y = q.cy; PL.vx = PL.vy = 0; }, i); await A.waitForFunction(k => !DUEL.rc || DUEL.rc.gi > k, i, { timeout: 5000 }); }
+  for (let i = 1; i < gA.n; i++) { await A.evaluate(k => { const q = DUEL.rc.gates[k].gate; PL.x = q.cx; PL.y = q.cy; PL.vx = PL.vy = 0; }, i); await A.waitForFunction(k => !DUEL.rc || DUEL.rc.gi > k, i, { timeout: 12000 }); }
   await A.waitForFunction('!DUEL.rc', null, { timeout: 10000 });
   await B.bringToFront(); await B.waitForFunction('!DUEL.rc', null, { timeout: 15000 }); await B.waitForTimeout(900);
   ok('Sieger bekommt den Einsatz', await A.evaluate(() => G.money) === mA + 100 && await B.evaluate(() => G.money) === mB - 100 && await B.evaluate(() => P.pfand === undefined), [mA, mB]);
@@ -157,7 +157,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('nach dem Rennen stehen die Säulen wieder', await B.evaluate(() => MK.some(m => m.g.visible && m.type !== 'gate' && m.type !== 'fin') && !MK.some(m => m.type === 'gate' || m.type === 'fin')));
   // ablehnen
   await B.evaluate(() => { const p = NET.peers.get(1), s = spotNear(p.x + 14, p.y + 6); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; DUEL.askT = 0; }); await B.waitForTimeout(900);
-  await A.bringToFront(); await A.evaluate(() => { DUEL.askT = 0; }); await A.waitForFunction("/Rennen gegen Paul/.test($('duel-btn').textContent) && !$('duel-bar').hidden", null, { timeout: 30000 }); await A.click('#duel-btn'); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'sent'", null, { timeout: 5000 });
+  await A.bringToFront(); await A.evaluate(() => { DUEL.askT = 0; }); await A.waitForFunction("/Rennen gegen Paul/.test($('duel-btn').textContent) && !$('duel-bar').hidden", null, { timeout: 30000 }); await A.click('#duel-btn'); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'sent'", null, { timeout: 12000 });
   await B.bringToFront(); await B.waitForFunction("DUEL.rc && DUEL.rc.st === 'asked' && !$('duel-no').hidden", null, { timeout: 15000 }); await B.click('#duel-no');
   await A.bringToFront(); await A.waitForFunction("!DUEL.rc", null, { timeout: 15000 });
   ok('ablehnen: kein Rennen, niemand zahlt', await A.evaluate(() => G.money) === mA + 100 && await B.evaluate(() => !DUEL.rc && $('duel-bar').hidden));
@@ -227,7 +227,11 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   const lfB = await B.evaluate(() => { const r = { path: rvkLaufPath(revById('gethse'), 0) }; rvkLaufAt(r, 123456); return [Math.round(r.x * 10), Math.round(r.y * 10)]; });
   ok('Läufer: zwei laufen durch das eigene Revier, stehen als Punkte auf der Karte, bringen 30 € pro Stunde, und überall stehen sie am selben Ort', lf.n === 2 && lf.dots === lf.alle && lf.nah && lf.fig && lf.weit > 8 && lf.fest[0] === lfB[0] && lf.fest[1] === lfB[1] && /2 Läufer bringen 30/.test(lf.text), { lf, lfB });
   ok('Sicherheit ausgebaut: Stufe 2, 500 € bezahlt, zwei Ringe an der Säule', sql("select stufe from ck_ecken where ecke = 'gethse'") === '2' && await A.evaluate(r => eval(r)('gethse'), rings) === 2);
-  await A.waitForFunction("!!DLG && !RVK.busy", null, { timeout: 10000 }); await A.evaluate(() => choose(2)); await A.waitForFunction("revById('gethse').sv.tp === 1 && G.money === " + (m0 + 150 - 500 - 400) + " && !!DLG", null, { timeout: 15000 });
+  // zwei Käufe auf einmal mit Geld für einen: der zweite wird nicht verkauft, niemand rutscht ins Minus
+  await A.waitForFunction("!!DLG && !RVK.busy", null, { timeout: 10000 });
+  const dk = await A.evaluate(async () => { const m = G.money, o2 = DLG.opts[2], o3 = DLG.opts[3]; G.money = 450; closeDialog(); const a = o2.fn(), b = o3.fn(); const mid = G.money; await Promise.all([a, b]); const o = { mid, nach: G.money, tp: revById('gethse').sv.tp, kp: revById('gethse').sv.kp }; G.money = m - 400; return o; });
+  ok('zwei Käufe gleichzeitig mit Geld für einen: nur einer geht durch, das Konto bleibt im Plus', dk.mid === 50 && dk.nach === 50 && dk.tp === 1 && dk.kp === 0 && sql("select tempo || ' ' || kopf from ck_ecken where ecke = 'gethse'") === '1 0', dk);
+  await A.waitForFunction("revById('gethse').sv.tp === 1 && G.money === " + (m0 + 150 - 500 - 400) + " && !!DLG", null, { timeout: 15000 });
   ok('Läufer schneller gemacht: 400 € bezahlt, steht am Server und im Fenster', sql("select tempo || ' ' || kopf from ck_ecken where ecke = 'gethse'") === '1 0' && await A.evaluate(() => /Tempo: schnell/.test($('d-meta').textContent) && /Stufe 2 von 2/.test(DLG.opts[2].sub)), await A.evaluate(() => $('d-meta').textContent));
   await shot(A, 'clan-14a-posten-ticker');
   await A.evaluate(() => { if (DLG) closeDialog(); const s = revById('gethse').post, q = spotNear(s.x + 26, s.y + 10); PL.x = q.x; PL.y = q.y; PL.a = Math.atan2(s.y - q.y, s.x - q.x); PL.vx = PL.vy = 0; }); await A.waitForTimeout(1800); await shot(A, 'clan-14b-posten-von-aussen');

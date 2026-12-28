@@ -69,3 +69,15 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   - Alarm: ein Banner oben (`#rvk-alarm`, einmal je Angreifer, ein paar Sekunden), danach nur der rote Pfeil mit Metern am Rand.
   - Kleine Regeln: Kasse bis 24 h, höchstens `clan_rev_max` Reviere je Clan, Erholung `erholung` % je Stunde ab `ruhe_at`,
     Neulings-Sperre nur bei mindestens `welpen_banden` Bandenrevieren, in Gefahr ist nur das Geld der laufenden Nacht.
+- Flüssige Mitspieler: Der Code steht in `online/index.html` (Block `<netz-gleiten>` und `netPos`/`netTell` dahinter), hier hängen nur Verfolger,
+  Störsender und „steht im Menü“ daran. Rechentest ohne Browser: `node werkzeug/revierkampf/test-fluessig.js .` (Rucke, Abstand zur echten Stelle,
+  Meldungen je Sekunde, vorher und jetzt). Eine Leitung wie in echt für die Browser-Tests: `VERZUG=60,60 node supabase-ersatz.js`.
+- `controller.js` und `controller.py`: Rennen per Controller und Tastatur (↑/J fragt an und nimmt an, ←/→ oder −/+ stellt den Einsatz, ↓/N lehnt
+  ab; eine klingelnde Bestellung geht vor), und nichts hält online die Zeit an: hinter Karte, Menü, Nachrichten, Rubbellos und Gespräch laufen
+  Uhr, Verkehr und Polizei weiter, das Auto rollt aus. Wird man dort angehalten, geht das Fenster darüber zu (`ckShut`). In der Werkstatt läuft
+  nur die Uhr, und mit Verfolgern kommt man nicht hinein. `dlgLive()` ist jetzt für all das wahr, `netOut()` kennt auch die Nachrichten.
+- `test-controller.js`: prüft das mit nachgestelltem Controller, zwei Teile (`rennen`, `zeit`), die gleichzeitig laufen können.
+- `basis.html`: die Vorlage, aus der `bauen.py` baut, solange sie da ist. Sie ist `online/index.html` aus main plus die Änderungen der
+  Zweige „flüssige Mitspieler“ (PR 79) und „Controller und Zeit“ (PR 80), die für `online/` selbst noch nicht freigegeben sind
+  (freigegeben war nur der Clankrieg). Neu erzeugen: `git merge-file basis.html <online aus main> <online aus dem Zweig>` je Zweig.
+  Sind beide PRs in main, `basis.html` löschen, dann baut `bauen.py` wieder direkt aus `online/index.html`.

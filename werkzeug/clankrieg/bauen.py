@@ -2,7 +2,10 @@
 # Aufruf im Repo: python3 werkzeug/clankrieg/bauen.py   · bricht ab, wenn eine Stelle in online/index.html nicht mehr passt.
 import os
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.normpath(os.path.join(H, '..', '..')) + os.sep
-s = open(R + 'online/index.html', encoding='utf-8').read()
+# Die Vorlage: online/index.html. Liegt daneben eine basis.html, wird die genommen: das ist online/index.html plus Änderungen,
+# die für die Online-Seite selbst noch nicht freigegeben sind (siehe LIESMICH). Sobald die in main sind, basis.html löschen.
+BASIS = os.path.join(H, 'basis.html')
+s = open(BASIS if os.path.exists(BASIS) else R + 'online/index.html', encoding='utf-8').read()
 mod = open(os.path.join(H, 'modul.js'), encoding='utf-8').read()
 n = [0]
 def rep(old, new, count=1):
@@ -41,36 +44,38 @@ rep("$('p-net').onclick = () => netInvite();", "$('p-net').onclick = () => G.rvk
 rep("const netCol = id => NET.sb ? (RVK_COL[id - 1] || RVK_COL[0]) : NET_COL[(id - 1) % NET_COL.length];", "const netCol = id => NET.sb ? rvkPeerCol(id) : NET_COL[(id - 1) % NET_COL.length];")
 rep("if (id < 1 || id > 8 || id === NET.id) return; netSbMsg(", "if (id < 1 || id > 99 || id === NET.id) return; netSbMsg(")
 rep("if (!DUEL.told) { DUEL.told = true; sms('Kiez-Funk', s.name + ' ist gerade auch unterwegs. Neben ihm hupen: Wettrennen um bis zu 100 €. Ihn rammen: du ziehst ihm 10 % vom Bargeld ab.'); }", "if (!p.told) { p.told = true; const c = rvkClan(s.clan), T = RVK.onT || (RVK.onT = {}), nw = performance.now(), fresh = nw - (T[s.name] || -1e9) > 300000; T[s.name] = nw; if (fresh) toast(s.name + (c ? ' von ' + c.name : '') + ' ist jetzt online.'); if (fresh) sms('Kiez-Funk', rvkMate(s.name) ? s.name + ' aus deinem Clan ist gerade auch unterwegs. Seid ihr nah beieinander, erscheint unten der Knopf „Rennen“.' : s.name + (c ? ' von ' + c.name : '') + ' ist gerade auch unterwegs. Rammst du ihn, ziehst du ihm 10 % vom Bargeld ab. Nah dran erscheint unten der Knopf „Rennen“.'); }")
-rep("if (ev === 's') netMsg({ t: 's', id, d: b.d });", "if (ev === 's') netMsg({ t: 's', id, d: b.d, c: b.c, j: b.j, h: b.h });")
+rep("if (ev === 's') netMsg({ t: 's', id, d: b.d, r: b.r, near });", "if (ev === 's') netMsg({ t: 's', id, d: b.d, r: b.r, near, c: b.c, j: b.j, h: b.h });")
 rep("else if (ev === 'e') { if (b.k === 'horn') netMsg({ t: 'e', id, k: 'horn' }); else duelMsg(p, b); }", "else if (ev === 'e') { if (b.k === 'horn') netMsg({ t: 'e', id, k: 'horn' }); else if (b.k === 'hit') rvkLive(p, String(b.e)); else duelMsg(p, b); }")
-rep("dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); } }", "dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); p.ct = Array.isArray(m.c) ? m.c.slice(0, 6).filter(t => Array.isArray(t) && t.length >= 3) : []; p.ctT = performance.now(); p.j = m.j ? 1 : 0; p.h = typeof m.h === 'string' && m.h.length < 20 ? m.h : 0; } }")
+rep("{ netPos(p, d, m.r, m.near); } }", "{ netPos(p, d, m.r, m.near); p.ct = Array.isArray(m.c) ? m.c.slice(0, 6).filter(t => Array.isArray(t) && t.length >= 3) : []; p.ctT = performance.now(); p.j = m.j ? 1 : 0; p.h = typeof m.h === 'string' && m.h.length < 20 ? m.h : 0; } }")
 rep("function netDrop(id) { const p = NET.peers.get(id); if (!p) return; if (p.g) {", "function netDrop(id) { const p = NET.peers.get(id); if (!p) return; if (p.cg) for (const c of p.cg) scene.remove(c.m); if (p.g) {")
-rep("netSend({ t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }); }",
-    "const pk = { t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), still ? 0 : Math.round(PL.vx * 10), still ? 0 : Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }; if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; if (GAR && GAR.stoer) pk.j = 1; const h = rvkHunt(); if (h) pk.h = h; } netSend(pk); }")
-rep("if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; continue; }", "if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; netCopsShow(p, dt, false); continue; }")
-rep("    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true;\n", "    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true; netCopsShow(p, dt, true);\n")
+rep("  return pk;\n}\n/* every picture: am I still", "  if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; if (GAR && GAR.stoer) pk.j = 1; const h = rvkHunt(); if (h) pk.h = h; } return pk;\n}\n/* every picture: am I still")
+rep("    netTell(false);\n", "    netTell(still);\n")
+rep("Math.max(lo, sp < .5 ? 1000 : 220)];", "Math.max(lo, NET.cops ? 120 : sp < .5 ? 1000 : 220)];")          # with somebody after me the others need to hear more often: my own car alone does not tell when his turns
+rep("if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; p.tl = 0; continue; }", "if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; p.tl = 0; netCopsShow(p, false); continue; }")
+rep("    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true;\n", "    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true; netCopsShow(p, true);\n")
 rep("function netFrame(dt) {\n  if (!NET.ws) return; if (NET.sb) duelTick();", "function netFrame(dt) {\n  if (!NET.ws) { if (DUEL.rc) duelLost(); if (DUEL.shown) duelBtn(); return; } if (NET.sb) { duelTick(); duelBtn(); rvkWatchTick(); }")
 rep("/* the others on the minimap, pinned to the rim when they are further away */", """/* whoever is after me goes out with my position, so the others see who I am running from: up to three police cars and up to three
    enforcers (a crew's or a clan's guards, Mischa's collectors), drawn on their screens only. They chase me, nobody else */
 function netCops() {
-  const o = [], put = (c, k, col) => o.push(col === undefined ? [Math.round(c.x * 10), Math.round(c.y * 10), Math.round(c.a * 100), k] : [Math.round(c.x * 10), Math.round(c.y * 10), Math.round(c.a * 100), k, col]);
+  const o = [], r = x => Math.round(x * 100) / 10, put = (c, k, col) => o.push([r(c.x), r(c.y), Math.round(c.a * 100), k, col | 0, Math.round((c.vx || 0) * 10), Math.round((c.vy || 0) * 10)]);
   for (const c of COPS) if (c.on && c.mode === 'chase' && o.length < 3 && hyp(c.x - PL.x, c.y - PL.y) < 170) put(c, c.civ && !c.revealed ? 1 : 0);
   let n = 0; for (const L of [ABZL, GOONS]) for (const c of L) if (c.on && !c.leave && n < 3 && hyp(c.x - PL.x, c.y - PL.y) < 170) { n++; put(c, 2, c.css ? parseInt(c.css.slice(1), 16) : 0x0d0e12); }
-  return o;
+  NET.cops = o.length; return o;
 }
 function netCopMesh(k, col) {
   const g = carModel(0, k === 2 ? col : 0xc4ccd6, false); g.userData.bar = null;
   if (k !== 2) { const bar = new THREE.Mesh(new THREE.BoxGeometry(.34, .2, 1.4), M_BLUE); bar.position.set(-.3, 1.66, 0); g.add(bar); g.userData.bar = bar; }
   g.visible = false; return g;
 }
-function netCopsShow(p, dt, on) {
+function netCopsShow(p, on) {
   const now = performance.now(), ct = on && p.ct && now - (p.ctT || 0) < 1600 ? p.ct : []; if (!p.cg) { if (!ct.length) return; p.cg = []; }
   for (let i = 0; i < Math.max(ct.length, p.cg.length); i++) {
-    const t = ct[i]; let c = p.cg[i]; if (!t) { if (c) c.m.visible = false; continue; }
+    const t = ct[i]; let c = p.cg[i]; if (!t) { if (c) { c.m.visible = false; c.tl = 0; } continue; }
     const x = t[0] / 10, y = t[1] / 10, a = t[2] / 100, kind = t[3] === 2 ? 2 : 0, col = kind === 2 ? (t[4] | 0) & 0xffffff : 0, key = kind + ':' + col;
     if (c && c.key !== key) { scene.remove(c.m); c = null; }          // this place in the list is another kind of car now
     if (!c) c = p.cg[i] = { m: netCopMesh(kind, col), x, y, a, key };
-    const k = c.m.visible ? clamp(dt * 9, 0, 1) : 1; c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.a += angDiff(a, c.a) * k; place(c.m, c.x, c.y, c.a); if (c.m.userData.bar) c.m.userData.bar.visible = !t[3] && (now % 500) < 320; c.m.visible = true;
+    if (c.t !== p.ctT) { c.t = p.ctT; netTake(c, { x, y, a, vx: (+t[5] || 0) / 10, vy: (+t[6] || 0) / 10, at: p.s.at, dk: 0 }); }          // driven on to this moment like the car they are after
+    netGlide(c, _last, true); place(c.m, c.x, c.y, c.a); if (c.m.userData.bar) c.m.userData.bar.visible = !t[3] && (now % 500) < 320; c.m.visible = true;
   }
 }
 /* the others on the minimap, pinned to the rim when they are further away */""")
@@ -312,6 +317,7 @@ rep("if (NET.sb && imp > 6 && hyp(vx, vy) > mine + 2) duelRobbed(p); }", "if (NE
 
 exec(open(os.path.join(H, 'zuzweit.py'), encoding='utf-8').read())          # zwei Spieler an einem Rechner, jeder mit eigenem Konto
 exec(open(os.path.join(H, 'fahrt.py'), encoding='utf-8').read())          # the deciding run for a wobbling Revier; before the small things, whose stamp has to cover it
+exec(open(os.path.join(H, 'controller.py'), encoding='utf-8').read())          # Rennen per Controller, und nichts hält online die Zeit an
 exec(open(os.path.join(H, 'feinschliff.py'), encoding='utf-8').read())          # the small things: connection, second device, new version, clan menu
 
 os.makedirs(R + 'clans', exist_ok=True)
