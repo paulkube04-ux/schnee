@@ -630,6 +630,7 @@ body.efmode #sign, body.efmode #rvk-alarm, body.efmode #net-chip, body.efmode #t
 #fd-feier { position: fixed; left: 0; right: 0; top: 25%; z-index: 6; pointer-events: none; text-align: center; color: #fff; font-family: var(--f-u); text-shadow: 0 2px 0 rgba(0, 0, 0, .55), 0 0 26px rgba(0, 0, 0, .8); animation: fdf 3.3s both; }
 #fd-feier[hidden] { display: none; } #fd-feier small { display: block; font-size: 17px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--fc); } #fd-feier b { display: block; font-size: clamp(40px, 13vh, 84px); line-height: 1; font-weight: 800; text-transform: uppercase; } #fd-feier span { display: inline-block; margin-top: 6px; padding: 3px 14px; font-size: clamp(17px, 5vh, 26px); font-weight: 700; background: var(--fc); color: #0b0e1a; text-shadow: none; }
 @keyframes fdf { 0% { opacity: 0; transform: scale(1.7); } 9% { opacity: 1; transform: scale(.96); } 13% { transform: scale(1); } 86% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.04); } } @media (prefers-reduced-motion: reduce) { #fd-feier { animation: none; } }
+#fd-heute { color: var(--mint); letter-spacing: 0; text-transform: none; white-space: nowrap; }
 #fd-end { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid var(--sodium); font: 600 17px var(--f-u); } #fd-end[hidden] { display: none; }
 .fd-solo { margin: 14px 0 6px; } #t-rvk { margin-top: 0; background: var(--mint); color: #0b0e1a; } #t-rvk b { font-size: 26px; } #start { background: none; color: var(--sodium); border: 1px solid var(--sodium); }
 body.touch.clan #ziel #ziel-t { font-size: 17px; } body.touch.clan #ziel #ziel-s { font-size: 14px; color: var(--ivory); white-space: normal; }
@@ -969,7 +970,7 @@ body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
 <div id="hud" hidden>
   <div id="net-chip" hidden></div><div id="fs-chip" role="status" hidden></div><div id="rvk-alarm" hidden><i></i><b></b><span></span></div><div id="rvk-edge" hidden></div><div id="arrow-rvk" class="arrow" hidden></div><div id="rvk-dist" hidden></div><button type="button" id="use-hint" hidden></button><div id="duel-bar" hidden><div id="duel-cap" hidden></div><div id="duel-help" hidden></div><div id="duel-row"><button type="button" id="duel-no" hidden aria-label="Ablehnen">✕</button><button type="button" id="duel-less" aria-label="Weniger Einsatz">−</button><button type="button" id="duel-btn"></button><button type="button" id="duel-more" aria-label="Mehr Einsatz">+</button></div></div><div id="duel-cnt" hidden></div>
   <div id="meter" class="panel">
-    <div class="lab"><span>Kasse <span id="adm-badge" hidden>Admin</span></span><span id="rkw" hidden><span id="rk"></span><i class="rkb"><b id="rk-b"></b></i></span></div>
+    <div class="lab"><span>Kasse <span id="adm-badge" hidden>Admin</span></span><span id="fd-heute" hidden></span><span id="rkw" hidden><span id="rk"></span><i class="rkb"><b id="rk-b"></b></i></span></div>
     <div id="money">20,00 €</div>
     <div class="row"><span id="clock">22:00</span><span>Schicht bis 06:00</span></div>
     <div class="row2"><span>Ware <b id="stock">0/6</b></span></div>
@@ -13392,11 +13393,11 @@ function fdRoom() {
   const c = rvkMyClan(); if (!c || fdMine().length >= rvkRule('clan_rev_max')) return false;
   return RVK.st.spieler.some(s => s.clan === c.id && RVK.st.ecken.filter(k => k.o === s.name).length < rvkRule('boss_max'));
 }
-/* the Revier we are after: the one hit last, or what is weak already, or what is near. The gangs' first, then the other clans'. It stays until it is ours or closed */
+/* the Revier we are after: the one hit last, or what is weak already, or what is near. The gangs' first; with two of our own the other clans count as much, and whoever holds more than we do draws the fire. It stays until it is ours or closed */
 function fdTarget() {
   if (!fdRoom()) return null; const old = ECKEN.find(e => e.id === FD.ziel), ok = e => !revMine(e) && rvkCan(e); if (old && ok(old)) return old;
-  let best = null, bs = 1e9;
-  for (const e of ECKEN) { if (!ok(e)) continue; const s = revHold(e) * 6 + hyp(e.x - PL.x, e.y - PL.y) * .12 + (e.sv && e.sv.o ? 260 : 0); if (s < bs) { bs = s; best = e; } }
+  let best = null, bs = 1e9; const n = fdMine().length, viele = e => { const w = rvkWho(e.sv.o); return w ? RVK.st.ecken.filter(k => { const o = k.o && rvkWho(k.o); return o && o.clan === w.clan; }).length : 0; };
+  for (const e of ECKEN) { if (!ok(e)) continue; const s = revHold(e) * 6 + hyp(e.x - PL.x, e.y - PL.y) * .12 + (e.sv && e.sv.o ? (n < 2 ? 260 : viele(e) > n ? -150 : 0) : 0); if (s < bs) { bs = s; best = e; } }
   FD.ziel = best ? best.id : ''; return best;
 }
 const fdNear = list => list.filter(m => m && !m.off).sort((a, b) => hyp(a.x - PL.x, a.y - PL.y) - hyp(b.x - PL.x, b.y - PL.y))[0] || null;
@@ -13410,7 +13411,7 @@ function fdStep() {
   const L = G.rev && G.rev.loot; if (L) return { h: 'Dein Zeug ist weg', t: 'Zurückholen', s: 'Ramm den Wagen mit dem roten Pfeil', mk: { x: L.car.x, y: L.car.y, dot: 1 } };
   const e = fdTarget();
   if (e) {
-    const o = { h: fdFirst(e) ? 'Euer erstes Revier' : 'Nächster Schritt', t: e.n + ' holen', f: 1 - revHold(e) / 100 }, runner = fdNear(G.rev.runners.filter(r => r.r === e && !r.gone).map(r => r.mk)), ord = G.orders.find(q => q.rv === e.id);
+    const w = e.sv && e.sv.o ? rvkWho(e.sv.o) : null, c = w && rvkClan(w.clan), o = { h: fdFirst(e) ? 'Euer erstes Revier' : c ? 'Gegen ' + c.name : 'Nächster Schritt', t: e.n + ' holen', f: 1 - revHold(e) / 100 }, runner = fdNear(G.rev.runners.filter(r => r.r === e && !r.gone).map(r => r.mk)), ord = G.orders.find(q => q.rv === e.id);
     if (hot) o.s = 'Erst abhängen';
     else if (ord && ord.qty <= G.stock) { o.s = 'Bestellung dort abliefern'; o.mk = ord.mk; }
     else if (runner) { o.s = 'Läufer abziehen'; o.mk = runner; }
@@ -13424,10 +13425,12 @@ function fdStep() {
 }
 /* twice a second, in place of the career's goal */
 function fdHud() {
-  const el = $('ziel'), s = FD.now = fdOn() && !EF.on && !duelOn() && !G.race ? fdStep() : null; el.hidden = !s; document.body.classList.add('clan'); if (fdOn()) fdTag(); if (!s) return;
+  const el = $('ziel'), s = FD.now = fdOn() && !EF.on && !duelOn() && !G.race ? fdStep() : null; el.hidden = !s; document.body.classList.add('clan'); fdHeute(); if (fdOn()) fdTag(); if (!s) return;
   setT(el.firstElementChild, s.h); setT($('ziel-t'), s.t); setT($('ziel-s'), s.s + (s.mk ? ' · ' + m10(hyp(s.mk.x - PL.x, s.mk.y - PL.y)) : ''));
   $('ziel-b').hidden = s.f == null; if (s.f != null) $('ziel-f').style.width = Math.round(clamp(s.f, .02, 1) * 100) + '%'; el.classList.toggle('hot', s.h.indexOf('wackelt') > 0);
 }
+/* what is at stake: only the money of this night can be taken off you, so it stands next to what you have */
+function fdHeute() { const n = Math.round(G.money - (G.startMoney || 0)), el = $('fd-heute'); el.hidden = !(G.rvk && n > 0); if (n > 0) setT(el, 'heute +' + eur0(n)); }
 /* a phone has no room for today's job on the screen: it speaks up when it moves on */
 function fdTag() {
   const t = P.tag; if (!t || !document.body.classList.contains('touch')) return; const k = t.d + t.id, was = FD.tag; FD.tag = { k, n: t.n }; if (!was || was.k !== k || t.n <= was.n || t.ok) return;
@@ -13491,7 +13494,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '60c5cb4b50aa';
+const FS_BUILD = '215c93fc33d9';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
@@ -13816,7 +13819,7 @@ const CHAP = [
 ];
 const chapNow = () => CHAP.find(c => !c.done());
 function goalHud() {
-  if (G.rvk) { fdHud(); return; } $('ziel-b').hidden = true; $('ziel').classList.remove('hot'); setT($('ziel').firstElementChild, 'Nächstes Ziel');
+  if (G.rvk) { fdHud(); return; } $('ziel-b').hidden = $('fd-heute').hidden = true; $('ziel').classList.remove('hot'); setT($('ziel').firstElementChild, 'Nächstes Ziel');
   const el = $('ziel'), c = P && !G.admin && !G.rvk && !tutBusy() ? chapNow() : null; el.hidden = !c; if (!c) return;
   if (unl(c.u)) { setT($('ziel-t'), c.n); setT($('ziel-s'), c.how()); el.classList.remove('wait'); }
   else { setT($('ziel-t'), 'Ab Nacht ' + unlNight(c.u) + ': ' + c.n); setT($('ziel-s'), 'Bis dahin: Geld verdienen, Respekt sammeln'); el.classList.add('wait'); }

@@ -16,11 +16,11 @@ function fdRoom() {
   const c = rvkMyClan(); if (!c || fdMine().length >= rvkRule('clan_rev_max')) return false;
   return RVK.st.spieler.some(s => s.clan === c.id && RVK.st.ecken.filter(k => k.o === s.name).length < rvkRule('boss_max'));
 }
-/* the Revier we are after: the one hit last, or what is weak already, or what is near. The gangs' first, then the other clans'. It stays until it is ours or closed */
+/* the Revier we are after: the one hit last, or what is weak already, or what is near. The gangs' first; with two of our own the other clans count as much, and whoever holds more than we do draws the fire. It stays until it is ours or closed */
 function fdTarget() {
   if (!fdRoom()) return null; const old = ECKEN.find(e => e.id === FD.ziel), ok = e => !revMine(e) && rvkCan(e); if (old && ok(old)) return old;
-  let best = null, bs = 1e9;
-  for (const e of ECKEN) { if (!ok(e)) continue; const s = revHold(e) * 6 + hyp(e.x - PL.x, e.y - PL.y) * .12 + (e.sv && e.sv.o ? 260 : 0); if (s < bs) { bs = s; best = e; } }
+  let best = null, bs = 1e9; const n = fdMine().length, viele = e => { const w = rvkWho(e.sv.o); return w ? RVK.st.ecken.filter(k => { const o = k.o && rvkWho(k.o); return o && o.clan === w.clan; }).length : 0; };
+  for (const e of ECKEN) { if (!ok(e)) continue; const s = revHold(e) * 6 + hyp(e.x - PL.x, e.y - PL.y) * .12 + (e.sv && e.sv.o ? (n < 2 ? 260 : viele(e) > n ? -150 : 0) : 0); if (s < bs) { bs = s; best = e; } }
   FD.ziel = best ? best.id : ''; return best;
 }
 const fdNear = list => list.filter(m => m && !m.off).sort((a, b) => hyp(a.x - PL.x, a.y - PL.y) - hyp(b.x - PL.x, b.y - PL.y))[0] || null;
@@ -34,7 +34,7 @@ function fdStep() {
   const L = G.rev && G.rev.loot; if (L) return { h: 'Dein Zeug ist weg', t: 'Zurückholen', s: 'Ramm den Wagen mit dem roten Pfeil', mk: { x: L.car.x, y: L.car.y, dot: 1 } };
   const e = fdTarget();
   if (e) {
-    const o = { h: fdFirst(e) ? 'Euer erstes Revier' : 'Nächster Schritt', t: e.n + ' holen', f: 1 - revHold(e) / 100 }, runner = fdNear(G.rev.runners.filter(r => r.r === e && !r.gone).map(r => r.mk)), ord = G.orders.find(q => q.rv === e.id);
+    const w = e.sv && e.sv.o ? rvkWho(e.sv.o) : null, c = w && rvkClan(w.clan), o = { h: fdFirst(e) ? 'Euer erstes Revier' : c ? 'Gegen ' + c.name : 'Nächster Schritt', t: e.n + ' holen', f: 1 - revHold(e) / 100 }, runner = fdNear(G.rev.runners.filter(r => r.r === e && !r.gone).map(r => r.mk)), ord = G.orders.find(q => q.rv === e.id);
     if (hot) o.s = 'Erst abhängen';
     else if (ord && ord.qty <= G.stock) { o.s = 'Bestellung dort abliefern'; o.mk = ord.mk; }
     else if (runner) { o.s = 'Läufer abziehen'; o.mk = runner; }
@@ -48,10 +48,12 @@ function fdStep() {
 }
 /* twice a second, in place of the career's goal */
 function fdHud() {
-  const el = $('ziel'), s = FD.now = fdOn() && !EF.on && !duelOn() && !G.race ? fdStep() : null; el.hidden = !s; document.body.classList.add('clan'); if (fdOn()) fdTag(); if (!s) return;
+  const el = $('ziel'), s = FD.now = fdOn() && !EF.on && !duelOn() && !G.race ? fdStep() : null; el.hidden = !s; document.body.classList.add('clan'); fdHeute(); if (fdOn()) fdTag(); if (!s) return;
   setT(el.firstElementChild, s.h); setT($('ziel-t'), s.t); setT($('ziel-s'), s.s + (s.mk ? ' · ' + m10(hyp(s.mk.x - PL.x, s.mk.y - PL.y)) : ''));
   $('ziel-b').hidden = s.f == null; if (s.f != null) $('ziel-f').style.width = Math.round(clamp(s.f, .02, 1) * 100) + '%'; el.classList.toggle('hot', s.h.indexOf('wackelt') > 0);
 }
+/* what is at stake: only the money of this night can be taken off you, so it stands next to what you have */
+function fdHeute() { const n = Math.round(G.money - (G.startMoney || 0)), el = $('fd-heute'); el.hidden = !(G.rvk && n > 0); if (n > 0) setT(el, 'heute +' + eur0(n)); }
 /* a phone has no room for today's job on the screen: it speaks up when it moves on */
 function fdTag() {
   const t = P.tag; if (!t || !document.body.classList.contains('touch')) return; const k = t.d + t.id, was = FD.tag; FD.tag = { k, n: t.n }; if (!was || was.k !== k || t.n <= was.n || t.ok) return;
