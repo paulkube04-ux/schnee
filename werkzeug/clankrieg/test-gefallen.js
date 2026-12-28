@@ -1,5 +1,5 @@
 // Neuer Läufer über einen Gefallen: ein Browser gegen die lokale Wegwerf-Datenbank. node test-gefallen.js <Repo-Ordner> <Bilder-Ordner>
-// Aufbau wie test-zwei-browser.js. Legt für die Prüfung selbst eine Ersatzfunktion ck_gefallen_probe an und räumt sie wieder weg.
+// Aufbau wie test-zwei-browser.js. Läuft gegen die echte Funktion ck_gefallen aus supabase-clankrieg.sql.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), { execSync } = require('child_process');
 const ROOT = process.argv[2], OUT = process.argv[3], THREE = '/tmp/mp/node_modules/three/build/three.min.js';
@@ -45,17 +45,14 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await A.evaluate(() => choose(DLG.opts.findIndex(x => x.label === 'Einsteigen lassen')));
   await A.waitForFunction("G.fav && G.fav.stage === 'drop'", null, { timeout: 8000 });
   await A.waitForTimeout(3500); await A.evaluate(() => { G.heat = 0; if (typeof COPS !== 'undefined') for (const c of COPS) c.on = false; PL.x = G.fav.spot.x; PL.y = G.fav.spot.y; PL.vx = PL.vy = 0; });
-  await A.evaluate(() => { G.heat = 0; dlgFavor(); }); await A.waitForFunction('!G.fav && !!P.gef', null, { timeout: 8000 }); await A.waitForTimeout(800);
-  ok('abgesetzt: die Person wartet, Name im Spielstand, bis der Server sie kennt', await A.evaluate(w => P.gef.e === 'helmi' && P.gef.who === w && fsFavRev() === null, f0.who));
+  await A.evaluate(() => { G.heat = 0; dlgFavor(); }); await A.waitForFunction("!G.fav && !P.gef && revById('helmi').sv.g", null, { timeout: 15000 }); await A.waitForTimeout(800);
   await shot(A, 'gefallen-2-geschafft');
-  // the server learns the function: the name goes out and is gone from the save
-  sql("create table if not exists ck_probe (ecke text, wer text, nm text)");
-  sql("create or replace function public.ck_gefallen(p_name text, p_pin text, p_ecke text, p_wer text) returns jsonb language plpgsql security definer set search_path = public as 'begin insert into ck_probe values (p_ecke, p_wer, p_name); return public.ck_bild(null) - ''log'' || jsonb_build_object(''ok'', true, ''ich'', p_name, ''gast'', false); end'; grant execute on function public.ck_gefallen(text, text, text, text) to anon");
-  await A.evaluate(() => { FS.gefT = 0; }); await A.waitForFunction('!P.gef', null, { timeout: 15000 });
-  ok('Server bekommt Revier und Namen', sql("select ecke || '/' || wer || '/' || nm from ck_probe") === 'helmi/' + f0.who + '/Moritz', sql("select * from ck_probe"));
+  // the server knows the favour: the name is in the picture of the Revier and waits at the post
+  ok('abgesetzt: der Server kennt Revier und Namen, im Spielstand wartet nichts mehr', sql("select gast from ck_ecken where ecke = 'helmi'") === f0.who && await A.evaluate(w => revById('helmi').sv.g === w && fsFavRev() === null, f0.who), sql("select gast from ck_ecken where ecke = 'helmi'"));
+  const po = await A.evaluate(() => { rvkPost(revById('helmi')); const o = DLG ? { l: DLG.opts[1].label, d: DLG.opts[1].dis } : null; if (DLG) closeDialog(); return o; });
+  ok('am Posten steht die Person zum Einstellen', !!po && po.l === f0.who + ' einstellen', po);
   ok('in dieser Nacht fragt niemand mehr', await A.evaluate(() => { FS.favT = 0; fsFavTick(.1); return !G.fav; }));
   ok('die Nacht läuft weiter', await A.evaluate(() => G.live && G.rvk && G.mode === 'play'));
-  sql("drop function public.ck_gefallen(text, text, text, text); drop table ck_probe");
   console.log(bad ? bad + ' FEHLER' : 'alles ok');
   await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FEHLER', e); process.exit(1); });
