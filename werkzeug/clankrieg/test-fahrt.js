@@ -12,23 +12,7 @@ http.createServer((req, res) => {
 }).listen(PORT);
 let bad = 0; const ok = (w, c, x) => { if (!c) bad++; console.log((c ? 'ok: ' : 'FEHLER: ') + w + (x !== undefined && (!c || RUNDEN) ? ' ' + JSON.stringify(x) : '')); };
 const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 'jpeg', quality: 82 });
-/* the driver: follows the lap from gate to gate and brakes for the corners. vc = speed round a right angle, top = top speed, br = how late it brakes */
-const BOT = `window.efBot = p => {
-  const R = EF.R, q = []; let px = PL.x, py = PL.y, pts = []; for (const g of R.gates) { pts = pts.concat(routeBetween(px, py, g.x, g.y).pts); px = g.x; py = g.y; }
-  for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = hyp(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < L; s++) q.push([a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L]); }
-  { const n = q.length, a = q[n - 6], b = q[n - 1], L = hyp(b[0] - a[0], b[1] - a[1]) || 1; for (let s = 1; s < 60; s++) q.push([b[0] + (b[0] - a[0]) / L * s, b[1] + (b[1] - a[1]) / L * s]); }
-  const n = q.length, S = q.map((_, i) => { let x = 0, y = 0, c = 0; for (let k = Math.max(0, i - 4); k <= Math.min(n - 1, i + 4); k++) { x += q[k][0]; y += q[k][1]; c++; } return [x / c, y / c]; });
-  const A = i => { i = clamp(i, 3, n - 4); return Math.atan2(S[i + 3][1] - S[i - 3][1], S[i + 3][0] - S[i - 3][0]); };
-  const vm = S.map((_, i) => { const d = Math.abs(angDiff(A(i + 7), A(i - 7))); return d < .12 ? p.top : Math.min(p.top, p.vc * Math.sqrt(1.4 / d)); }); for (let i = n - 2; i >= 0; i--) vm[i] = Math.min(vm[i], Math.sqrt(vm[i + 1] * vm[i + 1] + 2 * p.br));
-  let at = 0; return () => {
-    let b = 1e9, bi = at; for (let i = Math.max(0, at - 5); i < Math.min(n, at + 40); i++) { const d = hyp(S[i][0] - PL.x, S[i][1] - PL.y); if (d < b) { b = d; bi = i; } } at = bi;
-    const v = PL.speed(), t = S[Math.min(n - 1, at + Math.round(5 + v * .5))], d = angDiff(Math.atan2(t[1] - PL.y, t[0] - PL.x), PL.a), lim = vm[Math.min(n - 1, at + Math.round(v * .12))];
-    TCH.st = clamp(d * 2.2, -1, 1); TCH.thr = v < lim - .3 ? 1 : v > lim + 1.2 ? -1 : 0;
-  };
-};
-/* drive on in fixed steps until the gate with this number is the next one (or the finish is reached) */
-window.efDrive = (p, gate) => { const R = EF.R; if (!R) return 'keine Fahrt'; if (R.bp !== p) { R.bp = p; R.bot = null; } let k = 0; while (EF.R === R && !R.over && R.gi < gate && k++ < 60 * 150) { if (G.mode !== 'play') return G.mode; if (!R.bot && R.go) R.bot = efBot(JSON.parse(p)); if (R.bot) R.bot(); simulate(1 / 60); } TCH.st = TCH.thr = 0; return R.over ? 'Ziel' : R.gi; };`;
-const LANGSAM = JSON.stringify({ vc: 5, top: 13, br: 4 }), NORMAL = JSON.stringify({ vc: 6.5, top: 17, br: 5 }), SCHNELL = JSON.stringify({ vc: 9, top: 23, br: 7 });
+const { BOT, LANGSAM, NORMAL, SCHNELL } = require(path.join(ROOT, 'werkzeug/clankrieg/test-fahrer.js'));
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), three = fs.readFileSync(THREE);
   const open = async (name, pin, vp) => {
@@ -56,7 +40,7 @@ const LANGSAM = JSON.stringify({ vc: 5, top: 13, br: 4 }), NORMAL = JSON.stringi
   // Moritz (Handy) hält die Gethsemanekirche, Paul (Laptop) greift an
   const A = await open('Moritz', '1234', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), B = await open('Paul', '4321');
   for (const [pg, n, p, c] of [[A, 'Moritz', '1234', 'SGB'], [B, 'Paul', '4321', 'Wölfe']]) await pg.evaluate(a => cloudCall('ck_gruenden', a), { p_name: n, p_pin: p, p_clan: c, p_car: 'taxi' });
-  sql("update ck_spieler set naechte = 3; update ck_ecken set wem = 'Moritz', halt = 4, stufe = 2, seit = now() - interval '1 day' where ecke = 'gethse'");
+  sql("update ck_spieler set naechte = 3; update ck_ecken set wem = 'Moritz', halt = 4, ruhe_at = now(), stufe = 2, seit = now() - interval '1 day' where ecke = 'gethse'");
   const ack = (pg, k) => pg.waitForFunction(k, null, { timeout: 30000 }), vor = () => sql("update ck_fahrt_versuch set at = at - interval '3 minutes' where t is null"), dlg = pg => pg.evaluate(() => $('dialog').hidden ? '' : $('dialog').innerText.replace(/\s+/g, ' '));
   const drive = async (pg, p) => { const r = await pg.evaluate(p => efDrive(p, EF.R.gates.length - 1), p); vor(); const f = await pg.evaluate(p => efDrive(p, 99), p); return r + '/' + f; };
 
@@ -72,7 +56,7 @@ const LANGSAM = JSON.stringify({ vc: 5, top: 13, br: 4 }), NORMAL = JSON.stringi
   ok('Vorgabe fährt als Geist mit', await B.evaluate(() => EF.R.ghost.name === 'Vorgabe' && EF.R.split.every(x => x > 0) && Math.abs(EF.R.ghost.path.length * .1 - 72) < 1));
   ok('Schild, Alarm und Nebensachen sind weg, kein Tipp platzt dazwischen', await B.evaluate(async () => { P.seen.tvip = 0; tipOnce('vip'); await new Promise(f => setTimeout(f, 700)); const r = getComputedStyle($('sign')).display === 'none' && G.mode === 'play' && IQ.length === 1; IQ.length = 0; return r; }));
   const c0 = await B.evaluate(() => G.clock); await B.evaluate(p => efDrive(p, 1), NORMAL); await B.waitForTimeout(500); await shot(B, 'ef-3-unterwegs');
-  ok('die Nacht steht solange', await B.evaluate(c => G.clock === c && Math.abs(G.dmg) < .01, c0));
+  ok('die Uhr der Nacht läuft weiter, das Auto nimmt keinen Schaden', await B.evaluate(c => G.clock > c + 5 && Math.abs(G.dmg) < .01, c0), await B.evaluate(c => [G.clock, c], c0));
   ok('Paul im Ziel', await drive(B, NORMAL) === '3/Ziel' || await B.evaluate(() => EF.R.over)); await ack(B, "G.mode === 'dialog'"); t = await dlg(B); await shot(B, 'ef-4-vorgelegt');
   ok('Zeit steht', /Vorgelegt: 1:0\d,\d/i.test(t) && t.includes('noch 2 Versuche') && sql("select name || ' ' || (t between 60 and 72) from ck_fahrt_zeit") === 'Paul true', t);
   await B.evaluate(() => choose(0)); await B.waitForTimeout(300);
@@ -87,7 +71,7 @@ const LANGSAM = JSON.stringify({ vc: 5, top: 13, br: 4 }), NORMAL = JSON.stringi
   ok('gegen Pauls Geisterwagen', await A.evaluate(() => EF.R.ghost.name === 'Paul' && EF.R.i.weg.length > 500)); await A.evaluate(p => efDrive(p, 1), LANGSAM); await A.waitForTimeout(400); await shot(A, 'ef-6-handy-unterwegs');
   // Pause: abbrechen wird erst gefragt, die Uhr steht
   await A.evaluate(() => setPause(true)); ok('Pause: Knopf Fahrt abbrechen', await A.evaluate(() => !$('p-end').hidden && $('p-end').textContent === 'Fahrt abbrechen')); await A.evaluate(() => $('p-end').click()); await ack(A, "G.mode === 'dialog'"); const r0 = await A.evaluate(() => EF.R.t); await A.waitForTimeout(500);
-  ok('Nachfrage, Uhr steht', (await dlg(A)).includes('Der Versuch ist dann weg. Du hast danach noch 2 Versuche.') && await A.evaluate(t => EF.R.t === t, r0)); await A.evaluate(() => choose(0));
+  ok('Nachfrage, die Uhr läuft dabei weiter', (await dlg(A)).includes('Der Versuch ist dann weg. Du hast danach noch 2 Versuche.') && await A.evaluate(t => EF.R.t > t + .4 && Math.abs(EF.R.rec.length - EF.R.t * 10) < 3, r0)); await A.evaluate(() => choose(0));
   await drive(A, LANGSAM); await ack(A, "G.mode === 'dialog'"); t = await dlg(A); await shot(A, 'ef-7-zu-langsam');
   ok('zu langsam: Abstand und Rest', /\d+,\d s zu langsam/i.test(t) && t.includes('Du hast noch 2 Versuche') && t.includes('Nochmal fahren'), t); ok('Revier wackelt weiter', sql("select halt || ' ' || (wackelt is not null) from ck_ecken where ecke = 'gethse'") === '0 true');
   // nochmal, diesmal schnell, und im Ziel ist das Netz weg

@@ -100,7 +100,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await A.bringToFront(); await A.evaluate(() => { RVK.t = 0; }); await A.waitForFunction("P.rvw.gethse === 1 && EF.mk.gethse", null, { timeout: 20000 });
   await A.evaluate(() => { openMarker(EF.mk.gethse); }); await A.waitForTimeout(400); await shot(A, 'clan-7-verteidigen');
   await A.evaluate(() => { choose(0); }); await A.waitForFunction("EF.on && EF.R", null, { timeout: 30000 }); await A.evaluate(() => { G.freeze = 0; }); sql("update ck_fahrt_versuch set at = at - interval '2 minutes'");
-  await A.evaluate(() => { EF.R.t = 60; EF.R.rec = EF.R.ghost.path; efFinish(EF.R); }); await A.waitForFunction("DLG && DLG.title === 'Gehalten!'", null, { timeout: 20000 }); await A.evaluate(() => choose(0));
+  await A.evaluate(() => { EF.R.t = 60; EF.R.rec = EF.R.ghost.path.slice(0, 601); efFinish(EF.R); }); await A.waitForFunction("DLG && DLG.title === 'Gehalten!'", null, { timeout: 20000 }); await A.evaluate(() => choose(0));
   await A.waitForFunction("!revById('gethse').sv.w && revById('gethse').sv.h === 50 && !EF.on", null, { timeout: 20000 });
   ok('verteidigt: steht wieder bei 50 %, Moritz bleibt Boss', sql("select wem || ' ' || halt from ck_ecken where ecke = 'gethse'") === 'Moritz 50');
 

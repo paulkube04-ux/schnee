@@ -5,7 +5,7 @@
 \pset format unaligned
 create or replace function t_ok(what text, cond boolean) returns void language plpgsql as $$ begin if cond is not true then raise exception 'FEHLER: %', what; else raise notice 'ok: %', what; end if; end $$;
 truncate ck_log, ck_push_post, ck_push_abo, ck_push_tor, ck_fahrt_zeit, ck_fahrt_versuch; delete from ck_spieler; delete from ck_clans; delete from saves;
-update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0;
+update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, ruhe_at = null, fang = 0;
 update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null, krone_bis = null;
 select schnee_register('Moritz','1234'), schnee_register('Paul','4321'), schnee_register('Kim','5555'), schnee_register('Lea','7777'), schnee_register('Max','1111'), schnee_register('Ida','2222');
 create temp table v (k text primary key, j jsonb);
@@ -18,7 +18,7 @@ create or replace function t_f(p_n text, p_pin text, p_ecke text) returns jsonb 
 select ck_gruenden('Moritz','1234','SGB','benz') is not null, ck_gruenden('Kim','5555','Wölfe','taxi') is not null, ck_gruenden('Ida','2222','Abseits','taxi') is not null;
 select ck_beitreten('Lea','7777',(select id from ck_clans where name='SGB'),'taxi') is not null, ck_beitreten('Max','1111',(select id from ck_clans where name='Wölfe'),'taxi') is not null;
 update ck_spieler set naechte = 3;
-update ck_ecken set wem = 'Moritz', halt = 3, seit = now() - interval '2 days' where ecke = 'gethse';
+update ck_ecken set wem = 'Moritz', halt = 3, ruhe_at = now(), seit = now() - interval '2 days' where ecke = 'gethse';
 select t_ok('alle 19 Reviere haben eine Strecke', (select count(*) from ck_ecken e, lateral ck_fahrt_strecke(e.ecke) s where s.laenge between 700 and 1100 and s.vorgabe between 40 and 110) = 19);
 select t_ok('ohne Wackeln kein Kampf', ck_fahrt('Moritz','1234',null)->'f' = '[]'::jsonb and ck_fahrt_los('Moritz','1234','gethse')->>'err' = 'zu_spaet');
 select t_ok('Kim bringt es zum Wackeln', ck_treffer('Kim','5555','gethse',5)->>'art' = 'wackelt');
@@ -70,13 +70,13 @@ select t_vor(:a3, 60); select t_ok('Kim legt nach', (ck_fahrt_fertig('Kim','5555
 select t_vor(:v2, 70);
 insert into v values ('v2f', ck_fahrt_fertig('Moritz','1234',:v2,63,t_weg(999,63)));
 select t_ok('Moritz schlägt die Zeit, die bei seinem Start stand', (j->>'sieg')::boolean and (j->>'zu')::numeric = 63.46) from v where k='v2f';
-select t_ok('Revier steht bei 50 %, Boss bleibt', (select wem = 'Moritz' and halt = 50 and wackelt is null and angreifer is null and stufe = 3 from ck_ecken where ecke='gethse'));
+select t_ok('Revier steht bei 50 %, Boss bleibt', (select wem = 'Moritz' and halt = 50 and wackelt is null and ruhe_at > now() - interval '1 minute' and angreifer is null and stufe = 3 from ck_ecken where ecke='gethse'));
 select t_ok('Meldung haelt mit Abstand', (select count(*) from ck_log where art='haelt' and wer='Moritz' and ziel='Kim' and wert=46) = 1);
 select t_ok('Sieg noch einmal gemeldet: bleibt ein Sieg', (j->>'sieg')::boolean and not (j->>'vorbei')::boolean and (select count(*) from ck_log where art='haelt') = 1) from (select ck_fahrt_fertig('Moritz','1234',:v2,63,t_weg(999,63)) j) q;
 select t_ok('Kampf vorbei', ck_fahrt('Kim','5555',null)->'f' = '[]'::jsonb and ck_fahrt_los('Lea','7777','gethse')->>'err' = 'zu_spaet');
 
 -- das nächste Wackeln ist ein neuer Kampf: Versuche und Zeiten beginnen von vorn
-update ck_ecken set halt = 2 where ecke='gethse'; update ck_spieler set tat_at = null;
+update ck_ecken set halt = 2, ruhe_at = now() where ecke='gethse'; update ck_spieler set tat_at = null;
 select t_ok('wackelt wieder', ck_treffer('Kim','5555','gethse',5)->>'art' = 'wackelt');
 update ck_ecken set wackelt = wackelt - interval '1 hour' where ecke='gethse';
 select t_ok('alles auf Anfang', j->>'von' is null and (j->>'zeit')::numeric = (ck_fahrt_strecke('gethse')).vorgabe and (j->>'rest')::int = 3) from (select t_f('Lea','7777',null) j) q;
@@ -88,7 +88,7 @@ select t_ok('zwei gleichzeitig: der zweite kommt an, da steht es schon', (j->>'o
 select t_ok('nur einmal gemeldet', (select count(*) from ck_log where art='haelt') = 2);
 
 -- Frist
-update ck_ecken set halt = 2 where ecke='gethse'; update ck_spieler set tat_at = null;
+update ck_ecken set halt = 2, ruhe_at = now() where ecke='gethse'; update ck_spieler set tat_at = null;
 select t_ok('und nochmal', ck_treffer('Kim','5555','gethse',5)->>'art' = 'wackelt');
 update ck_ecken set wackelt = now() - interval '23 hours 58 minutes' where ecke='gethse';
 select t_ok('zwei Minuten vorher fährt keiner mehr los', ck_fahrt_los('Lea','7777','gethse')->>'err' = 'zu_knapp');
@@ -99,13 +99,13 @@ select t_ok('nach Ablauf angekommen: gefallen', (j->>'vorbei')::boolean and not 
 select t_ok('gehört jetzt Kim', (select wem = 'Kim' and halt = 100 and wackelt is null and schutz is not null from ck_ecken where ecke='gethse'));
 
 -- Clan verlassen: der Angreifer geht, der Kampf ist vorbei
-update ck_ecken set schutz = null, halt = 2, seit = now() - interval '1 day' where ecke='gethse'; update ck_spieler set tat_at = null;
+update ck_ecken set schutz = null, halt = 2, ruhe_at = now(), seit = now() - interval '1 day' where ecke='gethse'; update ck_spieler set tat_at = null;
 select t_ok('Lea holt zurück', ck_treffer('Lea','7777','gethse',5)->>'art' = 'wackelt');
 insert into v values ('a6', ck_fahrt_los('Lea','7777','gethse')); select (j->>'id')::bigint as a6 from v where k='a6' \gset
 select t_vor(:a6, 90); select ck_raus('Lea','7777',null) is not null;
 select t_ok('wer raus ist, legt nichts mehr vor', (j->>'vorbei')::boolean and not (j->>'neu')::boolean) from (select ck_fahrt_fertig('Lea','7777',:a6,60,t_weg(999,60)) j) q;
 -- andere Zahlen in ck_stadt.regeln wirken
-update ck_stadt set regeln = regeln || '{"fahrt_max": 1}'; update ck_ecken set halt = 2 where ecke='gethse'; update ck_spieler set tat_at = null;
+update ck_stadt set regeln = regeln || '{"fahrt_max": 1}'; update ck_ecken set halt = 2, ruhe_at = now() where ecke='gethse'; update ck_spieler set tat_at = null;
 select ck_treffer('Moritz','1234','gethse',5)->>'art';
 select t_ok('Zahl der Versuche ist einstellbar', (ck_fahrt_los('Max','1111','gethse')->'f'->>'rest')::int = 0 and ck_fahrt_los('Max','1111','gethse')->>'err' = 'versuche');
 -- niemand kommt an den Funktionen vorbei an die Tabellen

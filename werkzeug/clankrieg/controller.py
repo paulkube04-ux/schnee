@@ -29,7 +29,7 @@ rep("  if (G.over) return; coopNightEnd();", "  if (G.over) return; ckShut(true)
 rep("function toTitle() {\n", "function toTitle() {\n  ckShut(true);\n")
 rep("G.mode === 'info' || G.mode === 'gift')));", "G.mode === 'info' || G.mode === 'gift' || G.mode === 'inbox')));")          # reading messages: still on the street for the others
 rep("else if (G.mode === 'garage') { G.t += dt; if (DG.on)", "else if (G.mode === 'garage') { G.t += dt; if (ckGarage()) ckInside(dt); if (G.mode !== 'garage') { } else if (DG.on)")
-rep("  netFrame(dt);\n  talkFrame(dt);", "  netFrame(dt); ckFrame();\n  if (G.mode === 'map') drawBig();\n  talkFrame(dt);")
+rep(" netFrame(dt);\n  talkFrame(dt);", " netFrame(dt); ckFrame();\n  if (G.mode === 'map') drawBig();\n  talkFrame(dt);")
 rep("else if (G.mode === 'map') { drawBig(); radioTick(); }", "else if (G.mode === 'map') radioTick();")
 rep("G.mode !== 'garage' && !dlgLive();\n", "G.mode !== 'garage' && !dlgLive() || (G.mode === 'map' && ckOver());          // the big map covers the street: no need to draw it underneath\n")
 rep("dis: rent || CTX2, fn: () => openGarage(w, 'shift')", "dis: rent || CTX2 || ckHunted(), fn: () => openGarage(w, 'shift')")

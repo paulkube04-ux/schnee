@@ -647,7 +647,7 @@ begin
     else update public.ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0 where ecke = k.ecke;
     end if;
   end loop;
-  update public.ck_ecken set wackelt = null, angreifer = null, halt = public.ck_zahl(r.regeln, 'halten')::int where angreifer = x;
+  update public.ck_ecken set wackelt = null, angreifer = null, halt = public.ck_zahl(r.regeln, 'halten')::int, ruhe_at = now() where angreifer = x;
   update public.ck_spieler set clan = null where name = x;
   insert into public.ck_log (wer, art, ziel) values (x, 'clan_raus', c.name);
   if not exists (select 1 from public.ck_spieler where clan = c.id) then delete from public.ck_clans where id = c.id;
@@ -782,7 +782,13 @@ returns numeric language sql immutable as $$
     'fahrt_max', 3,          -- so viele Versuche hat jeder
     'fahrt_heim2', 1.5,      -- so viele Sekunden Vorteil hat der Verteidiger bei Sicherheitsstufe 2
     'fahrt_heim3', 3,        -- und bei Stufe 3
-    'fahrt_rest_min', 3      -- so viele Minuten vor Ablauf der Frist beginnt keine Fahrt mehr, sie käme nicht rechtzeitig an
+    'fahrt_rest_min', 3,     -- so viele Minuten vor Ablauf der Frist beginnt keine Fahrt mehr, sie käme nicht rechtzeitig an
+    'rekord_tage', 7,        -- so lange gilt ein Rekord, danach zählt der nächstbeste
+    'rekord_einsatz', 50,    -- so viel Euro setzt, wer um den Topf fährt
+    'rekord_mal', 10,        -- so oft am Tag und je Strecke
+    'topf_tag', 100,         -- so viel Euro legt die Stadt jeden Tag in jeden Topf
+    'topf_stadt', 700,       -- aber nie mehr als das
+    'topf_max', 2000         -- und mit allen Einsätzen zusammen nie mehr als das
   )->>k)::numeric end
 $$;
 -- Die Runden: Länge in Metern und die Vorgabe in Sekunden. Der Verlauf steht im Spiel (EF_KURS in werkzeug/clankrieg/fahrt.js).
@@ -858,11 +864,24 @@ begin
   return jsonb_build_object('ok', true, 'id', v_id, 'f', j || jsonb_build_object('rest', (j->>'rest')::int - 1, 'n', (j->>'n')::int + 1));
 end $$;
 
--- Im Ziel. Geprüft wird, was sich prüfen lässt: Die Zeit kann nicht kürzer sein, als die Strecke hergibt, nicht länger, als seit dem Start
--- vergangen ist, und die Fahrspur muss zur Strecke passen.
+-- Was sich an einer Fahrt prüfen lässt: Die Zeit kann nicht kürzer sein, als das Leihauto hergibt (31 m/s), nicht länger, als seit dem Start
+-- vergangen ist, und die Fahrspur muss lang genug sein und darf keine Sprünge haben. null = in Ordnung
+create or replace function public.ck_fahrt_spur(p_t numeric, p_weg jsonb, p_laenge numeric, p_start timestamptz)
+returns text language plpgsql stable set search_path = public as $$
+declare m numeric; sprung numeric;
+begin
+  if p_t is null or p_t < p_laenge / 31 or p_t > 900 or p_start + make_interval(secs => p_t::double precision) > now() + interval '1500 milliseconds' then return 'zeit'; end if;
+  if p_weg is null or jsonb_typeof(p_weg) <> 'array' or octet_length(p_weg::text) > 180000 or jsonb_array_length(p_weg) not between least(2700, p_t * 9) and p_t * 11 + 3 then return 'format'; end if;          -- zehn Punkte je Sekunde
+  if exists (select 1 from jsonb_array_elements(p_weg) q where case when jsonb_typeof(q) = 'array' then jsonb_array_length(q) <> 3 or jsonb_typeof(q->0) <> 'number' or jsonb_typeof(q->1) <> 'number' or jsonb_typeof(q->2) <> 'number' else true end) then return 'format'; end if;
+  select sum(d) / 10, max(d) / 10 into m, sprung from (select sqrt((x - lag(x) over (order by i)) ^ 2 + (y - lag(y) over (order by i)) ^ 2) as d from (select (q->>0)::numeric x, (q->>1)::numeric y, i from jsonb_array_elements(p_weg) with ordinality z (q, i)) a) b;
+  if coalesce(m, 0) < p_laenge * .75 or sprung > 12 then return 'format'; end if;
+  return null;
+end $$;
+
+-- Im Ziel
 create or replace function public.ck_fahrt_fertig(p_name text, p_pin text, p_id bigint, p_t numeric, p_weg jsonb)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
-declare w record; r public.ck_stadt; v public.ck_fahrt_versuch; e public.ck_ecken; s public.ck_spieler; st record; j jsonb; t numeric(6,2); m numeric; sieg boolean := false; neu boolean := false; offen boolean;
+declare w record; r public.ck_stadt; v public.ck_fahrt_versuch; e public.ck_ecken; s public.ck_spieler; st record; j jsonb; t numeric(6,2); f text; sieg boolean := false; neu boolean := false; offen boolean;
 begin
   select * into w from public.ck_wer(p_name, p_pin);
   if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
@@ -875,16 +894,12 @@ begin
   select * into e from public.ck_ecken where ecke = v.ecke for update;
   offen := e.wackelt is not distinct from v.wackelt and public.ck_fahrt_seite(e, s.clan) is not distinct from v.seite;
   if v.t is null then          -- kommt dieselbe Ankunft noch einmal (Funkloch), zählt sie nicht doppelt
-    if p_t is null or p_t < st.laenge / 28 or p_t > 900 or v.at + make_interval(secs => p_t::double precision) > now() + interval '1500 milliseconds' then return jsonb_build_object('err', 'zeit'); end if;
-    if p_weg is null or jsonb_typeof(p_weg) <> 'array' or octet_length(p_weg::text) > 180000 or jsonb_array_length(p_weg) < p_t * 3 then return jsonb_build_object('err', 'format'); end if;
-    if exists (select 1 from jsonb_array_elements(p_weg) q where case when jsonb_typeof(q) = 'array' then jsonb_array_length(q) <> 3 or jsonb_typeof(q->0) <> 'number' or jsonb_typeof(q->1) <> 'number' or jsonb_typeof(q->2) <> 'number' else true end) then return jsonb_build_object('err', 'format'); end if;
-    select sum(sqrt((x - lx) ^ 2 + (y - ly) ^ 2)) / 10 into m from (select x, y, lag(x) over (order by i) lx, lag(y) over (order by i) ly from (select (q->>0)::numeric x, (q->>1)::numeric y, i from jsonb_array_elements(p_weg) with ordinality z (q, i)) a) b;
-    if coalesce(m, 0) < st.laenge * .75 then return jsonb_build_object('err', 'format'); end if;
+    f := public.ck_fahrt_spur(p_t, p_weg, st.laenge, v.at); if f is not null then return jsonb_build_object('err', f); end if;
     t := round(p_t, 2);
     update public.ck_fahrt_versuch set t = round(p_t, 2) where id = v.id;
     if offen and v.seite = 'v' and t < v.ziel then
       sieg := true;
-      update public.ck_ecken set halt = public.ck_zahl(r.regeln, 'halten')::int, wackelt = null, angreifer = null where ecke = e.ecke;
+      update public.ck_ecken set halt = public.ck_zahl(r.regeln, 'halten')::int, wackelt = null, angreifer = null, ruhe_at = now() where ecke = e.ecke;
       insert into public.ck_log (wer, art, ecke, ziel, wert) values (w.nm, 'haelt', e.ecke, e.angreifer, round((v.ziel - t) * 100)::int);
       perform public.ck_push(e.angreifer, 'Verteidigt', (public.ck_ecke_text(e.ecke)).n || ' bleibt bei ' || e.wem || '. ' || w.nm || ' war in der Entscheidungsfahrt schneller.', e.ecke, 43200);
     elsif offen and v.seite = 'a' and t < ((public.ck_fahrt_info(e, r, w.nm, 'a', false))->>'zeit')::numeric then
@@ -910,6 +925,152 @@ begin
 end $$;
 
 revoke all on function public.ck_fahrt_zahl(jsonb, text), public.ck_fahrt_strecke(text), public.ck_fahrt_heim(public.ck_ecken, public.ck_stadt), public.ck_fahrt_seite(public.ck_ecken, bigint),
-  public.ck_fahrt_info(public.ck_ecken, public.ck_stadt, text, text, boolean) from public, anon, authenticated;
+  public.ck_fahrt_info(public.ck_ecken, public.ck_stadt, text, text, boolean), public.ck_fahrt_spur(numeric, jsonb, numeric, timestamptz) from public, anon, authenticated;
 revoke all on function public.ck_fahrt(text, text, text), public.ck_fahrt_los(text, text, text), public.ck_fahrt_fertig(text, text, bigint, numeric, jsonb) from public;
 grant execute on function public.ck_fahrt(text, text, text), public.ck_fahrt_los(text, text, text), public.ck_fahrt_fertig(text, text, bigint, numeric, jsonb) to anon, authenticated;
+
+-- ---------- Rekordstrecken: zwei feste Runden, gefahren gegen den Geisterwagen dessen, der gerade den Rekord hält ----------
+-- Alle fahren das gleiche Leihauto. Wer mag, setzt etwas ein: Der Einsatz geht in den Topf der Strecke, und wer den Rekord mit Einsatz
+-- schlägt, bekommt den ganzen Topf. Die Stadt legt jeden Tag etwas dazu, je länger ein Rekord steht, desto mehr lohnt es sich also.
+-- Geld entsteht nur durch diesen täglichen Betrag: Sich gegenseitig Rekorde zuzuschieben bringt nichts. Den eigenen Rekord verbessern
+-- geht immer, aber nicht um Geld. Ein Rekord gilt sieben Tage, dann zählt der nächstbeste; die beste Zeit überhaupt bleibt daneben stehen.
+create table if not exists public.ck_rekord_lauf (
+  id      bigserial primary key,
+  strecke text not null,
+  name    text not null references public.saves(name) on delete cascade,
+  einsatz int not null default 0,
+  ziel    numeric(6,2) not null,                           -- was beim Start zu schlagen war
+  t       numeric(6,2),
+  weg     jsonb,                                           -- die Fahrspur; nur bei Fahrten, die noch Rekord werden können
+  rekord  boolean not null default false,
+  ewig    boolean not null default false,
+  gewinn  int not null default 0,
+  at      timestamptz not null default now(),
+  fertig  timestamptz
+);
+create index if not exists ck_rekord_lauf_t on public.ck_rekord_lauf (strecke, t) where t is not null;
+create index if not exists ck_rekord_lauf_wer on public.ck_rekord_lauf (name, strecke, at);
+create table if not exists public.ck_rekord_topf (
+  strecke  text primary key,
+  stand    int not null default 0,                         -- was die Spieler hineingelegt haben
+  seit     timestamptz not null default now() - interval '1 day',      -- seit wann die Stadt dazulegt
+  ewig_t   numeric(6,2),
+  ewig_von text,
+  ewig_at  timestamptz
+);
+alter table public.ck_rekord_lauf enable row level security;
+alter table public.ck_rekord_topf enable row level security;
+revoke all on public.ck_rekord_lauf, public.ck_rekord_topf from anon, authenticated;
+
+-- Die Strecken: Länge in Metern, Vorgabe in Sekunden, solange noch keiner gefahren ist, und die Tore. Sie stehen genauso im Spiel (RK_KURS in werkzeug/clankrieg/rekord.js).
+create or replace function public.ck_rekord_strecken()
+returns table (id text, laenge numeric, vorgabe numeric, tore jsonb) language sql immutable as $$
+  values ('kast', 1187::numeric, 68::numeric, '[[-495,-406],[-506,-268],[-669,-381],[-751,-605],[-612,-603],[-553,-504]]'::jsonb),
+    ('allee', 2109, 115, '[[303,-458],[487,-181],[920,-411],[825,-743],[649,-748]]')
+$$;
+-- Die Fahrspur muss durch alle Tore gehen, in der richtigen Reihenfolge
+create or replace function public.ck_rekord_tore(p_weg jsonb, p_tore jsonb)
+returns boolean language plpgsql immutable as $$
+declare q jsonb; i int := 0; n int := jsonb_array_length(p_tore);
+begin
+  for q in select z.v from jsonb_array_elements(p_weg) with ordinality z (v, o) order by z.o loop
+    if ((q->>0)::numeric / 10 - (p_tore->i->>0)::numeric) ^ 2 + ((q->>1)::numeric / 10 - (p_tore->i->>1)::numeric) ^ 2 < 400 then i := i + 1; if i >= n then return true; end if; end if;
+  end loop;
+  return false;
+end $$;
+-- Wie viel gerade im Topf ist: Einsätze plus das, was die Stadt seit dem letzten Leeren dazugelegt hat
+create or replace function public.ck_rekord_stand(p public.ck_rekord_topf, r public.ck_stadt)
+returns int language sql stable as $$
+  select least(public.ck_fahrt_zahl(r.regeln, 'topf_max'), p.stand + least(public.ck_fahrt_zahl(r.regeln, 'topf_stadt'),
+    floor(extract(epoch from now() - p.seit)::numeric / 86400 * public.ck_fahrt_zahl(r.regeln, 'topf_tag') / 10) * 10))::int
+$$;
+-- Eine Strecke aus der Sicht eines Spielers
+create or replace function public.ck_rekord_info(p_strecke text, r public.ck_stadt, p_nm text, p_weg boolean)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('s', k.id, 'zeit', coalesce(b.t, k.vorgabe), 'von', b.name, 'bis', public.ck_sek(b.fertig + g.d), 'topf', public.ck_rekord_stand(p, r), 'ewig', p.ewig_t, 'ewig_von', p.ewig_von,
+      'mein', (select min(l.t) from public.ck_rekord_lauf l where l.strecke = k.id and l.name = p_nm and l.fertig > now() - g.d),
+      'einsatz', public.ck_fahrt_zahl(r.regeln, 'rekord_einsatz')::int,
+      'mal', greatest(0, public.ck_fahrt_zahl(r.regeln, 'rekord_mal')::int - (select count(*) from public.ck_rekord_lauf l where l.strecke = k.id and l.name = p_nm and l.einsatz > 0 and l.at > now() - interval '1 day')::int),
+      'top', coalesce((select jsonb_agg(jsonb_build_array(z.name, z.t) order by z.t, z.name) from (select l.name, min(l.t) as t from public.ck_rekord_lauf l where l.strecke = k.id and l.t < k.vorgabe and l.fertig > now() - g.d group by l.name order by 2, 1 limit 3) z), '[]'::jsonb))
+    || case when p_weg then jsonb_build_object('weg', b.weg) else '{}'::jsonb end
+  from public.ck_rekord_strecken() k join public.ck_rekord_topf p on p.strecke = k.id
+    cross join (select make_interval(days => public.ck_fahrt_zahl(r.regeln, 'rekord_tage')::int) as d) g
+    left join lateral (select l.name, l.t, l.weg, l.fertig from public.ck_rekord_lauf l where l.strecke = k.id and l.t < k.vorgabe and l.fertig > now() - g.d order by l.t, l.fertig limit 1) b on true
+  where k.id = p_strecke
+$$;
+
+create or replace function public.ck_rekord(p_name text, p_pin text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record; r public.ck_stadt;
+begin
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  if not exists (select 1 from public.ck_spieler where name = w.nm and clan is not null) then return jsonb_build_object('err', 'fremd'); end if;
+  insert into public.ck_rekord_topf (strecke) select k.id from public.ck_rekord_strecken() k on conflict do nothing;
+  select * into r from public.ck_stadt where id = 1;
+  return jsonb_build_object('ok', true, 'f', (select jsonb_agg(public.ck_rekord_info(k.id, r, w.nm, false) order by k.laenge) from public.ck_rekord_strecken() k));
+end $$;
+
+-- Losfahren, mit oder ohne Einsatz. Der Einsatz liegt sofort im Topf, auch wenn die Fahrt abgebrochen wird.
+create or replace function public.ck_rekord_los(p_name text, p_pin text, p_strecke text, p_einsatz int)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record; r public.ck_stadt; j jsonb; v_id bigint; e int := coalesce(p_einsatz, 0);
+begin
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  update public.ck_spieler set gesehen = now() where name = w.nm and clan is not null;
+  if not found then return jsonb_build_object('err', 'fremd'); end if;
+  if not exists (select 1 from public.ck_rekord_strecken() k where k.id = p_strecke) then return jsonb_build_object('err', 'format'); end if;
+  insert into public.ck_rekord_topf (strecke) values (p_strecke) on conflict do nothing;
+  perform 1 from public.ck_rekord_topf where strecke = p_strecke for update;
+  select * into r from public.ck_stadt where id = 1;
+  j := public.ck_rekord_info(p_strecke, r, w.nm, true);
+  if e <> 0 then
+    if e <> (j->>'einsatz')::int then return jsonb_build_object('err', 'format'); end if;
+    if j->>'von' = w.nm then return jsonb_build_object('err', 'eigener'); end if;
+    if (j->>'mal')::int < 1 then return jsonb_build_object('err', 'genug'); end if;
+    update public.ck_rekord_topf set stand = least(public.ck_fahrt_zahl(r.regeln, 'topf_max')::int, stand + e) where strecke = p_strecke;
+  end if;
+  delete from public.ck_rekord_lauf where coalesce(fertig, at) < now() - make_interval(days => public.ck_fahrt_zahl(r.regeln, 'rekord_tage')::int + 1);
+  insert into public.ck_rekord_lauf (strecke, name, einsatz, ziel) values (p_strecke, w.nm, e, (j->>'zeit')::numeric) returning id into v_id;
+  return jsonb_build_object('ok', true, 'id', v_id, 'f', public.ck_rekord_info(p_strecke, r, w.nm, false) || jsonb_build_object('weg', j->'weg'));
+end $$;
+
+create or replace function public.ck_rekord_fertig(p_name text, p_pin text, p_id bigint, p_t numeric, p_weg jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record; r public.ck_stadt; v public.ck_rekord_lauf; k record; p public.ck_rekord_topf; j jsonb; f text; g int := 0; rek boolean := false; ew boolean := false; z numeric(6,2);
+begin
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  select * into v from public.ck_rekord_lauf where id = p_id and name = w.nm;
+  if not found then return jsonb_build_object('err', 'fahrt_weg'); end if;
+  select * into p from public.ck_rekord_topf where strecke = v.strecke for update;
+  select * into v from public.ck_rekord_lauf where id = p_id for update;
+  select * into r from public.ck_stadt where id = 1;
+  select * into k from public.ck_rekord_strecken() q where q.id = v.strecke;
+  if v.t is null then          -- kommt dieselbe Ankunft noch einmal (Funkloch), zählt sie nicht doppelt
+    f := public.ck_fahrt_spur(p_t, p_weg, k.laenge, v.at); if f is not null then return jsonb_build_object('err', f); end if;
+    if not public.ck_rekord_tore(p_weg, k.tore) then return jsonb_build_object('err', 'format'); end if;
+    z := round(p_t, 2); j := public.ck_rekord_info(v.strecke, r, w.nm, false);
+    rek := z < (j->>'zeit')::numeric; ew := z < k.vorgabe and (p.ewig_t is null or z < p.ewig_t);
+    if v.einsatz > 0 and rek then g := public.ck_rekord_stand(p, r); update public.ck_rekord_topf set stand = 0, seit = now() where strecke = v.strecke;
+    elsif v.einsatz > 0 and z < v.ziel then g := least(v.einsatz, p.stand); update public.ck_rekord_topf set stand = stand - g where strecke = v.strecke;      -- der Rekord fiel, während er unterwegs war: Einsatz zurück
+    end if;
+    if ew then update public.ck_rekord_topf set ewig_t = z, ewig_von = w.nm, ewig_at = now() where strecke = v.strecke; end if;
+    update public.ck_rekord_lauf set t = z, weg = case when z < k.vorgabe then p_weg end, rekord = rek, ewig = ew, gewinn = g, fertig = now() where id = v.id;
+    -- alte Fahrspuren, die nie mehr Rekord werden: langsamer und älter als diese hier, oder zu weit hinten
+    update public.ck_rekord_lauf set weg = null where strecke = v.strecke and name = w.nm and weg is not null and id <> v.id
+      and (t >= z or id not in (select l.id from public.ck_rekord_lauf l where l.strecke = v.strecke and l.name = w.nm and l.weg is not null order by l.t, l.fertig limit 5));
+    if rek then
+      f := nullif(j->>'von', w.nm);
+      insert into public.ck_log (wer, art, ecke, ziel, wert) values (w.nm, 'rekord', v.strecke, f, round(z * 100)::int);
+      perform public.ck_push(f, 'Dein Rekord ist weg', w.nm || ' war schneller als du. Hol ihn dir zurück.', v.strecke, 43200);
+    end if;
+  else z := v.t; rek := v.rekord; ew := v.ewig; g := v.gewinn; end if;
+  perform public.ck_push_los();
+  return jsonb_build_object('ok', true, 't', z, 'zu', v.ziel, 'rekord', rek, 'ewig', ew, 'gewinn', g, 'einsatz', v.einsatz, 'f', public.ck_rekord_info(v.strecke, r, w.nm, false));
+end $$;
+
+revoke all on function public.ck_rekord_strecken(), public.ck_rekord_tore(jsonb, jsonb), public.ck_rekord_stand(public.ck_rekord_topf, public.ck_stadt), public.ck_rekord_info(text, public.ck_stadt, text, boolean) from public, anon, authenticated;
+revoke all on function public.ck_rekord(text, text), public.ck_rekord_los(text, text, text, int), public.ck_rekord_fertig(text, text, bigint, numeric, jsonb) from public;
+grant execute on function public.ck_rekord(text, text), public.ck_rekord_los(text, text, text, int), public.ck_rekord_fertig(text, text, bigint, numeric, jsonb) to anon, authenticated;

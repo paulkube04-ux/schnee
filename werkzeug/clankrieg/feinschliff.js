@@ -88,6 +88,7 @@ function fsLine(l) {
     case 'wackelt': return l.wer + ' bringt ' + n + ' zum Wackeln' + (l.ziel ? ', Boss dort ist ' + l.ziel : '') + '.';
     case 'faellt': return n + ' fällt an ' + l.wer + (l.ziel ? ', ' + l.ziel + ' war zu langsam' : '') + '.';
     case 'zeit': return l.wer + ' legt ' + ((ECKEN.find(x => x.id === l.ecke) || {}).in || 'in ' + n) + ' eine Zeit von ' + efT(l.wert / 100) + ' vor.';
+    case 'rekord': return RK_N[l.ecke] ? l.wer + ' fährt Rekord ' + RK_N[l.ecke].in + ': ' + efT(l.wert / 100) + '.' : '';
     case 'haelt': return l.wer + ' verteidigt ' + n + (l.ziel ? ' gegen ' + l.ziel : '') + '.';
     case 'erwischt': return l.wer + ' wird in ' + n + ' erwischt.';
     case 'gestellt': return l.wer + ' wird in ' + n + ' vom Boss gestellt und rückt alles raus.';

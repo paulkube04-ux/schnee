@@ -317,6 +317,7 @@ rep("if (NET.sb && imp > 6 && hyp(vx, vy) > mine + 2) duelRobbed(p); }", "if (NE
 
 exec(open(os.path.join(H, 'zuzweit.py'), encoding='utf-8').read())          # zwei Spieler an einem Rechner, jeder mit eigenem Konto
 exec(open(os.path.join(H, 'fahrt.py'), encoding='utf-8').read())          # the deciding run for a wobbling Revier; before the small things, whose stamp has to cover it
+exec(open(os.path.join(H, 'rekord.py'), encoding='utf-8').read())          # the two record laps, driven with the run from fahrt.py
 exec(open(os.path.join(H, 'controller.py'), encoding='utf-8').read())          # Rennen per Controller, und nichts hält online die Zeit an
 exec(open(os.path.join(H, 'feinschliff.py'), encoding='utf-8').read())          # the small things: connection, second device, new version, clan menu
 
