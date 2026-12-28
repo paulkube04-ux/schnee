@@ -286,13 +286,13 @@ function rvkPost(e) {
       ast('Geld', ge, 2, ge < 2 ? 'geld' : '', ge + 1, 'Kasse +' + rvkRule('geld_plus') + ' %', 'Die Kasse füllt sich jetzt schneller.'),
       ast('Schutz', tp + kp, 4, sch, (sch === 'tempo' ? tp : kp) + 1, sch === 'tempo' ? 'schneller' : 'schlauer', sch === 'tempo' ? 'Deine Läufer sind jetzt ' + RVK_TP[Math.min(2, tp + 1)] + '.' : 'Deine Läufer ' + RVK_KP[Math.min(2, kp + 1)] + '.'),
       ast('Straße', sr, 2, sr < 2 ? 'strasse' : '', sr + 1, 'seltener Knast', 'Seltener Knast, und das Lager hält länger.'),
-      { label: lv === 1 ? 'Dein Läufer' : 'Deine Läufer', sub: crew.join(' · '), fn: () => rvkCrew(e, call, re) },
+      { label: lv === 1 ? 'Dein Läufer' : 'Deine Läufer', sub: crew.join(' · '), fn: () => rvkTeam(e, call, re) },
       { label: 'Weiter', esc: 1, fn: () => { } }].filter(Boolean) });
 }
 /* who works here: a name, the one thing each of them is good at, and what they wear */
-function rvkCrew(e, call, back) {
+function rvkTeam(e, call, back) {
   const k = e.sv || {}, lv = clamp(k.st || 1, 1, 3), jail = rvkJail(k), fit = rvkFitOf(k), opts = [];
-  const re = () => { if (!DLG && G.mode === 'play' && e.sv && RVK.st && e.sv.o === RVK.st.ich) rvkCrew(e, call, back); };
+  const re = () => { if (!DLG && G.mode === 'play' && e.sv && RVK.st && e.sv.o === RVK.st.ich) rvkTeam(e, call, back); };
   for (let i = 0; i < lv; i++) { const t = RVK_TYP[rvkLaufTyp(e, i)]; opts.push({ label: rvkLaufName(e, i) + ' · ' + t.n, sub: jail === i ? 'sitzt im Knast' : rvkOut(k, i) ? 'fällt gerade aus' : t.was, dis: true, fn: () => { } }); }
   RVK_FIT.forEach((f, n) => { const pr = rvkRule('outfit_eur') * (f.x || 1) * (n ? 1 : 0); opts.push({ cls: 'sk', label: f.n, sub: n === fit ? 'tragen sie' : !pr ? 'gratis' : eur0(pr) + (G.money < pr ? ' · zu teuer' : ''), dis: n === fit || G.money < pr || !!RVK.kauf, fn: () => call('ck_outfit', () => { toast(e.n + ': ' + (n ? 'Deine Läufer tragen jetzt ' + f.n + '.' : 'Deine Läufer tragen wieder eure Farbe.'), 'good'); sfx('good'); re(); }, '', pr, { p_n: n }) }); });
   opts.push({ label: 'Zurück', esc: 1, fn: back });
