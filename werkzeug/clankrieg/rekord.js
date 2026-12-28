@@ -57,7 +57,7 @@ function rkResult(R, res, t) {
   const again = f.von && rkMine(f) ? { label: 'Nochmal', sub: 'Rekord verbessern', fn: () => rkGo(s, 0) } : { label: 'Nochmal ohne Einsatz', fn: () => rkGo(s, 0) }, bet = !(f.von && rkMine(f)) && f.mal > 0 && G.money >= f.einsatz ? [{ label: 'Nochmal, ' + eur0(f.einsatz) + ' setzen', sub: 'Rekord = ' + eur0(f.topf + f.einsatz) + ' für dich', fn: () => rkGo(s, f.einsatz) }] : [];
   const text = res.rekord ? (g ? 'Der ganze Topf gehört dir: ' + eur0(g) + '. ' : R.x.e || i.von === RVK.st.ich ? '' : 'Du hattest nichts gesetzt, die ' + eur0(f.topf) + ' im Topf bleiben liegen. ') + 'Ab jetzt fahren alle gegen deinen Geisterwagen.'
     : (best ? 'Aber deine neue Bestzeit. ' : '') + 'Der Rekord bleibt bei ' + efT(f.zeit) + (f.von ? ' ' + rkWho(f) : '') + '.' + (R.x.e ? g ? ' Jemand war während deiner Fahrt schneller, du bekommst deinen Einsatz zurück.' : ' Deine ' + eur0(R.x.e) + ' liegen jetzt im Topf.' : '');
-  setTask(''); sfx(res.rekord ? 'cash' : 'bad'); if (g) pop('+' + eur0(g), 'plus');
+  setTask(''); if (res.rekord) { winBurst(0); sfx('win', g ? 1 : 0); } else sfx('bad'); if (g) pop('+' + eur0(g), 'plus');
   dialog({ kind: 'race', gold: true, tag: 'Rekordstrecke · ' + R.r.n, title: res.rekord ? (res.ewig && i.ewig ? 'Beste Zeit aller Zeiten!' : 'Neuer Rekord!') : d < .05 ? 'Hauchdünn daneben' : efD(d) + ' zu langsam', text,
     warn: ['Deine Zeit: ' + efT(t), (res.rekord ? 'vorher ' : 'Rekord ') + efT(i.zeit) + (i.von ? ' ' + rkWho(i) : ', die Vorgabe')], opts: bet.concat([again, { label: 'Zurück in die Nacht', esc: 1, fn: () => { efStop(); rkMarks(); saveGame(); } }]) });
 }

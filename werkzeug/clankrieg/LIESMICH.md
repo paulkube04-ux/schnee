@@ -57,6 +57,7 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
 - `test-fahrt.sql`: prüft die Regeln dazu (leert die Tabellen, nie in Supabase ausführen). `test-fahrt.js`: zwei Browser, vorlegen,
   verteidigen, abbrechen, Funkloch im Ziel. Mit `runden` am Ende fährt es alle 19 Runden ab und vergleicht die Längen mit dem SQL;
   nach Änderungen an Straßen einmal laufen lassen.
+- Gewonnene Rennen feiert `winShow()` aus `online/index.html` (Konfetti, Betrag, Fanfare); geprüft mit `werkzeug/rennsieg/test-rennsieg.js`.
 - `rekord.js` und `rekord.py`: die Rekordstrecken, gefahren mit der Fahrt aus `fahrt.js`; `bauen.py` führt sie direkt danach aus. Die Tore
   stehen in `RK_KURS` und genauso in `ck_rekord_strecken()` im SQL, das prüft, ob eine gemeldete Fahrspur durch alle Tore geht. Die Zahlen
   (Einsatz, Topf, Tage) stehen in `ck_fahrt_zahl()` und lassen sich in `ck_stadt.regeln` ändern.
