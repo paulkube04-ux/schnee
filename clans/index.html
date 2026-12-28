@@ -2252,6 +2252,13 @@ function mkMaterials() {
   MAT.ibox = new THREE.MeshLambertMaterial({});
   MAT.iebox = new THREE.MeshBasicMaterial({});
   MAT.glow = new THREE.MeshBasicMaterial({ map: TEX.glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, color: 0xffffff });
+  MAT.amp = new THREE.MeshBasicMaterial({ map: ampTex() });                 // lamps: which field of the sheet
+  MAT.amp.onBeforeCompile = sh => { sh.uniforms.gefT = GEF.T; sh.vertexShader = 'attribute vec2 cell;\n' + sh.vertexShader.replace('#include <uv_vertex>', 'vUv = (uv + cell) * vec2(.125, .5);'); };
+  MAT.ampGlow = new THREE.MeshBasicMaterial({ map: TEX.glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });          // the shine around the lit lamp: always turned to the camera and a little larger far away, so that nobody has to guess
+  MAT.ampGlow.onBeforeCompile = sh => { sh.uniforms.gefT = GEF.T; sh.vertexShader = 'attribute vec4 lamp; varying vec3 vLamp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+      vec3 aO = instanceMatrix[3].xyz + vec3(0., lamp.w, 0.), aX = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), aY = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+      vec3 transformed = (aX * position.x + aY * position.y) * clamp(.7 + length((viewMatrix * vec4(aO${GEF.on ? ' + vec3(0., gefH(aO.xz), 0.)' : ''}, 1.)).xyz) * .019, .7, 3.6) + vec3(0., lamp.w, 0.); vLamp = lamp.rgb;`);
+    sh.fragmentShader = 'varying vec3 vLamp;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vLamp;'); };
   MAT.crown = new THREE.MeshLambertMaterial({});
   MAT.car = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   MAT.car1 = MAT.car.clone(); MAT.ibox1 = MAT.ibox.clone();          // the same for single meshes: a material used for both kinds has to switch its program back and forth in every picture
@@ -2327,7 +2334,7 @@ function buildStreets() {
     };
     const dash = (s, tA, tB, off) => { if (!other(s, tA, off) && !other(s, tB, off) && !other(s, (tA + tB) / 2, off)) stripOff(GND.mark, s, tA, tB, off, .09, Y.mark, cMark); };
     for (const s of st.segs) {
-      const t0 = W.deg[s.a] >= 3 ? W.nodeR[s.a] + 3 : 0, t1 = s.len - (W.deg[s.b] >= 3 ? W.nodeR[s.b] + 3 : 0);
+      const t0 = W.deg[s.a] >= 3 ? W.nodeR[s.a] + (W.light[s.a] >= 0 ? 7 : 3) : 0, t1 = s.len - (W.deg[s.b] >= 3 ? W.nodeR[s.b] + (W.light[s.b] >= 0 ? 7 : 3) : 0);
       if (st.tram) for (const sg of [1, -1]) for (const o of [-.72, .72]) stripOff(GND.mark, s, 0, s.len, sg * (st.tro + o), .06, Y.rail, cRail);
       if (st.sch) { stripOff(GND.mark, s, 0, s.len, 0, 3.9, Y.med, cMed); for (const sg of [1, -1]) line(s, 0, s.len, sg * 4.1, .1); }
       if (t1 - t0 < 6) continue;
@@ -2340,22 +2347,68 @@ function buildStreets() {
       }
     }
   }
-  // zebra crossings + signal heads
-  W.heads = [];
+  buildSignals(cZeb);
+}
+/* ---------- traffic lights the Berlin way. On the ground: two dashed lines for the people on foot, a stop line, arrows in the lanes. At the kerb a mast with
+   three lamps, on many streets with an arm over the road, straight or as a bow, and the little men for the people on foot. Which street has which mast and which
+   arrows comes from the city's own survey (kiez.json ampel, see werkzeug/kiez/ampel.py); the game's roads are wider than the real ones, so the masts stand at our kerb.
+   Without the data every main road gets a straight arm. No RW: the world stays as it was */
+const AMP = { stop: 3.9, arms: null };          // stop line: metres behind the near edge of the crossing
+function buildSignals(cZeb) {
+  W.heads = []; W.masts = []; const app = [], kd = W.d.kd && W.d.kd.ampel;
   for (const n of W.lightNodes) {
     const done = [];
     for (const e of W.adj[n].slice().sort((a, b) => b.seg.st.w - a.seg.st.w)) {
       const s = e.seg, D = W.nodeR[n] + 2.2; if (s.len < D + 9) continue;
       const tA = e.dir > 0 ? D : s.len - D - 3, w = s.st.w, cx = s.ax + s.dx * (tA + 1.5), cy = s.ay + s.dy * (tA + 1.5);
       if (done.some(o => hyp(o.x - cx, o.y - cy) < Math.max(o.w, w) + 2.5)) continue;
-      done.push({ x: cx, y: cy, w });
-      for (let k = -w + .8; k <= w - .8; k += 1.15) stripOff(GND.mark, s, tA, tA + 3, k, .3, Y.zeb, cZeb);
-      const ox = s.dx * e.dir, oy = s.dy * e.dir;                       // pointing away from the junction
-      const x = W.nx[n] + ox * (D + 3.6) + (-oy) * (w + .9), y = W.ny[n] + oy * (D + 3.6) + ox * (w + .9);
-      W.heads.push({ n, g: Math.abs(ox) > Math.abs(oy) ? 0 : 1, x, y });
-      I.box.add(x, y, 0, 0, .22, 4.6, .22, 0x3a3d47);
+      done.push({ x: cx, y: cy, w }); (s.halt || (s.halt = {}))[n] = 1;
+      const ox = s.dx * e.dir, oy = s.dy * e.dir;                       // pointing away from the junction; whoever drives up to it has (-oy, ox) on the right
+      app.push({ n, s, e, D, w, ox, oy, rx: -oy, ry: ox, x: W.nx[n], y: W.ny[n], g: Math.abs(ox) > Math.abs(oy) ? 0 : 1, arm: 0, ad: 1e9, unk: 0, pf: new Set() });
     }
   }
+  if (kd) {
+    const m = kd.m, p = kd.p;
+    for (let i = 0; i < m.length; i += 3) {                              // every surveyed mast goes to the approach whose kerb it stands nearest to
+      const x = m[i] / 10, y = m[i + 1] / 10; let b = null, bd = 24;
+      for (const a of app) { const d = hyp(a.x + a.ox * (a.D + 3.6) + a.rx * (a.w + .9) - x, a.y + a.oy * (a.D + 3.6) + a.ry * (a.w + .9) - y); if (d < bd) { bd = d; b = a; } }
+      if (b) { if (!m[i + 2]) b.unk = 1; else if (m[i + 2] > 1 && bd < b.ad) { b.arm = m[i + 2] - 1; b.ad = bd; } }
+    }
+    for (let i = 0; i < p.length; i += 3) for (const a of app) {          // painted arrows: up to 60 m before the junction, on the side that drives towards it
+      const dx = p[i] / 10 - a.x, dy = p[i + 1] / 10 - a.y, u = dx * a.ox + dy * a.oy, v = dx * a.rx + dy * a.ry; if (u > 6 && u < 60 && v > -2.5 && v < a.w + 1) a.pf.add(p[i + 2]);
+    }
+  }
+  const lf = W.d.kd && W.d.kd.litf || [], litf = (x, y) => { for (let i = 0; i < lf.length; i += 2) if (hyp(lf[i] / 10 - x, lf[i + 1] / 10 - y) < 1.4) return true; return false; };
+  for (const a of app) {
+    const { n, s, e, D, w, ox, oy, rx, ry, g } = a, st = s.st, two = st.lanes.length === 2, sg = -e.dir, T = d => e.dir > 0 ? d : s.len - d;          // sg: the side of the incoming lanes, as stripOff counts it
+    if (!a.arm && (a.unk || !kd) && st.c <= 1) a.arm = 1;                  // the survey does not tell the kind of mast in Mitte
+    const ln = (d, l0, l1, dm, col) => stripOff(GND.mark, s, Math.min(T(d), T(d + dm)), Math.max(T(d), T(d + dm)), (l0 + l1) / 2, Math.abs(l1 - l0) / 2, Y.zeb, col);
+    for (const d of [D, D + 2.75]) for (let k = -w + .5; k + .9 <= w - .3; k += 1.5) ln(d, k, k + .9, .25, cZeb);          // the crossing
+    const inner = st.sch ? 4.4 : st.tram && two ? st.lanes[0] - 1.65 : .3; ln(D + AMP.stop, sg * inner, sg * (w - .25), .45, cZeb);
+    const pf = a.pf, left = two && (pf.has(4) || pf.has(2));
+    if (two && s.len > D + AMP.stop + 14) {
+      const arrow = (l, k) => laneArrow(a.x + ox * (D + AMP.stop + 8.2) + rx * l, a.y + oy * (D + AMP.stop + 8.2) + ry * l, -ox, -oy, k, cZeb);
+      if (pf.size) { arrow(st.lanes[0], pf.has(4) ? 4 : pf.has(2) ? 2 : 1); arrow(st.lanes[1], pf.has(5) ? 5 : pf.has(3) ? 3 : 1); }
+    }
+    const at = (u, v) => [a.x + ox * u + rx * v, a.y + oy * u + ry * v], um = D + 3.6;
+    const spot = v => { for (const o of [.9, 1.6, 2.4]) { const q = at(um, v < 0 ? v - o : v + o), f = surfaceAt(q[0], q[1]); if (!(f.seg && f.seg.st.c < 4 && f.d < f.seg.st.w + .35) && !litf(q[0], q[1])) return { x: q[0], y: q[1], o }; } return null; };          // never out on another carriageway or inside an advertising column
+    const R = spot(w), Lf = spot(-w), base = { n, g, ox, oy, rx, ry };
+    if (R) {
+      const lane = two ? (left ? st.lanes[0] + 1.1 : (st.lanes[0] + st.lanes[1]) / 2) : st.lanes[0], len = a.arm ? clamp(w + R.o - lane, 2.8, 7.4) : 0;
+      W.masts.push({ ...base, x: R.x, y: R.y, k: a.arm, len });
+      W.heads.push({ ...base, x: R.x, y: R.y, h: 2.35, k: 0, u: .16 });
+      if (a.arm) { W.heads.push({ ...base, x: R.x - rx * len, y: R.y - ry * len, h: 4.75, k: 1, u: .1 }); if (left) W.heads.push({ ...base, x: R.x - rx * (len + .92), y: R.y - ry * (len + .92), h: 4.75, k: 2, u: .1 }); }
+      W.heads.push({ ...base, x: R.x - rx * .1, y: R.y - ry * .1, h: 2.2, k: 3, sd: -1, u: 0 });
+    }
+    if (Lf) { W.masts.push({ ...base, x: Lf.x, y: Lf.y, k: 0, len: 0, ped: 1 }); W.heads.push({ ...base, x: Lf.x + rx * .1, y: Lf.y + ry * .1, h: 2.2, k: 3, sd: 1, u: 0 }); }
+  }
+}
+/* an arrow in the lane, five metres long, pointing along (dx, dy): 1 ahead, 2 ahead and left, 3 ahead and right, 4 left, 5 right */
+function laneArrow(x, y, dx, dy, k, col) {
+  const gb = GND.isl, P = (f, l) => [x + dx * (f - 2.5) - dy * l, y + dy * (f - 2.5) + dx * l], tri = (...q) => { for (const p of q) { const v = P(p[0], p[1]); gb.v(v[0], v[1], Y.mark, col, 0, 0); } }, quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
+  const ahead = k < 4, sd = k === 2 || k === 4 ? 1 : k === 3 || k === 5 ? -1 : 0;
+  quad([0, -.09], [0, .09], [ahead ? 3.2 : 3, .09], [ahead ? 3.2 : 3, -.09]); if (ahead) tri([3.1, -.42], [3.1, .42], [5, 0]);
+  if (sd) { const f = ahead ? 1.5 : 2.9; quad([f - .5, 0], [f - .1, 0], [f + .25, sd * .5], [f - .1, sd * .5]); tri([f - .8, sd * .46], [f + .95, sd * .46], [f + .1, sd * 1.15]); }
 }
 function addLamp(x, y, main) {
   if (W.d.kd) { RW(); if (!main) RW(); return; }                                // the real lamps are known: see kdLamps (same random numbers spent)
@@ -4748,16 +4801,62 @@ function buildWorld() {
   for (const k in I) { I[k].small = k[0] === 'p' && !/^p(arked|litfass|schirm)/.test(k); I[k].build(SPAR ? /^parked/.test(k) ? LOD.near : LODMAX[k] || (k[0] === 'p' ? 190 : 0) : 0); }
   if (SPAR) farCars(); bakeStill();
   W.instCount = Object.keys(I).map(k => k + ':' + I[k].n).join(' ');
-  // signal heads: one instanced mesh, recoloured when the phase flips
-  const n = W.heads.length;
-  W.headMesh = new THREE.InstancedMesh(unit, MAT.iebox, n); W.headGlow = new THREE.InstancedMesh(plane, MAT.glow, n);
+  signalMeshes();
+}
+/* masts, arms and housings never change: one mesh per square of the map. The lamps are one picture sheet with every state on it; each head only knows
+   which field it shows, so all lights of the city are drawn in one go */
+function signalMeshes() {
+  const cM = C('#6d7773'), cH = C('#1d3a30'), cB = C('#0d1412'), S = 560, sq = new Map();
+  const gbAt = (x, y) => { const k = Math.floor((x - W.box.x0) / S) + ',' + Math.floor((y - W.box.y0) / S); let g = sq.get(k); if (!g) sq.set(k, g = new GB(false)); return g; };
+  const tube = (gb, m, pts, r0, r1) => {                                    // a pipe through [inwards, height] points, square, seen from every side
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [a0, h0] = pts[i], [a1, h1] = pts[i + 1], q = (p, r, su, sv) => { const j = Math.max(0, p - 1), l = Math.min(pts.length - 1, p + 1), tx = pts[l][0] - pts[j][0], th = pts[l][1] - pts[j][1], n = hyp(tx, th), a = pts[p][0] + th / n * r * su, h = pts[p][1] - tx / n * r * su; return [m.x - m.rx * a + m.ox * r * sv, m.y - m.ry * a + m.oy * r * sv, h]; };
+      const rr0 = lerp(r0, r1, i / (pts.length - 1)), rr1 = lerp(r0, r1, (i + 1) / (pts.length - 1)); for (const [u0, v0, u1, v1] of [[1, 1, -1, 1], [-1, 1, -1, -1], [-1, -1, 1, -1], [1, -1, 1, 1]]) { const A = q(i, rr0, u0, v0), B = q(i, rr0, u1, v1), E = q(i + 1, rr1, u1, v1), F = q(i + 1, rr1, u0, v0); gb.quad(A[0], A[1], A[2], B[0], B[1], B[2], E[0], E[1], E[2], F[0], F[1], F[2], cM); }
+    }
+  };
+  for (const m of W.masts) {
+    const gb = gbAt(m.x, m.y), L = m.len;
+    if (m.k === 2) tube(gb, m, [[0, 0], [0, 3.6], [.12, 4.35], [.5, 5.05], [1.1, 5.55], [1.9, 5.82], [L + .1, 5.95]], .1, .055);
+    else { tube(gb, m, [[0, 0], [0, m.k ? 6.3 : m.ped ? 3.2 : 3.7]], .085, .075); if (m.k) tube(gb, m, [[0, 5.55], [L + .1, 5.85]], .06, .05); }
+  }
+  const n = W.heads.length, face = new THREE.PlaneGeometry(1, 1), cell = new Float32Array(n * 2), lamp = new Float32Array(n * 4), box = [];
+  const M = W.headMesh = new THREE.InstancedMesh(face, MAT.amp, n), cars = W.heads.filter(h => h.k < 3), G = W.headGlow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), MAT.ampGlow, cars.length); let gi = 0;
   W.heads.forEach((h, i) => {
-    _dummy.position.set(h.x, 4.6, -h.y); _dummy.rotation.set(0, 0, 0); _dummy.scale.set(.6, 1.3, .6); _dummy.updateMatrix(); W.headMesh.setMatrixAt(i, _dummy.matrix);
-    _dummy.position.set(h.x, .4, -h.y); _dummy.scale.set(9, 1, 9); _dummy.updateMatrix(); W.headGlow.setMatrixAt(i, _dummy.matrix);
-    _col.set(0xff2020); W.headMesh.setColorAt(i, _col); W.headGlow.setColorAt(i, _col);
+    const ped = h.k === 3, nx = ped ? h.rx * h.sd : h.ox, ny = ped ? h.ry * h.sd : h.oy, tx = -ny, ty = nx, wd = ped ? .34 : h.k ? .46 : .4, H = ped ? .72 : 1.12, dp = .2, gb = gbAt(h.x, h.y);          // (nx, ny): where it looks; (tx, ty): to the right for whoever looks at it
+    const cx = h.x + nx * (h.u + dp / 2), cy = h.y + ny * (h.u + dp / 2), f = h.u + dp + .012; gb.box(cx, cy, h.h, dp, wd, H, Math.atan2(ny, nx), cH);
+    const N = ped ? 2 : 3, r = H / N * .4;                                 // a hood over every lamp
+    for (let j = 0; j < N; j++) { const hz = h.h + H * (j + .5) / N, P = (a, d) => [h.x + nx * d + tx * Math.cos(a) * r, h.y + ny * d + ty * Math.cos(a) * r, hz + Math.sin(a) * r]; for (const [a, b] of [[3.3, 2.2], [2.2, .94], [.94, -.16]]) { const A = P(a, f), B = P(b, f), E = P(b, f + .17), F = P(a, f + .17); gb.quad(A[0], A[1], A[2], B[0], B[1], B[2], E[0], E[1], E[2], F[0], F[1], F[2], cB); } }
+    const big = h.k === 1 || h.k === 2; _dummy.rotation.set(0, Math.atan2(nx, -ny), 0); _dummy.position.set(h.x + nx * f, h.h + H / 2, -(h.y + ny * f)); _dummy.scale.set(big ? .8 : wd, big ? 1.5 : H, 1); _dummy.updateMatrix(); M.setMatrixAt(i, _dummy.matrix);
+    if (!ped) { h.gi = gi; h.H = H; _dummy.position.set(h.x + nx * (f + .06), h.h + H / 2, -(h.y + ny * (f + .06))); _dummy.rotation.set(0, 0, 0); _dummy.scale.set(1, 1, 1); _dummy.updateMatrix(); G.setMatrixAt(gi++, _dummy.matrix); }
   });
-  W.headMesh.frustumCulled = W.headGlow.frustumCulled = false; scene.add(W.headMesh, W.headGlow);
+  face.setAttribute('cell', W.headCell = new THREE.InstancedBufferAttribute(cell, 2)); G.geometry.setAttribute('lamp', W.headLamp = new THREE.InstancedBufferAttribute(lamp.slice(0, cars.length * 4), 4));
+  for (const gb of sq.values()) { const m = new THREE.Mesh(gb.build(), MAT.flat), c = m.geometry.boundingSphere.center; sqAdd(m, c.x, -c.z, S, SPAR && { m, min: 0, max: 300 }); }
+  M.frustumCulled = G.frustumCulled = false; G.renderOrder = 3; scene.add(M, G);
   W.headState = new Int8Array(n).fill(-1);
+}
+/* the sheet: 8 x 2 fields. Above: lamps at the mast, then on the arm (with the white rim), each green, yellow, red, red with yellow. Below: the arrow to the left, then the men, red and green */
+function ampTex() {
+  return tex(512, 512, (g, w, h) => {
+    const cw = 64, ch = 256, ON = ['#38ff8a', '#ffc53a', '#ff3b30'], OFF = ['#0f3323', '#3a2c0c', '#3a1210'], sx = .46 / .8, sy = 1.12 / 1.5;
+    const lens = (x, y, rx, ry, c, on, arrow) => { g.save(); g.translate(x, y); g.scale(rx, ry); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fillStyle = arrow ? '#060a09' : c; g.fill();
+      if (on && !arrow) { const q = g.createRadialGradient(0, 0, .1, 0, 0, 1); q.addColorStop(0, 'rgba(255,255,255,.75)'); q.addColorStop(.6, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fill(); }
+      if (arrow) { g.fillStyle = c; g.beginPath(); g.moveTo(-.86, 0); g.lineTo(-.05, -.72); g.lineTo(-.05, -.24); g.lineTo(.8, -.24); g.lineTo(.8, .24); g.lineTo(-.05, .24); g.lineTo(-.05, .72); g.fill(); } g.restore(); };
+    const car = (c, r, st, arm, arrow) => {
+      const x = c * cw, y = r * ch; g.fillStyle = '#0a100e'; g.fillRect(x, y, cw, ch); if (arm) { g.strokeStyle = '#e4e8e4'; g.lineWidth = 5; g.strokeRect(x + 3.5, y + 5, cw - 7, ch - 10); }
+      const kx = arm ? sx : 1, ky = arm ? sy : 1, W0 = arm ? .46 : .4; for (let j = 0; j < 3; j++) { const on = st === 3 ? j > 0 : j === st, R = 1.12 / 3 * .42; lens(x + cw / 2, y + ch / 2 + (1 - j) * ch * ky / 3, R / W0 * cw * kx, R / 1.12 * ch * ky, on ? ON[j] : OFF[j], on, arrow); }
+    };
+    for (let i = 0; i < 4; i++) { car(i, 0, i, false); car(4 + i, 0, i, true); car(i, 1, i, true, true); }
+    /* the little men of Berlin: broad hat, short legs. Standing with the arms out, or off with a long step */
+    const man = (c, go) => {
+      const x = c * cw, y = ch; g.fillStyle = '#0a100e'; g.fillRect(x, y, cw, ch);
+      for (const up of [1, 0]) { const on = go ? !up : up; g.save(); g.translate(x + cw / 2, y + (up ? .25 : .75) * ch); g.scale(28, 28 * (.34 / .72) * 4); g.fillStyle = '#050807'; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill();
+        if (on) { g.fillStyle = g.strokeStyle = up ? ON[2] : ON[0]; g.lineCap = 'round'; const l = (w, ...p) => { g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
+          g.beginPath(); g.arc(0, -.5, .2, 0, 7); g.fill(); l(.12, -.3, -.62, .3, -.62); g.fillRect(-.18, -.86, .36, .24); l(.36, 0, -.12, 0, .2);
+          if (up) { l(.15, -.72, -.14, .72, -.14); l(.18, -.12, .3, -.12, .8); l(.18, .12, .3, .12, .8); } else { l(.15, -.5, .16, 0, -.18, .52, .06); l(.18, 0, .28, -.5, .74); l(.18, 0, .28, .3, .46, .5, .78); } }
+        g.restore(); }
+    };
+    man(4, false); man(5, true); g.fillStyle = '#0a100e'; g.fillRect(6 * cw, ch, 2 * cw, ch);
+  });
 }
 /* 0 = green, 1 = yellow, 2 = red for approach group g at node n */
 function lightState(n, g, t) {
@@ -4765,17 +4864,21 @@ function lightState(n, g, t) {
   if (g === 0) return p < 8 ? 0 : p < 10 ? 1 : 2;
   return p < 10 ? 2 : p < 18 ? 0 : 1;
 }
+/* what the lamps show: 3 = red and yellow, the last second before green. On foot (k 3): 5 = go, while the cars of this street have red, with time left to get across */
+function lampState(h, t) {
+  const s = lightState(h.n, h.g, t), p = (t + W.light[h.n] + (h.g ? 10 : 0)) % 20 - 10;          // p: seconds since red
+  return h.k === 3 ? (p > 1 && p < 6.5 ? 5 : 4) : s === 2 && p > 9 ? 3 : s;
+}
+const LAMPCOL = [[.1, 1, .42], [1, .7, .12], [1, .13, .1], [1, .3, .1]];
 function updateLights(t) {
-  let ch = false;
+  let ch = false; const c = W.headCell.array, l = W.headLamp.array;
   for (let i = 0; i < W.heads.length; i++) {
-    const h = W.heads[i], s = lightState(h.n, h.g, t);
-    if (s !== W.headState[i]) {
-      W.headState[i] = s; ch = true;
-      _col.set(s === 0 ? 0x25ff6a : s === 1 ? 0xffc21a : 0xff2a2a); W.headMesh.setColorAt(i, _col);
-      _col.multiplyScalar(.32); W.headGlow.setColorAt(i, _col);
-    }
+    const h = W.heads[i], s = lampState(h, t); if (s === W.headState[i]) continue;
+    W.headState[i] = s; ch = true; const j = i * 2;
+    if (h.k === 3) { c[j] = s; c[j + 1] = 0; continue; }
+    c[j] = h.k === 1 ? 4 + s : s; c[j + 1] = h.k === 2 ? 0 : 1; const q = LAMPCOL[s], o = h.gi * 4; l[o] = q[0]; l[o + 1] = q[1]; l[o + 2] = q[2]; l[o + 3] = ((s === 3 ? 1.6 : s) - 1) * h.H / 3;
   }
-  if (ch) { W.headMesh.instanceColor.needsUpdate = true; W.headGlow.instanceColor.needsUpdate = true; }
+  if (ch) W.headCell.needsUpdate = W.headLamp.needsUpdate = true;
 }
 
 /* ================= vehicles, traffic, trains, people ================= */
@@ -5229,7 +5332,7 @@ class Traf {
     else {
       const en = this.dir > 0 ? this.seg.b : this.seg.a;
       if (W.light[en] >= 0) {
-        const stopU = this.seg.len - (W.nodeR[en] + 5.4), dist = stopU - this.u;
+        const stopU = this.seg.len - (W.nodeR[en] + (this.seg.halt && this.seg.halt[en] ? 9.2 : 5.4)), dist = stopU - this.u;
         if (dist > -1.5 && dist < 16 && lightState(en, Math.abs(this.seg.dx) > Math.abs(this.seg.dy) ? 0 : 1, G.t) !== 0) target = Math.min(target, dist <= .6 ? 0 : Math.sqrt(9 * dist));
       }
     }
@@ -14131,7 +14234,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '4ee8aeb3bfb4';
+const FS_BUILD = '79b1efafe299';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
