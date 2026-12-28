@@ -96,7 +96,7 @@ const FD_BIG = { 'Revier übernommen': ['gehört jetzt euch'], 'Revier wackelt':
 function fdFeier(tag, title, text) { const k = FD_BIG[tag]; if (!k || CO.on) return; FD.fq.push([tag, title, k[0] || String(text || '').split(' · ')[0]]); if (!FD.fb) fdFeierNext(); }
 function fdFeierNext() {
   const q = FD.fq.shift(), el = $('fd-feier'); el.hidden = true; if (!q || !G.live) { FD.fb = false; FD.fq.length = 0; return; } FD.fb = true;
-  el.children[0].textContent = q[0]; el.children[1].textContent = q[1]; el.children[2].textContent = q[2]; el.style.setProperty('--fc', hex6(HOME_COL)); void el.offsetWidth; el.hidden = false;
+  el.children[0].textContent = q[0]; el.children[1].textContent = q[1]; el.children[2].textContent = q[2]; el.style.setProperty('--fc', hex6(HOME_COL)); el.className = G.rev && (G.rev.chase || G.rev.loot) || G.heat > 0 ? 'eng' : ''; void el.offsetWidth; el.hidden = false;
   const c = AU.ctx; if (c && c.state === 'running') [523, 659, 784, 1047].forEach((f, i) => tone(AU.fx, 'triangle', f, c.currentTime + i * .11, i > 2 ? .7 : .2, .2)); rumble(.3, .6, 300);
   setTimeout(fdFeierNext, 3300);
 }

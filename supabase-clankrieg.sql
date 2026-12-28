@@ -117,7 +117,7 @@ returns jsonb language sql immutable as $$
     'halten', 50,         -- Stärke nach einer erfolgreichen Verteidigung
     'erwischt', 25,       -- so viel erholt sich ein Revier, wenn der Angreifer erwischt wird
     'treffer', 8,         -- höchstens so viel Stärke kostet ein einzelner Treffer
-    'treffer_10min', 80,  -- und so viel insgesamt in zehn Minuten
+    'treffer_10min', 120, -- und so viel insgesamt in zehn Minuten (eine Nacht: ein sehr guter Fahrer soll sein erstes Revier in einem Zug holen können)
     'inaktiv_t', 7,       -- nach so vielen Tagen ohne Spiel fallen Reviere nach und nach an die Banden zurück
     'kasse_h', 20,        -- so viele Euro wirft ein Revier pro Stunde für seinen Boss ab
     'kasse_max_h', 24,    -- mehr als so viele Stunden passen nicht in die Kasse: wer einmal am Tag abholt, verschenkt nichts
@@ -167,6 +167,7 @@ $$;
 insert into public.ck_stadt (id, regeln, woche) values (1, public.ck_regeln(), public.ck_woche(now())) on conflict (id) do nothing;
 -- Die Stadt trägt ihre eigene Kopie der Regeln. Die Kasse fasst jetzt 24 statt 12 Stunden bei 20 statt 30 Euro: einmalig umstellen
 update public.ck_stadt set regeln = regeln || jsonb_build_object('kasse_h', 20, 'kasse_max_h', 24) where id = 1 and regeln->>'kasse_max_h' = '12' and regeln->>'kasse_h' = '30';
+update public.ck_stadt set regeln = regeln || jsonb_build_object('treffer_10min', 120) where id = 1 and regeln->>'treffer_10min' = '80';
 insert into public.ck_ecken (ecke, viertel) values
   ('mauer', 'gleim'), ('falk', 'gleim'), ('jahn', 'gleim'), ('arnim', 'gleim'),
   ('helmi', 'helm'), ('gethse', 'helm'), ('humann', 'helm'), ('sbahn', 'helm'),
