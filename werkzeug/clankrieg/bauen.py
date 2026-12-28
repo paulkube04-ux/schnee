@@ -330,6 +330,10 @@ exec(open(os.path.join(H, 'controller.py'), encoding='utf-8').read())          #
 exec(open(os.path.join(H, 'fahrt.py'), encoding='utf-8').read())          # the deciding run for a wobbling Revier; before the small things, whose stamp has to cover it
 exec(open(os.path.join(H, 'rekord.py'), encoding='utf-8').read())          # the two record laps, driven with the run from fahrt.py
 exec(open(os.path.join(H, 'faden.py'), encoding='utf-8').read())          # what to do next, the title page, the clan menu on a phone, the rules in five lines
+# 14. several clans at one Revier: a bar with their shares under its name on the big map (after faden.py, which puts its short label in the same loop)
+rep("    if (G.rvk && fdLabel(g, tx(r.cx, r.cy), r)) continue;\n", "    if (G.rvk) rvkBar(g, tx(r.cx, r.cy), r);\n    if (G.rvk && fdLabel(g, tx(r.cx, r.cy), r)) continue;\n")
+# and whoever makes it wobble for a clan with a larger share is told so, and is not offered the deciding run (after fahrt.py, which words that banner)
+rep("eure Zeit zu schlagen. Sonst bist du dort Boss.', 'kiez'); sfx('good'); EF.ask = { r, t: 3.5 };", "eure Zeit zu schlagen. ' + (res.fremd ? 'Sonst gehört es ' + rvkClanOf(res.sieger) + ', die hatten hier den größeren Anteil.' : res.sieger && res.sieger !== res.ich ? 'Sonst ist ' + res.sieger + ' dort Boss, von dort kam am meisten.' : 'Sonst bist du dort Boss.'), 'kiez'); sfx('good'); if (!res.fremd) EF.ask = { r, t: 3.5 };")
 exec(open(os.path.join(H, 'feinschliff.py'), encoding='utf-8').read())          # the small things: connection, second device, new version, clan menu
 
 os.makedirs(R + 'clans', exist_ok=True)

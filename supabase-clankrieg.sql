@@ -76,6 +76,7 @@ alter table public.ck_ecken add column if not exists knast_lauf int not null def
 alter table public.ck_ecken add column if not exists gast text;                 -- wer nach einem Gefallen darauf wartet, als dritter Läufer eingestellt zu werden
 alter table public.ck_ecken add column if not exists gast_at timestamptz;
 alter table public.ck_ecken add column if not exists fang int not null default 0;   -- was die Läufer erwischten Angreifern abgenommen und heimgebracht haben: liegt in der Kasse, bis der Boss abholt
+alter table public.ck_ecken add column if not exists anteil jsonb not null default '{}'::jsonb;   -- wer dieses Revier um wie viel geschwächt hat (Name: Punkte): daraus werden die Anteile je Clan
 alter table public.ck_ecken add column if not exists push_at timestamptz;       -- wann der Boss zuletzt aufs Handy gemeldet bekam, dass hier jemand abzieht
 -- Handy-Nachrichten (Web-Push): wer sie haben will, was noch hinausgeht, und die Schlüssel dafür
 create table if not exists public.ck_push_abo (
@@ -148,6 +149,7 @@ returns jsonb language sql immutable as $$
     'knast_chance', 20,   -- so viel Prozent je Läufer, dass die Polizei beim ersten Besuch des Tages einen mitnimmt
     'knast_t', 3,         -- nach so vielen Tagen kommt er von selbst frei
     'kaution', 300,       -- so viel kostet es, ihn an der Wache auszulösen
+    'anteile', 1,         -- 1: schwächen mehrere Clans ein Revier, bekommt es der Clan mit dem größten Anteil (0: wer den letzten Treffer setzt)
     'lauf_gast', 1,       -- 1: den dritten Läufer gibt es nur nach einem Gefallen im Kiez (0: er ist zu kaufen wie der zweite)
     'stufe2_eur', 500,    -- Preis der Sicherheitsstufe 2 (zwei Ticker)
     'stufe3_eur', 1200)   -- und der Stufe 3 (drei Ticker)
@@ -316,13 +318,13 @@ begin
       v_erbe := public.ck_erbe(e.angreifer, e.ecke);          -- der Angreifer selbst, oder wer aus seinem Clan noch Platz hat
       if v_erbe is not null then
         perform public.ck_gutschrift(e.ecke, f);
-        update public.ck_ecken set wem = v_erbe, halt = 100, wackelt = null, angreifer = null, seit = f, stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0, ruhe_at = null,
+        update public.ck_ecken set wem = v_erbe, halt = 100, wackelt = null, angreifer = null, anteil = '{}'::jsonb, seit = f, stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0, ruhe_at = null,
           schutz = f + make_interval(hours => public.ck_zahl(r.regeln, 'schutz_h')::int) where ecke = e.ecke;
         insert into public.ck_log (at, wer, art, ecke, ziel) values (f, v_erbe, 'faellt', e.ecke, e.wem);
         perform public.ck_push_clan(e.wem, null, 'Revier verloren', (public.ck_ecke_text(e.ecke)).n || ' ist gefallen. ' || v_erbe || ' ist dort jetzt Boss.', e.ecke, 43200);
         perform public.ck_push(v_erbe, 'Revier gehört dir', (public.ck_ecke_text(e.ecke)).n || ' ist gefallen, niemand hat verteidigt. Du bist dort jetzt Boss.', e.ecke, 43200);
       else
-        update public.ck_ecken set wackelt = null, angreifer = null, halt = public.ck_zahl(r.regeln, 'halten')::int, ruhe_at = f where ecke = e.ecke;
+        update public.ck_ecken set wackelt = null, angreifer = null, anteil = '{}'::jsonb, halt = public.ck_zahl(r.regeln, 'halten')::int, ruhe_at = f where ecke = e.ecke;
       end if;
     elsif b <= t then
       select q.name, q.p into v_clan, v_p from (
@@ -339,7 +341,7 @@ begin
     select ecke into x from public.ck_ecken where wem = s.name and wackelt is null order by halt, seit limit 1;
     if found then
       perform public.ck_gutschrift(x, t);
-      update public.ck_ecken set wem = null, aus = '{}'::jsonb, bunker_at = null, halt = 100, schutz = null, seit = t, stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0 where ecke = x;
+      update public.ck_ecken set wem = null, aus = '{}'::jsonb, anteil = '{}'::jsonb, bunker_at = null, halt = 100, schutz = null, seit = t, stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0 where ecke = x;
       insert into public.ck_log (at, wer, art, ecke) values (t, s.name, 'verfall', x);
     end if;
     update public.ck_spieler set verfall_at = t where name = s.name;
@@ -353,6 +355,29 @@ begin
   delete from public.ck_push_post where at < t - interval '12 hours';
   perform public.ck_push_los();
 end $$;
+
+-- Anteile: Wer ein Revier schwächt, sammelt dort Punkte für seinen Clan. Alle zusammen sind nie mehr, als dem Revier gerade fehlt:
+-- Erholt es sich, schrumpfen alle im gleichen Maß.
+create or replace function public.ck_anteil_norm(p_a jsonb, p_soll numeric)
+returns jsonb language sql immutable as $$
+  select case when p_soll <= 0 or p_a is null then '{}'::jsonb else coalesce((
+    select jsonb_object_agg(x.key, round(x.value::numeric * least(1, p_soll / nullif(t.s, 0)), 2))
+    from jsonb_each_text(p_a) x, (select sum(value::numeric) as s from jsonb_each_text(p_a)) t
+    where x.value::numeric * least(1, p_soll / nullif(t.s, 0)) >= 0.05), '{}'::jsonb) end
+$$;
+create or replace function public.ck_anteil_plus(p_a jsonb, p_nm text, p_d numeric)
+returns jsonb language sql immutable as $$
+  select case when coalesce((p_a->>p_nm)::numeric, 0) + p_d <= 0 then coalesce(p_a, '{}'::jsonb) - p_nm
+    else coalesce(p_a, '{}'::jsonb) || jsonb_build_object(p_nm, coalesce((p_a->>p_nm)::numeric, 0) + p_d) end
+$$;
+-- Die Anteile je Clan, der größte zuerst: Clan, Punkte und wer im Clan am meisten beigetragen hat. Der Clan des Besitzers zählt nicht mit.
+create or replace function public.ck_anteil_clans(p_a jsonb, p_ohne bigint)
+returns table (clan bigint, punkte numeric, top text) language sql stable security definer set search_path = public as $$
+  select s.clan, sum(x.value::numeric), (array_agg(s.name order by x.value::numeric desc, s.bei))[1]
+  from jsonb_each_text(coalesce(p_a, '{}'::jsonb)) x join public.ck_spieler s on s.name = x.key
+  where s.clan is not null and s.clan is distinct from p_ohne
+  group by s.clan order by 2 desc, s.clan
+$$;
 
 -- Der Stand der Stadt, wie ihn das Spiel abfragt
 create or replace function public.ck_bild(p_seit bigint)
@@ -369,7 +394,10 @@ returns jsonb language sql stable security definer set search_path = public as $
         'x', case when k.aus <> '{}'::jsonb then k.aus end, 'b', public.ck_sek(k.bunker_at),
         'j', case when public.ck_knast(k, r, now()) then jsonb_build_array(k.knast_lauf, public.ck_sek(k.knast_at)) end,
         'l', case when k.wem is not null then public.ck_sek(public.ck_lager_bis(k, r)) end,
-        'g', case when k.wem is not null and k.gast is not null and k.gast_at >= k.seit then k.gast end) order by k.ecke)
+        'g', case when k.wem is not null and k.gast is not null and k.gast_at >= k.seit then k.gast end,
+        'an', case when k.halt < 100 and k.anteil <> '{}'::jsonb and public.ck_zahl(r.regeln, 'anteile') >= 1 then
+          (select jsonb_agg(jsonb_build_array(a.clan, round(a.punkte)) order by a.punkte desc, a.clan)
+           from public.ck_anteil_clans(public.ck_anteil_norm(k.anteil, 100 - k.halt), (select o.clan from public.ck_spieler o where o.name = k.wem)) a where round(a.punkte) >= 1) end) order by k.ecke)
       from public.ck_ecken k join public.ck_stadt r on r.id = 1), '[]'::jsonb),
     'log', coalesce((select jsonb_agg(to_jsonb(l) order by l.id) from (select id, public.ck_sek(at) as at, wer, art, ecke, ziel, wert from public.ck_log where id > coalesce(p_seit, 0) order by id desc limit 40) l), '[]'::jsonb))
 $$;
@@ -469,6 +497,7 @@ end $$;
 create or replace function public.ck_treffer(p_name text, p_pin text, p_ecke text, p_d int)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare w record; r public.ck_stadt; s public.ck_spieler; g public.ck_spieler; e public.ck_ecken; d int; h int; t timestamptz := now(); art text := 'treffer'; voll boolean; sek numeric; beute int := 0; v_erbe text;
+  v_an jsonb; v_sieger text; v_clan bigint; v_teil numeric := 1;
 begin
   select * into w from public.ck_wer(p_name, p_pin);
   if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
@@ -491,31 +520,42 @@ begin
   h := greatest(0, e.halt - d);
   -- ein Boss hält nur so viele Reviere, ein Clan auch: wer voll ist, reicht das gewonnene an einen Clankollegen mit Platz weiter.
   -- Hat keiner Platz, bleibt es bei 1 % stehen
-  v_erbe := public.ck_erbe(w.nm, null);
+  -- Anteile: Jeder Treffer zählt für den Clan dessen, der ihn setzt. Fällt das Revier auf 0, bekommt es der Clan mit dem größten Anteil,
+  -- und dort der, von dem am meisten kam. Hat dieser Clan keinen Platz, entscheidet wie früher der letzte Treffer.
+  v_an := public.ck_anteil_plus(public.ck_anteil_norm(e.anteil, 100 - e.halt), w.nm, e.halt - h);
+  v_sieger := w.nm;
+  if h = 0 and public.ck_zahl(r.regeln, 'anteile') >= 1 then
+    select a.top into v_sieger from public.ck_anteil_clans(v_an, g.clan) a order by a.punkte desc, (a.clan = s.clan) desc, a.clan limit 1;
+    if v_sieger is null or public.ck_erbe(v_sieger, null) is null then v_sieger := w.nm; end if;
+    select coalesce(sum(a.punkte) filter (where a.clan = s.clan) / nullif(sum(a.punkte), 0), 1) into v_teil from public.ck_anteil_clans(v_an, g.clan) a;
+  end if;
+  select clan into v_clan from public.ck_spieler where name = v_sieger;
+  v_erbe := public.ck_erbe(v_sieger, null);
   voll := v_erbe is null;
   if h = 0 and voll then
     update public.ck_ecken set halt = 1, ruhe_at = t where ecke = p_ecke;
     art := 'voll';
   elsif h = 0 and e.wem is null then
-    update public.ck_ecken set wem = v_erbe, halt = 100, seit = t, ruhe_at = null, schutz = t + make_interval(hours => public.ck_zahl(r.regeln, 'schutz_h')::int) where ecke = p_ecke;
+    update public.ck_ecken set wem = v_erbe, halt = 100, seit = t, ruhe_at = null, anteil = '{}'::jsonb, schutz = t + make_interval(hours => public.ck_zahl(r.regeln, 'schutz_h')::int) where ecke = p_ecke;
     insert into public.ck_log (wer, art, ecke, ziel) values (w.nm, 'nimmt', p_ecke, case when v_erbe <> w.nm then v_erbe end);
-    if v_erbe <> w.nm then perform public.ck_push(v_erbe, 'Revier gehört dir', w.nm || ' hat ' || (public.ck_ecke_text(p_ecke)).n || ' geholt und es dir überlassen. Du bist dort jetzt Boss.', p_ecke, 43200); end if;
+    if v_erbe <> w.nm then perform public.ck_push(v_erbe, 'Revier gehört dir', w.nm || ' hat ' || (public.ck_ecke_text(p_ecke)).n || case when v_clan is distinct from s.clan then ' den letzten Stoß gegeben, aber von eurem Clan kam dort am meisten. Du bist dort jetzt Boss.' else ' geholt und es dir überlassen. Du bist dort jetzt Boss.' end, p_ecke, 43200); end if;
     art := 'nimmt';
   elsif h = 0 and exists (select 1 from public.ck_ecken k join public.ck_spieler o on o.name = k.wem join public.ck_spieler a on a.name = k.angreifer
-                          where k.wackelt is not null and o.clan is not distinct from g.clan and a.clan = s.clan) then
+                          where k.wackelt is not null and o.clan is not distinct from g.clan and a.clan = v_clan) then
     update public.ck_ecken set halt = 1, ruhe_at = t where ecke = p_ecke;       -- beim selben Clan wackelt immer nur ein Revier
     art := 'eine_reicht';
   elsif h = 0 then
     -- wer ein Revier zum Wackeln bringt, nimmt einen Teil der Kasse mit; der Rest bleibt dem Boss
-    sek := public.ck_kasse_sek(e, r, t) * public.ck_zahl(r.regeln, 'beute') / 100;
+    -- (bei mehreren Clans nur der Teil, der dem Anteil des eigenen Clans entspricht)
+    sek := public.ck_kasse_sek(e, r, t) * public.ck_zahl(r.regeln, 'beute') / 100 * v_teil;
     beute := floor(sek / 3600 * public.ck_kasse_rate(e, r, t))::int;
-    update public.ck_ecken set halt = 0, wackelt = t, angreifer = w.nm,
+    update public.ck_ecken set halt = 0, wackelt = t, angreifer = v_sieger, anteil = v_an,
       kasse_at = t - make_interval(secs => (public.ck_kasse_sek(e, r, t) - sek)::double precision) where ecke = p_ecke;
-    insert into public.ck_log (wer, art, ecke, ziel, wert) values (w.nm, 'wackelt', p_ecke, e.wem, beute);
-    perform public.ck_push_clan(e.wem, null, (public.ck_ecke_text(p_ecke)).n || ' wackelt!', w.nm || ' greift an. Ihr habt ' || public.ck_zahl(r.regeln, 'fall_h')::int || ' Stunden, es an der roten Säule zu verteidigen. Sonst ist es weg.', p_ecke, 43200);
+    insert into public.ck_log (wer, art, ecke, ziel, wert) values (v_sieger, 'wackelt', p_ecke, e.wem, beute);
+    perform public.ck_push_clan(e.wem, null, (public.ck_ecke_text(p_ecke)).n || ' wackelt!', v_sieger || ' greift an. Ihr habt ' || public.ck_zahl(r.regeln, 'fall_h')::int || ' Stunden, es an der roten Säule zu verteidigen. Sonst ist es weg.', p_ecke, 43200);
     art := 'wackelt';
   else
-    update public.ck_ecken set halt = h, ruhe_at = t where ecke = p_ecke;
+    update public.ck_ecken set halt = h, ruhe_at = t, anteil = v_an where ecke = p_ecke;
     -- jemand zieht im Revier eines Spielers ab: der Boss hört es auf dem Handy, höchstens alle 30 Minuten je Revier
     if e.wem is not null and (e.push_at is null or e.push_at < t - interval '30 minutes') then
       update public.ck_ecken set push_at = t where ecke = p_ecke;
@@ -523,7 +563,7 @@ begin
     end if;
   end if;
   perform public.ck_push_los();
-  return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false, 'art', art, 'beute', beute, 'erbe', v_erbe,
+  return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false, 'art', art, 'beute', beute, 'erbe', v_erbe, 'sieger', v_sieger, 'fremd', v_clan is distinct from s.clan,
     'clan_voll', (select count(*) from public.ck_ecken k join public.ck_spieler o on o.name = k.wem where o.clan = s.clan) >= public.ck_zahl(r.regeln, 'clan_rev_max'));
 end $$;
 
@@ -540,7 +580,7 @@ begin
   select * into r from public.ck_stadt where id = 1;
   select k.* into e from public.ck_ecken k join public.ck_spieler o on o.name = k.wem where k.ecke = p_ecke and o.clan = s.clan and k.wackelt is not null for update of k;
   if not found then return jsonb_build_object('err', 'zu_spaet'); end if;
-  update public.ck_ecken set halt = public.ck_zahl(r.regeln, 'halten')::int, wackelt = null, angreifer = null, ruhe_at = now() where ecke = p_ecke;
+  update public.ck_ecken set halt = public.ck_zahl(r.regeln, 'halten')::int, wackelt = null, angreifer = null, anteil = '{}'::jsonb, ruhe_at = now() where ecke = p_ecke;
   insert into public.ck_log (wer, art, ecke, ziel) values (w.nm, 'haelt', p_ecke, e.angreifer);
   perform public.ck_push(e.angreifer, 'Verteidigt', (public.ck_ecke_text(p_ecke)).n || ' bleibt bei ' || e.wem || '. ' || w.nm || ' war rechtzeitig da.', p_ecke, 43200);
   perform public.ck_push_los();
@@ -561,7 +601,7 @@ begin
   if not found or e.wem is not distinct from w.nm or exists (select 1 from public.ck_spieler o where o.name = e.wem and o.clan = s.clan) then return jsonb_build_object('err', 'ecke'); end if;
   if s.tat_at is not null and s.tat_at > now() - interval '2 seconds' then return jsonb_build_object('ok', true); end if;
   if e.wackelt is null and e.halt < 100 then
-    update public.ck_ecken set halt = least(100, e.halt + public.ck_zahl(r.regeln, 'erwischt')::int) where ecke = p_ecke;
+    update public.ck_ecken set halt = least(100, e.halt + public.ck_zahl(r.regeln, 'erwischt')::int), anteil = public.ck_anteil_plus(e.anteil, w.nm, -public.ck_zahl(r.regeln, 'erwischt')) where ecke = p_ecke;          -- sein Anteil schrumpft um das, was sich das Revier erholt
     if e.wem is not null then insert into public.ck_log (wer, art, ecke, ziel) values (w.nm, 'erwischt', p_ecke, e.wem); end if;
   end if;
   return jsonb_build_object('ok', true);
@@ -582,7 +622,7 @@ begin
   if not found or e.wem is null or e.wem = w.nm or exists (select 1 from public.ck_spieler o where o.name = e.wem and o.clan = s.clan) then return jsonb_build_object('err', 'ecke'); end if;
   if s.tat_at is not null and s.tat_at > now() - interval '2 seconds' then return jsonb_build_object('ok', true); end if;
   d := greatest(public.ck_zahl(r.regeln, 'erwischt')::int, least(greatest(coalesce(p_prozent, 0), 0), coalesce(s.tat_summe, 0)));
-  if e.wackelt is null and e.halt < 100 then update public.ck_ecken set halt = least(100, e.halt + d) where ecke = p_ecke; end if;
+  if e.wackelt is null and e.halt < 100 then update public.ck_ecken set halt = least(100, e.halt + d), anteil = public.ck_anteil_plus(e.anteil, w.nm, -d) where ecke = p_ecke; end if;
   update public.ck_spieler set tat_summe = 0 where name = w.nm;
   insert into public.ck_log (wer, art, ecke, ziel) values (w.nm, 'gestellt', p_ecke, e.wem);
   return jsonb_build_object('ok', true);
@@ -656,6 +696,7 @@ begin
   v := floor(sek / 3600 * public.ck_kasse_rate(e, r, t))::int;
   vf := floor(e.fang * pr)::int;
   update public.ck_ecken set bunker_at = t, fang = e.fang - vf, ruhe_at = t,
+    anteil = public.ck_anteil_plus(public.ck_anteil_norm(e.anteil, 100 - e.halt), w.nm, case when e.halt > 1 then e.halt - greatest(1, e.halt - public.ck_zahl(r.regeln, 'bunker_halt')::int) else 0 end),
     halt = case when e.halt > 1 then greatest(1, e.halt - public.ck_zahl(r.regeln, 'bunker_halt')::int) else e.halt end,
     kasse_at = t - make_interval(secs => (public.ck_kasse_sek(e, r, t) - sek)::double precision) where ecke = p_ecke;
   update public.ck_spieler set tat_at = t where name = w.nm;
@@ -745,7 +786,7 @@ begin
   if not found then return jsonb_build_object('err', 'nicht_boss'); end if;
   if e.stufe >= 3 then return jsonb_build_object('err', 'stufe_max'); end if;
   if e.stufe = 2 and public.ck_zahl((select regeln from public.ck_stadt where id = 1), 'lauf_gast') >= 1 and not (e.gast is not null and e.gast_at >= e.seit) then return jsonb_build_object('err', 'kein_gast'); end if;
-  update public.ck_ecken set stufe = e.stufe + 1, gast = case when e.stufe = 2 then null else gast end where ecke = p_ecke;
+  update public.ck_ecken set stufe = e.stufe + 1 where ecke = p_ecke;          -- der Gast bleibt eingetragen: Er ist jetzt der dritte Läufer und heißt auch so
   insert into public.ck_log (wer, art, ecke, wert) values (w.nm, 'ausbau', p_ecke, e.stufe + 1);
   return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false, 'stufe', e.stufe + 1);
 end $$;
@@ -817,10 +858,10 @@ begin
       order by (select count(*) from public.ck_ecken q where q.wem = o.name), o.bei limit 1;
     perform public.ck_gutschrift(k.ecke, now());
     if erbe is not null then update public.ck_ecken set wem = erbe, seit = now() where ecke = k.ecke;
-    else update public.ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0 where ecke = k.ecke;
+    else update public.ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, anteil = '{}'::jsonb, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0 where ecke = k.ecke;
     end if;
   end loop;
-  update public.ck_ecken set wackelt = null, angreifer = null, halt = public.ck_zahl(r.regeln, 'halten')::int, ruhe_at = now() where angreifer = x;
+  update public.ck_ecken set wackelt = null, angreifer = null, anteil = '{}'::jsonb, halt = public.ck_zahl(r.regeln, 'halten')::int, ruhe_at = now() where angreifer = x;
   update public.ck_spieler set clan = null where name = x;
   insert into public.ck_log (wer, art, ziel) values (x, 'clan_raus', c.name);
   if not exists (select 1 from public.ck_spieler where clan = c.id) then delete from public.ck_clans where id = c.id;
@@ -905,6 +946,7 @@ begin
 end $$;
 
 revoke all on function public.ck_erbe(text, text) from public, anon, authenticated;
+revoke all on function public.ck_anteil_norm(jsonb, numeric), public.ck_anteil_plus(jsonb, text, numeric), public.ck_anteil_clans(jsonb, bigint) from public, anon, authenticated;
 revoke all on function public.ck_regeln(), public.ck_zahl(jsonb, text), public.ck_woche(timestamptz), public.ck_sek(timestamptz), public.ck_wer(text, text), public.ck_gutschrift(text, timestamptz),
   public.ck_abgleich(), public.ck_bild(bigint), public.ck_rein(text, text),
   public.ck_kasse_sek(public.ck_ecken, public.ck_stadt, timestamptz), public.ck_kasse_eur(public.ck_ecken, public.ck_stadt, timestamptz),
@@ -1073,7 +1115,7 @@ begin
     update public.ck_fahrt_versuch set t = round(p_t, 2) where id = v.id;
     if offen and v.seite = 'v' and t < v.ziel then
       sieg := true;
-      update public.ck_ecken set halt = public.ck_zahl(r.regeln, 'halten')::int, wackelt = null, angreifer = null, ruhe_at = now() where ecke = e.ecke;
+      update public.ck_ecken set halt = public.ck_zahl(r.regeln, 'halten')::int, wackelt = null, angreifer = null, anteil = '{}'::jsonb, ruhe_at = now() where ecke = e.ecke;
       insert into public.ck_log (wer, art, ecke, ziel, wert) values (w.nm, 'haelt', e.ecke, e.angreifer, round((v.ziel - t) * 100)::int);
       perform public.ck_push(e.angreifer, 'Verteidigt', (public.ck_ecke_text(e.ecke)).n || ' bleibt bei ' || e.wem || '. ' || w.nm || ' war in der Entscheidungsfahrt schneller.', e.ecke, 43200);
     elsif offen and v.seite = 'a' and t < ((public.ck_fahrt_info(e, r, w.nm, 'a', false))->>'zeit')::numeric then

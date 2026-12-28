@@ -5,7 +5,7 @@
 \pset format unaligned
 create or replace function t_ok(what text, cond boolean) returns void language plpgsql as $$ begin if cond is not true then raise exception 'FEHLER: %', what; else raise notice 'ok: %', what; end if; end $$;
 truncate ck_log, ck_push_post, ck_push_abo, ck_push_tor; update ck_geheim set vapid_priv = null, vapid_pub = null, push_url = null, push_key = null, ping_at = null; delete from ck_spieler; delete from ck_clans; delete from saves;
-update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0, ruhe_at = null, aus = '{}'::jsonb, bunker_at = null, lager_at = null, knast_at = null, gast = null, gast_at = null;
+update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0, ruhe_at = null, aus = '{}'::jsonb, bunker_at = null, lager_at = null, knast_at = null, gast = null, gast_at = null, anteil = '{}'::jsonb;
 update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null, krone_bis = null;
 select schnee_register('Moritz','1234'), schnee_register('Paul','4321'), schnee_register('Kim','5555'), schnee_register('Lea','7777'), schnee_register('Max','1111'), schnee_register('Ida','2222');
 create temp table v (k text primary key, j jsonb);
@@ -238,7 +238,7 @@ insert into v values ('gf', ck_gefallen('Paul','4321','helmi',' <b>Kalle</b> '))
 select t_ok('Gefallen: der Name steht im Bild, ohne Unfug', (select x->>'g' = 'bKalleb' from jsonb_array_elements(j->'ecken') x where x->>'e' = 'helmi')) from v where k='gf';
 select t_ok('Gefallen: nur einer wartet', ck_gefallen('Paul','4321','helmi','Mehmet')->>'err' = 'gast_da');
 insert into v values ('gf2', ck_ausbau('Paul','4321','helmi'));
-select t_ok('dritter Läufer: eingestellt, der Platz am Posten ist wieder frei', (j->>'stufe')::int = 3 and (select gast is null and stufe = 3 from ck_ecken where ecke='helmi')) from v where k='gf2';
+select t_ok('dritter Läufer: eingestellt, er behält seinen Namen', (j->>'stufe')::int = 3 and (select gast = 'bKalleb' and stufe = 3 from ck_ecken where ecke='helmi') and (select x->>'g' = 'bKalleb' from jsonb_array_elements(j->'ecken') x where x->>'e' = 'helmi')) from v where k='gf2';
 select t_ok('Gefallen: bei drei Läufern ist kein Platz mehr', ck_gefallen('Paul','4321','helmi','Mehmet')->>'err' = 'kein_platz');
 update ck_ecken set stufe = 2, gast = null, gast_at = null, lager_at = null, knast_at = null where ecke='helmi';
 -- Beute: wer ein Revier zum Wackeln bringt, nimmt die halbe Kasse mit

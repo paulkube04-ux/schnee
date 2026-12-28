@@ -125,6 +125,30 @@ function rvkWhy(e) {
   return k.w ? 'wackelt' + (rvkMate(k.a) ? ', fällt ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) : '') : k.s && k.s > rvkNow() ? 'geschützt bis ' + rvkWhen(k.s) : k.o && me && rvkPup(me) ? 'für dich ab deiner ' + (w + 1) + '. Nacht' : '';
 }
 const rvkTag = e => CREWS[e.crew].kurz + (e.sv && e.sv.o ? ' · ' + e.sv.o : '') + ' · ' + (rvkWhy(e) || revHold(e) + ' %');
+/* what the runners are called: the third is whoever you did the favour for, and nobody else here bears that name */
+function rvkLaufName(e, i) {
+  const g = e.sv && e.sv.g, h = e.id.length * 3 + e.id.charCodeAt(0) + i * 3; if (i === 2 && g) return g;
+  const n = GENERIC[h % GENERIC.length]; return n === g ? GENERIC[(h + 1) % GENERIC.length] : n;
+}
+/* several clans at one Revier: each has its share of what the Revier has lost so far. At 0 % the clan with the largest share gets it */
+function rvkShares(e) {
+  const a = e && e.sv && e.sv.an, me = rvkMe(); if (!a || !a.length) return null;
+  return a.map(x => { const c = rvkClan(x[0]), mine = !!(me && me.clan === x[0]); return { n: mine ? 'ihr' : c ? c.name : '?', p: x[1], mine, col: mine ? HOME_COL : RVK_COL[c ? c.farbe : 7] || RVK_COL[0] }; });
+}
+/* in words, only when somebody else is in on it too: 'ihr 24 %, Wölfe 40 %' */
+function rvkShareTxt(e) { const s = rvkShares(e); return s && s.some(c => !c.mine) ? s.map(c => c.n + ' ' + c.p + ' %').join(', ') : ''; }
+/* said once, and again whenever somebody else takes the lead */
+function rvkShareSay(r) {
+  const s = rvkShares(r), t = rvkShareTxt(r); if (!t) return; RVK.lead = RVK.lead || {}; if (RVK.lead[r.id] === s[0].n) return; RVK.lead[r.id] = s[0].n;
+  toast(r.n + ': ' + t + '. Wer bei 0 % vorn liegt, bekommt das Revier.', s[0].mine ? 'good' : 'bad');
+}
+/* and as a bar under the name on the big map: the clans' colours from the left, what the Revier still holds stays dim */
+function rvkBar(g, q, r) {
+  const s = rvkShares(r); if (!s || !q) return; const w = 62, h = 5, x = Math.round(q[0] - w / 2), y = Math.round(q[1] + 17); let at = x;
+  g.fillStyle = 'rgba(11,14,26,.92)'; g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle = 'rgba(235,226,189,.25)'; g.fillRect(x, y, w, h);
+  for (const c of s) { const b = Math.min(x + w - at, w * c.p / 100); g.fillStyle = hex6(c.col); g.fillRect(at, y, b, h); at += b; }
+}
+const rvkClanOf = n => { const w = rvkWho(n), c = w && rvkClan(w.clan); return c ? c.name : 'ein anderer Clan'; };
 const rvkMineTxt = e => { const k = e.sv || {}; return (k.o === (RVK.st && RVK.st.ich) ? 'Du bist Boss' : 'Boss: ' + k.o) + (k.w ? ' · wackelt!' : k.h < 100 ? ' · ' + k.h + ' %' : ''); };
 /* one runner of the owner stands in every Revier you could take */
 function rvkRunners() {
@@ -299,10 +323,10 @@ function rvkLaufOff() { for (const id in RVK.lauf) { rvkLaufDrop(RVK.lauf[id]); 
 function rvkLaufSync() {
   if (!G.rvk || !G.live || !RVK.st || typeof W === 'undefined' || !W.spotSegs) { rvkLaufOff(); return; }
   for (const e of ECKEN) {
-    const k = e.sv || {}, n = k.o ? clamp(k.st || 1, 1, 3) : 0, foe = !!k.o && !rvkMate(k.o), key = n ? k.o + ':' + n + (foe ? ':f' + e.crew : '') : ''; let L = RVK.lauf[e.id];
+    const k = e.sv || {}, n = k.o ? clamp(k.st || 1, 1, 3) : 0, foe = !!k.o && !rvkMate(k.o), key = n ? k.o + ':' + n + (foe ? ':f' + e.crew : '') + (k.g ? ':' + k.g : '') : ''; let L = RVK.lauf[e.id];
     if (L && L.key === key) continue; if (L) { rvkLaufDrop(L); delete RVK.lauf[e.id]; } if (!n) continue;
     const col = foe ? (CREWS[e.crew] || {}).col || RVK_COL[7] : HOME_COL;
-    L = RVK.lauf[e.id] = { key, e, foe, list: [] }; for (let i = 0; i < n; i++) { const path = rvkLaufPath(e, i); if (path) L.list.push({ e, i, foe, path, fig: rvkLaufFig(col), mk: null, x: 0, y: 0, a: 0, still: false, loot: 1 + (Math.random() * 2 | 0), cash: Math.round(rnd(30, 95) / 5) * 5, name: GENERIC[(e.id.length * 3 + e.id.charCodeAt(0) + i * 3) % GENERIC.length] }); }
+    L = RVK.lauf[e.id] = { key, e, foe, list: [] }; for (let i = 0; i < n; i++) { const path = rvkLaufPath(e, i); if (path) L.list.push({ e, i, foe, path, fig: rvkLaufFig(col), mk: null, x: 0, y: 0, a: 0, still: false, loot: 1 + (Math.random() * 2 | 0), cash: Math.round(rnd(30, 95) / 5) * 5, name: rvkLaufName(e, i) }); }
   }
 }
 const RVK_LSEE = 170;          // from so far you make out the runners of another clan
@@ -419,10 +443,11 @@ async function rvkSend() {
   if (!G.rvk) return;
   if (res.err === 'netz' || res.err === 'zu_schnell') { RVK.q.unshift(it); RVK.sendT = res.err === 'netz' ? 8 : 3; return; }
   if (res.err) { RVK.t = 0; return; }                              // refused (protected meanwhile, already wobbling): the next state says why
-  rvkApply(res); rvkRunners();
+  rvkApply(res); rvkRunners(); if (res.art === 'treffer') rvkShareSay(r);
   if (it.lauf != null && r.sv && r.sv.o) rvkCall('ck_lauf_aus', { p_ecke: r.id, p_lauf: it.lauf }).then(r2 => { if (G.rvk && r2 && !r2.err) { rvkApply(r2); rvkRunners(); } });          // the one I robbed is out for a while, for everybody
   if (!G.live) return;
-  if (res.art === 'nimmt') { const v = 100, mate = res.erbe && res.erbe !== res.ich ? res.erbe : ''; G.money += v; G.stats.karEur += v; G.stats.took++; banner('Revier übernommen', r.n, '+' + eur0(v) + ' · ' + (mate ? 'Du hältst schon ' + rvkRule('boss_max') + ', Boss ist hier jetzt ' + mate + ' aus deinem Clan. ' : 'Du bist hier jetzt Boss. ') + rvkRule('schutz_h') + ' Stunden lang kann es euch niemand nehmen', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); saveGame(); }
+  if (res.art === 'nimmt' && res.fremd) { banner('Knapp daneben', r.n, 'Der letzte Treffer kam von dir, aber ' + rvkClanOf(res.erbe) + ' hatte hier den größeren Anteil. Boss ist dort jetzt ' + res.erbe + '.', 'kiez'); sfx('bad'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); }
+  else if (res.art === 'nimmt') { const v = 100, mate = res.erbe && res.erbe !== res.ich ? res.erbe : ''; G.money += v; G.stats.karEur += v; G.stats.took++; banner('Revier übernommen', r.n, '+' + eur0(v) + ' · ' + (mate && res.sieger && res.sieger !== res.ich ? 'Von ' + mate + ' kam hier am meisten, Boss ist jetzt ' + mate + ' aus deinem Clan. ' : mate ? 'Du hältst schon ' + rvkRule('boss_max') + ', Boss ist hier jetzt ' + mate + ' aus deinem Clan. ' : 'Du bist hier jetzt Boss. ') + rvkRule('schutz_h') + ' Stunden lang kann es euch niemand nehmen', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); saveGame(); }
   else if (res.art === 'wackelt') { const k = r.sv, b = Math.max(0, Math.round(+res.beute || 0)); if (b) { G.money += b; G.stats.karEur += b; } banner('Revier wackelt', r.n, (b ? '+' + eur0(b) + ' aus der Kasse. ' : '') + (k.o || 'Der Boss') + ' und sein Clan haben bis ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + ' Zeit, es zu verteidigen. Sonst bist du dort Boss.', 'kiez'); sfx('good'); if (G.rev.chase && G.rev.chase.rid === r.id) abzEnd(false); }
   else if (res.art === 'eine_reicht') toast(r.n + ' ist sturmreif. Aber bei diesem Clan wackelt schon ein Revier, und mehr als eins auf einmal geht nicht.');
   else if (res.art === 'voll') toast(r.n + ' ist sturmreif. Aber ' + (res.clan_voll ? 'euer Clan hält schon ' + rvkRule('clan_rev_max') + ' Reviere, mehr geht nicht.' : 'in deinem Clan hat gerade niemand mehr Platz für ein Revier.') + ' Gebt erst eins ab.');

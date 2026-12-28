@@ -86,8 +86,8 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('nach dem Gefallen: "Kalle einstellen" für 1.200 €', g1.g === 'Kalle' && g1.o1 === 'Kalle einstellen' && !g1.d1 && /1\.200/.test(g1.s1), g1);
   await shot(A, 'knast-6-einstellen');
   await A.evaluate(() => choose(1)); await A.waitForFunction("revById('gethse').sv.st === 3 && RVK.lauf.gethse && RVK.lauf.gethse.list.length === 3", null, { timeout: 12000 });
-  const g2 = await A.evaluate(() => ({ m: G.money, g: revById('gethse').sv.g || null, proH: rvkKasseH(revById('gethse').sv) }));
-  ok('eingestellt: drei Läufer, 1.200 € bezahlt, 40 € die Stunde', g2.m === 300 && !g2.g && g2.proH === 40 && sql("select stufe || ' ' || (gast is null)::int from ck_ecken where ecke = 'gethse'") === '3 1', g2);
+  const g2 = await A.evaluate(() => ({ m: G.money, g: revById('gethse').sv.g || null, proH: rvkKasseH(revById('gethse').sv), namen: RVK.lauf.gethse.list.map(r => r.name) }));
+  ok('eingestellt: drei Läufer, 1.200 € bezahlt, 40 € die Stunde, der dritte heißt Kalle und sonst keiner', g2.m === 300 && g2.proH === 40 && g2.namen[2] === 'Kalle' && g2.namen.filter(n => n === 'Kalle').length === 1 && sql("select stufe || ' ' || gast from ck_ecken where ecke = 'gethse'") === '3 Kalle', g2);
   await A.evaluate(() => { if (DLG) closeDialog(); toggleMap(); }); await A.waitForTimeout(1200); await shot(A, 'knast-7-karte'); await A.evaluate(() => { toggleMap(); });
   console.log(bad ? 'FEHLER: ' + bad : 'ALLES BESTANDEN'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('ABBRUCH', e.message.split('\n')[0]); process.exit(2); });
