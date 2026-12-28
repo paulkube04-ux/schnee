@@ -12,6 +12,11 @@ rep("rt = G.rt, nv = G.tg.nav;", "rt = G.rt, nv = G.rvk && FD.auto ? null : G.tg
 # calls from the Revier we are after, and what a hit there is worth
 rep("  for (let k = 0; k < 30; k++) {\n    const spot = randomSpot(), d = hyp(spot.x - PL.x, spot.y - PL.y); if (d < (near ? 160 : 240)", "  for (let k = 0; k < 30; k++) {\n    const spot = (G.rvk && !near && fdSpot(k)) || randomSpot(), d = hyp(spot.x - PL.x, spot.y - PL.y); if (d < (near ? 160 : 240)")
 rep("function rvkHit(r, d) {\n", "function rvkHit(r, d) {\n  d = fdHit(r, d);\n")
+# the gangs forgive (fdCars, fdHead): fewer cars at first, a head start, and what is worn down stays worn down
+rep("function abzStart(id, rid, n, T) {\n", "function abzStart(id, rid, n, T) {\n  n = fdCars(rid, n);\n")
+rep("if (G.rvk) rvkTicker(R.chase);", "if (G.rvk) { rvkTicker(R.chase); fdHead(R.chase); }")
+rep("    if (C.ram) { C.ram = false;", "    if (C.ram && G.t < (C.frei || 0)) C.ram = false; if (C.ram) { C.ram = false;")
+rep("  if (G.rvk) { if (rvkCan(r)) { P.rvh", "  if (fdGang(r)) { toast('Erwischt. ' + r.n + ' bleibt aber bei ' + revHold(r) + ' %.', 'bad'); return; }\n  if (G.rvk) { if (rvkCan(r)) { P.rvh")
 # a new player starts with a few packets in the boot: the first calls can be answered at once
 rep("  if (fresh) saveGame(false);\n", "  FD.said = false; if (fresh) { G.stock = Math.min(G.maxStock, Math.max(G.stock, 4)); saveGame(false); }\n")
 # the long message at the start of a night: the box says it better

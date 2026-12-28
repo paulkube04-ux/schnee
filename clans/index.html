@@ -12139,7 +12139,7 @@ function revTick(dt) {
     for (const c of C.cars) if (c.on && !c.leave) { any = true; near = Math.min(near, c.near); if (c.near < 8.5) close = true; }
     if (near < 45) C.met = true;                                     // shaking them off only counts once they have actually caught up
     C.far = C.met && near > (C.lose || 130) ? C.far + dt : 0;
-    if (C.ram) { C.ram = false; PL.vx *= .2; PL.vy *= .2; CAM.shake = .9; sfx('crash', .8); dlgAbzug(); return; }      // they got you: no running any more
+    if (C.ram && G.t < (C.frei || 0)) C.ram = false; if (C.ram) { C.ram = false; PL.vx *= .2; PL.vy *= .2; CAM.shake = .9; sfx('crash', .8); dlgAbzug(); return; }      // they got you: no running any more
     if (close && PL.speed() < 2.5) { C.box += dt; if (C.box > 1.2) { C.box = 0; dlgAbzug(); return; } } else C.box = 0;      // stopping is your own fault: same as being rammed
     if (!any) abzEnd(false); else if (C.t <= 0 || C.far > (C.loseT || 7)) abzEnd(true);
   }
@@ -12210,9 +12210,10 @@ function abzCars(id) {
   return cr.cars;
 }
 function abzStart(id, rid, n, T) {
+  n = fdCars(rid, n);
   const R = G.rev; if (R.chase) { R.chase.t = Math.max(R.chase.t, 30); return; }
   const cars = abzCars(id).filter(c => !c.loot).slice(0, n || 1); for (const c of cars) { c.leave = false; for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40, cars.length > 1 && c === cars[0]); }      // cars still driving off from the last chase turn round      // close by: they come from round the corner, and when there are several, one of them from ahead
-  R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false }; if (G.rvk) rvkTicker(R.chase);
+  R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false }; if (G.rvk) { rvkTicker(R.chase); fdHead(R.chase); }
   toast('Abzieher ' + CREWS[id].gen + ' sind hinter dir her. Häng sie ab!', 'bad'); sfx('heat');
 }
 const chaseOff = () => { $('chase-warn').hidden = true; $('chase-edge').hidden = true; };
@@ -12248,6 +12249,7 @@ function abzEnd(escaped) {
 /* caught by the gang: they win back 25 points in their territory */
 function abzLose(C) {
   const r = revById(C.rid); if (!r || revMine(r)) return;
+  if (fdGang(r)) { toast('Erwischt. ' + r.n + ' bleibt aber bei ' + revHold(r) + ' %.', 'bad'); return; }
   if (G.rvk) { if (rvkCan(r)) { P.rvh[r.id] = Math.min(100, revHold(r) + rvkRule('erwischt')); rvkCall('ck_erwischt', { p_ecke: r.id }); toast(r.n + ': ' + CREWS[r.crew].kurz + ' erholt sich auf ' + P.rvh[r.id] + ' %.', 'bad'); } return; }
   const h0 = revHold(r), h = Math.min(100, h0 + 25); if (h <= h0) return;
   P.rvh[r.id] = h; toast(r.n + ': Die Bande holt sich ein Viertel zurück. Sie hält wieder ' + h + ' %.', 'bad');
@@ -13377,7 +13379,7 @@ function rkPanel(add, btn) {
    ============================================================ */
 const FD = { ziel: '', now: null, auto: false, tag: null, said: false };
 const fdOn = () => !!(G.rvk && G.live && !G.over && P && RVK.st);
-const fdMine = () => ECKEN.filter(revMine);
+let fdMine = () => ECKEN.filter(revMine);
 /* a clan without any Revier: what the gangs hold falls twice as fast, so there is something to show for the first night */
 const fdFirst = r => !!G.rvk && !(r.sv && r.sv.o) && !fdMine().length;
 /* is there room for one more in my clan */
@@ -13406,7 +13408,8 @@ function fdStep() {
     if (hot) o.s = 'Erst abhängen';
     else if (ord && ord.qty <= G.stock) { o.s = 'Bestellung dort abliefern'; o.mk = ord.mk; }
     else if (runner) { o.s = 'Läufer abziehen'; o.mk = runner; }
-    else if (G.stock < 1) { o.s = 'Erst Ware holen'; o.mk = fdNear(POI.depot.map(d => d.mk)); }
+    else if (G.stock < 1 && G.money >= tickPrice(1)) { o.s = 'Erst Ware holen'; o.mk = fdNear(POI.depot.map(d => d.mk)); }
+    else if (G.stock < 1) { if (G.fare) o.s = 'Erst die Fahrt zu Ende'; else { o.s = 'Pleite: Fahrgast mitnehmen'; o.mk = fdNear(G.hails.map(h => h.mk)); } }
     else { o.s = 'Aufträge dort annehmen'; if (revAt(PL.x, PL.y) !== e) o.mk = { x: e.x, y: e.y, dot: 1 }; }
     return o;
   }
@@ -13441,9 +13444,15 @@ function fdSpot(k) {
 }
 /* a hit: this is the one we are after now; the first Revier counts double (the server takes 8 at most) */
 function fdHit(r, d) {
-  if (d > 0 && !revMine(r)) FD.ziel = r.id; if (!(d > 0) || !fdFirst(r)) return d;
+  if (d > 0 && !revMine(r)) { const z = ECKEN.find(e => e.id === FD.ziel); if (!z || revMine(z) || revHold(r) - d < revHold(z)) FD.ziel = r.id; }          // a hit elsewhere on the way does not take us off the one that is nearly ours
+  if (!(d > 0) || !fdFirst(r)) return d;
   if (!FD.said) { FD.said = true; toast('Euer erstes Revier: Alles zählt doppelt.', 'good'); } return Math.min(8, d * 2);
 }
+/* the gangs are the way in, so they forgive: they come with one car while the clan has nothing, one more for every Revier it holds (three at most),
+   they have to get into it first, and whoever is caught loses what he carries, not what he has worn down. Against other clans the full rules count */
+const fdGang = r => !!(G.rvk && r && !revMine(r) && !(r.sv && r.sv.o));
+const fdCars = (rid, n) => fdGang(revById(rid)) ? Math.min(n || 1, 1 + fdMine().length) : n;
+function fdHead(C) { if (!fdGang(revById(C.rid))) return; C.frei = G.t + 5; for (const c of C.cars) c.stun = Math.max(c.stun || 0, 3); }
 /* the receipt: what is left to do is what brings you back */
 function fdEnd() {
   const b = $('fd-end'); b.hidden = true; if (!G.rvk || !RVK.st) return; const e = ECKEN.find(x => x.id === FD.ziel), n = fdMine().length, h = e && !revMine(e) ? revHold(e) : 100;
@@ -13467,7 +13476,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = 'b911f0d0b39a';
+const FS_BUILD = 'e5ab2aa58edd';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */

@@ -8,7 +8,7 @@
    ============================================================ */
 const FD = { ziel: '', now: null, auto: false, tag: null, said: false };
 const fdOn = () => !!(G.rvk && G.live && !G.over && P && RVK.st);
-const fdMine = () => ECKEN.filter(revMine);
+let fdMine = () => ECKEN.filter(revMine);
 /* a clan without any Revier: what the gangs hold falls twice as fast, so there is something to show for the first night */
 const fdFirst = r => !!G.rvk && !(r.sv && r.sv.o) && !fdMine().length;
 /* is there room for one more in my clan */
@@ -37,7 +37,8 @@ function fdStep() {
     if (hot) o.s = 'Erst abhängen';
     else if (ord && ord.qty <= G.stock) { o.s = 'Bestellung dort abliefern'; o.mk = ord.mk; }
     else if (runner) { o.s = 'Läufer abziehen'; o.mk = runner; }
-    else if (G.stock < 1) { o.s = 'Erst Ware holen'; o.mk = fdNear(POI.depot.map(d => d.mk)); }
+    else if (G.stock < 1 && G.money >= tickPrice(1)) { o.s = 'Erst Ware holen'; o.mk = fdNear(POI.depot.map(d => d.mk)); }
+    else if (G.stock < 1) { if (G.fare) o.s = 'Erst die Fahrt zu Ende'; else { o.s = 'Pleite: Fahrgast mitnehmen'; o.mk = fdNear(G.hails.map(h => h.mk)); } }
     else { o.s = 'Aufträge dort annehmen'; if (revAt(PL.x, PL.y) !== e) o.mk = { x: e.x, y: e.y, dot: 1 }; }
     return o;
   }
@@ -72,9 +73,15 @@ function fdSpot(k) {
 }
 /* a hit: this is the one we are after now; the first Revier counts double (the server takes 8 at most) */
 function fdHit(r, d) {
-  if (d > 0 && !revMine(r)) FD.ziel = r.id; if (!(d > 0) || !fdFirst(r)) return d;
+  if (d > 0 && !revMine(r)) { const z = ECKEN.find(e => e.id === FD.ziel); if (!z || revMine(z) || revHold(r) - d < revHold(z)) FD.ziel = r.id; }          // a hit elsewhere on the way does not take us off the one that is nearly ours
+  if (!(d > 0) || !fdFirst(r)) return d;
   if (!FD.said) { FD.said = true; toast('Euer erstes Revier: Alles zählt doppelt.', 'good'); } return Math.min(8, d * 2);
 }
+/* the gangs are the way in, so they forgive: they come with one car while the clan has nothing, one more for every Revier it holds (three at most),
+   they have to get into it first, and whoever is caught loses what he carries, not what he has worn down. Against other clans the full rules count */
+const fdGang = r => !!(G.rvk && r && !revMine(r) && !(r.sv && r.sv.o));
+const fdCars = (rid, n) => fdGang(revById(rid)) ? Math.min(n || 1, 1 + fdMine().length) : n;
+function fdHead(C) { if (!fdGang(revById(C.rid))) return; C.frei = G.t + 5; for (const c of C.cars) c.stun = Math.max(c.stun || 0, 3); }
 /* the receipt: what is left to do is what brings you back */
 function fdEnd() {
   const b = $('fd-end'); b.hidden = true; if (!G.rvk || !RVK.st) return; const e = ECKEN.find(x => x.id === FD.ziel), n = fdMine().length, h = e && !revMine(e) ? revHold(e) : 100;
