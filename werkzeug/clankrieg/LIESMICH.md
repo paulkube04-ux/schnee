@@ -104,3 +104,7 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
 - Flüssige Mitspieler: Der Code steht in `online/index.html` (Block `<netz-gleiten>` und `netPos`/`netTell` dahinter), hier hängen nur Verfolger,
   Störsender und „steht im Menü“ daran. Rechentest ohne Browser: `node werkzeug/revierkampf/test-fluessig.js .` (Rucke, Abstand zur echten Stelle,
   Meldungen je Sekunde, vorher und jetzt). Eine Leitung wie in echt für die Browser-Tests: `VERZUG=60,60 node supabase-ersatz.js`.
+- Neuer Läufer über einen Gefallen (auch in `feinschliff.js`): Ist man Boss eines Reviers mit Stufe 2 und wartet dort noch niemand (`sv.g` leer),
+  braucht früh in der Nacht jemand aus dem Kiez Hilfe: der Gefallen aus der Karriere (abholen, absetzen ohne Polizei), Abholort im eigenen
+  Revier, höchstens zwei Anläufe pro Nacht. Geschafft: `ck_gefallen(p_ecke, p_wer)`; kennt der Server die Funktion noch nicht, wartet der Name
+  im Spielstand (`P.gef`) und geht später raus. Test: `test-gefallen.js` (legt sich eine Ersatzfunktion an und räumt sie weg).

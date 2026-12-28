@@ -6,6 +6,7 @@
    - a new version of the game: said in the menu, with a button that loads it
    - the clan menu: what happened in the city lately, who was here when, first steps for a clan without a Revier, the rules folded away
    - the name above another car carries his clan
+   - another runner through a favour: somebody in your Revier needs a lift, then waits at the post to be hired
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
@@ -44,7 +45,7 @@ function fsTick(dt) {
     FS.twT -= dt; if (up && FS.twT <= 0) { FS.twT = 12; netSend({ t: 'e', k: 'tw', b: FS.born }); }
   } else FS.wsT = 0;
   FS.verT -= dt; if (FS.verT <= 0) { FS.verT = 300; fsVer(); }
-  if (live) fsDayTick(dt); fsWake(live && G.mode === 'play'); fsChip();
+  if (live) { fsDayTick(dt); fsFavTick(dt); } fsWake(live && G.mode === 'play'); fsChip();
 }
 /* ---------- one account, one car ----------
    Two devices in the same account would be the same number on the wire, invisible to each other, and would overwrite each other's save.
@@ -95,6 +96,7 @@ function fsDay(q) {
   const def = fsDayDef(d, !!(q.seen && q.seen.taxiEnd)); return q.tag = { d, id: def.id, n: 0, ok: false, last: o.last || '', fl: o.fl | 0 };
 }
 function fsGoal() {
+  FS.favT = rnd(40, 90); FS.favN = 0;          // a night begins: the favour comes early
   const t = fsDay(P), def = FS_DAY.find(x => x.id === t.id) || FS_DAY[0]; FS.sPrev = def.s && G.stats ? G.stats[def.s] | 0 : null;
   G.goals = [{ tag: true, done: !!t.ok, g: { id: 'tag', t: def.t, n: def.n, s: def.s, v: () => P.tag ? P.tag.n : 0, pay: FS_PAY } }];
 }
@@ -124,6 +126,33 @@ function fsWeekPay() {
   const w = FS.wk; if (!w || !G.rvk || !G.live || !P || !P.rvk || P.wk === w.woche) return;
   if (w.wer.reduce((a, x) => a + (x.n | 0), 0) < w.ziel) return;
   P.wk = w.woche; earn(FS_WPAY); saveGame(); banner('Clan-Aufgabe geschafft', (rvkMyClan() || { name: 'Dein Clan' }).name, '+' + eur0(FS_WPAY) + ' für jeden im Clan. Sonntag 20 Uhr gibt es eine neue.', 'kiez');
+}
+/* ---------- another runner through a favour ----------
+   Where I am the boss, the Revier has two runners and nobody is waiting to be hired yet, somebody from the Kiez turns up early in the night and needs
+   a lift: the favour of the career (pick up in time, drop off without police on your tail), with the pick-up inside that Revier. Done, and the
+   person waits at the post to be hired (ck_gefallen keeps the name). Until the server knows that function the name waits in the save and goes out later. */
+const fsFavRev = () => { const me = RVK.st && RVK.st.ich; return (me && ECKEN.find(e => e.sv && e.sv.o === me && (e.sv.st | 0) === 2 && !e.sv.g && !(P.gef && P.gef.e === e.id))) || null; };
+function fsFavTick(dt) {
+  if (P.gef && !FS.gefBusy && performance.now() > (FS.gefT || 0)) fsFavSend();
+  if (G.fav || FS.favN >= 2 || G.race || G.heist || G.heat > 0 || DLG || (DUEL.rc && DUEL.rc.st !== 'asked') || (G.rev && (G.rev.atk || G.rev.chase))) return;
+  const e = fsFavRev(); if (!e) return; FS.favT -= dt; if (FS.favT > 0) return;
+  let s = null; for (let i = 0; i < 30 && !s; i++) { const q = spotNear(rnd(e.bb[0] + 30, e.bb[2] - 30), rnd(e.bb[1] + 30, e.bb[3] - 30)); if (q && revAt(q.x, q.y) === e && hyp(q.x - PL.x, q.y - PL.y) > 90 && !MK.some(m => hyp(m.x - q.x, m.y - q.y) < 40)) s = q; }
+  if (!s) { FS.favT = 20; return; }
+  const f = pick(FAVORS), r = routeBetween(PL.x, PL.y, s.x, s.y), T = Math.round(clamp((r ? r.dist : 500) / 7 + 30, 70, 150)); FS.favN++; FS.favT = rnd(240, 400);
+  G.fav = { f, stage: 'pick', t: T, T, spot: s, rvk: e.id }; G.fav.mk = mkMarker('favor', s, G.fav, 5.2);
+  sms(f.who, f.ask); sfx('good'); toast(f.who + ' braucht dich ' + e.in + '. Als Dank läuft ' + f.who + ' danach für dich.', 'good');
+  if (!G.gpsPick && !G.gpsMode) { G.gpsPick = G.fav.mk; G.routeT = 0; }
+}
+/* dropped off: the person is yours */
+function fsFavDone(F) {
+  const f = F.f, e = ECKEN.find(x => x.id === F.rvk); favOff(); FS.favN = 9; P.gef = { e: F.rvk, who: f.who }; sfx('good'); saveGame();
+  say(PL.x, PL.y, f.thanks.split('.')[0] + '.'); banner('Neuer Läufer', f.who, 'Einstellen an deinem Posten ' + (e ? e.in : 'im Revier') + '.', 'ach'); fsFavSend();
+}
+async function fsFavSend() {
+  const g = P.gef; if (!g || FS.gefBusy) return; FS.gefBusy = true; const r = await rvkCall('ck_gefallen', { p_ecke: g.e, p_wer: g.who }); FS.gefBusy = false; FS.gefT = performance.now() + 60000;
+  if (!G.rvk || !P || P.gef !== g) return;
+  if (r && r.err) { if (r.err !== 'netz' && r.err !== 'unbekannt' && r.err !== 'zu_schnell') { P.gef = null; saveGame(); } return; }          // refused for good (no longer the boss, somebody is waiting already): let it go
+  P.gef = null; if (r && r.ecken) { rvkApply(r); rvkRunners(); } saveGame();
 }
 /* ---------- the clan menu ---------- */
 function fsLine(l) {
