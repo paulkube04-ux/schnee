@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Gebaut aus werkzeug/clankrieg/zuzweit.html (bauen.py). Hülle für zwei Spieler an einem Rechner: zweimal das Spiel nebeneinander, jeder mit eigenem Konto. -->
+<!-- Gebaut aus werkzeug/clankrieg/zuzweit.html (bauen.py). Hülle für zwei Spieler an einem Rechner: zweimal das Spiel, nebeneinander oder übereinander, jeder mit eigenem Konto. -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090b14">
 <link rel="icon" href="../icon-192.png">
@@ -12,8 +12,8 @@
 :root { --ink: #090b14; --ivory: #ebe2bd; --dim: #a9a48c; --sodium: #ff9f43; --mint: #4be3a4; --red: #ff6b6b; --line: rgba(235, 226, 189, .28); --f-u: "Barlow Condensed", "Arial Narrow", sans-serif; --f-b: Barlow, system-ui, sans-serif; }
 * { box-sizing: border-box; } [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--ivory); font: 16px/1.4 var(--f-b); }
-#halves { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #000; }
-.half { position: relative; background: var(--ink); min-width: 0; } .half iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#halves { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #000; } #halves.quer { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+.half { position: relative; background: var(--ink); min-width: 0; min-height: 0; } .half iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .lost { position: absolute; z-index: 2; left: 50%; top: 12px; transform: translateX(-50%); width: max-content; max-width: 92%; padding: 8px 16px; font: 600 18px var(--f-u); background: rgba(9, 11, 20, .94); border: 1px solid var(--red); border-radius: 4px; }
 #setup { position: fixed; inset: 0; z-index: 5; overflow: auto; background: var(--ink); display: flex; flex-direction: column; align-items: center; padding: 28px 24px; }
 #setup > * { flex-shrink: 0; } #setup::before, #setup::after { content: ""; flex: 1; }
@@ -46,9 +46,10 @@ button:hover { border-color: var(--sodium); } button:focus-visible, input:focus-
 const CLOUD = { url: 'https://yjducxwjfspsvzignyqu.supabase.co', key: 'sb_publishable_8r6iNdD-_KAI4GcSnrEDzw_6lKjG4Gd' };
 const CLERR = { unbekannt: 'Diesen Namen gibt es noch nicht. Mit „Neues Konto“ anlegen.', falsche_pin: 'Falsche PIN.', gesperrt: 'Zu oft die falsche PIN. In 15 Minuten nochmal.', vergeben: 'Den Namen hat schon jemand.', name_format: 'Name: 3 bis 20 Zeichen, Buchstaben, Ziffern, Leerzeichen, - und _.', pin_format: 'PIN: 4 bis 8 Ziffern.', zu_gross: 'Der Spielstand ist zu groß.', netz: 'Keine Verbindung zum Server. Gespeichert wird auf diesem Gerät, online später.' };
 const CLKEY = 'schnee-online-online';
+const OPTKEY = 'schnee-online-opt';          // the settings of player one
 const $ = id => document.getElementById(id), KEEP = 'schnee-zz-spieler2', SES = 'schnee-zz-sitzung';
 const S = { 1: { n: 1, pad: -1, id: '', acc: null, ready: false, wait: true, fr: null }, 2: { n: 2, pad: -1, id: '', acc: null, ready: false, wait: true, fr: null } };
-let playing = false, prev = {}, focused = true, quitting = false;
+let quer = false, playing = false, prev = {}, focused = true, quitting = false;
 const load = (st, k) => { try { const a = JSON.parse(st.getItem(k) || 'null'); return a && a.n && a.p ? a : null; } catch (e) { return null; } };
 const put = (st, k, v) => { try { if (v) st.setItem(k, JSON.stringify(v)); else st.removeItem(k); } catch (e) { } };
 const native = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected);
@@ -67,6 +68,9 @@ window.ZZP = {
   keySet(v) { if (v) return; put(sessionStorage, SES, null); put(localStorage, KEEP, null); },
   full() { const d = document, el = d.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; if (d.fullscreenElement || d.webkitFullscreenElement || !rq) return Promise.resolve(); try { return Promise.resolve(rq.call(el, { navigationUI: 'hide' })).catch(() => { }); } catch (e) { return Promise.resolve(); } },
   ready(n) { S[n].ready = true; draw(); },
+  quer: () => quer,
+  // Einstellungen, Grafik: side by side or one above the other. It is one screen, so whoever changes it changes it for both
+  split(q) { quer = q; $('halves').classList.toggle('quer', q); for (const n of [1, 2]) try { S[n].fr.contentWindow.ZZ.split(q); } catch (e) { } draw(); },
   swap() { const a = S[1], b = S[2]; [a.pad, b.pad] = [b.pad, a.pad]; [a.id, b.id] = [b.id, a.id]; a.wait = b.wait = true; if ((a.pad < 0) !== (b.pad < 0)) ZZP.kb = a.pad < 0 ? 1 : 2; },
   async quit() { if (quitting) return; quitting = true; await Promise.all([1, 2].map(n => { try { const z = S[n].fr.contentWindow.ZZ; return z && z.save && z.save(); } catch (e) { return null; } })).catch(() => { }); location.href = './'; }
 };
@@ -95,7 +99,7 @@ const kind = id => /054c|sony|playstation|wireless controller|dualshock|dualsens
 function build() {
   for (const n of [1, 2]) {
     const c = document.createElement('div'); c.className = 'col'; c.id = 'c' + n;
-    c.innerHTML = '<h2>' + (n === 1 ? 'Links: Spieler 1' : 'Rechts: Spieler 2') + '</h2><form class="in"><input type="text" class="nm" maxlength="20" placeholder="Name" aria-label="Name" autocomplete="off" autocapitalize="off" spellcheck="false"><input type="password" class="pn" inputmode="numeric" maxlength="8" placeholder="PIN (4 bis 8 Ziffern)" aria-label="PIN" autocomplete="off">' + (n === 2 ? '<label class="keep"><input type="checkbox" class="kp"> Auf diesem Laptop angemeldet bleiben</label>' : '') + '<div class="row"><button type="submit">Einloggen</button><button type="button" class="nw">Neues Konto</button></div></form><div class="row acc"><span class="who"></span><button type="button" class="small out">Anderes Konto</button></div><p class="msg" role="status"></p><div class="lab">Steuerung</div><div class="row"><span class="pad"></span><button type="button" class="small sw"></button></div>';
+    c.innerHTML = '<h2></h2><form class="in"><input type="text" class="nm" maxlength="20" placeholder="Name" aria-label="Name" autocomplete="off" autocapitalize="off" spellcheck="false"><input type="password" class="pn" inputmode="numeric" maxlength="8" placeholder="PIN (4 bis 8 Ziffern)" aria-label="PIN" autocomplete="off">' + (n === 2 ? '<label class="keep"><input type="checkbox" class="kp"> Auf diesem Laptop angemeldet bleiben</label>' : '') + '<div class="row"><button type="submit">Einloggen</button><button type="button" class="nw">Neues Konto</button></div></form><div class="row acc"><span class="who"></span><button type="button" class="small out">Anderes Konto</button></div><p class="msg" role="status"></p><div class="lab">Steuerung</div><div class="row"><span class="pad"></span><button type="button" class="small sw"></button></div>';
     $('cols').append(c); const q = x => c.querySelector(x), go = fresh => login(n, q('.nm').value, q('.pn').value, fresh, n === 2 && q('.kp').checked);
     q('form').onsubmit = e => { e.preventDefault(); go(false); }; q('.nw').onclick = () => go(true); q('.out').onclick = () => logout(n);
     q('.sw').onclick = () => { ZZP.swap(); draw(); };
@@ -105,7 +109,7 @@ const steer = n => S[n].pad >= 0 ? kind(S[n].id) : ZZP.kb === n && S[3 - n].pad 
 function draw() {
   for (const n of [1, 2]) {
     const s = S[n], q = x => $('c' + n).querySelector(x), t = steer(n);
-    q('form').hidden = !!s.acc; q('.acc').hidden = !s.acc; q('.who').textContent = s.acc ? s.acc.n : ''; q('.pn').value = s.acc ? '' : q('.pn').value;
+    q('h2').textContent = (quer ? ['Oben', 'Unten'] : ['Links', 'Rechts'])[n - 1] + ': Spieler ' + n; q('form').hidden = !!s.acc; q('.acc').hidden = !s.acc; q('.who').textContent = s.acc ? s.acc.n : ''; q('.pn').value = s.acc ? '' : q('.pn').value;
     q('.msg').textContent = s.err || (s.acc ? (s.ready ? 'Bereit.' : 'Die Stadt wird gebaut …') : n === 2 ? 'Mit deinem Konto aus dem Spiel, oder ein neues anlegen.' : ''); q('.msg').className = 'msg' + (s.err && !s.busy ? ' bad' : s.acc && s.ready ? ' ok' : '');
     q('.pad').textContent = t || 'Drück eine Taste auf deinem Controller'; q('.pad').className = 'pad' + (t ? ' ok' : ''); q('.sw').textContent = 'Tauschen'; q('.sw').hidden = n !== 1 || (S[1].pad < 0 && S[2].pad < 0);
   }
@@ -118,7 +122,7 @@ function go() {
   S[ZZP.kb].fr.focus();
 }
 
-/* ---------- controllers: whoever presses first sits on the left. With only one, „Tauschen“ gives it to the right and the keyboard to the left ---------- */
+/* ---------- controllers: whoever presses first is player one (left or top). With only one, „Tauschen“ gives it to player two and the keyboard to player one ---------- */
 function tick() {
   requestAnimationFrame(tick); const list = native(), now = {}; let ch = false;
   for (const n of [1, 2]) { const s = S[n]; if (s.pad >= 0 && !list.some(g => g.index === s.pad)) { s.was = s.pad; s.pad = -1; s.gone = true; ch = true; } }
@@ -132,6 +136,7 @@ function tick() {
 }
 for (const t of ['keydown', 'keyup']) addEventListener(t, e => { if (playing && !e.ctrlKey && !e.metaKey && !e.altKey && !/^F\d/.test(e.key)) { e.preventDefault(); ZZP.key(e); } });
 $('go').onclick = go; $('back').onclick = () => { location.href = './'; };
+try { quer = !!JSON.parse(localStorage.getItem(OPTKEY) || '{}').quer; } catch (e) { } $('halves').classList.toggle('quer', quer);
 build(); S[1].acc = load(localStorage, CLKEY); { const a = load(sessionStorage, SES), b = load(localStorage, KEEP); S[2].acc = a || b; } if (S[1].acc && S[2].acc && S[1].acc.n.toLowerCase() === S[2].acc.n.toLowerCase()) S[2].acc = null;
 for (const n of [1, 2]) if (S[n].acc) {          // a remembered account: build right away, and check meanwhile whether its PIN still fits
   start(n); const a = S[n].acc; rpc('ck_stand', { p_name: a.n, p_pin: a.p, p_seit: 0 }).then(r => { if (r && CLERR[r.err] && r.err !== 'netz' && S[n].acc === a && !playing) { logout(n); S[n].err = CLERR[r.err]; draw(); } });

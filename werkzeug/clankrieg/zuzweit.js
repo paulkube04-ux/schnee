@@ -28,6 +28,7 @@ function zzBoot() {
   if (!ZZ) return;
   document.documentElement.classList.add('zz'); ZZ.styles();
   if (!SPAR) { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); resize(); }          // two cities on one graphics card
+  OPT.quer = ZZ.host.quer(); ZZ.split = q => { OPT.quer = q; saveOpt(); splitShow(); }; splitShow();          // the frame around both halves decides, see splitSet
   ZZ.wake = () => { auInit(); }; ZZ.save = zzSave; ZZ.name = () => CL.name; ZZ.live = () => G.live;
   if (CL.name) rvkMenu();
   ZZ.host.ready(ZZ.n);
