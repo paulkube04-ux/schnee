@@ -13410,7 +13410,7 @@ function ckTip(it) { sms('Kurz erklärt', it.t + ': ' + it.l.join(' ')); }
 /* over the map, the menu and the workshop: that the city goes on, and who is coming. The messages of the street show there as well */
 /* the race bar and the rows of the running job share the bottom of the screen: the bar goes on top of them */
 function ckLift() {
-  if ((CK.lt = (CK.lt || 0) + 1) % 6) return; const j = $('job').getBoundingClientRect(), row = [...$('job').children].some(e => e.offsetHeight), up = row && !$('duel-bar').hidden, y = up ? Math.round(innerHeight - j.top + 8) + 'px' : '';
+  if ((CK.lt = (CK.lt || 0) + 1) % 6) return; const row = [...$('job').children].some(e => !e.hidden), up = row && !$('duel-bar').hidden, y = up ? Math.round(innerHeight - $('job').getBoundingClientRect().top + 8) + 'px' : '';
   document.body.classList.toggle('ck-job', row); document.body.classList.toggle('ck-lift', up); if (CK.ly !== y) { CK.ly = y; $('duel-bar').style.bottom = y; }
 }
 function ckFrame() {
@@ -13899,7 +13899,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '6d73d9ca4068';
+const FS_BUILD = '5cd194434aac';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
