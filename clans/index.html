@@ -392,7 +392,7 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 /* controller: a visible focus and a cursor on the big map */
 /* controller: the chosen option gets a thick yellow frame inside the button (never cut off by a scrolling box), a dark edge so it shows on light
    and dark buttons alike, a glow and a little more brightness. Checkboxes light up their whole row. */
-body.padui button:focus, body.padui summary:focus, body.padui input[type=range]:focus { outline: none; box-shadow: inset 0 0 0 3px #ffd23d, inset 0 0 0 5px rgba(9, 11, 20, .85), 0 0 0 2px #ffd23d, 0 0 18px 4px rgba(255, 210, 61, .55) !important; filter: brightness(1.15); }
+body.padui button:focus, body.padui summary:focus, body.padui a:focus, body.padui textarea:focus, body.padui input:focus { outline: none; box-shadow: inset 0 0 0 3px #ffd23d, inset 0 0 0 5px rgba(9, 11, 20, .85), 0 0 0 2px #ffd23d, 0 0 18px 4px rgba(255, 210, 61, .55) !important; filter: brightness(1.15); }
 body.padui input[type=checkbox]:focus { outline: 3px solid #ffd23d; outline-offset: 2px; }
 .o-check { padding: 6px 8px; margin: 0 -8px; border-radius: 6px; }
 body.padui .o-check:focus-within { background: rgba(255, 210, 61, .14); box-shadow: inset 0 0 0 3px #ffd23d; }
@@ -623,6 +623,15 @@ html.zz #hud > :not(.arrow):not(#bubbles):not(#pops):not(#touch) { zoom: .74; } 
 body.ck-over > #toasts { position: fixed !important; top: 52px !important; left: 50% !important; right: auto !important; bottom: auto !important; transform: translateX(-50%) !important; align-items: center !important; width: min(560px, 80vw) !important; z-index: 73; pointer-events: none; }
 body.ck-map #ck-chip { top: 54px; } body.ck-map > #toasts { top: 94px !important; }
 body.ck-over .screen { backdrop-filter: none; }
+#ck-kb { z-index: 95; } #ck-kb .pbox { width: min(720px, 100%); } #ck-kb-v { min-height: 44px; margin: 4px 0 14px; padding: 6px 12px; border: 1px solid var(--mint); border-radius: 4px; font: 600 24px/32px var(--f-u); color: var(--ivory); white-space: pre; overflow: hidden; }
+#ck-kb-k div { display: flex; gap: 6px; margin-bottom: 6px; } #ck-kb-k button { flex: 1; max-width: 90px; min-height: 44px; font: 600 20px var(--f-u); border: 1px solid var(--line); border-radius: 4px; background: rgba(235, 226, 189, .06); color: var(--ivory); } #ck-kb .p-btns { margin-top: 12px; } #ck-kb-up.on { border-color: var(--mint); color: var(--mint); }
+#ck-kb { align-items: center; justify-content: center; background: rgba(8, 10, 20, .8); padding: 16px; } #ck-kb .pbox { background: #0d101e; }
+body.touch .pbox button, body.touch .pbox summary, body.touch .los-card button { min-height: calc(34px / var(--dz, 1)); } body.touch .pbox summary { display: flex; align-items: center; } body.touch .pbox input[type=range] { min-height: calc(30px / var(--dz, 1)); }
+body.touch .gpanel button { min-height: calc(34px / var(--hz, 1)); min-width: calc(34px / var(--hz, 1)); } body.touch .g-sw { gap: calc(9px / var(--hz, 1)); } body.touch .g-sw button { width: calc(34px / var(--hz, 1)); height: calc(34px / var(--hz, 1)); }
+body.touch #duel-bar { width: calc(100vw - 424px); } body.touch #duel-bar > * { max-width: 100%; } body.touch #duel-cap { white-space: normal; text-align: center; max-width: 280px; } body.touch #duel-btn { padding: 6px 14px 7px; font-size: 16px; min-width: 0; white-space: normal; line-height: 1.12; }
+body.touch #phone #ph-offer { grid-template-columns: minmax(0, 1fr) auto; }          /* the red line about foreign ground used to push the button for no off the card */
+@media (max-height: 430px) { body.touch #g-stats { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 1px; } body.touch #g-stats .g-stat { grid-template-columns: 1fr auto; } body.touch #g-stats .g-stat i { display: none; } body.touch #g-close { min-height: calc(34px / var(--hz, 1)); padding-top: 4px; padding-bottom: 4px; } body.touch .gpanel { gap: 6px; top: 6px; bottom: 6px; } }
+body.ck-job #net-chip { display: none; } body.touch.ck-lift #touch #t-use { right: 14px; bottom: 182px; }
 .rvk-row.ef-row { margin: 0 0 6px; padding: 9px 12px; border: 1px solid rgba(255, 210, 61, .45); border-radius: 6px; background: rgba(255, 210, 61, .06); } .rvk-row.ef-v { border-color: rgba(255, 59, 59, .6); background: rgba(255, 59, 59, .1); }
 body.efmode #sign, body.efmode #rvk-alarm, body.efmode #net-chip, body.efmode #t-mate, body.efmode #t-phone { display: none !important; }          /* nothing on the screen that has to wait anyway */
 #ziel-b { height: 5px; margin-top: 6px; border-radius: 3px; background: rgba(235, 226, 189, .14); overflow: hidden; } #ziel-b[hidden] { display: none; } #ziel-f { display: block; height: 100%; margin: 0; background: var(--sodium); transition: width .4s; }
@@ -881,7 +890,8 @@ body.touch #kit-c i { width: 22px; height: 16px; } body.touch #mate-c i { width:
 /* the buttons on the right: Gas and Bremse as before, Mate right above Gas, the phone above Bremse */
 body.touch #touch [data-k=kit] { display: none; }
 body.touch #touch [data-k=turbo] { right: 35px; bottom: 120px; }
-#t-phone { display: none; }
+#t-phone, #t-horn { display: none; }
+body.touch #touch #t-horn { display: block; left: 22px; bottom: 126px; width: 54px; height: 54px; }
 body.touch #t-phone { display: flex; align-items: center; justify-content: center; right: 140px; bottom: 116px; width: 50px; height: 50px; border-radius: 13px; background: rgba(11, 14, 26, .85); border: 1px solid rgba(235, 226, 189, .35); }
 #t-phone span { font-size: 27px; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
 #t-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #ff3b30; color: #fff; font: 700 12px/20px var(--f-b); font-style: normal; text-align: center; box-shadow: 0 0 0 2px #0b0e1a; }
@@ -1042,8 +1052,8 @@ body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
   <div id="touch">
     <div id="t-steer"><div id="t-knob"></div><span>lenken</span></div>
     <button type="button" data-k="gas">Gas</button><button type="button" data-k="brake">Bremse<small>Drift</small></button>
-    <button type="button" data-k="use" id="t-use">Aktion</button><button type="button" data-k="turbo" id="t-mate">Mate<small id="t-mate-n"></small></button><button type="button" data-k="kit">Koffer</button><button type="button" data-k="phone" id="t-phone" aria-label="Handy öffnen"><span aria-hidden="true">📱</span><i id="t-badge" hidden></i></button>
-    <div class="t-top-r"><button type="button" data-k="pause">Pause</button><button type="button" data-k="map">Karte</button><button type="button" data-k="cam">Kamera</button><button type="button" data-k="radio">Radio</button><button type="button" data-k="cancel">Abbruch</button></div>
+    <button type="button" data-k="use" id="t-use">Aktion</button><button type="button" data-k="turbo" id="t-mate">Mate<small id="t-mate-n"></small></button><button type="button" data-k="kit">Koffer</button><button type="button" data-k="horn" id="t-horn">Hupe</button><button type="button" data-k="phone" id="t-phone" aria-label="Handy öffnen"><span aria-hidden="true">📱</span><i id="t-badge" hidden></i></button>
+    <div class="t-top-r"><button type="button" data-k="pause">Menü</button><button type="button" data-k="map">Karte</button><button type="button" data-k="cam">Kamera</button><button type="button" data-k="radio">Radio</button><button type="button" data-k="cancel">Abbruch</button></div>
   </div>
 </div>
 <div id="rm-done1" class="rm-done" hidden><div class="rd-card"><div class="rd-h">Im Ziel</div><div class="rd-p"></div><div class="rd-s"></div></div></div>
@@ -1076,6 +1086,8 @@ body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
 </div>
 
 <div id="ck-chip" role="status" hidden></div>
+<div id="ck-kb" class="screen" hidden><div class="pbox"><div class="lab" id="ck-kb-t"></div><div id="ck-kb-v"></div><div id="ck-kb-k"></div>
+  <div class="p-btns"><button type="button" id="ck-kb-up" class="add">Groß</button><button type="button" id="ck-kb-sp">Leerzeichen</button><button type="button" id="ck-kb-del">Löschen</button><button type="button" id="ck-kb-ok">Fertig</button></div></div></div>
 <div id="talk" hidden>
   <canvas id="talk-face" width="320" height="320"></canvas>
   <div class="talk-b">
@@ -7814,7 +7826,7 @@ function bindBuild() { KBMAP = {}; for (const a in OPT.kb) for (const c of OPT.k
 /* the key or button for an action, named for whatever you are playing with right now */
 function hint(a) {
   if (CTX2) { const g = coopPad(), k = g ? padKind(g.id) : 'xbox', b = { up: 'r2', down: 'l2', hb: 'l2', use: 'a', horn: 'b', turbo: 'l1', kit: 'x', yes: 'up', no: 'down' }[a]; return b ? PLBL[k][b] || b : '–'; }      // player two's buttons are fixed, see coopStep
-  if (TCH.on && !PAD.act) { const t = { up: 'Gas', down: 'Bremse', hb: 'Bremse', left: 'Lenkrad', right: 'Lenkrad', use: 'Öffnen', turbo: 'Mate', kit: 'Werkzeug oben rechts', map: 'Minikarte', radio: 'Handy', cam: 'Einstellungen', pause: 'Pause', yes: 'Annehmen', no: 'Ablehnen', cancel: 'Abbrechen' }[a]; return t ? '„' + t + '“' : '–'; }      // phone: the names on the buttons
+  if (TCH.on && !PAD.act) { const t = { up: 'Gas', down: 'Bremse', hb: 'Bremse', left: 'Lenkrad', right: 'Lenkrad', use: 'Öffnen', turbo: 'Mate', kit: 'Werkzeug oben rechts', map: 'Minikarte', radio: 'Handy', horn: 'Hupe', cam: 'Einstellungen', pause: 'Menü', yes: 'Annehmen', no: 'Ablehnen', cancel: 'Abbrechen' }[a]; return t ? '„' + t + '“' : '–'; }      // phone: the names on the buttons
   if (PAD.act) { const b = OPT.pad[a]; return b ? PLBL[PAD.kind][b] || b : a === 'left' || a === 'right' ? PLBL[PAD.kind].ls : '–'; } return keyName(OPT.kb[a][0]); }
 function refreshHints() {
   for (const el of document.querySelectorAll('[data-act]')) el.textContent = hint(el.dataset.act);
@@ -7956,17 +7968,17 @@ function initInput() {
   addEventListener('pointerdown', e => {
     if (e.target.closest('button, input, .panel, #mapwrap, #touch, .gpanel, #dialog, .screen, #bigmap, #talk')) return;
     if (G.mode === 'garage') cd = { x: e.clientX, y: e.clientY, id: e.pointerId, gar: dgAt(e) };
-    else if (G.mode === 'play' && e.pointerType !== 'touch') { cd = { x: e.clientX, y: e.clientY, id: e.pointerId }; CAM.drag = true; }
+    else if (G.mode === 'play' && !cd) { cd = { x: e.clientX, y: e.clientY, id: e.pointerId }; CAM.drag = true; CK.back = false; }
   });
   addEventListener('pointermove', e => {
     if (!cd || e.pointerId !== cd.id) return; const dx = e.clientX - cd.x, dy = e.clientY - cd.y; cd.x = e.clientX; cd.y = e.clientY;
     if (cd.gar) asG(cd.gar, () => garageOrbit(-dx * .008, dy * .006, 0));
     else { CAM.oy = angDiff(CAM.oy - dx * .0055, 0); CAM.op = clamp(CAM.op + dy * .004, -.62, .45); }
   });
-  const cu = e => { if (cd && e.pointerId === cd.id) { cd = null; CAM.drag = false; } }; addEventListener('pointerup', cu); addEventListener('pointercancel', cu);
+  const cu = e => { if (cd && e.pointerId === cd.id) { if (e.pointerType === 'touch' && !cd.gar) CK.back = true; cd = null; CAM.drag = false; } }; addEventListener('pointerup', cu); addEventListener('pointercancel', cu);
   $('gl').addEventListener('dblclick', () => { if (G.mode === 'play') { CAM.oy = 0; CAM.op = 0; toast('Kamera zurückgesetzt.'); } });
   $('gl').addEventListener('contextmenu', e => e.preventDefault());
-  $('garage').addEventListener('click', garageClick); initLos(); initBigMap();
+  ckTypeInit(); $('garage').addEventListener('click', garageClick); initLos(); initBigMap();
   $('slots').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.slot) { useSlot(+b.dataset.slot); sfx('click'); renderTitle(); }
@@ -13275,7 +13287,14 @@ function ckShut(all) {
 /* a first-time hint stops nobody in a city that does not wait: it comes as a message and can be read again on the phone */
 function ckTip(it) { sms('Kurz erklärt', it.t + ': ' + it.l.join(' ')); }
 /* over the map, the menu and the workshop: that the city goes on, and who is coming. The messages of the street show there as well */
+/* the race bar and the rows of the running job share the bottom of the screen: the bar goes on top of them */
+function ckLift() {
+  if ((CK.lt = (CK.lt || 0) + 1) % 6) return; const j = $('job').getBoundingClientRect(), row = [...$('job').children].some(e => e.offsetHeight), up = row && !$('duel-bar').hidden, y = up ? Math.round(innerHeight - j.top + 8) + 'px' : '';
+  document.body.classList.toggle('ck-job', row); document.body.classList.toggle('ck-lift', up); if (CK.ly !== y) { CK.ly = y; $('duel-bar').style.bottom = y; }
+}
 function ckFrame() {
+  ckLift();
+  if (CK.back) { CAM.oy *= .88; CAM.op *= .88; if (Math.abs(CAM.oy) + Math.abs(CAM.op) < .02) { CAM.oy = CAM.op = 0; CK.back = false; } }          // the finger is off the street: the view swings back behind the car
   const over = ckOver(), on = over || ckGarage();
   if (on !== CK.on) { CK.on = on; document.body.classList.toggle('ck-over', on); const t = $('toasts'); if (on) document.body.append(t); else $('hud').insertBefore(t, $('pops')); }
   document.body.classList.toggle('ck-map', over && G.mode === 'map');          // the map has its own line at the top
@@ -13294,7 +13313,7 @@ function ckFrame() {
 /* ---------- a race on the buttons ---------- */
 /* what the bar offers me right now: 'asked' = somebody wants an answer, 'near' = I could offer one */
 function ckRaceSt() {
-  if (!NET.sb || !NET.ws || !G.rvk || !G.live || G.mode !== 'play' || DLG) return ''; const rc = DUEL.rc, now = performance.now();
+  if (!NET.sb || !NET.ws || !G.rvk || !G.live || G.mode !== 'play' || DLG || duelOn() && !DUEL.rc) return ''; const rc = DUEL.rc, now = performance.now();
   if (rc) return rc.st === 'asked' && now < rc.until ? 'asked' : ''; return now >= DUEL.askT && duelMax() >= 10 && duelNear() ? 'near' : '';
 }
 const ckAim = () => CK.aim > performance.now();
@@ -13326,6 +13345,36 @@ function ckKeys() {
   set($('duel-btn'), yes); set($('duel-no'), no); set($('duel-less'), aim && pad && !off ? '←' : ''); set($('duel-more'), aim && pad && !off ? '→' : '');
   bar.classList.toggle('ck-quiet', !off && pad && !aim); document.body.classList.toggle('ck-race', asked && !off);
   const h = $('duel-help'), t = off || asked || !aim ? '' : (pad ? '← → Einsatz' : '− + Einsatz') + ' · ' + yes + ' anfragen · ' + no + ' doch nicht'; h.textContent = t; h.hidden = !t;
+}
+
+/* ---------- text fields on the controller: a keyboard on the screen ---------- */
+const CKT = { el: null, find: null, up: false };
+const ckText = el => !!el && !el.readOnly && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|password|search|)$/.test(el.getAttribute('type') || '')));
+/* the field may be drawn anew while the keyboard is open: look for its twin then */
+function ckField() { if (CKT.el && !CKT.el.isConnected) CKT.el = [...document.querySelectorAll('input, textarea')].find(x => (CKT.id ? x.id === CKT.id : x.placeholder === CKT.ph)) || null; return CKT.el; }
+function ckType(el) {
+  CKT.el = el; CKT.id = el.id; CKT.ph = el.placeholder; CKT.num = el.inputMode === 'numeric'; CKT.up = !CKT.num && !el.value && el.getAttribute('autocapitalize') !== 'off'; CKT.was = document.activeElement;
+  $('ck-kb-t').textContent = el.getAttribute('aria-label') || el.placeholder || 'Name'; ckKeysDraw(); $('ck-kb').hidden = false; focusEl($('ck-kb').querySelector('[data-c]'));
+}
+function ckKeysDraw() {
+  const box = $('ck-kb-k'), cur = document.activeElement, was = cur && cur.dataset ? cur.dataset.c : null; box.textContent = '';
+  for (const r of CKT.num ? ['123', '456', '789', '0'] : ['1234567890', 'qwertzuiopü', 'asdfghjklöä', 'yxcvbnmß-_.']) {
+    const row = document.createElement('div'); for (const c of r) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.textContent = CKT.up && c !== 'ß' ? c.toUpperCase() : c; row.append(b); } box.append(row);
+  }
+  $('ck-kb-up').hidden = $('ck-kb-sp').hidden = CKT.num; $('ck-kb-up').classList.toggle('on', CKT.up); if (was != null) { const b = box.querySelector('[data-c="' + was + '"]'); if (b) focusEl(b); } ckShow();
+}
+function ckShow() { const el = ckField(); $('ck-kb-v').textContent = el ? (el.type === 'password' ? '•'.repeat(el.value.length) : el.value) || ' ' : ' '; }
+function ckPut(c) {
+  const el = ckField(); if (!el) return ckTypeEnd(); let v = el.value;
+  if (c === '<') v = v.slice(0, -1); else { if (el.maxLength > 0 && v.length >= el.maxLength) { sfx('bad'); return; } v += CKT.up && c !== 'ß' ? c.toUpperCase() : c; }
+  el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); sfx('click'); if (CKT.up && c !== '<') { CKT.up = false; ckKeysDraw(); } ckShow();
+}
+function ckTypeEnd() { const el = ckField(); $('ck-kb').hidden = true; CKT.el = null; if (el) { el.dispatchEvent(new Event('change', { bubbles: true })); if (el.offsetParent) focusEl(el); } }
+function ckTypeInit() {
+  $('ck-kb').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.c) ckPut(b.dataset.c); else if (b.id === 'ck-kb-del') ckPut('<'); else if (b.id === 'ck-kb-sp') ckPut(' '); else if (b.id === 'ck-kb-up') { CKT.up = !CKT.up; ckKeysDraw(); } else if (b.id === 'ck-kb-ok') ckTypeEnd();
+  });
 }
 
 /* ---------- the deciding run (Entscheidungsfahrt) ----------
@@ -13690,7 +13739,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '14dd4ff664e9';
+const FS_BUILD = '484bf72459d0';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
@@ -14270,12 +14319,13 @@ function padMenu(list, gp) {
   PAD.mp = snap; return use || null;
 }
 function navRoot() {
+  if (!$('ck-kb').hidden) return $('ck-kb');
   if (!$('info').hidden) return $('info'); if (!$('help').hidden) return $('help'); if (!$('career').hidden) return $('career'); if (!$('opts').hidden) return $('opts'); if (!$('sound').hidden) return $('sound');
   if (G.mode === 'garage') return $('garage');
   for (const id of ['xask', 'gift', 'rvk', 'lb', 'inbox', 'rmres', 'rmenu', 'rek']) if (!$(id).hidden) return $(id);
   return { garage: $('garage'), dialog: $('dialog'), pause: $('pause'), end: $('end'), title: $('title') }[G.mode] || null;
 }
-function navItems(root) { return [...root.querySelectorAll('button, summary, input[type=range], input[type=checkbox], select')].filter(el => !el.disabled && el.id !== 'd-esc' && el.offsetParent !== null && el.getClientRects().length); }      // the close button is ○ on a controller
+function navItems(root) { return [...root.querySelectorAll('button, summary, a[href], input, textarea, select')].filter(el => !el.disabled && el.id !== 'd-esc' && el.offsetParent !== null && el.getClientRects().length); }      // the close button is ○ on a controller
 function descr(el) {
   if (el.id) return '#' + el.id;
   let s = ''; for (const k in el.dataset) s += '[data-' + k.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + '="' + String(el.dataset[k]).replace(/"/g, '\\"') + '"]';
@@ -14327,12 +14377,8 @@ function navStep(step, items, cur) {
   else if (step === 'd' || step === 'r') j = i + 1; else j = i - 1;
   return items[j] || null;
 }
-/* the right stick scrolls a long window: without it everything between two buttons could not be read on a controller */
-function padScroll(root, d) {
-  const box = [root, ...root.querySelectorAll('.pbox, .cbox, [data-scroll]')].find(el => el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY)); if (!box) return false;
-  box.scrollTop += d; return true;
-}
 function padBack() {
+  if (!$('ck-kb').hidden) return ckTypeEnd();
   if (!$('info').hidden) return infoClose(); if (!$('help').hidden) return closeHelp();
   if (!$('career').hidden) return closeCareer(); if (!$('opts').hidden) return closeOpts(); if (!$('sound').hidden) return closeSound();
   if (G.mode === 'garage') return closeGarage();
@@ -14425,7 +14471,8 @@ function pollPad(dt) {
         } else if (step && root.id === 'rmenu') navRows(step, root);
         else if (ry && padScroll(root, ry * 900 * dt)) { }
         else if (step) navMove(step === 'l' ? -1 : step === 'r' ? 1 : 0, step === 'u' ? -1 : step === 'd' ? 1 : 0, root);
-        if (hit('a')) { const el = document.activeElement; if (el && root.contains(el) && (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY' || el.type === 'checkbox')) { PAD.focus = descr(el); el.click(); } }
+        if (hit('x') && root.id === 'ck-kb') ckPut('<');
+        if (hit('a')) { const el = document.activeElement; if (el && root.contains(el) && ckText(el)) { PAD.focus = descr(el); ckType(el); } else if (el && root.contains(el) && (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY' || el.tagName === 'A' || el.type === 'checkbox')) { PAD.focus = descr(el); el.click(); } }
         else if (hit('opt') && root.id === 'rmenu') { if (!$('rm-go').disabled) $('rm-go').click(); }
         else if (hit('b') || (hit('opt') && G.mode === 'pause')) padBack();
       }
@@ -14468,12 +14515,12 @@ function initTouch() {
   /* while a thumb rests on Gas or the wheel, phones fire no click for a second finger's tap. So a tap on any button (Ablehnen, Annehmen,
      a window option) is turned into a click by hand when other fingers are down, and the browser's own late click, if one comes, is dropped */
   const downs = new Map(); let fake = null, fakeT = 0;
-  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const b = e.target.closest && e.target.closest('button'); downs.set(e.pointerId, { b: b && !b.closest('#touch') ? b : null, x: e.clientX, y: e.clientY, t: performance.now(), multi: downs.size > 0 }); for (const d of downs.values()) if (downs.size > 1) d.multi = true; }, true);
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const b = e.target.closest && e.target.closest('button, #kit, #mapwrap'); downs.set(e.pointerId, { b: b && (!b.closest('#touch') || /^(phone|pause|use)$/.test(b.dataset.k)) ? b : null, x: e.clientX, y: e.clientY, t: performance.now(), multi: downs.size > 0 || !!(b && (b.closest('#touch') || b.id === 'kit' || b.id === 'mapwrap')) }); for (const d of downs.values()) if (downs.size > 1) d.multi = true; }, true);
   const lift = e => { const d = downs.get(e.pointerId); downs.delete(e.pointerId); if (e.pointerType !== 'touch' || !d || !d.b || e.type === 'pointercancel' && !d.multi) return;
     const multi = d.multi || downs.size > 0, near = hyp(e.clientX - d.x, e.clientY - d.y) < 18, quick = performance.now() - d.t < 1500;
-    if (multi && near && quick && !d.b.disabled && d.b.isConnected) { fake = d.b; fakeT = performance.now(); d.b.click(); } };
+    if (multi && near && quick && !d.b.disabled && d.b.isConnected) { fake = d.b; fakeT = performance.now(); CK.fx = e.clientX; CK.fy = e.clientY; d.b.click(); } };
   addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
-  addEventListener('click', e => { if (fake && e.isTrusted && performance.now() - fakeT < 600 && (e.target === fake || fake.contains(e.target))) { e.stopImmediatePropagation(); e.preventDefault(); fake = null; } }, true);
+  addEventListener('click', e => { if (fake && e.isTrusted && performance.now() - fakeT < 600 && (e.target === fake || fake.contains(e.target) || hyp(e.clientX - CK.fx, e.clientY - CK.fy) < 24)) { e.stopImmediatePropagation(); e.preventDefault(); fake = null; } }, true);
   const sp = $('t-steer'), kn = $('t-knob'); let sid = null, sx0 = 0;
   const end = e => { if (e.pointerId !== sid) return; sid = null; TCH.st = 0; kn.style.transform = ''; sp.classList.remove('on'); };
   sp.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; sp.setPointerCapture(sid); sx0 = e.clientX; sp.classList.add('on'); });
@@ -14482,7 +14529,7 @@ function initTouch() {
   $('kit').addEventListener('click', () => { if (TCH.on) useKit(); }); $('mate').addEventListener('click', () => { if (TCH.on) useTurbo(); });
   for (const b of document.querySelectorAll('#touch [data-k]')) {
     // a button that opens a window acts on the finished tap: acting on touch-down would let the same tap land on the new window's backdrop and close it again
-    const k = b.dataset.k, late = k === 'phone' || k === 'pause'; if (late) b.addEventListener('click', () => doAct(k));
+    const k = b.dataset.k, late = k === 'phone' || k === 'pause' || k === 'use'; if (late) b.addEventListener('click', () => doAct(k));
     const k2 = k, dn = e => { e.preventDefault(); b.classList.add('on'); if (k2 === 'gas') TCH.gas = true; else if (k2 === 'brake') TCH.brk = true; else if (!late) doAct(k2); };
     const up = e => { e.preventDefault(); b.classList.remove('on'); if (k === 'gas') TCH.gas = false; else if (k === 'brake') TCH.brk = false; };
     b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);

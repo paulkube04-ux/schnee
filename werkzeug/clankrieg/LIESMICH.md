@@ -92,10 +92,10 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   Uhr, Verkehr und Polizei weiter, das Auto rollt aus. Wird man dort angehalten, geht das Fenster darüber zu (`ckShut`). In der Werkstatt läuft
   nur die Uhr, und mit Verfolgern kommt man nicht hinein. `dlgLive()` ist jetzt für all das wahr, `netOut()` kennt auch die Nachrichten.
 - `test-controller.js`: prüft das mit nachgestelltem Controller, zwei Teile (`rennen`, `zeit`), die gleichzeitig laufen können.
-- `basis.html`: die Vorlage, aus der `bauen.py` baut, solange sie da ist. Sie ist `online/index.html` aus main plus die Änderungen des
-  Zweigs „Controller und Zeit“ (PR 80), die für `online/` selbst noch nicht freigegeben sind
-  (freigegeben war nur der Clankrieg). Neu erzeugen: `git merge-file basis.html <online aus main> <online aus dem Zweig>` je Zweig.
-  Ist PR 80 in main, `basis.html` löschen, dann baut `bauen.py` wieder direkt aus `online/index.html`.
+- `basis.html` gibt es nicht mehr: Was die Menüs für den Controller brauchen (Nachrichten im Menü, Scrollen, Textfelder), setzt `controller.py` ein,
+  gebaut wird direkt aus `online/index.html`. `controller.js` hat auch die Bildschirmtastatur (`ckType`) und hebt die Rennleiste über die Auftragszeilen (`ckLift`).
+- `test-geraete.js`: geht jeden Bildschirm und jede Aktion durch, `handy` nur mit Fingern (vier Größen), `controller` nur mit Controller. Neue Fenster und
+  Knöpfe dort in die Liste eintragen. Findet verdeckte, zu kleine und nicht erreichbare Knöpfe.
 - Tagesauftrag, Flamme und Clan-Aufgabe (auch in `feinschliff.js`): In einer Clan-Nacht ist das Schichtziel der Auftrag des Tages (für alle
   derselbe, gilt bis Mitternacht Berliner Zeit, 150 €). Jeder geschaffte Tag in Folge lässt die Flamme wachsen und bringt dem Clan Punkte.
   Clan-Aufgabe der Woche: zusammen 5 Reviere holen, zum Wackeln bringen oder verteidigen, dann 400 € für jeden. Der Server-Teil dazu ist
