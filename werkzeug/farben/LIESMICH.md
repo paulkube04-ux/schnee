@@ -124,12 +124,12 @@ Gezeichnet wird das in `index.html` (`bauPlan`, `bauTeile`).
 | Stand 28. Dezember 2026 | Straßenfronten |
 |---|---|
 | insgesamt | 5.176 |
-| mit eigenem Bauplan nach Foto (Achsen, Geschosse, Bauteile) | 4.624 |
-| davon mit Balkon, Erker, Loggia, Giebel, Gaube, Glasband oder Fenstergitter | 2.541 |
+| mit eigenem Bauplan nach Foto (Achsen, Geschosse, Bauteile) | 4.625 |
+| davon mit Balkon, Erker, Loggia, Giebel, Gaube, Glasband oder Fenstergitter | 2.546 |
 | Bauart auf einem Foto erkannt | 4.853 |
-| Farbe gemessen / vom Foto abgelesen / aus der Nachbarschaft geschätzt | 4.045 / 971 / 152 (acht ohne eigene Farbe) |
+| Farbe gemessen / vom Foto abgelesen / aus der Nachbarschaft geschätzt | 4.043 / 973 / 152 (acht ohne eigene Farbe) |
 
-Die 552 Fronten ohne Plan haben entweder kein brauchbares Foto, oder Foto und Hausmaße passen nicht zusammen. Sie sehen aus wie die Nachbarn, Bauteile werden dort nicht erfunden.
+Die 551 Fronten ohne Plan haben entweder kein brauchbares Foto, oder Foto und Hausmaße passen nicht zusammen. Sie sehen aus wie die Nachbarn, Bauteile werden dort nicht erfunden.
 
 Grenzen: Achsen und Balkone sind mit dem Auge abgelesen, teils von halb verdeckten oder unscharfen Fotos, sie können um eine Achse danebenliegen. Hofseiten und
 Seitenflügel sind nicht erfasst. Gauben sieht man von der Straße nur selten, es gibt also mehr, als im Spiel stehen.
