@@ -199,6 +199,7 @@ for i, e, a, b, o in LE:
     v = SG[:, 2:4] - SG[:, :2]; z = o[0] * v[:, 1] - o[1] * v[:, 0]; z[np.abs(z) < 1e-9] = 1e-9; y = SG[:, :2] - m; ts = (y[:, 0] * v[:, 1] - y[:, 1] * v[:, 0]) / z; us = (y[:, 0] * o[1] - y[:, 1] * o[0]) / z; ab = ts[(ts > 0) & (us >= 0) & (us <= 1)]      # liegt eine Straße dazwischen, ist es die Straßenseite
     if c and ((t > 6) & (t < min(60, ab.min() if len(ab) else 60)) & (u > 0) & (u < 1)).any(): hofw[(i, c)].append(e)
 K['hof'] = [[i, c, *e] for (i, c), e in hofw.items()]
+for i, c in json.load(open(HERE + '/exakt.json')).items(): out[int(i)] = int(c[1:], 16)      # feste Farben, gelten vor Messung und Buchstabe
 K['farbe'] = out; K['stil'] = ''.join(st)
 # Schmuck je Haus an der Straße: Nummer, Bitfeld 1 2 4 Balkone, 8 16 32 Erker, 64 Giebel. Steht ein Haus nicht darin, hat es nichts davon
 K['turm'] = json.load(open(HERE + '/ecktuerme.json'))      # Haus, Ecke x y, Winkel, Radius, Höhe über der Traufe, Haube, Farbe, nur auf dem Dach

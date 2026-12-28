@@ -119,6 +119,10 @@ Gezeichnet wird das in `index.html` (`bauPlan`, `bauTeile`).
 - **Farbbuchstaben** in `gesehen.json`: klein gilt nur, wo keine Messung vorliegt, GROSS gilt auch gegen die Messung, `X` verwirft die Messung, `c+` behält sie,
   rückt sie aber an den abgelesenen Ton. Dazugekommen sind `d` dunkel, `l` lila, `i` lindgrün, `h` himmelblau, `k` mint und `f` Orangerot.
 - **Immer alle Fotos eines Hauses ansehen**, nicht nur das beste: Fotos sind entlang der Straße bis zu 5 m verschoben, und dann zeigt eines das Nachbarhaus.
+- **Straßenecken** sind die häufigste Fehlerquelle: Dort zeigen schräge Fotos oft das Eckhaus gegenüber oder das Haus daneben. Welches Haus welches ist, klärt die
+  Reihenfolge der Fronten bis zur Querstraße, nicht ein einzelnes Foto. Beim Nachprüfen der Ecken (28. Dezember 2026) hatten 33 Häuser eine falsche Farbe, oft die eines Nachbarn.
+- **`exakt.json`** legt eine Farbe fest (Haus: Farbe), sie gilt vor Messung und Buchstabe. Haus 8729 und 8727 (Ecke Paul-Robeson-/Seelower Straße) sind hellblau
+  gewünscht und bleiben so: In echt sind Erker und Balkone hellblau, die Wand ist weiß.
 - **Fotos suchen:** Mapillary liefert je Anfrage nur einen Teil, und bei zu vielen Anfragen auf einmal fehlen Fotos ohne Fehlermeldung (siehe `meta.py`).
 
 | Stand 28. Dezember 2026 | Straßenfronten |

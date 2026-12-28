@@ -16,7 +16,7 @@ Farben wie in gesehen.json (putz.py, TON). Es kommt nur hinein, was auf einem Fo
 import re, json, os, sys, io, contextlib
 HERE = os.path.dirname(os.path.abspath(__file__)); src = open(HERE + '/putz.py').read(); PZ = {'__file__': HERE + '/putz.py'}
 with contextlib.redirect_stdout(io.StringIO()): exec(src[:src.index('# ---- 1.')], PZ)
-H, FR = PZ['H'], PZ['FR']; F = 'wcgdmroybpnkli'
+H, FR = PZ['H'], PZ['FR']; F = 'wcgdmroybpnklih'
 TEIL = r'(?: (?:u[%s]|[ERBSLFVGD][0-9A-Z-]+(?:\.[0-9A-Z]{2})?[a-z]*(?::[%s])?))*' % (F, F)
 ZEILE = re.compile(r'(\d+)(?:=([0-7]))? (\d+x\d+)(%s)' % TEIL)
 def lade(n): p = HERE + '/' + n; return json.load(open(p)) if os.path.exists(p) else {}
