@@ -25,6 +25,13 @@ function fdTarget() {
 }
 const fdNear = list => list.filter(m => m && !m.off).sort((a, b) => hyp(a.x - PL.x, a.y - PL.y) - hyp(b.x - PL.x, b.y - PL.y))[0] || null;
 /* how to go on with it: { h: heading, t: what, s: how, f: bar 0..1, mk: where } */
+/* is there something to get in the bunker of that Revier right now */
+const fdBunker = k => rvkKasse(k) * rvkRule('bunker') / 100 >= 20 && !(k.b && k.b + rvkRule('bunker_min') * 60 > rvkNow());
+/* the nearest runner of another clan's Revier who is out there, also from further away than one can see: the line leads to where he walks */
+function fdLauf(e) {
+  let b = null, bd = 1e9; for (const r of (RVK.lauf[e.id] || { list: [] }).list) { const d = hyp(r.x - PL.x, r.y - PL.y); if (rvkAway(e.sv, r.i) || (r.gone || 0) > rvkNow() || !(r.x || r.y) || d >= bd) continue; bd = d; b = r; }
+  if (!b) return null; const m = b.weg || (b.weg = { type: 'runner', nav: 1, ref: { name: b.name } }); m.x = b.x; m.y = b.y; return m;
+}
 function fdStep() {
   const E = id => ECKEN.find(x => x.id === id), hot = G.heat > 0 || (G.rev && (G.rev.chase || G.rev.loot));
   const L = G.rev && G.rev.loot; if (L) return { h: 'Dein Zeug ist weg', t: 'Zurückholen', s: 'Ramm den Wagen mit dem roten Pfeil', mk: { x: L.car.x, y: L.car.y, dot: 1 } };
@@ -46,7 +53,8 @@ function fdStep() {
     if (hot) o.s = 'Erst abhängen';
     else if (ord && ord.qty <= G.stock) { o.s = 'Bestellung dort abliefern'; o.mk = ord.mk; }
     else if (runner) { o.s = 'Läufer abziehen'; o.mk = runner; }
-    else if (bun) { const k = e.sv; o.s = rvkKasse(k) * rvkRule('bunker') / 100 >= 20 && !(k.b && k.b + rvkRule('bunker_min') * 60 > rvkNow()) ? 'Bunker ausräumen' : 'Läufer suchen und abziehen'; o.mk = bun; }
+    else if (bun && !bun.off && fdBunker(e.sv)) { o.s = 'Bunker ausräumen'; o.mk = bun; }
+    else if (w && (o.mk = fdLauf(e))) o.s = 'Läufer abziehen';
     else if (G.stock < 1 && G.money >= tickPrice(1)) { o.s = 'Erst Ware holen'; o.mk = fdNear(POI.depot.map(d => d.mk)); }
     else if (G.stock < 1) { if (G.fare) o.s = 'Erst die Fahrt zu Ende'; else { o.s = 'Pleite: Fahrgast mitnehmen'; o.mk = fdNear(G.hails.map(h => h.mk)); } }
     else { o.s = 'Aufträge dort annehmen'; if (revAt(PL.x, PL.y) !== e) o.mk = { x: e.x, y: e.y, dot: 1 }; }
@@ -69,7 +77,7 @@ function fdTag() {
   const n = Math.round(t.n), txt = { weak: n + ' von 25 % geschwächt', deliv: n + ' von 6 Lieferungen', fares: n + ' von 5 Fahrgästen' }[t.id]; if (txt) toast('Tagesauftrag: ' + txt, 'good');
 }
 /* where the line on the road goes when nothing else is on */
-function fdNav() { const s = FD.now; return fdOn() && !P.fdAus && s && s.mk && !s.mk.dot && MK.includes(s.mk) && !s.mk.off && hyp(s.mk.x - PL.x, s.mk.y - PL.y) > 12 ? s.mk : null; }
+function fdNav() { const s = FD.now; return fdOn() && !P.fdAus && s && s.mk && !s.mk.dot && (s.mk.nav || MK.includes(s.mk)) && !s.mk.off && hyp(s.mk.x - PL.x, s.mk.y - PL.y) > 12 ? s.mk : null; }
 /* the big map zoomed out: only the number, with the name for ours and for the one we are after. True: done, no full label */
 function fdLabel(g, q, r) {
   if (BIG.k * 420 > 150) return false; const mine = revMine(r), big = mine || r.id === FD.ziel, f = big ? 14 : 12.5, col = hex6(revCol(r)), b = mine ? (r.sv && r.sv.w ? 'wackelt!' : 'gehört euch') : revHold(r) + ' %';
