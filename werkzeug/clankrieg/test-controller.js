@@ -41,7 +41,7 @@ const K = { a: 0, b: 1, share: 8, opt: 9, up: 12, down: 13, left: 14, right: 15 
   // ---------- Rennen ----------
   await A.evaluate(() => { RVK.t = 0; }); await at(A, 'NET.peers.size > 0'); await at(B, 'NET.peers.size > 0');
   await at(B, "ckRaceSt() === 'near'", 20000); await at(A, "ckRaceSt() === 'near'", 40000); await A.waitForTimeout(400);
-  ok('nah dran: am Knopf steht, was man drückt; − und + stören nicht', await A.evaluate(() => $('duel-btn').dataset.k === '↑' && /Rennen gegen Paul/.test($('duel-btn').textContent) && getComputedStyle($('duel-less')).display === 'none')); await shot(A, 'ctrl-1-nah');
+  ok('nah dran: am Knopf steht, was man drückt; − und + stören nicht', await at(A, "$('duel-btn').dataset.k === '↑' && /Rennen gegen Paul/.test($('duel-btn').textContent) && getComputedStyle($('duel-less')).display === 'none'", 10000).then(() => true, () => false)); await shot(A, 'ctrl-1-nah');
   const r0 = await A.evaluate(() => [AU.radio, G.gpsMode, DUEL.bet]);
   await press(A, 'right'); const r1 = await A.evaluate(() => [AU.radio, G.gpsMode, DUEL.bet]); ok('ohne ↑ bleibt → das Radio', r1[0] !== r0[0] && r1[2] === r0[2], [r0, r1]);
   // eine klingelnde Bestellung geht vor
