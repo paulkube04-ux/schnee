@@ -34,10 +34,11 @@ function fdStep() {
   const L = G.rev && G.rev.loot; if (L) return { h: 'Dein Zeug ist weg', t: 'Zurückholen', s: 'Ramm den Wagen mit dem roten Pfeil', mk: { x: L.car.x, y: L.car.y, dot: 1 } };
   const e = fdTarget();
   if (e) {
-    const w = e.sv && e.sv.o ? rvkWho(e.sv.o) : null, c = w && rvkClan(w.clan), o = { h: fdFirst(e) ? 'Euer erstes Revier' : c ? 'Gegen ' + c.name : 'Nächster Schritt', t: e.n + ' holen', f: 1 - revHold(e) / 100 }, runner = fdNear(G.rev.runners.filter(r => r.r === e && !r.gone).map(r => r.mk)), ord = G.orders.find(q => q.rv === e.id);
+    const w = e.sv && e.sv.o ? rvkWho(e.sv.o) : null, c = w && rvkClan(w.clan), o = { h: fdFirst(e) ? 'Euer erstes Revier' : c ? 'Gegen ' + c.name : 'Nächster Schritt', t: e.n + ' holen', f: 1 - revHold(e) / 100 }, runner = fdNear((w ? (RVK.lauf[e.id] || { list: [] }).list : G.rev.runners.filter(r => r.r === e && !r.gone)).map(r => r.mk)), bun = w && RVK.posts[e.id] && RVK.posts[e.id].mk, ord = G.orders.find(q => q.rv === e.id);
     if (hot) o.s = 'Erst abhängen';
     else if (ord && ord.qty <= G.stock) { o.s = 'Bestellung dort abliefern'; o.mk = ord.mk; }
     else if (runner) { o.s = 'Läufer abziehen'; o.mk = runner; }
+    else if (bun) { const k = e.sv; o.s = rvkKasse(k) * rvkRule('bunker') / 100 >= 20 && !(k.b && k.b + rvkRule('bunker_min') * 60 > rvkNow()) ? 'Bunker ausräumen' : 'Läufer suchen und abziehen'; o.mk = bun; }
     else if (G.stock < 1 && G.money >= tickPrice(1)) { o.s = 'Erst Ware holen'; o.mk = fdNear(POI.depot.map(d => d.mk)); }
     else if (G.stock < 1) { if (G.fare) o.s = 'Erst die Fahrt zu Ende'; else { o.s = 'Pleite: Fahrgast mitnehmen'; o.mk = fdNear(G.hails.map(h => h.mk)); } }
     else { o.s = 'Aufträge dort annehmen'; if (revAt(PL.x, PL.y) !== e) o.mk = { x: e.x, y: e.y, dot: 1 }; }
@@ -86,7 +87,7 @@ const fdGang = r => !!(G.rvk && r && !revMine(r) && !(r.sv && r.sv.o));
 const fdCars = (rid, n) => fdGang(revById(rid)) ? Math.min(n || 1, 1 + fdMine().length) : n;
 function fdHead(C) { if (!fdGang(revById(C.rid))) return; C.frei = G.t + 5; for (const c of C.cars) c.stun = Math.max(c.stun || 0, 3); }
 /* the big moments stand in the middle of the picture for three seconds. On a phone every other news goes silently into the pocket, but not a Revier that has just become yours */
-const FD_BIG = { 'Revier übernommen': ['gehört jetzt euch'], 'Revier wackelt': ['Legt eine Zeit vor, dann gehört es euch'], 'Gestellt': ['erwischt, seine Beute gehört dir'], 'Tagesauftrag geschafft': [''], 'Clan-Aufgabe geschafft': [''], 'Clan der Woche': [''], 'Revier gefallen': ['gehört jetzt euch'] };
+const FD_BIG = { 'Revier übernommen': ['gehört jetzt euch'], 'Revier wackelt': ['Legt eine Zeit vor, dann gehört es euch'], 'Bunker ausgeräumt': [''], 'Gestellt': ['erwischt, seine Beute gehört dir'], 'Tagesauftrag geschafft': [''], 'Clan-Aufgabe geschafft': [''], 'Clan der Woche': [''], 'Revier gefallen': ['gehört jetzt euch'] };
 function fdFeier(tag, title, text) { const k = FD_BIG[tag]; if (!k || CO.on) return; FD.fq.push([tag, title, k[0] || String(text || '').split(' · ')[0]]); if (!FD.fb) fdFeierNext(); }
 function fdFeierNext() {
   const q = FD.fq.shift(), el = $('fd-feier'); el.hidden = true; if (!q || !G.live) { FD.fb = false; FD.fq.length = 0; return; } FD.fb = true;

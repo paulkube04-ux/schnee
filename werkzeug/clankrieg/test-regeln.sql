@@ -176,6 +176,30 @@ update ck_spieler set tat_at = null, tat_summe = 5, tat_start = now() where name
 insert into v values ('gest2', ck_gestellt('Max','1111','helmi',90));
 select t_ok('gestellt: nie mehr, als er wirklich getroffen hat, aber mindestens 25', (select halt from ck_ecken where ecke='helmi') = 95) from v where k='gest2';
 update ck_ecken set halt = 100 where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0 where name = 'Max';
+-- Läufer einzeln abziehen: der getroffene fällt ein paar Minuten aus
+update ck_ecken set stufe = 2, aus = '{}'::jsonb, bunker_at = null where ecke='helmi';
+select t_ok('Läufer aus: nur gleich nach einem Treffer', ck_lauf_aus('Max','1111','helmi',0)->>'err' = 'zu_spaet');
+insert into v values ('la0', ck_treffer('Max','1111','helmi',5));
+insert into v values ('la1', ck_lauf_aus('Max','1111','helmi',1));
+select t_ok('Läufer aus: steht im Bild, für 5 Minuten', (select (x->'x'->>'1')::bigint between ck_sek(now()) + 290 and ck_sek(now()) + 310 from jsonb_array_elements(j->'ecken') x where x->>'e' = 'helmi')) from v where k='la1';
+select t_ok('Läufer aus: einen dritten gibt es dort nicht', ck_lauf_aus('Max','1111','helmi',2)->>'err' = 'ecke');
+select t_ok('Läufer aus: der eigene Clan nicht', ck_lauf_aus('Lea','7777','helmi',0)->>'err' = 'ecke');
+update ck_ecken set aus = jsonb_build_object('0', ck_sek(now()) - 5, '1', ck_sek(now()) + 200) where ecke='helmi';
+insert into v values ('la2', ck_lauf_aus('Max','1111','helmi',0));
+select t_ok('Läufer aus: wer wieder da ist, fliegt aus der Liste', (select (aus->>'0')::bigint > ck_sek(now()) + 280 and (aus->>'1')::bigint < ck_sek(now()) + 210 from ck_ecken where ecke='helmi')) from v where k='la2';
+-- der Bunker: ein Viertel der Kasse sofort, das Revier verliert 10, danach ist er leer
+update ck_ecken set seit = now() - interval '4 hours', kasse_at = null, fang = 100, halt = 60, aus = '{}'::jsonb where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0;
+select t_ok('Bunker: der eigene Clan nicht', ck_bunker('Lea','7777','helmi')->>'err' = 'eigen');
+select t_ok('Bunker: Banden haben keinen', ck_bunker('Max','1111','wasser')->>'err' = 'ecke');
+insert into v values ('bu', ck_bunker('Max','1111','helmi'));
+select t_ok('Bunker: ein Viertel der Kasse (30 von 120 und 25 von 100), das Revier verliert 10', (j->>'eur')::int = 55 and (select halt = 50 and fang = 75 from ck_ecken where ecke='helmi')) from v where k='bu';
+select t_ok('Bunker: steht in den Nachrichten', (select wert = 55 and ziel = 'Paul' from ck_log where art='bunker' order by id desc limit 1));
+select t_ok('Bunker: danach leer', ck_bunker('Max','1111','helmi')->>'err' = 'bunker_leer');
+select t_ok('Bunker: dem Boss bleiben drei Viertel', (ck_kasse('Paul','4321','helmi')->>'eur')::int between 164 and 165);
+update ck_ecken set bunker_at = now() - interval '21 minutes', halt = 1 where ecke='helmi'; update ck_spieler set tat_at = null;
+insert into v values ('bu2', ck_bunker('Max','1111','helmi'));
+select t_ok('Bunker: nach 20 Minuten wieder, aber zum Wackeln bringt er nichts', (j->>'ok')::boolean and (select halt = 1 and wackelt is null from ck_ecken where ecke='helmi')) from v where k='bu2';
+update ck_ecken set halt = 100, bunker_at = null, aus = '{}'::jsonb, fang = 0 where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0 where name = 'Max';
 -- Beute: wer ein Revier zum Wackeln bringt, nimmt die halbe Kasse mit
 update ck_ecken set seit = now() - interval '4 hours', kasse_at = null, halt = 3, schutz = null, stufe = 2 where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0;
 insert into v values ('beute', ck_treffer('Max','1111','helmi',5));

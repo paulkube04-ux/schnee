@@ -92,11 +92,11 @@ rep("  { k: 'tool', n: 'Werkzeugfach', d: ['Platz für 3 Werkzeugkoffer', 'Platz
 rep("XUP.map(u => upRow(u, GAR[u.k], 'ex')).join('')", "XUP.filter(u => !u.rvk || (P && P.rvk)).map(u => upRow(u, GAR[u.k] | 0, 'ex')).join('')")
 rep("funk: 0, blitz: 0, cup: 0, tool: 0, radio: {}", "funk: 0, blitz: 0, cup: 0, tool: 0, ortung: 0, stoer: 0, radio: {}")
 rep("g.anwalt = int(G0.anwalt, 0, 2, 0);", "g.anwalt = int(G0.anwalt, 0, 2, 0); g.ortung = int(G0.ortung, 0, 2, 0); g.stoer = int(G0.stoer, 0, 1, 0);")
-rep("runner: 0xff3b5c, fight: 0xff2a2a }, _mkmat = {};", "runner: 0xff3b5c, fight: 0xff2a2a, posten: 0xff9f43 }, _mkmat = {};")
-rep("const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1 };", "const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1, posten: 1 };")
-rep("if (m.type === 'fight') return m.ref.name;", "if (m.type === 'fight') return m.ref.name; if (m.type === 'posten') return 'Dein Posten: ' + m.ref.n;")
-rep("else if (m.type === 'fight') dlgFight(); else if (m.type === 'favor')", "else if (m.type === 'fight') dlgFight(); else if (m.type === 'posten') rvkPost(m.ref); else if (m.type === 'favor')")
-rep("abzStart(c, r.id, R.aggro[c] > 2 ? 2 : 1);", "abzStart(c, r.id, Math.min(G.rvk ? rvkGuards(r) : 3, R.aggro[c] > 2 ? 2 : 1));")
+rep("runner: 0xff3b5c, fight: 0xff2a2a }, _mkmat = {};", "runner: 0xff3b5c, fight: 0xff2a2a, posten: 0xff9f43, bunker: 0xff2a2a }, _mkmat = {};")
+rep("const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1 };", "const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1, posten: 1, bunker: 1 };")
+rep("if (m.type === 'fight') return m.ref.name;", "if (m.type === 'fight') return m.ref.name; if (m.type === 'posten') return 'Dein Posten: ' + m.ref.n; if (m.type === 'bunker') return 'Bunker: ' + m.ref.n;")
+rep("else if (m.type === 'fight') dlgFight(); else if (m.type === 'favor')", "else if (m.type === 'fight') dlgFight(); else if (m.type === 'posten') rvkPost(m.ref); else if (m.type === 'bunker') rvkBunker(m.ref); else if (m.type === 'favor')")
+rep("abzStart(c, r.id, R.aggro[c] > 2 ? 2 : 1);", "if (!G.rvk || rvkGuards(r) > 0) abzStart(c, r.id, Math.min(G.rvk ? rvkGuards(r) : 3, R.aggro[c] > 2 ? 2 : 1));")
 rep("revHit(r, 5); if (!revMine(r)) abzStart(r.crew, r.id, 3);", "revHit(r, 5); if (!revMine(r)) abzStart(r.crew, r.id, G.rvk ? rvkGuards(r) : 3);")
 rep("for (const p of NET.peers.values()) { if (!p.g || !p.g.visible) continue; const q = tx(p.x, p.y, true); if (!q) continue;", "for (const p of NET.peers.values()) { if (!p.g || !p.g.visible || !rvkSees(p)) continue; const q = tx(p.x, p.y, true); if (!q) continue; if (rvkWatch(p)) { g.fillStyle = '#' + HOME_COL.toString(16).padStart(6, '0'); g.strokeStyle = '#0b0e1a'; g.lineWidth = 2; if (performance.now() - (p.ctT || 0) < 3000) for (const t of p.ct || []) if (t[3] === 2) { const k = tx(t[0] / 10, t[1] / 10, false); if (k) { g.beginPath(); g.rect(k[0] - 5, k[1] - 5, 10, 10); g.fill(); g.stroke(); } } g.strokeStyle = '#ff2a2a'; g.lineWidth = 3.5; g.beginPath(); g.arc(q[0], q[1], 15 + Math.sin(performance.now() / 200) * 3, 0, TAU); g.stroke(); }")
 
@@ -278,7 +278,7 @@ rep("} else if (G.mode === 'garage') { G.t += dt; if (DG.on) dgFrame(dt); else g
 rep("const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage';", "const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage' && !dlgLive();")
 rep("if (m[ck]) { if (m.type !== 'pin' && !CTX2) G.useCtx = 'Öffnen';", "if (m[ck]) { if (m.type !== 'pin' && !CTX2) G.useCtx = G.rvk ? useName(m) : 'Öffnen';")
 rep("    if (sp < 1.6 || KEY.use || !CTX2) { m[dk] += dt; if (m[dk] > .22 || KEY.use || !CTX2) { m[ck] = true; m[dk] = 0; openMarker(m); return; } } else m[dk] = 0;", "    if (G.rvk && !CTX2 && m.type !== 'pin') { m[ck] = true; m[dk] = 0; if (KEY.use) { KEY.use = false; openMarker(m); return; } G.useCtx = useName(m); continue; }          // Clankrieg: a pillar only opens on the action button\n    if (sp < 1.6 || KEY.use || !CTX2) { m[dk] += dt; if (m[dk] > .22 || KEY.use || !CTX2) { m[ck] = true; m[dk] = 0; openMarker(m); return; } } else m[dk] = 0;")
-rep("function openMarker(m) {", """const USE_N = { hail: 'Fahrgast', dest: 'Absetzen', order: 'Liefern', spaeti: 'Späti', werk: 'Werkstatt', bank: 'Bank', lager: 'Lager', depot: 'Depot', posten: 'Posten', fight: 'Verteidigen' };
+rep("function openMarker(m) {", """const USE_N = { hail: 'Fahrgast', dest: 'Absetzen', order: 'Liefern', spaeti: 'Späti', werk: 'Werkstatt', bank: 'Bank', lager: 'Lager', depot: 'Depot', posten: 'Posten', bunker: 'Bunker', runner: 'Läufer', fight: 'Verteidigen' };
 const useName = m => USE_N[m.type] || 'Öffnen';
 /* keyboard and controller: which button opens the pillar I am standing in (a phone has its own button for that) */
 function useHint() { const el = $('use-hint'), t = G.rvk && G.useCtx && G.mode === 'play' && !CO.on && (!TCH.on || PAD.act) ? hint('use') + ' · ' + G.useCtx : ''; if (el.dataset.l !== t) { el.dataset.l = t; el.textContent = t; el.hidden = !t; } }
@@ -291,7 +291,7 @@ rep("$('duel-btn').onclick = () => duelAsk();", "$('use-hint').onclick = () => {
 # 9. the big map lists who is out right now (name and clan, no position: that is what radar and Läufer are for)
 rep('<div id="mapsel"></div>', '<div id="mapsel"></div><div id="map-on" hidden></div>')
 rep("  const kz = KZ.on && careerOn(); $('map-kz').hidden = !kz;", "  if (G.rvk && NET.peers.size) netMini(g, bigTx); rvkLaufMini(g, bigTx);          // the others on the big map as well: whoever my radar, my own Revier or my Läufer show me\n  rvkOnline();\n  const kz = KZ.on && careerOn(); $('map-kz').hidden = !kz;")
-rep("g.strokeText(m.ref.name, q[0], q[1] + s + 14); g.fillText(m.ref.name, q[0], q[1] + s + 14);", "{ const nm = m.ref.name || (m.type === 'posten' ? 'Dein Posten' : ''); g.strokeText(nm, q[0], q[1] + s + 14); g.fillText(nm, q[0], q[1] + s + 14); }")
+rep("g.strokeText(m.ref.name, q[0], q[1] + s + 14); g.fillText(m.ref.name, q[0], q[1] + s + 14);", "{ const nm = m.ref.name || (m.type === 'posten' ? 'Dein Posten' : m.type === 'bunker' ? 'Bunker' : ''); g.strokeText(nm, q[0], q[1] + s + 14); g.fillText(nm, q[0], q[1] + s + 14); }")
 rep("function drawBig() {", """function rvkOnline() {
   const el = $('map-on'); if (!G.rvk || !RVK.st || !G.live) { el.hidden = true; return; }
   const L = [[RVK.st.ich + ' (du)', rvkMyClan(), HOME_COL]]; for (const p of NET.peers.values()) if (p.n) L.push([p.n, rvkClan((rvkWho(p.n) || {}).clan), netCol(p.id)]);
@@ -311,7 +311,6 @@ rep("else { const r = routeBetween(this.x, this.y, PL.x + PL.vx, PL.y + PL.vy); 
 
 # 11. runners and the way home with the loot. A hunting car makes up a share of what the attacker's car has over a plain one (this.up, set per Revier in rvkTicker);
 #     the one that drives off with his things heads for the post of its Revier, and what comes back depends on how fast he is stopped (rvkLoot…, modul.js)
-rep("const up = this.loot || this.leave ? 0 : .5;", "const up = this.leave ? 0 : this.up != null ? this.up : this.loot ? 0 : .5;")
 rep("function lootEnd(got) {\n  const L = G.rev && G.rev.loot; if (!L) return;", "function lootEnd(got) {\n  const L = G.rev && G.rev.loot; if (!L) return; if (G.rvk && L.home) return rvkLootEnd(L, got);")
 rep("G.rev.loot = { car: lc, n, cash, crew: C.crew, t: 45, T: 45, hp: 1 }; }", "G.rev.loot = { car: lc, n, cash, crew: C.crew, t: 45, T: 45, hp: 1 }; if (G.rvk) rvkLoot(G.rev.loot, C); }")
 rep("warn: G.rev.loot ? ['Einer haut mit deinen Sachen ab!',", "warn: G.rev.loot && G.rev.loot.home ? rvkLootWarn() : G.rev.loot ? ['Einer haut mit deinen Sachen ab!',")
@@ -320,6 +319,9 @@ rep("  if (NET.peers.size) netMini(g, tx);", "  if (NET.peers.size) netMini(g, t
 
 # 12. a crash between two players counts whoever's screen showed it: the one who rammed says so too
 rep("if (NET.sb && imp > 6 && hyp(vx, vy) > mine + 2) duelRobbed(p); }", "if (NET.sb && imp > 6 && hyp(vx, vy) > mine + 2) duelRobbed(p); else if (NET.sb && G.rvk && imp > 6 && mine > hyp(vx, vy) + 2 && now > (p.ramT || 0)) { p.ramT = now + 2500; netSend({ t: 'e', k: 'ram', to: p.id }); } }")
+
+# 13. the runners of another clan's Revier walk about and are robbed one by one: their own window
+rep("else if (m.type === 'runner') dlgRunner(m.ref);", "else if (m.type === 'runner') { if (m.ref.lauf) rvkLaufDlg(m.ref.lauf); else dlgRunner(m.ref); }")
 
 exec(open(os.path.join(H, 'zuzweit.py'), encoding='utf-8').read())          # zwei Spieler an einem Rechner, jeder mit eigenem Konto
 exec(open(os.path.join(H, 'controller.py'), encoding='utf-8').read())          # Rennen per Controller, und nichts hält online die Zeit an

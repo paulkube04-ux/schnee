@@ -58,6 +58,8 @@ alter table public.ck_ecken add column if not exists kopf int not null default 0
 alter table public.ck_ecken add column if not exists ruhe_at timestamptz;       -- letzter Treffer oder letzte Stunde Erholung: von da an erholt sich das Revier
 alter table public.ck_ecken add column if not exists kasse_at timestamptz;      -- wann die Kasse zuletzt geleert wurde
 alter table public.ck_spieler add column if not exists fang_at timestamptz;      -- wann zuletzt ein Läufer mit dem Geld dieses Spielers heimkam
+alter table public.ck_ecken add column if not exists aus jsonb not null default '{}'::jsonb;   -- abgezogene Läufer: Nummer -> bis wann er ausfällt (Sekunden seit 1970)
+alter table public.ck_ecken add column if not exists bunker_at timestamptz;                   -- wann der Bunker zuletzt ausgeräumt wurde
 alter table public.ck_ecken add column if not exists fang int not null default 0;   -- was die Läufer erwischten Angreifern abgenommen und heimgebracht haben: liegt in der Kasse, bis der Boss abholt
 alter table public.ck_ecken add column if not exists push_at timestamptz;       -- wann der Boss zuletzt aufs Handy gemeldet bekam, dass hier jemand abzieht
 -- Handy-Nachrichten (Web-Push): wer sie haben will, was noch hinausgeht, und die Schlüssel dafür
@@ -123,6 +125,10 @@ returns jsonb language sql immutable as $$
     'kasse_lauf', 10,     -- so viele Euro pro Stunde bringt jeder weitere Läufer dazu
     'fang_max', 400,      -- höchstens so viel bringt ein Läufer von einem erwischten Angreifer heim
     'fang_topf', 1500,    -- und mehr als so viel davon liegt nie in einer Kasse
+    'lauf_aus_min', 5,    -- so viele Minuten fällt ein abgezogener Läufer aus: er bringt nichts und jagt niemanden
+    'bunker', 25,         -- so viel Prozent der Kasse nimmt mit, wer den Bunker ausräumt
+    'bunker_halt', 10,    -- und so viele Punkte verliert das Revier dabei
+    'bunker_min', 20,     -- danach ist der Bunker so viele Minuten leer
     'stufe2_eur', 500,    -- Preis der Sicherheitsstufe 2 (zwei Ticker)
     'stufe3_eur', 1200)   -- und der Stufe 3 (drei Ticker)
   || jsonb_build_object(
@@ -294,7 +300,7 @@ begin
     select ecke into x from public.ck_ecken where wem = s.name and wackelt is null order by halt, seit limit 1;
     if found then
       perform public.ck_gutschrift(x, t);
-      update public.ck_ecken set wem = null, halt = 100, schutz = null, seit = t, stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0 where ecke = x;
+      update public.ck_ecken set wem = null, aus = '{}'::jsonb, bunker_at = null, halt = 100, schutz = null, seit = t, stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0 where ecke = x;
       insert into public.ck_log (at, wer, art, ecke) values (t, s.name, 'verfall', x);
     end if;
     update public.ck_spieler set verfall_at = t where name = s.name;
@@ -320,7 +326,8 @@ returns jsonb language sql stable security definer set search_path = public as $
         'punkte', round(s.punkte + coalesce((select sum(greatest(0, extract(epoch from (now() - greatest(k.seit, r.woche))) / 3600)) from public.ck_ecken k where k.wem = s.name), 0), 1)) order by s.bei)
       from public.ck_spieler s join public.ck_stadt r on r.id = 1), '[]'::jsonb),
     'ecken', coalesce((select jsonb_agg(jsonb_build_object('e', k.ecke, 'o', k.wem, 'h', k.halt, 'w', public.ck_sek(k.wackelt), 'a', k.angreifer, 's', case when k.schutz > now() then public.ck_sek(k.schutz) end,
-        'st', k.stufe, 'tp', k.tempo, 'kp', k.kopf, 'k', case when k.wem is not null then public.ck_sek(greatest(k.seit, coalesce(k.kasse_at, k.seit))) end, 'f', k.fang) order by k.ecke)
+        'st', k.stufe, 'tp', k.tempo, 'kp', k.kopf, 'k', case when k.wem is not null then public.ck_sek(greatest(k.seit, coalesce(k.kasse_at, k.seit))) end, 'f', k.fang,
+        'x', case when k.aus <> '{}'::jsonb then k.aus end, 'b', public.ck_sek(k.bunker_at)) order by k.ecke)
       from public.ck_ecken k), '[]'::jsonb),
     'log', coalesce((select jsonb_agg(to_jsonb(l) order by l.id) from (select id, public.ck_sek(at) as at, wer, art, ecke, ziel, wert from public.ck_log where id > coalesce(p_seit, 0) order by id desc limit 40) l), '[]'::jsonb))
 $$;
@@ -543,6 +550,58 @@ begin
   return jsonb_build_object('ok', true, 'eur', v);
 end $$;
 
+-- Ein Läufer eines Spieler-Reviers wurde abgezogen: er fällt ein paar Minuten aus. Es meldet der Angreifer, gleich nach seinem Treffer dort.
+create or replace function public.ck_lauf_aus(p_name text, p_pin text, p_ecke text, p_lauf int)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record; r public.ck_stadt; s public.ck_spieler; e public.ck_ecken; t timestamptz := now(); a jsonb;
+begin
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  select * into s from public.ck_spieler where name = w.nm;
+  if not found or s.clan is null then return jsonb_build_object('err', 'fremd'); end if;
+  select * into r from public.ck_stadt where id = 1;
+  select * into e from public.ck_ecken where ecke = p_ecke for update;
+  if not found or e.wem is null or e.wem = w.nm or exists (select 1 from public.ck_spieler o where o.name = e.wem and o.clan = s.clan) then return jsonb_build_object('err', 'ecke'); end if;
+  if p_lauf is null or p_lauf < 0 or p_lauf >= greatest(e.stufe, 1) then return jsonb_build_object('err', 'ecke'); end if;
+  if s.tat_at is null or s.tat_at < t - interval '90 seconds' then return jsonb_build_object('err', 'zu_spaet'); end if;
+  select coalesce(jsonb_object_agg(x.key, x.value), '{}'::jsonb) into a from jsonb_each(e.aus) x where (x.value)::text::bigint > public.ck_sek(t);
+  a := a || jsonb_build_object(p_lauf::text, public.ck_sek(t) + public.ck_zahl(r.regeln, 'lauf_aus_min')::int * 60);
+  update public.ck_ecken set aus = a where ecke = p_ecke;
+  return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false);
+end $$;
+
+-- Den Bunker eines fremden Spieler-Reviers ausräumen: ein Teil der Kasse sofort, das Revier verliert Halt, danach ist er eine Weile leer.
+create or replace function public.ck_bunker(p_name text, p_pin text, p_ecke text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record; r public.ck_stadt; s public.ck_spieler; e public.ck_ecken; t timestamptz := now(); pr numeric; sek numeric; v int; vf int;
+begin
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  select * into s from public.ck_spieler where name = w.nm;
+  if not found or s.clan is null then return jsonb_build_object('err', 'fremd'); end if;
+  perform public.ck_abgleich();
+  select * into r from public.ck_stadt where id = 1;
+  select * into e from public.ck_ecken where ecke = p_ecke for update;
+  if not found or e.wem is null then return jsonb_build_object('err', 'ecke'); end if;
+  if e.wem = w.nm or exists (select 1 from public.ck_spieler o where o.name = e.wem and o.clan = s.clan) then return jsonb_build_object('err', 'eigen'); end if;
+  if e.wackelt is not null then return jsonb_build_object('err', 'wackelt', 'a', e.angreifer); end if;
+  if e.schutz is not null and e.schutz > t then return jsonb_build_object('err', 'schutz', 's', public.ck_sek(e.schutz)); end if;
+  if s.naechte < public.ck_zahl(r.regeln, 'welpen') and (select count(*) from public.ck_ecken where wem is null) >= public.ck_zahl(r.regeln, 'welpen_banden') then return jsonb_build_object('err', 'selbst_welpe'); end if;
+  if e.bunker_at is not null and e.bunker_at > t - make_interval(mins => public.ck_zahl(r.regeln, 'bunker_min')::int) then return jsonb_build_object('err', 'bunker_leer'); end if;
+  pr := public.ck_zahl(r.regeln, 'bunker') / 100;
+  sek := public.ck_kasse_sek(e, r, t) * pr;
+  v := floor(sek / 3600 * (public.ck_zahl(r.regeln, 'kasse_h') + (greatest(e.stufe, 1) - 1) * public.ck_zahl(r.regeln, 'kasse_lauf')))::int;
+  vf := floor(e.fang * pr)::int;
+  update public.ck_ecken set bunker_at = t, fang = e.fang - vf, ruhe_at = t,
+    halt = case when e.halt > 1 then greatest(1, e.halt - public.ck_zahl(r.regeln, 'bunker_halt')::int) else e.halt end,
+    kasse_at = t - make_interval(secs => (public.ck_kasse_sek(e, r, t) - sek)::double precision) where ecke = p_ecke;
+  update public.ck_spieler set tat_at = t where name = w.nm;
+  insert into public.ck_log (wer, art, ecke, ziel, wert) values (w.nm, 'bunker', p_ecke, e.wem, v + vf);
+  perform public.ck_push(e.wem, 'Dein Bunker wurde ausgeräumt', w.nm || ' hat ' || (public.ck_ecke_text(p_ecke)).wo || ' ' || (v + vf) || ' € aus dem Bunker geholt. Deine Läufer sind hinter ihm her.', p_ecke, 3600);
+  perform public.ck_push_los();
+  return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false, 'eur', v + vf);
+end $$;
+
 -- Der Boss holt ab, was in der Kasse seines Reviers liegt. Zurück kommt der Betrag, das Spiel schreibt ihn gut.
 create or replace function public.ck_kasse(p_name text, p_pin text, p_ecke text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
@@ -739,11 +798,11 @@ revoke all on function public.ck_regeln(), public.ck_zahl(jsonb, text), public.c
   public.ck_push_einrichten(text, text) from public, anon, authenticated;
 revoke all on function public.ck_stand(text, text, bigint), public.ck_gruenden(text, text, text, text), public.ck_beitreten(text, text, bigint, text),
   public.ck_treffer(text, text, text, int), public.ck_halten(text, text, text), public.ck_erwischt(text, text, text), public.ck_sichern(text, text, jsonb, boolean),
-  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_fang(text, text, text, int), public.ck_gestellt(text, text, text, int), public.ck_ausbau(text, text, text), public.ck_ticker(text, text, text, text),
+  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_fang(text, text, text, int), public.ck_gestellt(text, text, text, int), public.ck_lauf_aus(text, text, text, int), public.ck_bunker(text, text, text), public.ck_ausbau(text, text, text), public.ck_ticker(text, text, text, text),
   public.ck_push_key(), public.ck_push_an(text, text, jsonb), public.ck_push_aus(text, text, text), public.ck_push_holen(text), public.ck_push_schluessel(text, jsonb, text), public.ck_push_fertig(text, bigint[], text[]) from public;
 grant execute on function public.ck_stand(text, text, bigint), public.ck_gruenden(text, text, text, text), public.ck_beitreten(text, text, bigint, text),
   public.ck_treffer(text, text, text, int), public.ck_halten(text, text, text), public.ck_erwischt(text, text, text), public.ck_sichern(text, text, jsonb, boolean),
-  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_fang(text, text, text, int), public.ck_gestellt(text, text, text, int), public.ck_ausbau(text, text, text), public.ck_ticker(text, text, text, text),
+  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_fang(text, text, text, int), public.ck_gestellt(text, text, text, int), public.ck_lauf_aus(text, text, text, int), public.ck_bunker(text, text, text), public.ck_ausbau(text, text, text), public.ck_ticker(text, text, text, text),
   public.ck_push_key(), public.ck_push_an(text, text, jsonb), public.ck_push_aus(text, text, text), public.ck_push_holen(text), public.ck_push_schluessel(text, jsonb, text), public.ck_push_fertig(text, bigint[], text[]) to anon, authenticated;
 
 -- ---------- Die Entscheidungsfahrt: ein wackelndes Revier wird gefahren, nicht geklickt ----------

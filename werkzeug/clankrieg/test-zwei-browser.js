@@ -64,7 +64,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   // Moritz fährt: kein Revier, alles gehört den Banden
   await A.bringToFront(); await A.evaluate(() => rvkPlay()); await A.waitForFunction("G.mode === 'play' && G.rvk === true", null, { timeout: 30000 }); await A.waitForTimeout(1500);
   const a1 = await A.evaluate(() => ({ eck: REVIERE === ECKEN, mine: ECKEN.filter(revMine).map(e => e.id), runners: G.rev.runners.length, crews: [...new Set(ECKEN.map(e => e.crew))].sort(), money: G.money, car: GAR.cur, career: careerOn(), id: NET.id }));
-  ok('Nacht läuft, noch kein Revier, 19 Bandenreviere mit Läufern', a1.eck && a1.mine.length === 0 && a1.runners === 19 && a1.money === 1500 && !a1.career && a1.id === 1, a1);
+  ok('Nacht läuft, noch kein Revier, 19 Bandenreviere mit Läufern', a1.eck && a1.mine.length === 0 && a1.runners >= 19 && a1.runners <= 38 && a1.money === 1500 && !a1.career && a1.id === 1, a1);
   sql("update ck_ecken set halt = 9 where ecke = 'gethse'");
   await A.evaluate(() => { RVK.t = 0; }); await A.waitForFunction("P.rvh.gethse === 9", null, { timeout: 20000 });
   await A.evaluate(() => { revHit(revById('gethse'), 5); revHit(revById('gethse'), 5); });
