@@ -923,7 +923,7 @@ body.touch .po-btn { grid-column: 2; grid-row: 1 / span 4; gap: 10px; }
 body.touch .po-btn button { flex: none; width: calc(50px / var(--hz, 1)); height: calc(50px / var(--hz, 1)); min-height: 0; border-radius: 50%; padding: 0; font-size: 0; display: grid; place-items: center; }
 body.touch #ph-yes::before { content: '✓'; font-size: calc(26px / var(--hz, 1)); font-weight: 700; } body.touch #ph-no::before { content: '✕'; font-size: calc(24px / var(--hz, 1)); font-weight: 700; }
 #po-warn { margin: 2px 0 6px; padding: 3px 9px; border-radius: 4px; background: #d42a2a; color: #fff; font: 700 14px var(--f-u); letter-spacing: .02em; width: max-content; max-width: 100%; }
-body.touch #po-warn { font-size: 17px; margin: 1px 0 3px; }
+#po-warn.gut { background: var(--mint); color: #0b0e1a; } body.touch #po-warn { font-size: 17px; margin: 1px 0 3px; }
 /* in the phone: the radio and the history with every request */
 #ib-radio { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(11, 14, 26, .5); }
 #ib-radio .ir-l { font: 600 12px var(--f-u); letter-spacing: .12em; text-transform: uppercase; opacity: .7; } #ir-n { flex: 1; font: 600 16px var(--f-u); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -6317,7 +6317,7 @@ const hunted = () => !!(G.rev && (G.rev.chase || G.rev.loot));
 function offerShow(o, text, meta, foreign) {
   $('ph-offer').hidden = false; $('ph-offer').classList.toggle('short', o.miss > 0);
   $('po-text').textContent = text; $('po-meta').textContent = meta;
-  const w = $('po-warn'); w.hidden = !foreign; if (foreign) w.textContent = '⚠ Fremdes Gebiet (' + foreign + '): die Bande kann dich jagen';
+  const w = $('po-warn'); w.hidden = !foreign; const gut = foreign ? fdOffer(o) : ''; w.classList.toggle('gut', !!gut); if (foreign) w.textContent = gut || '⚠ Fremdes Gebiet (' + foreign + '): die Bande kann dich jagen';
   o.fg = foreign || '';
   sfx('ring'); $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz');
 }
@@ -13900,6 +13900,11 @@ function fdFeierNext() {
   const c = AU.ctx; if (c && c.state === 'running') [523, 659, 784, 1047].forEach((f, i) => tone(AU.fx, 'triangle', f, c.currentTime + i * .11, i > 2 ? .7 : .2, .2)); rumble(.3, .6, 300);
   setTimeout(fdFeierNext, 3300);
 }
+/* the tag on an offer: out here an address on foreign ground is what brings us forward, so it says what it is good for, and then the risk */
+function fdOffer(o) {
+  const r = G.rvk && o.rv && ECKEN.find(e => e.id === o.rv); if (!r || revMine(r) || !rvkCan(r)) return ''; const d = o.big ? 6 : 4;
+  return r.n + ' −' + (fdFirst(r) ? Math.min(8, d * 2) : d) + ' % · sie können dich jagen';
+}
 /* the button of the menu says what waits out there: my till, my people, or the Revier that is nearly ours */
 function fdWarte() {
   const L = RVK.st.ecken, own = L.filter(k => k.o === RVK.st.ich), t = [], sum = own.reduce((n, k) => n + rvkKasse(k), 0);
@@ -13933,7 +13938,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '950a819b0b63';
+const FS_BUILD = '8b053d49ec60';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */

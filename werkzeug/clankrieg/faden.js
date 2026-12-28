@@ -111,6 +111,11 @@ function fdFeierNext() {
   const c = AU.ctx; if (c && c.state === 'running') [523, 659, 784, 1047].forEach((f, i) => tone(AU.fx, 'triangle', f, c.currentTime + i * .11, i > 2 ? .7 : .2, .2)); rumble(.3, .6, 300);
   setTimeout(fdFeierNext, 3300);
 }
+/* the tag on an offer: out here an address on foreign ground is what brings us forward, so it says what it is good for, and then the risk */
+function fdOffer(o) {
+  const r = G.rvk && o.rv && ECKEN.find(e => e.id === o.rv); if (!r || revMine(r) || !rvkCan(r)) return ''; const d = o.big ? 6 : 4;
+  return r.n + ' −' + (fdFirst(r) ? Math.min(8, d * 2) : d) + ' % · sie können dich jagen';
+}
 /* the button of the menu says what waits out there: my till, my people, or the Revier that is nearly ours */
 function fdWarte() {
   const L = RVK.st.ecken, own = L.filter(k => k.o === RVK.st.ich), t = [], sum = own.reduce((n, k) => n + rvkKasse(k), 0);

@@ -77,3 +77,6 @@ rep("""' von 2 · ' + (kp ? 'kommen von mehreren Seiten und bleiben länger dran
 rep("""'Läuft sonst für dich ' + e.in + '. Bis dahin bringt das Revier weniger, und einer weniger passt auf.'""", """'Solange bringt ' + e.n + ' weniger Geld.'""")
 rep("""'Eine Ladung füllt das Lager eines deiner Reviere für ' + Math.round(rvkRule('lager_h') / 24) + ' Tage. Lad sie an deinem Posten ab.'""", """'Bring eine Ladung zu deinem Posten. Dann ist das Lager für ' + Math.round(rvkRule('lager_h') / 24) + ' Tage voll.'""")
 rep("btn('Nacht starten', rvkPlay, 'rvk-go');", "btn('Nacht starten', rvkPlay, 'rvk-go').dataset.sub = fdWarte();")
+# an offer from a Revier we are after is good news, not a warning
+rep("if (foreign) w.textContent = '⚠ Fremdes Gebiet (' + foreign + '): die Bande kann dich jagen';", "const gut = foreign ? fdOffer(o) : ''; w.classList.toggle('gut', !!gut); if (foreign) w.textContent = gut || '⚠ Fremdes Gebiet (' + foreign + '): die Bande kann dich jagen';")
+rep("body.touch #po-warn { font-size: 17px;", "#po-warn.gut { background: var(--mint); color: #0b0e1a; } body.touch #po-warn { font-size: 17px;")
