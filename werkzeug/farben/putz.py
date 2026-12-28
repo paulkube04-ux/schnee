@@ -52,7 +52,7 @@ for hi, h in enumerate(H):
         a, b = r[k], r[(k + 1) % n]; l = math.hypot(*(b - a))
         if k in party or l < 4: continue
         o = np.array([b[1] - a[1], a[0] - b[0]]) / l * (1 if ar > 0 else -1); d, si = near((a + b) / 2 + o * 4)
-        if d < SW[si] + 9 and (best is None or l > best[4]): best = [(a + b) / 2, o, M['st'][si][0], (a, b), l]
+        if d < SW[si] + 9 and (best is None or l > best[4]): best = [(a + b) / 2, o, M['st'][si][0], (a, b), l, k]
     if best: FR[hi] = best
 ids = list(FR); P = np.array([FR[i][0] for i in ids]); O = np.array([FR[i][1] for i in ids]); ST = np.array([FR[i][2] for i in ids]); IX = {i: j for j, i in enumerate(ids)}
 print('Straßenfronten', len(ids), 'gemessen', sum(1 for i in ids if F[i]))
@@ -199,6 +199,8 @@ K['hof'] = [[i, c, *e] for (i, c), e in hofw.items()]
 K['farbe'] = out; K['stil'] = ''.join(st)
 # Schmuck je Haus an der Straße: Nummer, Bitfeld 1 2 4 Balkone, 8 16 32 Erker, 64 Giebel. Steht ein Haus nicht darin, hat es nichts davon
 K['turm'] = json.load(open(HERE + '/ecktuerme.json'))      # Haus, Ecke x y, Winkel, Radius, Höhe über der Traufe, Haube, Farbe, nur auf dem Dach
+# Bauplan je Haus nach Foto (bau.json, siehe LIESMICH.md): Haus, Nummer der Wand, ob sie von vorn gesehen von rechts nach links läuft, Plan
+K['bau'] = [v for i, p in sorted((int(k), v) for k, v in json.load(open(HERE + '/bau.json')).items()) if i in FR for a, b in [FR[i][3]] for v in (i, FR[i][5], 0 if (b - a) @ np.array([-FR[i][1][1], FR[i][1][0]]) > 0 else 1, p)]
 K['schmuck'] = [v for i in ids if BR[i] < 7 and (H[i][1] < 2 if i in SM else H[i][1] == 0 and BR[i] in (0, 1, 3)) and (m := sum(1 << 'lmrLMRg'.index(c) for c in code(i)[1:] if c in 'lmrLMRg')) for v in (i, m)]
 json.dump(K, open(REPO + '/kiez.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 print('Fronten angesehen', sum(1 for i in ids if i in SM), 'Häuser mit Farbe', sum(1 for v in out if v), 'mit Schmuck', len(K['schmuck']) // 2, 'Bauarten', collections.Counter(K['stil']), 'an der Straße', collections.Counter(BR.values()))
