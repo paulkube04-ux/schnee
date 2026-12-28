@@ -125,9 +125,9 @@ Gezeichnet wird das in `index.html` (`bauPlan`, `bauTeile`).
 |---|---|
 | insgesamt | 5.176 |
 | mit eigenem Bauplan nach Foto (Achsen, Geschosse, Bauteile) | 4.625 |
-| davon mit Balkon, Erker, Loggia, Giebel, Gaube, Glasband oder Fenstergitter | 2.546 |
+| davon mit Balkon, Erker, Loggia, Giebel, Gaube, Glasband oder Fenstergitter | 2.548 |
 | Bauart auf einem Foto erkannt | 4.853 |
-| Farbe gemessen / vom Foto abgelesen / aus der Nachbarschaft geschätzt | 4.043 / 973 / 152 (acht ohne eigene Farbe) |
+| Farbe gemessen / vom Foto abgelesen / aus der Nachbarschaft geschätzt | 3.847 / 1.174 / 147 (acht ohne eigene Farbe) |
 
 Die 551 Fronten ohne Plan haben entweder kein brauchbares Foto, oder Foto und Hausmaße passen nicht zusammen. Sie sehen aus wie die Nachbarn, Bauteile werden dort nicht erfunden.
 
