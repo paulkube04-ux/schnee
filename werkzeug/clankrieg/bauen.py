@@ -2,16 +2,17 @@
 # Aufruf im Repo: python3 werkzeug/clankrieg/bauen.py   · bricht ab, wenn eine Stelle in online/index.html nicht mehr passt.
 import os
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.normpath(os.path.join(H, '..', '..')) + os.sep
-# Die Vorlage: online/index.html. Liegt daneben eine basis.html, wird die genommen: das ist online/index.html plus Änderungen,
-# die für die Online-Seite selbst noch nicht freigegeben sind (siehe LIESMICH). Sobald die in main sind, basis.html löschen.
-BASIS = os.path.join(H, 'basis.html')
-s = open(BASIS if os.path.exists(BASIS) else R + 'online/index.html', encoding='utf-8').read()
-if 'function netLook' not in s:          # die Autos der anderen mit ihrer ganzen Optik: läuft erst nur im Clankrieg. Für /online/: git apply werkzeug/clankrieg/optik.patch, danach ist diese Stelle überflüssig
+s = open(R + 'online/index.html', encoding='utf-8').read()
+# Was erst nur im Clankrieg läuft. Für /online/: git apply werkzeug/clankrieg/<name>.patch, danach ist die Zeile hier überflüssig
+for kenn, name in (('function netLook', 'optik.patch'),          # die Autos der anderen mit ihrer ganzen Optik
+                   ('function copYield', 'bremsen.patch')):      # Streifen bremsen vor dir, kein Stern, wenn sie dich anfahren
+    if kenn in s: continue
     import subprocess, tempfile
     with tempfile.TemporaryDirectory() as T:
         os.makedirs(T + '/online'); open(T + '/online/index.html', 'w', encoding='utf-8').write(s)
-        subprocess.run(['git', 'apply', '--include=online/index.html', os.path.join(H, 'optik.patch')], cwd=T, check=True, env={**os.environ, 'GIT_CEILING_DIRECTORIES': os.path.dirname(T)})
+        subprocess.run(['git', 'apply', '--include=online/index.html', os.path.join(H, name)], cwd=T, check=True, env={**os.environ, 'GIT_CEILING_DIRECTORIES': os.path.dirname(T)})
         s = open(T + '/online/index.html', encoding='utf-8').read()
+exec(open(os.path.join(H, 'autos.py'), encoding='utf-8').read().split('if __name__')[0]); s = autos(s)          # shoved cars
 mod = open(os.path.join(H, 'modul.js'), encoding='utf-8').read()
 n = [0]
 def rep(old, new, count=1):
@@ -92,10 +93,10 @@ rep("  { k: 'tool', n: 'Werkzeugfach', d: ['Platz für 3 Werkzeugkoffer', 'Platz
 rep("XUP.map(u => upRow(u, GAR[u.k], 'ex')).join('')", "XUP.filter(u => !u.rvk || (P && P.rvk)).map(u => upRow(u, GAR[u.k] | 0, 'ex')).join('')")
 rep("funk: 0, blitz: 0, cup: 0, tool: 0, radio: {}", "funk: 0, blitz: 0, cup: 0, tool: 0, ortung: 0, stoer: 0, radio: {}")
 rep("g.anwalt = int(G0.anwalt, 0, 2, 0);", "g.anwalt = int(G0.anwalt, 0, 2, 0); g.ortung = int(G0.ortung, 0, 2, 0); g.stoer = int(G0.stoer, 0, 1, 0);")
-rep("runner: 0xff3b5c, fight: 0xff2a2a }, _mkmat = {};", "runner: 0xff3b5c, fight: 0xff2a2a, posten: 0xff9f43, bunker: 0xff2a2a }, _mkmat = {};")
-rep("const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1 };", "const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1, posten: 1, bunker: 1 };")
-rep("if (m.type === 'fight') return m.ref.name;", "if (m.type === 'fight') return m.ref.name; if (m.type === 'posten') return 'Dein Posten: ' + m.ref.n; if (m.type === 'bunker') return 'Bunker: ' + m.ref.n;")
-rep("else if (m.type === 'fight') dlgFight(); else if (m.type === 'favor')", "else if (m.type === 'fight') dlgFight(); else if (m.type === 'posten') rvkPost(m.ref); else if (m.type === 'bunker') rvkBunker(m.ref); else if (m.type === 'favor')")
+rep("runner: 0xff3b5c, fight: 0xff2a2a }, _mkmat = {};", "runner: 0xff3b5c, fight: 0xff2a2a, posten: 0xff9f43, bunker: 0xff2a2a, wache: 0x4aa8ff, nachschub: 0x2ed3c6 }, _mkmat = {};")
+rep("const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1 };", "const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1, posten: 1, bunker: 1, wache: 1, nachschub: 1 };")
+rep("if (m.type === 'fight') return m.ref.name;", "if (m.type === 'fight') return m.ref.name; if (m.type === 'posten') return 'Dein Posten: ' + m.ref.n; if (m.type === 'bunker') return 'Bunker: ' + m.ref.n; if (m.type === 'wache') return 'Wache: dein Läufer sitzt'; if (m.type === 'nachschub') return 'Großhändler: Nachschub';")
+rep("else if (m.type === 'fight') dlgFight(); else if (m.type === 'favor')", "else if (m.type === 'fight') dlgFight(); else if (m.type === 'posten') rvkPost(m.ref); else if (m.type === 'bunker') rvkBunker(m.ref); else if (m.type === 'wache') rvkWacheDlg(); else if (m.type === 'nachschub') rvkGrossDlg(); else if (m.type === 'favor')")
 rep("abzStart(c, r.id, R.aggro[c] > 2 ? 2 : 1);", "if (!G.rvk || rvkGuards(r) > 0) abzStart(c, r.id, Math.min(G.rvk ? rvkGuards(r) : 3, R.aggro[c] > 2 ? 2 : 1));")
 rep("revHit(r, 5); if (!revMine(r)) abzStart(r.crew, r.id, 3);", "revHit(r, 5); if (!revMine(r)) abzStart(r.crew, r.id, G.rvk ? rvkGuards(r) : 3);")
 rep("for (const p of NET.peers.values()) { if (!p.g || !p.g.visible) continue; const q = tx(p.x, p.y, true); if (!q) continue;", "for (const p of NET.peers.values()) { if (!p.g || !p.g.visible || !rvkSees(p)) continue; const q = tx(p.x, p.y, true); if (!q) continue; if (rvkWatch(p)) { g.fillStyle = '#' + HOME_COL.toString(16).padStart(6, '0'); g.strokeStyle = '#0b0e1a'; g.lineWidth = 2; if (performance.now() - (p.ctT || 0) < 3000) for (const t of p.ct || []) if (t[3] === 2) { const k = tx(t[0] / 10, t[1] / 10, false); if (k) { g.beginPath(); g.rect(k[0] - 5, k[1] - 5, 10, 10); g.fill(); g.stroke(); } } g.strokeStyle = '#ff2a2a'; g.lineWidth = 3.5; g.beginPath(); g.arc(q[0], q[1], 15 + Math.sin(performance.now() / 200) * 3, 0, TAU); g.stroke(); }")
@@ -122,6 +123,7 @@ function duelStep(dir) {
   DUEL.bet = Math.max(10, v); DUEL.shown = null; sfx('click');
 }
 function duelMsg(p, m) {
+  if (m && pksMsg(p, m)) return;
   if (!m || m.to !== NET.id || !G.rvk || !G.live) return; const now = performance.now(), rc = DUEL.rc;
   if (m.k === 'ram') { if (hyp(p.x - PL.x, p.y - PL.y) < 40) duelRobbed(p); return; }          // he saw the crash on his screen, I may not have: the line is never quite even
   if (m.k === 'rob') { if (now < (p.robT || 0)) return; p.robT = now + 50000; if (m.f) { rvkGestellt(p, m); return; } const a = clamp(Math.round(+m.a || 0), 0, 150); if (a > 0) { G.money += a; toast('Du hast ' + p.n + ' ' + eur0(a) + ' abgezogen.', 'good'); sfx('good'); } return; }
@@ -278,7 +280,7 @@ rep("} else if (G.mode === 'garage') { G.t += dt; if (DG.on) dgFrame(dt); else g
 rep("const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage';", "const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage' && !dlgLive();")
 rep("if (m[ck]) { if (m.type !== 'pin' && !CTX2) G.useCtx = 'Öffnen';", "if (m[ck]) { if (m.type !== 'pin' && !CTX2) G.useCtx = G.rvk ? useName(m) : 'Öffnen';")
 rep("    if (sp < 1.6 || KEY.use || !CTX2) { m[dk] += dt; if (m[dk] > .22 || KEY.use || !CTX2) { m[ck] = true; m[dk] = 0; openMarker(m); return; } } else m[dk] = 0;", "    if (G.rvk && !CTX2 && m.type !== 'pin') { m[ck] = true; m[dk] = 0; if (KEY.use) { KEY.use = false; openMarker(m); return; } G.useCtx = useName(m); continue; }          // Clankrieg: a pillar only opens on the action button\n    if (sp < 1.6 || KEY.use || !CTX2) { m[dk] += dt; if (m[dk] > .22 || KEY.use || !CTX2) { m[ck] = true; m[dk] = 0; openMarker(m); return; } } else m[dk] = 0;")
-rep("function openMarker(m) {", """const USE_N = { hail: 'Fahrgast', dest: 'Absetzen', order: 'Liefern', spaeti: 'Späti', werk: 'Werkstatt', bank: 'Bank', lager: 'Lager', depot: 'Depot', posten: 'Posten', bunker: 'Bunker', runner: 'Läufer', fight: 'Verteidigen' };
+rep("function openMarker(m) {", """const USE_N = { hail: 'Fahrgast', dest: 'Absetzen', order: 'Liefern', spaeti: 'Späti', werk: 'Werkstatt', bank: 'Bank', lager: 'Lager', depot: 'Depot', posten: 'Posten', bunker: 'Bunker', wache: 'Wache', nachschub: 'Großhändler', runner: 'Läufer', fight: 'Verteidigen' };
 const useName = m => USE_N[m.type] || 'Öffnen';
 /* keyboard and controller: which button opens the pillar I am standing in (a phone has its own button for that) */
 function useHint() { const el = $('use-hint'), t = G.rvk && G.useCtx && G.mode === 'play' && !CO.on && (!TCH.on || PAD.act) ? hint('use') + ' · ' + G.useCtx : ''; if (el.dataset.l !== t) { el.dataset.l = t; el.textContent = t; el.hidden = !t; } }
