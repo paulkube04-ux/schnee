@@ -41,3 +41,6 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
 - Zu zweit an einem Rechner, jeder mit eigenem Konto: `clans/zu-zweit.html` (gebaut aus `zuzweit.html`) zeigt `clans/index.html` zweimal
   nebeneinander (`?sp=1`, `?sp=2`). `zuzweit-kopf.js` trennt die Hälften (Speicher, Controller, Fokus, Tastatur, Vollbild), `zuzweit.js` hat die
   Knöpfe, `zuzweit.py` setzt beides ein. Spieler 2 speichert auf dem Rechner unter `zz:<name>:…`. Test: `test-zuzweit.js`.
+- Flüssige Mitspieler: Der Code steht in `online/index.html` (Block `<netz-gleiten>` und `netPos`/`netTell` dahinter), hier hängen nur Verfolger,
+  Störsender und „steht im Menü“ daran. Rechentest ohne Browser: `node werkzeug/revierkampf/test-fluessig.js .` (Rucke, Abstand zur echten Stelle,
+  Meldungen je Sekunde, vorher und jetzt). Eine Leitung wie in echt für die Browser-Tests: `VERZUG=60,60 node supabase-ersatz.js`.
