@@ -69,11 +69,9 @@ rep("@media (max-height: 360px) { body.touch #ziel { display: none; } }", "@medi
 rep("""text: 'Du bist hier Boss. ' + (lv === 1 ? 'Dein Läufer bringt ' : 'Deine ' + lv + ' Läufer bringen ') + eur0(proH) + ' pro Stunde, mehr als ' + eur0(rvkRule('kasse_max_h') * proH) + ' passen nicht in die Kasse. Was sie erwischten Angreifern abnehmen, kommt obendrauf.',""",
     """text: (lv === 1 ? 'Dein Läufer bringt ' : 'Deine ' + lv + ' Läufer bringen ') + eur0(proH) + ' pro Stunde. In die Kasse passen ' + eur0(rvkRule('kasse_max_h') * proH) + '.',""")
 rep("""meta: (lv === 1 ? 'Ein Läufer hängt' : lv + ' Läufer hängen') + ' sich an jeden, der hier abzieht · Tempo: ' + RVK_TP[tp] + ' · Köpfchen: ' + RVK_KP[kp] + ' · Lager: ' + rvkStockTxt(k),""",
-    """meta: 'Tempo: ' + RVK_TP[tp] + ' · Lager: ' + rvkStockTxt(k),""")
+    """meta: 'Lager: ' + rvkStockTxt(k),""")
 rep("""sub: 'Nicht zu kaufen. Tu jemandem hier im Kiez einen Gefallen'""", """sub: 'Erst jemandem hier einen Gefallen tun'""")
 rep("""' pro Stunde, und ' + (lv + 1) + ' statt ' + lv + ' jagen den Angreifer' : 'Drei Läufer, mehr kannst du nicht kaufen'""", """' pro Stunde' : 'Drei Läufer, mehr geht nicht'""")
-rep("""'Stufe ' + (tp + 1) + ' von 2 · bleiben auch an schnellen Autos dran'""", """'Stufe ' + (tp + 1) + ' von 2'""")
-rep("""' von 2 · ' + (kp ? 'kommen von mehreren Seiten und bleiben länger dran' : 'einer schneidet den Weg ab, statt hinterherzufahren')""", """' von 2 · ' + (kp ? 'kreisen ihn ein' : 'schneiden den Weg ab')""")
 rep("""'Läuft sonst für dich ' + e.in + '. Bis dahin bringt das Revier weniger, und einer weniger passt auf.'""", """'Solange bringt ' + e.n + ' weniger Geld.'""")
 rep("""'Eine Ladung füllt das Lager eines deiner Reviere für ' + Math.round(rvkRule('lager_h') / 24) + ' Tage. Lad sie an deinem Posten ab.'""", """'Bring eine Ladung zu deinem Posten. Dann ist das Lager für ' + Math.round(rvkRule('lager_h') / 24) + ' Tage voll.'""")
 rep("btn('Nacht starten', rvkPlay, 'rvk-go');", "btn('Nacht starten', rvkPlay, 'rvk-go').dataset.sub = fdWarte();")
