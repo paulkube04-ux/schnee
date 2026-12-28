@@ -1,0 +1,50 @@
+# Der rote Faden: wird von bauen.py nach rekord.py ausgeführt (nutzt dessen s, rep, H). Der Code dazu steht in faden.js.
+import re as _re
+rep('/* the career page: every territory, who holds it', open(os.path.join(H, 'faden.js'), encoding='utf-8').read() + '\n/* the career page: every territory, who holds it')
+# the box at the top right that shows the career's next goal shows the clan's
+rep('<span id="ziel-s"></span></div>', '<span id="ziel-s"></span><div id="ziel-b" hidden><b id="ziel-f"></b></div></div>')
+rep("function goalHud() {\n", "function goalHud() {\n  if (G.rvk) { fdHud(); return; } $('ziel-b').hidden = true; $('ziel').classList.remove('hot'); setT($('ziel').firstElementChild, 'Nächstes Ziel');\n")
+# the navi: the next step while nothing else is on; one press more on the button switches it off
+rep("  if (G.race) { taxi = snow = null; nav = G.race.fin; }\n", "  FD.auto = false; if (!nav && !taxi && !snow && !G.race && G.rvk && !duelOn()) { nav = fdNav(); FD.auto = !!nav; }\n  if (G.race) { taxi = snow = null; nav = G.race.fin; }\n")
+rep("G.gpsMode = (G.gpsMode + 1) % 4; G.gpsPick = null; G.routeT = 0; toast('Navi: ' + ['aus (nur Aufträge)',", "if (G.rvk && !G.gpsMode && !G.gpsPick && !P.fdAus) { P.fdAus = 1; G.routeT = 0; toast('Navi: aus (nur Aufträge)'); return; } G.gpsMode = (G.gpsMode + 1) % 4; if (!G.gpsMode) P.fdAus = 0; G.gpsPick = null; G.routeT = 0; toast('Navi: ' + [G.rvk ? 'nächster Schritt' : 'aus (nur Aufträge)',")
+# its name and distance stand in the box already: no second row for it, and nothing to call off
+rep("rt = G.rt, nv = G.tg.nav;", "rt = G.rt, nv = G.rvk && FD.auto ? null : G.tg.nav;")
+# calls from the Revier we are after, and what a hit there is worth
+rep("  for (let k = 0; k < 30; k++) {\n    const spot = randomSpot(), d = hyp(spot.x - PL.x, spot.y - PL.y); if (d < (near ? 160 : 240)", "  for (let k = 0; k < 30; k++) {\n    const spot = (G.rvk && !near && fdSpot(k)) || randomSpot(), d = hyp(spot.x - PL.x, spot.y - PL.y); if (d < (near ? 160 : 240)")
+rep("function rvkHit(r, d) {\n", "function rvkHit(r, d) {\n  d = fdHit(r, d);\n")
+# a new player starts with a few packets in the boot: the first calls can be answered at once
+rep("  if (fresh) saveGame(false);\n", "  FD.said = false; if (fresh) { G.stock = Math.min(G.maxStock, Math.max(G.stock, 4)); saveGame(false); }\n")
+# the long message at the start of a night: the box says it better
+s, _n = _re.subn(r"\n  toast\(\(c \? c\.name : 'Dein Clan'\) \+ ' hält ' [^\n]*", "\n  toast((c ? c.name : 'Dein Clan') + (n ? ' hält ' + n + (n === 1 ? ' Revier' : ' Reviere') + '.' : ' hat noch kein Revier. Folg der Linie zum ersten.'), 'good');", s)
+assert _n == 1, 'Die Meldung zum Start der Nacht ist nicht da, wo faden.py sie erwartet'
+# the big map: nineteen names on top of each other say nothing. Zoomed out it shows the numbers, a name only for yours and the one you are after; on a phone it opens where you are
+rep("  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';\n  for (const r of REVIERE) {\n", "  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';\n  for (const r of REVIERE) {\n    if (G.rvk && fdLabel(g, tx(r.cx, r.cy), r)) continue;\n")
+rep("$('maptip').hidden = true; bigFit(); drawBig(); mapSel(); }", "$('maptip').hidden = true; bigFit(); if (G.rvk) fdMapOpen(); drawBig(); mapSel(); }")
+# the receipt and the title page
+rep('<p id="e-foot"></p>', '<p id="fd-end" hidden></p>\n    <p id="e-foot"></p>')
+rep("  careerReceipt(car, profit); if (G.rek)", "  careerReceipt(car, profit); fdEnd(); if (G.rek)")
+rep("  $('t-garage').hidden = P.tut < 2; careerTitle();\n", "  $('t-garage').hidden = P.tut < 2; careerTitle(); fdTitle();\n")
+
+# the rules: five short lines in place of the two long paragraphs
+_p = _re.compile(r"  add\('p', 'o-note', 'So holt ihr ein Revier:.*?\n(?=\}\n)", _re.S)
+assert len(_p.findall(s)) == 1, 'Die Regeln im Clan-Menü sind nicht da, wo faden.py sie erwartet'
+s = _p.sub(lambda m: """  for (const [h, t] of [
+    ['Holen', 'In fremden Revieren liefern und die Läufer abziehen, bis das Revier bei 0 % ist. Der Bande ist es dann weg.'],
+    ['Entscheiden', 'Bei einem anderen Clan entscheidet eine Fahrt: Ihr legt eine Zeit vor, er hat ' + rvkRule('fall_h') + ' Stunden, sie zu schlagen.'],
+    ['Kassieren', 'Dein Revier verdient Geld, auch wenn du nicht spielst. Hol es an deiner orangen Säule ab.'],
+    ['Schützen', 'An der Säule kaufst du Läufer. Sie jagen jeden, der bei dir abzieht. Rammst du ihn selbst, gehört dir sein Geld.'],
+    ['Gewinnen', 'Ein Boss hält ' + rvkRule('boss_max') + ' Reviere, ein Clan ' + rvkRule('clan_rev_max') + '. Sonntag um 20 Uhr gewinnt der Clan mit den meisten Punkten.']]) { const p = add('p', 'o-note', null); add('b', '', h + ': ', p); p.append(t); }
+""", s)
+
+rep("#start-why { margin: 6px 0 0;", """#ziel-b { height: 5px; margin-top: 6px; border-radius: 3px; background: rgba(235, 226, 189, .14); overflow: hidden; } #ziel-b[hidden] { display: none; } #ziel-f { display: block; height: 100%; margin: 0; background: var(--sodium); transition: width .4s; }
+#ziel.hot .lab { color: #ff5a4d; } #ziel.hot b { color: #fff; }
+#fd-end { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid var(--sodium); font: 600 17px var(--f-u); } #fd-end[hidden] { display: none; }
+.fd-solo { margin: 14px 0 6px; } #t-rvk { margin-top: 0; background: var(--mint); color: #0b0e1a; } #t-rvk b { font-size: 26px; } #start { background: none; color: var(--sodium); border: 1px solid var(--sodium); }
+body.touch.clan #ziel #ziel-t { font-size: 17px; } body.touch.clan #ziel #ziel-s { font-size: 14px; color: var(--ivory); white-space: normal; }
+body.touch #rvk .fs-steps, body.touch #rvk .lab:has(+ .fs-steps) { display: none; }          /* on a phone the box and the line on the road lead to the first Revier, the button matters more */
+/* the clan menu on a phone: as tall as the screen, and the button to start is always in sight */
+body.touch #rvk { padding: 6px; } body.touch #rvk .pbox { max-height: calc(var(--vhz, var(--vh)) - 12px / var(--dz, 1)); padding: 12px 18px; } body.touch #rvk h2 { font-size: 26px; } body.touch #rvk .rk-sub { margin-bottom: 6px; }
+#rvk .rvk-go { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 6px rgba(13, 16, 30, .96); }
+#start-why { margin: 6px 0 0;""")
+rep("@media (max-height: 400px) { body.touch #ziel span { display: none; } }", "@media (max-height: 400px) { body.touch:not(.clan) #ziel span { display: none; } }")
+rep("@media (max-height: 360px) { body.touch #ziel { display: none; } }", "@media (max-height: 360px) { body.touch:not(.clan) #ziel { display: none; } body.touch.clan #ziel .lab { display: none; } }")
