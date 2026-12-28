@@ -24,6 +24,13 @@ function fdTarget() {
   FD.ziel = best ? best.id : ''; return best;
 }
 const fdNear = list => list.filter(m => m && !m.off).sort((a, b) => hyp(a.x - PL.x, a.y - PL.y) - hyp(b.x - PL.x, b.y - PL.y))[0] || null;
+/* is there something to get in the bunker of that Revier right now */
+const fdBunker = k => rvkKasse(k) * rvkRule('bunker') / 100 >= 20 && !(k.b && k.b + rvkRule('bunker_min') * 60 > rvkNow());
+/* the nearest runner of another clan's Revier who is out there, also from further away than one can see: the line leads to where he walks */
+function fdLauf(e) {
+  let b = null, bd = 1e9; for (const r of (RVK.lauf[e.id] || { list: [] }).list) { const d = hyp(r.x - PL.x, r.y - PL.y); if (rvkAway(e.sv, r.i) || (r.gone || 0) > rvkNow() || !(r.x || r.y) || d >= bd) continue; bd = d; b = r; }
+  if (!b) return null; const m = b.weg || (b.weg = { type: 'runner', nav: 1, ref: { name: b.name } }); m.x = b.x; m.y = b.y; return m;
+}
 /* how to go on with it: { h: heading, t: what, s: how, f: bar 0..1, mk: where } */
 function fdStep() {
   const E = id => ECKEN.find(x => x.id === id), hot = G.heat > 0 || (G.rev && (G.rev.chase || G.rev.loot));
@@ -46,7 +53,8 @@ function fdStep() {
     if (hot) o.s = 'Erst abhängen';
     else if (ord && ord.qty <= G.stock) { o.s = 'Bestellung dort abliefern'; o.mk = ord.mk; }
     else if (runner) { o.s = 'Läufer abziehen'; o.mk = runner; }
-    else if (bun) { const k = e.sv; o.s = rvkKasse(k) * rvkRule('bunker') / 100 >= 20 && !(k.b && k.b + rvkRule('bunker_min') * 60 > rvkNow()) ? 'Bunker ausräumen' : 'Läufer suchen und abziehen'; o.mk = bun; }
+    else if (bun && !bun.off && fdBunker(e.sv)) { o.s = 'Bunker ausräumen'; o.mk = bun; }
+    else if (w && (o.mk = fdLauf(e))) o.s = 'Läufer abziehen';
     else if (G.stock < 1 && G.money >= tickPrice(1)) { o.s = 'Erst Ware holen'; o.mk = fdNear(POI.depot.map(d => d.mk)); }
     else if (G.stock < 1) { if (G.fare) o.s = 'Erst die Fahrt zu Ende'; else { o.s = 'Pleite: Fahrgast mitnehmen'; o.mk = fdNear(G.hails.map(h => h.mk)); } }
     else { o.s = 'Aufträge dort annehmen'; if (revAt(PL.x, PL.y) !== e) o.mk = { x: e.x, y: e.y, dot: 1 }; }
@@ -69,7 +77,7 @@ function fdTag() {
   const n = Math.round(t.n), txt = { weak: n + ' von 25 % geschwächt', deliv: n + ' von 6 Lieferungen', fares: n + ' von 5 Fahrgästen' }[t.id]; if (txt) toast('Tagesauftrag: ' + txt, 'good');
 }
 /* where the line on the road goes when nothing else is on */
-function fdNav() { const s = FD.now; return fdOn() && !P.fdAus && s && s.mk && !s.mk.dot && MK.includes(s.mk) && !s.mk.off && hyp(s.mk.x - PL.x, s.mk.y - PL.y) > 12 ? s.mk : null; }
+function fdNav() { const s = FD.now; return fdOn() && !P.fdAus && s && s.mk && !s.mk.dot && (s.mk.nav || MK.includes(s.mk)) && !s.mk.off && hyp(s.mk.x - PL.x, s.mk.y - PL.y) > 12 ? s.mk : null; }
 /* the big map zoomed out: only the number, with the name for ours and for the one we are after. True: done, no full label */
 function fdLabel(g, q, r) {
   if (BIG.k * 420 > 150) return false; const mine = revMine(r), big = mine || r.id === FD.ziel, f = big ? 14 : 12.5, col = hex6(revCol(r)), b = mine ? (r.sv && r.sv.w ? 'wackelt!' : 'gehört euch') : revHold(r) + ' %';
@@ -85,7 +93,7 @@ function fdSpot(k) {
 }
 /* a hit: this is the one we are after now; the first Revier counts double (the server takes 8 at most) */
 function fdHit(r, d) {
-  if (d > 0 && !revMine(r)) { const z = ECKEN.find(e => e.id === FD.ziel); if (!z || revMine(z) || revHold(r) - d < revHold(z)) FD.ziel = r.id; }          // a hit elsewhere on the way does not take us off the one that is nearly ours
+  if (d > 0 && !revMine(r)) { const z = ECKEN.find(e => e.id === FD.ziel) || fdTarget(); if (!z || revMine(z) || revHold(r) - d < revHold(z) - 10) FD.ziel = r.id; }          // a hit or two elsewhere on the way do not take us off the one we are after
   if (!(d > 0) || !fdFirst(r)) return d;
   if (!FD.said) { FD.said = true; toast('Euer erstes Revier: Alles zählt doppelt.', 'good'); } return Math.min(8, d * 2);
 }
@@ -102,6 +110,15 @@ function fdFeierNext() {
   el.children[0].textContent = q[0]; el.children[1].textContent = q[1]; el.children[2].textContent = q[2]; el.style.setProperty('--fc', hex6(HOME_COL)); el.className = G.rev && (G.rev.chase || G.rev.loot) || G.heat > 0 ? 'eng' : ''; void el.offsetWidth; el.hidden = false;
   const c = AU.ctx; if (c && c.state === 'running') [523, 659, 784, 1047].forEach((f, i) => tone(AU.fx, 'triangle', f, c.currentTime + i * .11, i > 2 ? .7 : .2, .2)); rumble(.3, .6, 300);
   setTimeout(fdFeierNext, 3300);
+}
+/* the button of the menu says what waits out there: my till, my people, or the Revier that is nearly ours */
+function fdWarte() {
+  const L = RVK.st.ecken, own = L.filter(k => k.o === RVK.st.ich), t = [], sum = own.reduce((n, k) => n + rvkKasse(k), 0);
+  if (sum >= 20) t.push(eur0(sum) + ' in deiner Kasse');
+  const g = own.find(k => k.g && (k.st | 0) === 2);
+  if (own.some(k => rvkJail(k) >= 0)) t.push('ein Läufer sitzt im Knast'); else if (own.some(rvkLow)) t.push('Lager leer'); else if (g) t.push(g.g + ' will für dich laufen');
+  if (!t.length) { const z = L.filter(k => !k.o && k.h < 100).sort((a, b) => a.h - b.h)[0], e = z && ECKEN.find(x => x.id === z.e); if (e) t.push(e.n + ': nur noch ' + Math.max(1, Math.round(z.h)) + ' %'); }
+  return t.join(' · ');
 }
 /* the receipt: what is left to do is what brings you back */
 function fdEnd() {

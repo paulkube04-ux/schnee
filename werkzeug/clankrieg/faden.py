@@ -60,7 +60,7 @@ body.touch.clan #ziel #ziel-t { font-size: 17px; } body.touch.clan #ziel #ziel-s
 body.touch #rvk .fs-steps, body.touch #rvk .lab:has(+ .fs-steps) { display: none; }          /* on a phone the box and the line on the road lead to the first Revier, the button matters more */
 /* the clan menu on a phone: as tall as the screen, and the button to start is always in sight */
 body.touch #rvk { padding: 6px; } body.touch #rvk .pbox { max-height: calc(var(--vhz, var(--vh)) - 12px / var(--dz, 1)); padding: 12px 18px; } body.touch #rvk h2 { font-size: 26px; } body.touch #rvk .rk-sub { margin-bottom: 6px; }
-#rvk .rvk-go { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 6px rgba(13, 16, 30, .96); }
+#rvk .rvk-go { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 6px rgba(13, 16, 30, .96); } .rvk-go[data-sub]:not([data-sub=""])::after { content: attr(data-sub); display: block; margin-top: 1px; font-size: 14px; font-weight: 600; opacity: .85; }
 #start-why { margin: 6px 0 0;""")
 rep("@media (max-height: 400px) { body.touch #ziel span { display: none; } }", "@media (max-height: 400px) { body.touch:not(.clan) #ziel span { display: none; } }")
 rep("@media (max-height: 360px) { body.touch #ziel { display: none; } }", "@media (max-height: 360px) { body.touch:not(.clan) #ziel { display: none; } body.touch.clan #ziel .lab { display: none; } }")
@@ -76,3 +76,4 @@ rep("""'Stufe ' + (tp + 1) + ' von 2 · bleiben auch an schnellen Autos dran'"""
 rep("""' von 2 · ' + (kp ? 'kommen von mehreren Seiten und bleiben länger dran' : 'einer schneidet den Weg ab, statt hinterherzufahren')""", """' von 2 · ' + (kp ? 'kreisen ihn ein' : 'schneiden den Weg ab')""")
 rep("""'Läuft sonst für dich ' + e.in + '. Bis dahin bringt das Revier weniger, und einer weniger passt auf.'""", """'Solange bringt ' + e.n + ' weniger Geld.'""")
 rep("""'Eine Ladung füllt das Lager eines deiner Reviere für ' + Math.round(rvkRule('lager_h') / 24) + ' Tage. Lad sie an deinem Posten ab.'""", """'Bring eine Ladung zu deinem Posten. Dann ist das Lager für ' + Math.round(rvkRule('lager_h') / 24) + ' Tage voll.'""")
+rep("btn('Nacht starten', rvkPlay, 'rvk-go');", "btn('Nacht starten', rvkPlay, 'rvk-go').dataset.sub = fdWarte();")
