@@ -1438,7 +1438,7 @@ function addEdge(ax, ay, bx, by) {
 }
 /* a fence panel: its own collision edge, and the pieces that make it up so it can be knocked flat */
 function fencePanel(ax, ay, bx, by, kind) { const p = { e: addEdge(ax, ay, bx, by), ax, ay, bx, by, kind, hs: [], down: false, t: 0, sg: 1, m0: null }; W.efn[p.e] = p; W.fen.push(p); return p; }
-const FEN = { car: null, k: 1, fall: [], st: 0 };
+const FEN = { car: null, k: 1, fall: [], st: 0, pass: false };
 let MUTE = false;                                  // while true, building goes nowhere: for the one map house that is really the hill round the Max-Schmeling-Halle
 function addColRing(r) { if (MUTE) return; for (let i = 0, n = r.length, j = n - 2; i < n; j = i, i += 2) addEdge(r[j], r[j + 1], r[i], r[i + 1]); }
 function addColCircle(x, y, rad, n) { const r = []; for (let i = 0; i < n; i++) r.push(x + Math.cos(i / n * TAU) * rad, y + Math.sin(i / n * TAU) * rad); addColRing(r); }
@@ -1455,7 +1455,7 @@ function collide(c, r) {
       const e = arr[k] * 4, ax = E[e], ay = E[e + 1], ex = E[e + 2] - ax, ey = E[e + 3] - ay;
       let t = ((c.x - ax) * ex + (c.y - ay) * ey) / (ex * ex + ey * ey); t = t < 0 ? 0 : t > 1 ? 1 : t;
       let ox = c.x - (ax + ex * t), oy = c.y - (ay + ey * t); const d2 = ox * ox + oy * oy;
-      if (d2 < r * r && d2 > 1e-9) { if (FEN.car && W.efn[arr[k]] && fenceDown(W.efn[arr[k]])) continue; const dd = Math.sqrt(d2), p = r - dd; ox /= dd; oy /= dd; c.x += ox * p; c.y += oy * p; nx += ox; ny += oy; hit = true; }
+      if (d2 < r * r && d2 > 1e-9) { if (FEN.pass && W.efn[arr[k]]) continue; if (FEN.car && W.efn[arr[k]] && fenceDown(W.efn[arr[k]])) continue; const dd = Math.sqrt(d2), p = r - dd; ox /= dd; oy /= dd; c.x += ox * p; c.y += oy * p; nx += ox; ny += oy; hit = true; }
     }
   }
   // edge of the playable district
@@ -9086,11 +9086,10 @@ function renderBak() {
 /* ================= online: friends drive through the same city (first step, off until NET_URL is set) =================
    Everybody who opens the game with the same room code (…/?raum=KIEZ42) sees the others drive.
    Each browser stays in charge of its own car and its own night: money, orders, police and traffic are not shared yet.
-   The room server (raum-server/worker.js) only passes positions on, twelve times a second; the others' cars are drawn a
-   tenth of a second behind, gliding between the last two positions that arrived, so a shaky connection does not make them jump. */
+   The room server (raum-server/worker.js) only passes positions on. How the others' cars are kept smooth and without delay: see netPos. */
 const NET_URL = '';                                    // wss://… of the room server; empty: online is off and nothing below runs
-const NET_HZ = 12, NET_LAG = 110, NET_COL = [0x3a8dff, 0xff8a3d, 0x3dffb5, 0xff5fa8, 0xffd23d, 0xb38bff, 0x6fe3ff, 0xff6a5c];
-const NET = { url: '', room: '', ws: null, id: 0, peers: new Map(), acc: 0, meT: 0, me: '', tries: 0, lost: false, bump: 0, sb: false, ref: 0, beat: 0, lastT: 0 };
+const NET_COL = [0x3a8dff, 0xff8a3d, 0x3dffb5, 0xff5fa8, 0xffd23d, 0xb38bff, 0x6fe3ff, 0xff6a5c];
+const NET = { url: '', room: '', ws: null, id: 0, peers: new Map(), meT: 0, me: '', tries: 0, lost: false, bump: 0, sb: false, ref: 0, beat: 0, lastT: 0, w: 0, k: 0, pa: 0, pc: 0, sent: null, rN: 0, loc: null };
 const netCol = id => NET.sb ? rvkPeerCol(id) : NET_COL[(id - 1) % NET_COL.length];          // in a round everybody keeps the colour of his crew
 const netOn = () => !!(NET.url && NET.room);
 const netCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[(Math.random() * A.length) | 0]; return s; };      // no 0/O, 1/I: it gets read out loud
@@ -9115,7 +9114,7 @@ function netConnect() {
     if (NET.tries < 6) setTimeout(netConnect, 1500 * ++NET.tries);
   };
 }
-function netLeave() { if (duelOn()) { const rc = DUEL.rc; duelSay(rc.id, 'off', { q: 1 }); duelStop('', RVK_QUIT && rc.st === 'go' ? 0 : 1); } duelStop('', 1); DUEL.rc = null; const ws = NET.ws; NET.room = ''; NET.ws = null; NET.id = 0; NET.sb = false; clearInterval(NET.beat); if (ws) try { ws.close(); } catch (e) { } for (const id of [...NET.peers.keys()]) netDrop(id); netChip(); }
+function netLeave() { if (duelOn()) { const rc = DUEL.rc; duelSay(rc.id, 'off', { q: 1 }); duelStop('', RVK_QUIT && rc.st === 'go' ? 0 : 1); } duelStop('', 1); DUEL.rc = null; const ws = NET.ws; NET.room = ''; NET.ws = null; NET.id = 0; NET.sb = false; NET.sent = null; netLocal(''); clearInterval(NET.beat); if (ws) try { ws.close(); } catch (e) { } for (const id of [...NET.peers.keys()]) netDrop(id); netChip(); }
 function netSend(o) {
   const ws = NET.ws; if (!ws || ws.readyState !== 1) return;
   try {
@@ -9130,7 +9129,7 @@ function netSend(o) {
    is near enough to be seen, slowly for the map while somebody is further away, and every few seconds while alone. */
 function netSbJoin(code) {
   if (!cloudOn() || NET.ws || !code) return; const me = rvkMe(); if (!me) return;
-  FS.born = Math.round(rvkNow() * 1000); FS.twT = 2; NET.sb = true; NET.room = code; NET.id = me.farbe + 1; NET.me = ''; NET.tries = 0; NET.lastT = 0; netSbConnect();
+  FS.born = Math.round(rvkNow() * 1000); FS.twT = 2; NET.sb = true; NET.room = code; NET.id = me.farbe + 1; NET.me = ''; NET.tries = 0; NET.lastT = 0; netLocal(code); netSbConnect();
 }
 function netSbConnect() {
   if (!NET.sb || NET.ws) return;
@@ -9144,29 +9143,117 @@ function netSbConnect() {
   ws.onmessage = ev => { NET.inT = performance.now(); let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (!m || m.event !== 'broadcast' || !m.payload) return; const b = m.payload.payload, id = b && typeof b === 'object' ? b.i | 0 : 0; if (id > 0 && id === NET.id) { fsTwin(b); return; } if (id < 1 || id > 99) return; netSbMsg(String(m.payload.event), id, b); };
   ws.onclose = () => { if (NET.ws !== ws) return; NET.ws = null; clearInterval(NET.beat); if (NET.sb) { clearTimeout(NET.reT); NET.reT = setTimeout(netSbConnect, Math.min(20000, 2000 * ++NET.tries)); } };
 }
-function netSbMsg(ev, id, b) {
-  let p = NET.peers.get(id);
+function netSbMsg(ev, id, b, near) {
+  let p = NET.peers.get(id); if (ev === 's' && p && !near && performance.now() - (p.loc || -1e9) < 1000) { p.heard = performance.now(); return; }          // he plays on this very computer: the short way is quicker
   if (!p) {
     const s = RVK.st && RVK.st.spieler.find(x => x.farbe === id - 1); if (!s) return;          // not in my copy of the round: no car for a stranger
     netPeer({ id, n: s.name, c: s.car, p: -1 }, false); p = NET.peers.get(id); if (!p) return; NET.me = ''; NET.lastT = 0;
     if (!p.told) { p.told = true; const c = rvkClan(s.clan), T = RVK.onT || (RVK.onT = {}), nw = performance.now(), fresh = nw - (T[s.name] || -1e9) > 300000; T[s.name] = nw; if (fresh) toast(s.name + (c ? ' von ' + c.name : '') + ' ist jetzt online.'); if (fresh) sms('Kiez-Funk', rvkMate(s.name) ? s.name + ' aus deinem Clan ist gerade auch unterwegs. Seid ihr nah beieinander, erscheint unten der Knopf „Rennen“.' : s.name + (c ? ' von ' + c.name : '') + ' ist gerade auch unterwegs. Rammst du ihn, ziehst du ihm 10 % vom Bargeld ab. Nah dran erscheint unten der Knopf „Rennen“.'); }      // and I say who I am again, for him
   }
-  p.heard = performance.now();
-  if (ev === 's') netMsg({ t: 's', id, d: b.d, c: b.c, j: b.j, h: b.h });
+  p.heard = performance.now(); if (near) p.loc = p.heard;
+  if (ev === 's') netMsg({ t: 's', id, d: b.d, r: b.r, near, c: b.c, j: b.j, h: b.h });
   else if (ev === 'me') netPeer({ id, n: p.n, c: b.c, p: b.p }, true);
   else if (ev === 'e') { if (b.k === 'horn') netMsg({ t: 'e', id, k: 'horn' }); else if (b.k === 'hit') rvkLive(p, String(b.e)); else duelMsg(p, b); }
 }
-function netSbHz() {
-  const now = performance.now(); let any = false, near = false;
-  for (const p of NET.peers.values()) if (now - (p.heard || 0) < 6000) { any = true; if (hyp(p.x - PL.x, p.y - PL.y) < 260) near = true; }
-  const still = hyp(PL.vx, PL.vy) < .5;
-  return !any ? .25 : near ? (still ? 2 : 10) : (still ? .5 : 2);
+/* <netz-gleiten> ---- smooth and without delay -----------------------------------------------------------------------
+   Every position carries the time it was true (on the sender's clock) and how the car was turning. The receiver works out
+   how old it is when it is drawn, travel time included, and drives the car on by exactly that much: the others are drawn where they
+   are now, not where they were, and a position that comes early or late lands in the same place. What the guess was off by is
+   never jumped, it is worked off softly over the next moments.
+   The sender does the same sum. While the others guess right he says little, as soon as they would be wrong he speaks up at once
+   (pulling away, braking, steering, a crash). That is quicker than a fixed beat and costs fewer messages.
+   Tested by werkzeug/revierkampf/test-fluessig.js, which cuts out this block. */
+const NET_FULL = .35, NET_SOFT = .15, NET_EASE = 11;          // s the car is driven on in full, s it then takes to roll out when nothing comes any more; how briskly an error is worked off
+/* where a car is, dt seconds after the state s: along the bend it was in */
+function netAhead(s, dt, o) {
+  const T = dt <= NET_FULL ? dt : NET_FULL + NET_SOFT * (1 - Math.exp((NET_FULL - dt) / NET_SOFT)), f = dt <= NET_FULL ? 1 : Math.exp((NET_FULL - dt) / NET_SOFT);
+  const k = s.k || 0, q = k * T, sn = Math.sin(q), cs = Math.cos(q), u = Math.abs(q) < 1e-3 ? T : sn / k, v = Math.abs(q) < 1e-3 ? q * T / 2 : (1 - cs) / k;
+  o.x = s.x + s.vx * u - s.vy * v; o.y = s.y + s.vx * v + s.vy * u; o.a = s.a + (s.w || 0) * T; o.vx = (s.vx * cs - s.vy * sn) * f; o.vy = (s.vx * sn + s.vy * cs) * f; return o;
+}
+/* how far his clock is from mine: the quickest message of the last ten to twenty seconds tells, the slow ones only had a bad trip */
+function netClock(c, ts, now) {
+  const d = now - ts; if (c.a === undefined || Math.abs(d - Math.min(c.a, c.b)) > 3000) { c.a = c.b = d; c.t = now; }
+  if (now - c.t > 10000) { c.b = c.a; c.a = d; c.t = now; } else if (d < c.a) c.a = d;
+  return Math.min(c.a, c.b);
+}
+const _nA = {}, _nB = {};
+/* a new state for a car that is already on the screen: the difference to what is being shown becomes the error to work off, speed included, so nothing kinks */
+function netTake(o, s) {
+  const was = o.s, t = o.tl; o.s = s; if (!was || !t) { o.ex = o.ey = o.ea = o.eu = o.ev = o.ew = 0; return; }
+  const A = netAhead(was, (t - was.at) / 1000, _nA), B = netAhead(s, (t - s.at) / 1000, _nB); if (o.wall && !s.dk) netWall(s, B);
+  o.ex = o.x - B.x; o.ey = o.y - B.y; o.ea = angDiff(o.a, B.a); o.eu += A.vx - B.vx; o.ev += A.vy - B.vy; o.ew = 0;
+  if (o.ex * o.ex + o.ey * o.ey > 81) o.ex = o.ey = o.ea = o.eu = o.ev = 0;          // that is not an error, he is somewhere else now
+}
+/* draw time: the state driven on to this moment plus what is left of the error */
+function netGlide(o, now, wall) {
+  const s = o.s; if (!s) return; let dt = (now - (o.tl || 0)) / 1000;
+  if (!o.tl || dt > .6) { o.ex = o.ey = o.ea = o.eu = o.ev = o.ew = 0; dt = 0; } o.tl = now; dt = Math.max(0, dt);
+  const f = Math.exp(-NET_EASE * dt), u = (o.eu + NET_EASE * o.ex) * dt, v = (o.ev + NET_EASE * o.ey) * dt, w = (o.ew + NET_EASE * o.ea) * dt;
+  o.ex = (o.ex + u) * f; o.ey = (o.ey + v) * f; o.ea = (o.ea + w) * f; o.eu = (o.eu - NET_EASE * u) * f; o.ev = (o.ev - NET_EASE * v) * f; o.ew = (o.ew - NET_EASE * w) * f;
+  const P = netAhead(s, (now - s.at) / 1000, _nA); o.wall = wall; if (wall && !s.dk) netWall(s, P);
+  o.x = P.x + o.ex; o.y = P.y + o.ey; o.a = P.a + o.ea; o.vx = P.vx; o.vy = P.vy;
+}
+/* do the others guess right? how far their picture of me is off by now, in metres (a wrong angle counts as well) */
+function netOff(s, me, now) { const A = netAhead(s, (now - s.at) / 1000, _nA); return Math.max(hyp(A.x - me.x, A.y - me.y), Math.abs(angDiff(A.a, me.a)) * 3); }
+/* </netz-gleiten> */
+/* the guess does not drive through houses. Fences do not count: he may just have knocked one over */
+function netWall(s, P) {
+  const nx = COL.nx, ny = COL.ny, e = COL.edge; FEN.pass = true; CIRC.x = s.x; CIRC.y = s.y;
+  if (!collide(CIRC, .9)) { CIRC.x = P.x; CIRC.y = P.y; if (collide(CIRC, .9)) { P.x = CIRC.x; P.y = CIRC.y; } }
+  FEN.pass = false; COL.nx = nx; COL.ny = ny; COL.edge = e;
+}
+/* a position came in: d = [x, y, angle, vx, vy, height, deck, time, turning, bend], r = [whom, his time, how long it lay here] answers one of my own positions */
+function netPos(p, d, r, near) {
+  const now = performance.now(), s = { t: now, x: d[0] / 10, y: d[1] / 10, a: d[2] / 100, vx: d[3] / 10, vy: d[4] / 10, z: d[5] / 10, dk: d[6] | 0, w: (+d[8] || 0) / 100, k: (+d[9] || 0) / 100, at: now - 60 };
+  if (![s.x, s.y, s.a, s.vx, s.vy, s.z].every(isFinite)) return;
+  if (isFinite(d[7])) {                             // versions before this one do not say when: then it counts as fresh from the road
+    const ts = +d[7]; if (Array.isArray(r) && (r[0] | 0) === NET.id && !near) { const rtt = now - r[1] - r[2]; if (rtt >= 0 && rtt < 3000) p.rtt = Math.min(rtt, (p.rtt === undefined ? rtt : p.rtt) + 2); }
+    const c = near ? p.ckN || (p.ckN = {}) : p.ck || (p.ck = {}); if (ts < c.ts && c.ts - ts < 2000) return; c.ts = ts;          // overtaken on the way
+    const off = netClock(c, ts, now); p.rTs = ts; p.rAt = now;
+    s.at = ts + off - (near ? 0 : clamp((p.rtt === undefined ? 80 : p.rtt) / 2, 0, 200));
+  }
+  netTake(p, s); p.q.push(s); if (p.q.length > 3) p.q.shift();
+}
+/* up on the U2 track and while he falls off it his own height counts, on the street he stands on my ground, hills included */
+function netHeight(p, s, dt) {
+  const g = terrH(p.x, p.y); p.deck = s.dk === 1;
+  if (s.dk) { p.fall = s.dk === 2; p.z = p.air ? p.z + (s.z - p.z) * clamp(dt * 14, 0, 1) : s.z; p.air = true; return; }
+  if (p.air && p.z > g + .05) { p.fall = true; p.z = Math.max(g, p.z - 16 * dt); } else { p.fall = p.air = false; p.z = g; }
+}
+/* how often I may and must speak, in ms: [at the earliest, at the latest], and how many metres off are fine from afar. The free plan of the database carries a hundred messages a second,
+   counted once for the sender and once for everybody who gets it, so the more of us are out, the longer everybody waits */
+function netPace(now) {
+  let n = 1, m = 1, any = false; const sp = hyp(PL.vx, PL.vy);
+  for (const p of NET.peers.values()) if (now - (p.heard || p.rAt || 0) < 6000 || !NET.sb) { n++; any = true; if (now - (p.loc || -1e9) > 1000 && hyp(p.x - PL.x, p.y - PL.y) < 300) m++; }
+  if (!any) return [4000, 4000]; if (m < 2) return [500, sp < .5 ? 2000 : 500, 3];
+  const lo = clamp(m * n * 1000 / 70, 50, 600); return [lo, Math.max(lo, NET.cops ? 120 : sp < .5 ? 1000 : 220)];
+}
+function netPk(still) {
+  const v = still ? 0 : 1, c = x => Math.round(x * 100) / 10, pk = { t: 's', d: [c(PL.x), c(PL.y), Math.round(PL.a * 1000) / 10, v * c(PL.vx), v * c(PL.vy), c(PL.z || 0), PL.deck ? 1 : PL.fall ? 2 : 0, Math.round(_last * 10) / 10, v * Math.round(NET.w * 100), v * Math.round(NET.k * 100)] };
+  if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; if (GAR && GAR.stoer) pk.j = 1; const h = rvkHunt(); if (h) pk.h = h; } return pk;
+}
+/* every picture: am I still where the others think I am? */
+function netTell(still) {
+  const t = _last, now = performance.now(), dt = clamp((t - (NET.tT || 0)) / 1000, .001, .25), sp = hyp(PL.vx, PL.vy), c = Math.atan2(PL.vy, PL.vx), g = clamp(dt * 18, 0, 1); NET.tT = t;
+  NET.w += (clamp(angDiff(PL.a, NET.pa) / dt, -5, 5) - NET.w) * g; NET.k += ((sp > 2 ? clamp(angDiff(c, NET.pc) / dt, -3, 3) : 0) - NET.k) * g; NET.pa = PL.a; NET.pc = c;
+  const [lo, hi, tol] = netPace(now), el = now - NET.lastT; let near = false; for (const p of NET.peers.values()) if (now - (p.loc || -1e9) < 3000) near = true;
+  const due = !NET.lastT || el >= hi || (el >= lo && NET.sent && netOff(NET.sent, PL, t) > (tol || .12)); if (!due && !near) return; const pk = netPk(still);
+  if (NET.loc) try { NET.loc.postMessage(Object.assign({ i: NET.id }, pk)); } catch (e) { }
+  if (!due) return; const d = pk.d; NET.lastT = now; NET.sent = { at: t, x: d[0] / 10, y: d[1] / 10, a: d[2] / 100, vx: d[3] / 10, vy: d[4] / 10, w: d[8] / 100, k: d[9] / 100 };
+  const L = [...NET.peers.values()].filter(p => p.rAt); if (L.length) { const p = L[NET.rN++ % L.length]; pk.r = [p.id, p.rTs, Math.round(performance.now() - p.rAt)]; }
+  netSend(pk);
+}
+/* both on one computer (two halves, two windows): positions take the short way from page to page, every picture, and cost no messages */
+function netLocal(code) {
+  if (NET.loc) { NET.loc.close(); NET.loc = null; } if (!code || !window.BroadcastChannel) return;
+  try { NET.loc = new BroadcastChannel('schnee-' + code); } catch (e) { return; }
+  NET.loc.onmessage = ev => { const b = ev.data, id = b && typeof b === 'object' ? b.i | 0 : 0; if (id < 1 || id > 99 || id === NET.id || !NET.ws) return; netSbMsg('s', id, b, true); };
 }
 function netMsg(m) {
   if (m.t === 'hi') { NET.id = m.id | 0; for (const p of Array.isArray(m.peers) ? m.peers : []) netPeer(p, true); toast('Online im Raum ' + NET.room + (NET.peers.size ? ' · ' + (NET.peers.size + 1) + ' Fahrer' : ' · du bist der Erste'), 'good'); netChip(); }
   else if (m.t === 'in') netPeer(m, false);
   else if (m.t === 'out') { const p = NET.peers.get(m.id); if (p) { toast(p.n + ' ist raus.'); netDrop(m.id); netChip(); } }
-  else if (m.t === 's') { const p = NET.peers.get(m.id), d = m.d; if (p && Array.isArray(d) && d.length >= 6) { p.q.push({ t: performance.now(), x: d[0] / 10, y: d[1] / 10, a: d[2] / 100, vx: d[3] / 10, vy: d[4] / 10, z: d[5] / 10, dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); p.ct = Array.isArray(m.c) ? m.c.slice(0, 6).filter(t => Array.isArray(t) && t.length >= 3) : []; p.ctT = performance.now(); p.j = m.j ? 1 : 0; p.h = typeof m.h === 'string' && m.h.length < 20 ? m.h : 0; } }
+  else if (m.t === 's') { const p = NET.peers.get(m.id), d = m.d; if (p && Array.isArray(d) && d.length >= 6) { netPos(p, d, m.r, m.near); p.ct = Array.isArray(m.c) ? m.c.slice(0, 6).filter(t => Array.isArray(t) && t.length >= 3) : []; p.ctT = performance.now(); p.j = m.j ? 1 : 0; p.h = typeof m.h === 'string' && m.h.length < 20 ? m.h : 0; } }
   else if (m.t === 'e') { const p = NET.peers.get(m.id); if (p && m.k === 'horn' && p.g.visible && hyp(p.x - PL.x, p.y - PL.y) < 90) sfx('horn', clamp(1 - hyp(p.x - PL.x, p.y - PL.y) / 90, .15, 1)); }
   else if (m.t === 'full') { NET.full = true; toast('Der Raum ' + NET.room + ' ist voll.', 'bad'); }
 }
@@ -9350,51 +9437,49 @@ function duelTick() {
   if (gatePassed(PL, rc.gates[rc.gi])) { rc.gi++; if (rc.gi >= n) { const ms = Math.round(now - rc.t0); duelSay(rc.id, 'fin', { ms }); duelEnd(true, p, ms); return; } duelMark(rc); sfx('click'); pop('TOR ' + rc.gi + '/' + n, 'plus'); rc.chipT = 0; }
   if (now > (rc.chipT || 0)) { const g = rc.gates[rc.gi]; rc.chipT = now + 400; rc.txt = 'Rennen gegen ' + p.n + ' · ' + (rc.gi >= n - 1 ? 'Ziel' : 'Tor ' + (rc.gi + 1) + '/' + n) + ' in ' + Math.round(hyp(g.x - PL.x, g.y - PL.y) / 10) * 10 + ' m'; netChip(); }
 }
-/* every frame: say where I am, glide the others to where they were a moment ago, and bump into them like into any car */
+/* every frame: say where I am, glide the others along to where they are right now, and bump into them like into any car */
 function netFrame(dt) {
   if (!NET.ws) { if (DUEL.rc) duelLost(); if (DUEL.shown) duelBtn(); return; } if (NET.sb) { duelTick(); duelBtn(); rvkWatchTick(); }
   const play = netOut(), still = play && G.mode !== 'play' && !dlgLive(), show = G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end', now = performance.now();
   if (play) {
-    NET.acc += dt; if (NET.sb ? now - NET.lastT >= 1000 / netSbHz() : NET.acc >= 1 / NET_HZ) { NET.acc = 0; NET.lastT = now;          /* in a round by the clock, so a slow phone still gives its sign of life */ const pk = { t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), still ? 0 : Math.round(PL.vx * 10), still ? 0 : Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }; if (NET.sb) { const c = netCops(); if (c.length) pk.c = c; if (GAR && GAR.stoer) pk.j = 1; const h = rvkHunt(); if (h) pk.h = h; } netSend(pk); }
+    netTell(still);
     NET.meT -= dt; if (NET.meT <= 0 && GAR) { NET.meT = 1; const t = GAR.cur, paint = GAR.paint && GAR.paint[t] != null ? GAR.paint[t] : CARS[t].col, n = (CL.name || rekName()), key = n + '|' + t + '|' + paint; if (key !== NET.me) { NET.me = key; netSend({ t: 'me', n, c: t, p: paint }); } }
   }
   for (const p of NET.peers.values()) {
     const q = p.q, last = q[q.length - 1];
     if (NET.sb && now - (p.heard || 0) > 20000) { toast(p.n + ' ist nicht mehr unterwegs.'); netDrop(p.id); netChip(); continue; }
-    if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; netCopsShow(p, dt, false); continue; }      // nothing heard for three seconds: he is in a menu or gone
-    const rt = now - (NET.sb ? 170 : NET_LAG); let a = q[0], b = q[0]; for (let i = 0; i < q.length - 1; i++) if (q[i + 1].t >= rt) { a = q[i]; b = q[i + 1]; break; } else a = b = q[i + 1];
-    if (a === b) { const ex = clamp((rt - a.t) / 1000, 0, .25); p.x = a.x + a.vx * ex; p.y = a.y + a.vy * ex; p.a = a.a; p.z = a.z; p.deck = a.dk === 1; p.fall = a.dk === 2; p.vx = a.vx; p.vy = a.vy; }      // late: carry on for a moment with the speed he had
-    else { const k = clamp((rt - a.t) / (b.t - a.t || 1), 0, 1); p.x = a.x + (b.x - a.x) * k; p.y = a.y + (b.y - a.y) * k; p.a = a.a + angDiff(b.a, a.a) * k; p.z = a.z + (b.z - a.z) * k; p.deck = a.dk === 1 && b.dk === 1; p.fall = !p.deck && (a.dk > 0 || b.dk > 0) && p.z > terrH(p.x, p.y) + .05; p.vx = b.vx; p.vy = b.vy; }
-    if (!p.deck && !p.fall) p.z = terrH(p.x, p.y);          /* on the street he stands on my ground, hills included; up on the U2 track and while he falls off it, his own height counts */
+    if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; p.tl = 0; netCopsShow(p, false); continue; }      // nothing heard for a few seconds: he is in a menu or gone
+    netGlide(p, _last, true); netHeight(p, last, dt);
     if (still) { if (hyp(p.x - PL.x, p.y - PL.y) < 3.6 && hyp(p.vx, p.vy) > 6 && now > (NET.bumpS || 0)) { NET.bumpS = now + 500; sfx('crash', .5); rumble(.5, .5, 160); duelRobbed(p); } }
     else if (play && !G.ut && Math.abs(p.x - PL.x) < 9 && Math.abs(p.y - PL.y) < 9) {
       const x = p.x, y = p.y, vx = p.vx, vy = p.vy, mine = hyp(PL.vx, PL.vy), imp = carCar(PL, p); p.x = x; p.y = y; p.vx = vx; p.vy = vy;          // I give way on my screen, he does on his: where he really is, only he decides
       if (imp > 4.5 && G.t > NET.bump) { NET.bump = G.t + .4; sparks((PL.x + x) / 2, (PL.y + y) / 2, 6); sfx('crash', clamp(imp / 14, .2, .7)); rumble(.5, .5, 160); if (NET.sb && imp > 6 && hyp(vx, vy) > mine + 2) duelRobbed(p); }
     }
-    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true; netCopsShow(p, dt, true);
+    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true; netCopsShow(p, true);
   }
 }
 /* whoever is after me goes out with my position, so the others see who I am running from: up to three police cars and up to three
    enforcers (a crew's or a clan's guards, Mischa's collectors), drawn on their screens only. They chase me, nobody else */
 function netCops() {
-  const o = [], put = (c, k, col) => o.push(col === undefined ? [Math.round(c.x * 10), Math.round(c.y * 10), Math.round(c.a * 100), k] : [Math.round(c.x * 10), Math.round(c.y * 10), Math.round(c.a * 100), k, col]);
+  const o = [], r = x => Math.round(x * 100) / 10, put = (c, k, col) => o.push([r(c.x), r(c.y), Math.round(c.a * 100), k, col | 0, Math.round((c.vx || 0) * 10), Math.round((c.vy || 0) * 10)]);
   for (const c of COPS) if (c.on && c.mode === 'chase' && o.length < 3 && hyp(c.x - PL.x, c.y - PL.y) < 170) put(c, c.civ && !c.revealed ? 1 : 0);
   let n = 0; for (const L of [ABZL, GOONS]) for (const c of L) if (c.on && !c.leave && n < 3 && hyp(c.x - PL.x, c.y - PL.y) < 170) { n++; put(c, 2, c.css ? parseInt(c.css.slice(1), 16) : 0x0d0e12); }
-  return o;
+  NET.cops = o.length; return o;
 }
 function netCopMesh(k, col) {
   const g = carModel(0, k === 2 ? col : 0xc4ccd6, false); g.userData.bar = null;
   if (k !== 2) { const bar = new THREE.Mesh(new THREE.BoxGeometry(.34, .2, 1.4), M_BLUE); bar.position.set(-.3, 1.66, 0); g.add(bar); g.userData.bar = bar; }
   g.visible = false; return g;
 }
-function netCopsShow(p, dt, on) {
+function netCopsShow(p, on) {
   const now = performance.now(), ct = on && p.ct && now - (p.ctT || 0) < 1600 ? p.ct : []; if (!p.cg) { if (!ct.length) return; p.cg = []; }
   for (let i = 0; i < Math.max(ct.length, p.cg.length); i++) {
-    const t = ct[i]; let c = p.cg[i]; if (!t) { if (c) c.m.visible = false; continue; }
+    const t = ct[i]; let c = p.cg[i]; if (!t) { if (c) { c.m.visible = false; c.tl = 0; } continue; }
     const x = t[0] / 10, y = t[1] / 10, a = t[2] / 100, kind = t[3] === 2 ? 2 : 0, col = kind === 2 ? (t[4] | 0) & 0xffffff : 0, key = kind + ':' + col;
     if (c && c.key !== key) { scene.remove(c.m); c = null; }          // this place in the list is another kind of car now
     if (!c) c = p.cg[i] = { m: netCopMesh(kind, col), x, y, a, key };
-    const k = c.m.visible ? clamp(dt * 9, 0, 1) : 1; c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.a += angDiff(a, c.a) * k; place(c.m, c.x, c.y, c.a); if (c.m.userData.bar) c.m.userData.bar.visible = !t[3] && (now % 500) < 320; c.m.visible = true;
+    if (c.t !== p.ctT) { c.t = p.ctT; netTake(c, { x, y, a, vx: (+t[5] || 0) / 10, vy: (+t[6] || 0) / 10, at: p.s.at, dk: 0 }); }          // driven on to this moment like the car they are after
+    netGlide(c, _last, true); place(c.m, c.x, c.y, c.a); if (c.m.userData.bar) c.m.userData.bar.visible = !t[3] && (now % 500) < 320; c.m.visible = true;
   }
 }
 /* the others on the minimap, pinned to the rim when they are further away */
@@ -12826,7 +12911,7 @@ function ckKeys() {
    - the name above another car carries his clan; a phone's screen stays on while you drive
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = 'ef56533f06a8';
+const FS_BUILD = '476cb03b4dfe';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
