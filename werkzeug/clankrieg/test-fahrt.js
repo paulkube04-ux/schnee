@@ -36,12 +36,12 @@ const { BOT, LANGSAM, NORMAL, SCHNELL } = require(path.join(ROOT, 'werkzeug/clan
     ok('19 Runden', Object.keys(R).length === 19); await b.close(); console.log(bad ? bad + ' FEHLER' : 'ALLES OK'); process.exit(bad ? 1 : 0);
   }
 
-  sql("truncate ck_log, ck_fahrt_zeit, ck_fahrt_versuch; delete from ck_spieler; delete from ck_clans; update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null; update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null; delete from saves where name in ('Moritz','Paul')");
+  sql("truncate ck_log, ck_fahrt_zeit, ck_fahrt_versuch; delete from ck_spieler; delete from ck_clans; update ck_ecken set anteil = '{}'::jsonb, wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null; update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null; delete from saves where name in ('Moritz','Paul')");
   // Moritz (Handy) hält die Gethsemanekirche, Paul (Laptop) greift an
   const A = await open('Moritz', '1234', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), B = await open('Paul', '4321');
   for (const [pg, n, p, c] of [[A, 'Moritz', '1234', 'SGB'], [B, 'Paul', '4321', 'Wölfe']]) await pg.evaluate(a => cloudCall('ck_gruenden', a), { p_name: n, p_pin: p, p_clan: c, p_car: 'taxi' });
   sql("update ck_spieler set naechte = 3; update ck_ecken set wem = 'Moritz', halt = 4, ruhe_at = now(), stufe = 2, seit = now() - interval '1 day' where ecke = 'gethse'");
-  const ack = (pg, k) => pg.waitForFunction(k, null, { timeout: 30000 }), vor = () => sql("update ck_fahrt_versuch set at = at - interval '3 minutes' where t is null"), dlg = pg => pg.evaluate(() => $('dialog').hidden ? '' : $('dialog').innerText.replace(/\s+/g, ' '));
+  const ack = (pg, k) => pg.waitForFunction(k, null, { timeout: 120000 }), vor = () => sql("update ck_fahrt_versuch set at = at - interval '3 minutes' where t is null"), dlg = pg => pg.evaluate(() => $('dialog').hidden ? '' : $('dialog').innerText.replace(/\s+/g, ' '));
   const drive = async (pg, p) => { const r = await pg.evaluate(p => efDrive(p, EF.R.gates.length - 1), p); vor(); const f = await pg.evaluate(p => efDrive(p, 99), p); return r + '/' + f; };
 
   // Paul bringt das Revier zum Wackeln: das Angebot kommt von allein

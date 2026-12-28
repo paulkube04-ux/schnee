@@ -5,7 +5,7 @@
 \pset format unaligned
 create or replace function t_ok(what text, cond boolean) returns void language plpgsql as $$ begin if cond is not true then raise exception 'FEHLER: %', what; else raise notice 'ok: %', what; end if; end $$;
 truncate ck_log, ck_push_post, ck_push_abo, ck_push_tor, ck_fahrt_zeit, ck_fahrt_versuch; delete from ck_spieler; delete from ck_clans; delete from saves;
-update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, ruhe_at = null, fang = 0;
+update ck_ecken set anteil = '{}'::jsonb, wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, ruhe_at = null, fang = 0;
 update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null, krone_bis = null;
 select schnee_register('Moritz','1234'), schnee_register('Paul','4321'), schnee_register('Kim','5555'), schnee_register('Lea','7777'), schnee_register('Max','1111'), schnee_register('Ida','2222');
 create temp table v (k text primary key, j jsonb);
