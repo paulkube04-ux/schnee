@@ -7,7 +7,7 @@ Eine Zeile oder ein Eintrag je Haus, getrennt durch Zeilenumbruch oder Strichpun
     7543=6 5x6 S1.15                     dasselbe, dazu Bauart 6 (Neubau)
     3365 x                               Plan löschen
 
-Achsen: von links, wenn man vor dem Haus steht, 1 bis 9, dann A bis Z. Geschosse: 0 ist das Erdgeschoss.
+Achsen: von links, wenn man vor dem Haus steht, 1 bis 9, dann A bis Z (die zehnte ist A, nicht 10). Geschosse: 0 ist das Erdgeschoss.
 Ab 55 m Länge schreibt das Skript selbst "44x4*18+13": 44 Achsen, das Gesehene (18 Achsen) beginnt nach der 13. und wiederholt sich nach beiden Seiten.
 Bauteil: Buchstabe, Achsen (16 = zwei Teile, 2-3 = ein Teil über zwei Achsen), Punkt und zwei Ziffern (von, bis Geschoss), Form, Doppelpunkt und Farbe.
     E Erker (s schräg, r rund, t Balkon obendrauf)   R Vorbau bis zum Boden   B Balkon mit Eisengitter   S Balkon mit fester Brüstung   L Loggia (r mit Bogen)
@@ -21,9 +21,13 @@ TEIL = r'(?: (?:u[%s]|[ERBSLFVGD][0-9A-Z-]+(?:\.[0-9A-Z]{2})?[a-z]*(?::[%s])?))*
 ZEILE = re.compile(r'(\d+)(?:=([0-7]))? (\d+x\d+)(%s)' % TEIL)
 def lade(n): p = HERE + '/' + n; return json.load(open(p)) if os.path.exists(p) else {}
 def sichern(n, d): json.dump(d, open(HERE + '/' + n, 'w'), separators=(',', ':'))
+def achsen(plan):
+    """gibt es alle genannten Achsen? Fängt vor allem "S10-12" statt "SA-C" ab"""
+    z = lambda c: int(c, 36); w = plan.split(); n = int(w[0].split('x')[0]); A = [c for q in w[1:] if q[0] != 'u' for c in re.findall(r'[0-9A-Z]-[0-9A-Z]|[0-9A-Z]', re.match(r'.([0-9A-Z-]+)', q)[1])]
+    return all(1 <= z(c[0]) <= z(c[-1]) <= n for c in A)
 def passt(i, plan):
     """prüft den Plan gegen die Maße des Hauses und kürzt ihn, wenn es im Spiel ein, zwei Geschosse niedriger ist. None: Foto und Haus passen nicht zusammen"""
-    if i not in FR: return None
+    if i not in FR or not achsen(plan): return None
     ax, g = map(int, re.match(r'(\d+)x(\d+)', plan).groups()); h, b = H[i][3] / 10, FR[i][4]
     if b > 55:                                          # langer Wohnblock: das Foto zeigt die mittleren 50 m, der Plan rückt in die Mitte und wiederholt sich, wenn er mehrere gleiche Teile hat (kein Giebel)
         n = round(b / 50 * ax); w = plan.split()[1:]; T = [q for q in w if q[0] != 'u']; vor, plan = 50 / ax, ' '.join(['%dx%d%s+%d' % (n, g, '*%d' % ax if sum(len(re.findall(r'[0-9A-Z]-[0-9A-Z]|[0-9A-Z]', q.split('.')[0][1:])) for q in T) > 1 and not any(q[0] == 'G' for q in T) else '', (n - ax) // 2) if T else '%dx%d' % (n, g)] + w)

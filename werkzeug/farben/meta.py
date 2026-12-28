@@ -1,5 +1,6 @@
-"""Sucht alle Mapillary-Fotos vor den Straßenfronten des Spiels, schreibt meta.json ins aktuelle Verzeichnis (rund 6 Minuten).
+"""Sucht alle Mapillary-Fotos vor den Straßenfronten des Spiels, schreibt meta.json ins aktuelle Verzeichnis (rund 20 Minuten).
 Die Schnittstelle gibt je Anfrage nur wenige hundert Fotos her. In vollen Straßen fehlten deshalb mit großen Feldern (27 m) mehr als die Hälfte, darum Felder von 16 m.
+Auch zu viele Anfragen auf einmal kosten Fotos: Mit 80 gleichzeitig fehlten in denselben Feldern gut zwei Drittel, ohne jede Fehlermeldung. Darum nur 24.
 Der Zugangsschlüssel steht nicht hier: die Cloud-Umgebung hängt ihn an Anfragen an graph.mapillary.com an."""
 import os, io, json, time, contextlib, urllib.request, concurrent.futures as cf
 import numpy as np
@@ -16,7 +17,7 @@ def feld(z):
         except Exception: time.sleep(1 + t)
 if __name__ == '__main__':
     print('Felder', len(Z), flush=True); res = {}; fehlt = 0
-    with cf.ThreadPoolExecutor(80) as ex:
+    with cf.ThreadPoolExecutor(24) as ex:
         for k, d in enumerate(ex.map(feld, sorted(Z))):
             if d is None: fehlt += 1; continue
             for r in d:
