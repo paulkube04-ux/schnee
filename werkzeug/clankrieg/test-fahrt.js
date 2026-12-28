@@ -69,7 +69,11 @@ const { BOT, LANGSAM, NORMAL, SCHNELL } = require(path.join(ROOT, 'werkzeug/clan
   ok('Menü: keine doppelte Zeile', await A.evaluate(() => (document.getElementById('rvk-body').innerText.match(/Gethsemanekirche wackelt/g) || []).length === 1)); await shot(A, 'ef-5-menue-handy');
   await A.evaluate(() => document.querySelector('#rvk .ef-row button').click()); await ack(A, 'EF.on && EF.R && EF.R.t === 0');
   ok('gegen Pauls Geisterwagen', await A.evaluate(() => EF.R.ghost.name === 'Paul' && EF.R.i.weg.length > 500)); await A.evaluate(p => efDrive(p, 1), LANGSAM); await A.waitForTimeout(400); await shot(A, 'ef-6-handy-unterwegs');
-  // Pause: abbrechen wird erst gefragt, die Uhr steht
+  // Karte unterwegs: die Uhr läuft, das Auto steht oder rollt aus, und die Spur für den Server hat keinen Sprung
+  const k0 = await A.evaluate(() => { const v = [EF.R.t, PL.speed(), EF.R.rec.length]; toggleMap(); return v; }); await A.waitForTimeout(1500);
+  const k1 = await A.evaluate(() => { const m = G.mode; toggleMap(); let j = 0; const r = EF.R.rec; for (let i = 1; i < r.length; i++) j = Math.max(j, hyp(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]) / 10); return { m, t: EF.R.t, n: r.length, j, v: PL.speed(), on: G.mode }; });
+  ok('Karte unterwegs: Uhr läuft weiter, Spur ohne Sprung', k0[1] > 3 && k1.m === 'map' && k1.on === 'play' && k1.t > k0[0] + 1.3 && Math.abs(k1.n - k1.t * 10) < 3 && k1.j < 6, [k0, k1]);
+  // Pause: abbrechen wird erst gefragt, die Uhr läuft auch dabei
   await A.evaluate(() => setPause(true)); ok('Pause: Knopf Fahrt abbrechen', await A.evaluate(() => !$('p-end').hidden && $('p-end').textContent === 'Fahrt abbrechen')); await A.evaluate(() => $('p-end').click()); await ack(A, "G.mode === 'dialog'"); const r0 = await A.evaluate(() => EF.R.t); await A.waitForTimeout(500);
   ok('Nachfrage, die Uhr läuft dabei weiter', (await dlg(A)).includes('Der Versuch ist dann weg. Du hast danach noch 2 Versuche.') && await A.evaluate(t => EF.R.t > t + .4 && Math.abs(EF.R.rec.length - EF.R.t * 10) < 3, r0)); await A.evaluate(() => choose(0));
   await drive(A, LANGSAM); await ack(A, "G.mode === 'dialog'"); t = await dlg(A); await shot(A, 'ef-7-zu-langsam');
