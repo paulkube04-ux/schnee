@@ -6,7 +6,7 @@
    - at the end of the night: how much is missing
    Hooked in by faden.py, which bauen.py runs after rekord.py.
    ============================================================ */
-const FD = { ziel: '', now: null, auto: false, tag: null, said: false };
+const FD = { ziel: '', now: null, auto: false, tag: null, said: false, fq: [], fb: false };
 const fdOn = () => !!(G.rvk && G.live && !G.over && P && RVK.st);
 let fdMine = () => ECKEN.filter(revMine);
 /* a clan without any Revier: what the gangs hold falls twice as fast, so there is something to show for the first night */
@@ -31,6 +31,7 @@ function fdStep() {
   for (const id in EF.f) { const i = EF.f[id]; if (i.seite === 'a' && i.rest > 0 && !i.von && efSide(E(id)) === 'a') return { h: 'Fast eures', t: E(id).n, s: 'Zeit vorlegen an der roten Säule', mk: EF.mk[id] }; }
   let kb = null, kv = 0; for (const e of ECKEN) if (e.sv && e.sv.o === RVK.st.ich) { const v = rvkKasse(e.sv); if (v > kv) { kv = v; kb = e; } }
   if (kb && kv >= 150) return { h: 'Deine Kasse ist voll', t: eur0(kv) + ' abholen', s: 'An der Säule ' + kb.in, mk: RVK.posts[kb.id] && RVK.posts[kb.id].mk };
+  const L = G.rev && G.rev.loot; if (L) return { h: 'Dein Zeug ist weg', t: 'Zurückholen', s: 'Ramm den Wagen mit dem roten Pfeil', mk: { x: L.car.x, y: L.car.y, dot: 1 } };
   const e = fdTarget();
   if (e) {
     const o = { h: fdFirst(e) ? 'Euer erstes Revier' : 'Nächster Schritt', t: e.n + ' holen', f: 1 - revHold(e) / 100 }, runner = fdNear(G.rev.runners.filter(r => r.r === e && !r.gone).map(r => r.mk)), ord = G.orders.find(q => q.rv === e.id);
@@ -82,6 +83,15 @@ function fdHit(r, d) {
 const fdGang = r => !!(G.rvk && r && !revMine(r) && !(r.sv && r.sv.o));
 const fdCars = (rid, n) => fdGang(revById(rid)) ? Math.min(n || 1, 1 + fdMine().length) : n;
 function fdHead(C) { if (!fdGang(revById(C.rid))) return; C.frei = G.t + 5; for (const c of C.cars) c.stun = Math.max(c.stun || 0, 3); }
+/* the big moments stand in the middle of the picture for three seconds. On a phone every other news goes silently into the pocket, but not a Revier that has just become yours */
+const FD_BIG = { 'Revier übernommen': ['gehört jetzt euch'], 'Revier wackelt': ['Legt eine Zeit vor, dann gehört es euch'], 'Gestellt': ['erwischt, seine Beute gehört dir'], 'Tagesauftrag geschafft': [''], 'Clan-Aufgabe geschafft': [''], 'Clan der Woche': [''], 'Revier gefallen': ['gehört jetzt euch'] };
+function fdFeier(tag, title, text) { const k = FD_BIG[tag]; if (!k || CO.on) return; FD.fq.push([tag, title, k[0] || String(text || '').split(' · ')[0]]); if (!FD.fb) fdFeierNext(); }
+function fdFeierNext() {
+  const q = FD.fq.shift(), el = $('fd-feier'); el.hidden = true; if (!q || !G.live) { FD.fb = false; FD.fq.length = 0; return; } FD.fb = true;
+  el.children[0].textContent = q[0]; el.children[1].textContent = q[1]; el.children[2].textContent = q[2]; el.style.setProperty('--fc', hex6(HOME_COL)); void el.offsetWidth; el.hidden = false;
+  const c = AU.ctx; if (c && c.state === 'running') [523, 659, 784, 1047].forEach((f, i) => tone(AU.fx, 'triangle', f, c.currentTime + i * .11, i > 2 ? .7 : .2, .2)); rumble(.3, .6, 300);
+  setTimeout(fdFeierNext, 3300);
+}
 /* the receipt: what is left to do is what brings you back */
 function fdEnd() {
   const b = $('fd-end'); b.hidden = true; if (!G.rvk || !RVK.st) return; const e = ECKEN.find(x => x.id === FD.ziel), n = fdMine().length, h = e && !revMine(e) ? revHold(e) : 100;

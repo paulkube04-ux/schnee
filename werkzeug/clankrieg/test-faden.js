@@ -50,6 +50,11 @@ let bad = 0; const ok = (w, c, x) => { if (!c) bad++; console.log((c ? 'ok: ' : 
   ok('drei Reviere, mehr hält keiner: jetzt ein Rekord', /^ZEIT FÜR EINEN REKORD .+ schlagen, 100 € im Topf/i.test(t), t);
   sql("update ck_ecken set wem = null, halt = 100 where wem = 'Neu' and ecke <> '" + e + "'"); await again(); await ack('fdMine().length === 1');
 
+  // die großen Momente stehen auch am Handy im Bild, nacheinander, und stören das Fahren nicht
+  await ev(() => { banner('Revier übernommen', 'Helmholtzplatz', '+100 € · Du bist hier jetzt Boss.', 'kiez'); banner('Tagesauftrag geschafft', '🔥 3 Tage in Folge', '+150 € · Morgen wieder.', 'rank'); banner('Freigeschaltet', 'Kleinkram', '', 'day'); }); await pg.waitForTimeout(700); await shot('fd-8-uebernommen');
+  t = await ev(() => [$('fd-feier').hidden, $('fd-feier').innerText.replace(/\s+/g, ' '), getComputedStyle($('fd-feier')).pointerEvents]); ok('Revier übernommen steht groß im Bild', !t[0] && /REVIER ÜBERNOMMEN HELMHOLTZPLATZ gehört jetzt euch/i.test(t[1]) && t[2] === 'none', t);
+  await pg.waitForFunction(() => /3 TAGE IN FOLGE/i.test($('fd-feier').innerText), null, { timeout: 8000 }); await pg.waitForFunction(() => $('fd-feier').hidden, null, { timeout: 8000 }); ok('danach die Flamme, dann ist das Bild wieder frei', true);
+
   // die Abrechnung sagt, was noch fehlt
   await ev(() => { const x = ECKEN.find(k => !revMine(k) && rvkCan(k)); FD.ziel = x.id; P.rvh[x.id] = 40; endShift('Test'); }); await pg.waitForTimeout(600); t = await ev(() => $('fd-end').hidden ? '' : $('fd-end').textContent); await ev(() => $('fd-end').scrollIntoView({ block: 'center' })); await shot('fd-7-abrechnung'); ok('Abrechnung: so viel fehlt noch', /^Nur noch \d+ %, dann gehört euch .+\.$/.test(t), t);
   await ev(() => toTitle()); ok('Titel: weiter als …', await ev(() => $('t-rvk').innerText.includes('Weiter als Neu') && !document.body.classList.contains('clan')));

@@ -17,6 +17,11 @@ rep("function abzStart(id, rid, n, T) {\n", "function abzStart(id, rid, n, T) {\
 rep("if (G.rvk) rvkTicker(R.chase);", "if (G.rvk) { rvkTicker(R.chase); fdHead(R.chase); }")
 rep("    if (C.ram) { C.ram = false;", "    if (C.ram && G.t < (C.frei || 0)) C.ram = false; if (C.ram) { C.ram = false;")
 rep("  if (G.rvk) { if (rvkCan(r)) { P.rvh", "  if (fdGang(r)) { toast('Erwischt. ' + r.n + ' bleibt aber bei ' + revHold(r) + ' %.', 'bad'); return; }\n  if (G.rvk) { if (rvkCan(r)) { P.rvh")
+# the big moments, and what to do when they drive off with your things, in two sentences
+rep('<div id="chase-edge" hidden></div>', '<div id="chase-edge" hidden></div>\n<div id="fd-feier" role="status" hidden><small></small><b></b><span></span></div>')
+rep("function banner(tag, title, text, cls) {\n", "function banner(tag, title, text, cls) {\n  if (G.rvk) fdFeier(tag, title, text);\n")
+s, _n = _re.subn(r"const rvkLootWarn = \(\) => \[[^\n]*\];\n", "const rvkLootWarn = () => ['Er haut mit deinen Sachen ab!', 'Ramm ihn, bis seine Leiste leer ist, das sind etwa ' + lootNeed() + ' harte Treffer. Je schneller du bist, desto mehr kriegst du zurück: erst 70 %, später 30 %.'];\n", s)
+assert _n == 1, 'Der Text zum Zurückholen ist nicht da, wo faden.py ihn erwartet'
 # a new player starts with a few packets in the boot: the first calls can be answered at once
 rep("  if (fresh) saveGame(false);\n", "  FD.said = false; if (fresh) { G.stock = Math.min(G.maxStock, Math.max(G.stock, 4)); saveGame(false); }\n")
 # the long message at the start of a night: the box says it better
@@ -43,6 +48,9 @@ s = _p.sub(lambda m: """  for (const [h, t] of [
 
 rep("#start-why { margin: 6px 0 0;", """#ziel-b { height: 5px; margin-top: 6px; border-radius: 3px; background: rgba(235, 226, 189, .14); overflow: hidden; } #ziel-b[hidden] { display: none; } #ziel-f { display: block; height: 100%; margin: 0; background: var(--sodium); transition: width .4s; }
 #ziel.hot .lab { color: #ff5a4d; } #ziel.hot b { color: #fff; }
+#fd-feier { position: fixed; left: 0; right: 0; top: 25%; z-index: 6; pointer-events: none; text-align: center; color: #fff; font-family: var(--f-u); text-shadow: 0 2px 0 rgba(0, 0, 0, .55), 0 0 26px rgba(0, 0, 0, .8); animation: fdf 3.3s both; }
+#fd-feier[hidden] { display: none; } #fd-feier small { display: block; font-size: 17px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--fc); } #fd-feier b { display: block; font-size: clamp(40px, 13vh, 84px); line-height: 1; font-weight: 800; text-transform: uppercase; } #fd-feier span { display: inline-block; margin-top: 6px; padding: 3px 14px; font-size: clamp(17px, 5vh, 26px); font-weight: 700; background: var(--fc); color: #0b0e1a; text-shadow: none; }
+@keyframes fdf { 0% { opacity: 0; transform: scale(1.7); } 9% { opacity: 1; transform: scale(.96); } 13% { transform: scale(1); } 86% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.04); } } @media (prefers-reduced-motion: reduce) { #fd-feier { animation: none; } }
 #fd-end { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid var(--sodium); font: 600 17px var(--f-u); } #fd-end[hidden] { display: none; }
 .fd-solo { margin: 14px 0 6px; } #t-rvk { margin-top: 0; background: var(--mint); color: #0b0e1a; } #t-rvk b { font-size: 26px; } #start { background: none; color: var(--sodium); border: 1px solid var(--sodium); }
 body.touch.clan #ziel #ziel-t { font-size: 17px; } body.touch.clan #ziel #ziel-s { font-size: 14px; color: var(--ivory); white-space: normal; }
