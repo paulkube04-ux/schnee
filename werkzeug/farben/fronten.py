@@ -6,7 +6,7 @@ import sys, os, json, math, time, io, contextlib, urllib.request, concurrent.fut
 import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); META, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True)
 src = open(HERE + '/putz.py').read(); PZ = {'__file__': HERE + '/putz.py'}
-with contextlib.redirect_stdout(io.StringIO()): exec(src[:src.index('# ---- 1. Licht')], PZ)          # dieselben Fronten wie in putz.py
+with contextlib.redirect_stdout(io.StringIO()): exec(src[:src.index('# ---- 1.')], PZ)          # dieselben Fronten wie in putz.py
 src = open(HERE + '/farben.py').read(); FB = {'__file__': HERE + '/farben.py', '__name__': 'fronten'}; arg = sys.argv; sys.argv = ['farben.py', META, '']
 exec(src[:src.index('# ---- street fronts')], FB); sys.argv = arg                                    # Kameras und Kameramodell
 from shapely.geometry import Polygon, LineString, Point
@@ -21,7 +21,7 @@ for ft in json.load(open('/tmp/geo2/alkis.json'))['features']:
 atree = STRtree(ap)
 def echt(i):
     """die Front dort, wo sie wirklich steht: links und rechts vom Betrachter aus, Richtung nach außen, eigenes Gebäude"""
-    m, o, _, (a, b), l = FR[i]; sh = 0; own = set(); pt = Point(m - o * .8)
+    m, o, _, (a, b), l = FR[i][:5]; sh = 0; own = set(); pt = Point(m - o * .8)
     for j in atree.query(pt):
         if not ap[j].contains(pt): continue
         own.add(int(j)); q = ap[j].intersection(LineString([m - o * .8, m + o * 12])); ls = [g for g in getattr(q, 'geoms', [q]) if g.geom_type == 'LineString']

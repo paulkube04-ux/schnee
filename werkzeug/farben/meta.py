@@ -5,7 +5,7 @@ import os, io, json, time, contextlib, urllib.request, concurrent.futures as cf
 import numpy as np
 from pyproj import Transformer
 HERE = os.path.dirname(os.path.abspath(__file__)); src = open(HERE + '/putz.py').read(); PZ = {'__file__': HERE + '/putz.py'}
-with contextlib.redirect_stdout(io.StringIO()): exec(src[:src.index('# ---- 1. Licht')], PZ)          # dieselben Fronten wie in putz.py
+with contextlib.redirect_stdout(io.StringIO()): exec(src[:src.index('# ---- 1.')], PZ)          # dieselben Fronten wie in putz.py
 L = json.load(open(HERE + '/../kiez/lage.json')); Rm = np.linalg.inv(np.array(L['Ri'])); c0 = np.array(L['c0']); off = np.array(L['off']); T = Transformer.from_crs(25833, 4326, always_xy=True)
 Z = {(int(p[0] // 16), int(p[1] // 16)) for m, o, *_ in PZ['FR'].values() for d in (10, 20, 30, 42) for s in range(-24, 25, 8) for p in [m + o * d + np.array([-o[1], o[0]]) * s]}
 F = 'id,computed_geometry,captured_at,camera_type,width,height,computed_rotation,camera_parameters,sequence'

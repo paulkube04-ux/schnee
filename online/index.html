@@ -2815,15 +2815,17 @@ function roofRow(r, sts, w, E, R, D, hAt, slope, rg, giebel) {
 }
 /* ---------- a front rebuilt from its street photo: kiez.json bau = [house, wall, turned, plan, …], plans see werkzeug/farben/LIESMICH.md. "6x5 E16.13t B25.13 D16r" = six window
    axes on five storeys, bays on axes 1 and 6 from the first to the third floor with a terrace on top, balconies on 2 and 5, round-headed dormers over 1 and 6.
-   Axes count from the left as one stands before the house, 1-9 then A-Z, "2-3" is one part over two axes; storeys count from 0, the ground floor */
+   Axes count from the left as one stands before the house, 1-9 then A-Z, "2-3" is one part over two axes; storeys count from 0, the ground floor.
+   Long blocks: "44x4*18+13" = 44 axes, the 18 seen in the photo begin after the 13th and repeat to both sides */
 const SOCKEL = { w: '#e3dfd4', c: '#d9c9a8', g: '#a3a19b', d: '#4c4a4b', m: '#8f7c66', r: '#b75f47', o: '#cc8a5a', y: '#d8b76c', b: '#7397bb', p: '#cf9f92', n: '#97a985', k: '#5c9e98' };
 function bauPlan(s) {
-  const z = c => c > '9' ? c.charCodeAt(0) - 55 : +c, o = { n: 1, f: 0, u: null, t: [] }, m = /^(\d+)x(\d+)/.exec(s); if (!m) return null; o.n = +m[1]; o.f = +m[2];
+  const z = c => c > '9' ? c.charCodeAt(0) - 55 : +c, o = { n: 1, f: 0, u: null, t: [] }, m = /^(\d+)x(\d+)(?:\*(\d+))?(?:\+(\d+))?/.exec(s); if (!m) return null; o.n = +m[1]; o.f = +m[2];
   for (const w of s.split(' ').slice(1)) {
     if (w[0] === 'u') { o.u = SOCKEL[w[1]] ? C(SOCKEL[w[1]]) : null; continue; }
     const q = /^([A-Z])([0-9A-Z-]+)(?:\.([0-9A-Z])([0-9A-Z]))?([a-z]*)(?::([a-z]))?$/.exec(w); if (!q) continue;
     for (const c of q[2].match(/[0-9A-Z]-[0-9A-Z]|[0-9A-Z]/g)) o.t.push({ k: q[1], a: z(c[0]), b: z(c[c.length - 1]), v: q[3] ? z(q[3]) : -1, h: q[4] ? z(q[4]) : -1, s: q[5], c: SOCKEL[q[6]] ? C(SOCKEL[q[6]]) : null });
   }
+  if (m[3] || m[4]) { const p = +m[3] || 0, T = o.t; o.t = []; for (const t of T) for (let k = p ? -Math.ceil(o.n / p) : 0; k <= (p ? Math.ceil(o.n / p) : 0); k++) { const v = +(m[4] || 0) + k * p; if (t.a + v > 0 && t.b + v <= o.n) o.t.push(Object.assign({}, t, { a: t.a + v, b: t.b + v })); } }
   return o;
 }
 function bauTeile(gb, rg, P, ax, ay, bx, by, inx, iny, L, E, gf, fh, fl, w, dreh, hAt, D, R, slope, op) {      // op: gateways in this front, no part reaches down into them
