@@ -173,7 +173,7 @@ for i, c in ((3500, 0xd99a62), (3422, 0xddcf9f)): G[i] = lab(c)              # z
 NM = M['names']; LEG = {'Küselstraße', 'Lindenhoekweg', 'Sodtkestraße', 'Trachtenbrodtstraße'}; LEG2 = LEG | {'Georg-Blank-Straße', 'Sültstraße', 'Gubitzstraße', 'Erich-Weinert-Straße'}
 kern = np.array([FR[i][0] for i in ids if NM[FR[i][2]] in LEG and 4 <= H[i][2] <= 5]); leg = []
 for i in ids:
-    if NM[FR[i][2]] in LEG2 and 4 <= H[i][2] <= 6 and H[i][1] < 2 and AL[i] in '1590' and np.hypot(*(kern - FR[i][0]).T).min() < 75 and H[i][3] / 8 / H[i][2] > 3.3: leg.append(i); G[i] = np.array([.885, .012, .118]) + np.array([(hsh(i, 3) - .5) * .03, 0, 0]); BR[i] = 4
+    if NM[FR[i][2]] in LEG2 and 4 <= H[i][2] <= 6 and H[i][1] < 2 and AL[i] in '1590' and np.hypot(*(kern - FR[i][0]).T).min() < 75 and H[i][3] / 8 / H[i][2] > 3.3 and i not in FEST: leg.append(i); G[i] = np.array([.885, .012, .118]) + np.array([(hsh(i, 3) - .5) * .03, 0, 0]); BR[i] = 4
 def hofpaar(p):                                        # drei Hofpaare entlang der Erich-Weinert-Straße. Dass sie rot, blau und grün sind, ist belegt, die Reihenfolge nicht
     s = (p[0] - 782) * .875 - (p[1] - 779) * .485; return 0x4a6f9e if 95 < s < 175 else 0x5f8553 if 175 <= s < 252 else 0xa8503a if 252 <= s < 335 else 0
 print('Carl Legien', len(leg), 'Häuser')
