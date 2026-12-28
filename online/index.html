@@ -1352,7 +1352,7 @@ function addEdge(ax, ay, bx, by) {
 }
 /* a fence panel: its own collision edge, and the pieces that make it up so it can be knocked flat */
 function fencePanel(ax, ay, bx, by, kind) { const p = { e: addEdge(ax, ay, bx, by), ax, ay, bx, by, kind, hs: [], down: false, t: 0, sg: 1, m0: null }; W.efn[p.e] = p; W.fen.push(p); return p; }
-const FEN = { car: null, k: 1, fall: [], st: 0 };
+const FEN = { car: null, k: 1, fall: [], st: 0, pass: false };
 let MUTE = false;                                  // while true, building goes nowhere: for the one map house that is really the hill round the Max-Schmeling-Halle
 function addColRing(r) { if (MUTE) return; for (let i = 0, n = r.length, j = n - 2; i < n; j = i, i += 2) addEdge(r[j], r[j + 1], r[i], r[i + 1]); }
 function addColCircle(x, y, rad, n) { const r = []; for (let i = 0; i < n; i++) r.push(x + Math.cos(i / n * TAU) * rad, y + Math.sin(i / n * TAU) * rad); addColRing(r); }
@@ -1369,7 +1369,7 @@ function collide(c, r) {
       const e = arr[k] * 4, ax = E[e], ay = E[e + 1], ex = E[e + 2] - ax, ey = E[e + 3] - ay;
       let t = ((c.x - ax) * ex + (c.y - ay) * ey) / (ex * ex + ey * ey); t = t < 0 ? 0 : t > 1 ? 1 : t;
       let ox = c.x - (ax + ex * t), oy = c.y - (ay + ey * t); const d2 = ox * ox + oy * oy;
-      if (d2 < r * r && d2 > 1e-9) { if (FEN.car && W.efn[arr[k]] && fenceDown(W.efn[arr[k]])) continue; const dd = Math.sqrt(d2), p = r - dd; ox /= dd; oy /= dd; c.x += ox * p; c.y += oy * p; nx += ox; ny += oy; hit = true; }
+      if (d2 < r * r && d2 > 1e-9) { if (FEN.pass && W.efn[arr[k]]) continue; if (FEN.car && W.efn[arr[k]] && fenceDown(W.efn[arr[k]])) continue; const dd = Math.sqrt(d2), p = r - dd; ox /= dd; oy /= dd; c.x += ox * p; c.y += oy * p; nx += ox; ny += oy; hit = true; }
     }
   }
   // edge of the playable district
@@ -5218,6 +5218,108 @@ const _dc = { tx: 0, ty: 0 };
 /* whoever chases you makes up part of what your car is faster than the plain taxi: nothing in a slow car, a tenth per star for the police,
    half of it for a gang. A better car always stays the faster one, and the turbo is not counted */
 const pace = (k, v) => G.cs ? Math.max(0, G.cs[v] - BASE[v]) * k : 0;
+/* ---------- finding the way off the streets: courtyards, passages, parks ----------
+   The street graph ends at the kerb. Around you lies a grid of 1 m cells that knows how much room there is between the walls (worked out once per
+   tile, from the same edges the cars bump into). While you or a chaser are off the street, the way to you is spread over it a few times a second,
+   once for all of them; each one just drives downhill. Fences count as passable but slow, cars flatten them */
+const NAV = { S: 1, T: 48, R: 92, tiles: new Map(), t: -1, ok: false, cx: 0, cy: 0, dist: null, bk: [], gate: null };
+function navTile(tx, ty) {
+  const k = hkey(tx, ty); let g = NAV.tiles.get(k); if (g) return g;
+  const S = NAV.S, T = NAV.T, x0 = tx * T * S, y0 = ty * T * S, w = T * S, E = W.ex, seen = new Set(), M = 3.75; g = new Uint8Array(T * T).fill(15); NAV.tiles.set(k, g);
+  for (let ix = Math.floor((x0 - M) / EC); ix <= Math.floor((x0 + w + M) / EC); ix++) for (let iy = Math.floor((y0 - M) / EC); iy <= Math.floor((y0 + w + M) / EC); iy++) for (const e of W.ehash.get(hkey(ix, iy)) || []) {
+    if (seen.has(e)) continue; seen.add(e); const o = e * 4, ax = E[o], ay = E[o + 1], ex = E[o + 2] - ax, ey = E[o + 3] - ay, L = ex * ex + ey * ey || 1, fen = !!W.efn[e];
+    const c0 = Math.max(0, Math.floor((Math.min(ax, ax + ex) - M - x0) / S)), c1 = Math.min(T - 1, Math.floor((Math.max(ax, ax + ex) + M - x0) / S)), r0 = Math.max(0, Math.floor((Math.min(ay, ay + ey) - M - y0) / S)), r1 = Math.min(T - 1, Math.floor((Math.max(ay, ay + ey) + M - y0) / S));
+    for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) {
+      const px = x0 + (c + .5) * S - ax, py = y0 + (r + .5) * S - ay; let t = (px * ex + py * ey) / L; t = t < 0 ? 0 : t > 1 ? 1 : t; const d = hyp(px - ex * t, py - ey * t), i = r * T + c;
+      if (fen) { if (d < 1.1) g[i] |= 16; } else { const q = Math.min(15, d * 4 | 0); if (q < (g[i] & 15)) g[i] = g[i] & 16 | q; }
+    }
+  }
+  return g;
+}
+/* room around a cell in quarters of a metre, +16 at a fence; a car needs NAVW */
+const NAVW = 3;
+function navCell(cx, cy) {
+  const x = (cx + .5) * NAV.S, y = (cy + .5) * NAV.S, P = W.play; if (x < P.x0 + 1.5 || x > P.x1 - 1.5 || y < P.y0 + 1.5 || y > P.y1 - 1.5) return 0;
+  const T = NAV.T, tx = Math.floor(cx / T), ty = Math.floor(cy / T); return navTile(tx, ty)[(cy - ty * T) * T + cx - tx * T];
+}
+/* the nearest cell with room for a car */
+function navFree(x, y) {
+  const cx = Math.floor(x / NAV.S), cy = Math.floor(y / NAV.S); let b = null, bd = 1e9;
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const d = i * i + j * j; if (d < bd && (navCell(cx + i, cy + j) & 15) >= NAVW) { bd = d; b = [cx + i, cy + j]; } }
+  return b;
+}
+function navSpread() {
+  const n = NAV.R * 2 + 1, N = NAV, D = N.dist || (N.dist = new Int32Array(n * n)), C = N.room || (N.room = new Uint8Array(n * n)), bk = N.bk, s = navFree(PL.x, PL.y); N.t = G.t; N.ok = false; N.gate = null; if (!s) return;
+  N.cx = s[0] - N.R; N.cy = s[1] - N.R; D.fill(1e9); C.fill(255); if (!bk.length) for (let i = 0; i < 128; i++) bk.push([]); else for (const b of bk) b.length = 0;
+  const room = i => C[i] !== 255 ? C[i] : C[i] = navCell(N.cx + i % n, N.cy + (i / n | 0)), i0 = N.R * n + N.R; D[i0] = 0; bk[0].push(i0); let left = 1;
+  for (let d = 0; left; d++) {
+    const b = bk[d & 127]; for (let q = 0; q < b.length; q++) {
+      const i = b[q]; left--; if (D[i] !== d) continue; const x = i % n, y = i / n | 0;
+      if (!N.gate && (x + y & 1)) { const X = (N.cx + x + .5) * N.S, Y = (N.cy + y + .5) * N.S, s2 = nearestSeg(X, Y, true, 0); if (s2 && s2.d < s2.seg.st.w) N.gate = [X, Y]; }      // where the way out meets the street
+      for (let ex = -1; ex <= 1; ex++) for (let ey = -1; ey <= 1; ey++) {
+        if (!ex && !ey) continue; const X = x + ex, Y = y + ey; if (X < 0 || Y < 0 || X >= n || Y >= n) continue; const j = Y * n + X, c = room(j), f = c & 15; if (f < NAVW) continue;
+        if (ex && ey && ((room(y * n + X) & 15) < NAVW || (room(Y * n + x) & 15) < NAVW)) continue;
+        const v = d + (ex && ey ? 14 : 10) + (f < 5 ? 12 : f < 8 ? 5 : 0) + (c & 16 ? 30 : 0); if (v < D[j]) { D[j] = v; bk[v & 127].push(j); left++; }
+      }
+    }
+    b.length = 0;
+  }
+  N.ok = true;
+}
+/* how far it is to you from here on wheels, in metres (about); -1 = no way or too far off */
+function navDist(x, y) {
+  if (!NAV.ok) return -1; const n = NAV.R * 2 + 1, cx = Math.floor(x / NAV.S) - NAV.cx, cy = Math.floor(y / NAV.S) - NAV.cy; let b = 1e9;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const X = cx + i, Y = cy + j; if (X >= 0 && Y >= 0 && X < n && Y < n) b = Math.min(b, NAV.dist[Y * n + X]); }
+  return b < 1e9 ? b * NAV.S / 10 : -1;
+}
+/* can a car drive from here to there in a straight line? */
+function navClear(ax, ay, bx, by) {
+  const l = hyp(bx - ax, by - ay), k = Math.ceil(l / 1.2); for (let i = 1; i <= k; i++) if ((navCell(Math.floor((ax + (bx - ax) * i / k) / NAV.S), Math.floor((ay + (by - ay) * i / k) / NAV.S)) & 15) < NAVW) return false;
+  return true;
+}
+const offStreet = (x, y) => { const q = nearestSeg(x, y, true, 1); return !q || q.d > q.seg.st.w + q.seg.st.s + 1.5; };
+/* sets c.tx, c.ty and a sensible speed c.vlim; false = nothing to do here, the streets are enough */
+function navChase(c, dP, dt) {
+  c.vlim = 99; if (PL.deck || PL.fall || c.deck || c.fall) return false;
+  c.navT = (c.navT || 0) - dt; if (c.navT <= 0) { c.navT = .15 + Math.random() * .05; c.off = offStreet(c.x, c.y); navTrail(c); if (G.t > (NAV.ot || 0) || G.t < NAV.t) { NAV.ot = G.t + .2; NAV.off = offStreet(PL.x, PL.y); } c.navOn = navAim(c, dP); }
+  if (!c.navOn) return false; c.tx = c.nx; c.ty = c.ny; c.vlim = c.nv; return true;
+}
+function navAim(c, dP) {
+  if (!c.off && !NAV.off || dP > 320) return c.off ? navBack(c) : false;
+  if (G.t - NAV.t > .4 || G.t < NAV.t) navSpread();
+  const n = NAV.R * 2 + 1, s = navFree(c.x, c.y), x0 = s ? s[0] - NAV.cx : -1, y0 = s ? s[1] - NAV.cy : -1; let x = x0, y = y0;
+  if (!NAV.ok || x < 0 || y < 0 || x >= n || y >= n || NAV.dist[y * n + x] >= 1e9) return c.off ? navBack(c) : navGate(c);
+  if (NAV.dist[y * n + x] < 60 / NAV.S || dP < 16 && navClear(c.x, c.y, PL.x, PL.y)) { c.nx = PL.x + PL.vx * .3; c.ny = PL.y + PL.vy * .3; c.nv = 99; return true; }
+  // downhill for a stretch; aim at the last point in a straight line, and slow down for the bend after it
+  const sp = c.speed(), look = clamp(5 + sp * .6, 7, 17), pt = []; let run = 0;
+  while (run < look * 2.2 && NAV.dist[y * n + x] > 0) {
+    let bx = x, by = y, b = NAV.dist[y * n + x]; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= n || Y >= n) continue; const d = NAV.dist[Y * n + X]; if (d < b && !(i && j && (NAV.dist[y * n + X] >= 1e9 || NAV.dist[Y * n + x] >= 1e9))) { b = d; bx = X; by = Y; } }
+    if (bx === x && by === y) break; x = bx; y = by; run += NAV.S; pt.push([(NAV.cx + x + .5) * NAV.S, (NAV.cy + y + .5) * NAV.S]);
+  }
+  if (!pt.length) return false; let k = Math.min(pt.length - 1, Math.round(look / NAV.S)); while (k > 1 && !navClear(c.x, c.y, pt[k][0], pt[k][1])) k--;
+  const q = pt[k], e = pt[pt.length - 1], a = Math.atan2(q[1] - c.y, q[0] - c.x), bend = hyp(e[0] - q[0], e[1] - q[1]) > 2 ? Math.abs(angDiff(Math.atan2(e[1] - q[1], e[0] - q[0]), a)) : 0, turn = Math.abs(angDiff(a, c.a));
+  c.nx = q[0]; c.ny = q[1]; c.nv = clamp(19 - 9 * Math.max(bend, turn), 5.5, 19); return true;
+}
+/* still too far off for the grid: along the streets to the gateway that leads to you, not to the wall you happen to be behind */
+function navGate(c) {
+  const g = NAV.off && NAV.gate; if (!g) return false; const r = routeBetween(c.x, c.y, g[0], g[1]); if (!r || r.pts.length < 2) return false;
+  const i = r.pts.length > 2 && hyp(r.pts[1][0] - c.x, r.pts[1][1] - c.y) < 9 ? 2 : 1; c.nx = r.pts[i][0]; c.ny = r.pts[i][1]; c.nv = 99; return true;
+}
+/* the way in is the way out: with you too far off for the grid, they drive back along their own tracks to the street */
+function navTrail(c) { const t = c.trail || (c.trail = []); if (!c.off) { t.length = 0; t.push([c.x, c.y]); } else if (t.length && !c.back) { const l = t[t.length - 1]; if (hyp(l[0] - c.x, l[1] - c.y) > 4) t.push([c.x, c.y]); } c.back = false; }
+function navBack(c) {
+  const t = c.trail; if (!t || !t.length) return false; c.back = true; while (t.length > 1 && hyp(t[t.length - 1][0] - c.x, t[t.length - 1][1] - c.y) < 5) t.pop();
+  const l = t[t.length - 1]; c.nx = l[0]; c.ny = l[1]; c.nv = 9; return true;
+}
+/* keeps to the speed the bend allows */
+function navHome(c, dt) { if (!c.trail || c.trail.length < 2) return false; c.navT = (c.navT || 0) - dt; if (c.navT <= 0) { c.navT = .2; c.off = offStreet(c.x, c.y); if (!c.off) { c.trail.length = 0; return false; } navBack(c); } return true; }
+function navThr(c, thr, sp, dP) {
+  if (c.vlim > 90 && dP > 30 && !c.deck && sp > 13) {      // on the street: brake for the corner you turned into instead of sliding past it
+    const dx = c.tx - c.x, dy = c.ty - c.y, d = hyp(dx, dy), b = d > 3 ? Math.abs(angDiff(Math.atan2(PL.y - c.ty, PL.x - c.tx), Math.atan2(dy, dx))) : 0; if (b > .7 && d < 5 + (sp * sp - 144) / 30) c.vlim = clamp(24 - 7 * b, 11, 20);
+  }
+  return c.vlim > 90 ? thr : sp > c.vlim + 3 ? -.7 : sp > c.vlim ? Math.min(thr, 0) : thr;
+}
+
 class Cop extends Car {
   constructor() {
     super({ acc: 9.6, vmax: 23, grip: 6.3, turn: 2.5 });
@@ -5248,7 +5350,7 @@ class Cop extends Car {
     const t = seg.len / 2; this.x = seg.ax + seg.dx * t; this.y = seg.ay + seg.dy * t; this.a = Math.atan2(seg.dy * dir, seg.dx * dir);
     this.civ = this.type === 'sw' && Math.random() < .3; this.revealed = false; this.intercept = Math.random() < .5;
     this.body.material = bodyMat(this.civ ? pick(CARCOL) : 0xc4ccd6); this.stripe.visible = this.barL.visible = this.barR.visible = !this.civ; this.dash.visible = false;
-    this.vx = this.vy = 0; this.pn = dir > 0 ? seg.a : seg.b; this.nn = dir > 0 ? seg.b : seg.a; this.on = true; this.root.visible = true; this.mode = 'patrol'; this.stuck = 0; this.rev = 0; this.re = 0; this.near = 0; this.stun = 0; this.lost = 0; this.jukeCd = 0; this.deck = this.fall = this.jump = false; this.z = 0;
+    this.vx = this.vy = 0; this.pn = dir > 0 ? seg.a : seg.b; this.nn = dir > 0 ? seg.b : seg.a; this.on = true; this.root.visible = true; this.mode = 'patrol'; this.stuck = 0; this.rev = 0; this.re = 0; this.near = 0; this.stun = 0; this.lost = 0; this.jukeCd = 0; this.vlim = 99; this.navT = 0; this.trail = null; this.deck = this.fall = this.jump = false; this.z = 0;
   }
   kill() { this.on = false; this.root.visible = false; this.deck = this.fall = this.jump = false; this.z = 0; }
   update(dt) {
@@ -5260,13 +5362,15 @@ class Cop extends Car {
     else if (this.mode === 'chase' && (G.heat === 0 || dP > (PL.deck ? 330 : 210))) { this.mode = 'patrol'; this.nn = -1; const ns = nearestSeg(this.x, this.y, true, 3); if (ns) this.pn = ns.seg.a; }
     if (this.mode === 'chase') {
       this.re -= dt; this.jukeCd -= dt; this.dumbT -= dt; this.vmaxB = this.civ ? 2 : 0;
-      if (this.lost > 0) { this.lost -= dt; this.re = 0; }                       // heading the wrong way for a moment
+      const yard = this.type !== 'ww' && navChase(this, dP, dt);              // off the street they find their way too; only the water cannon is too big for a yard
+      if (yard) { this.lost = 0; this.re = 0; }
+      else if (this.lost > 0) { this.lost -= dt; this.re = 0; }                       // heading the wrong way for a moment
       else if (G.juke > 0 && this.jukeCd <= 0 && dP < 36 && sp > 10) {            // you turned off right in front of them
         this.jukeCd = 5;
-        if (Math.random() < .4) { this.lost = rnd(.8, 1.4); this.tx = this.x + Math.cos(this.a) * 90; this.ty = this.y + Math.sin(this.a) * 90; copSay(this, 0); }
+        if (Math.random() < .25) { this.lost = rnd(.8, 1.4); this.tx = this.x + Math.cos(this.a) * 90; this.ty = this.y + Math.sin(this.a) * 90; copSay(this, 0); }
       } else if (this.dumbT <= 0) {                                              // now and then they simply take a wrong turn
         this.dumbT = rnd(8, 14);
-        if (dP > 40 && Math.random() < .15) { const ns = nearestSeg(this.x, this.y, true, 2), e = ns && pick(W.adj[Math.random() < .5 ? ns.seg.a : ns.seg.b]); if (e) { this.lost = rnd(1.6, 2.6); this.tx = W.nx[e.to]; this.ty = W.ny[e.to]; } }
+        if (dP > 40 && Math.random() < .08) { const ns = nearestSeg(this.x, this.y, true, 2), e = ns && pick(W.adj[Math.random() < .5 ? ns.seg.a : ns.seg.b]); if (e) { this.lost = rnd(1.6, 2.6); this.tx = W.nx[e.to]; this.ty = W.ny[e.to]; } }
       } else if (this.deck) { this.re = 0; if (PL.deck && dP < 14) { this.tx = PL.x + PL.vx * .3; this.ty = PL.y + PL.vy * .3; } else { deckChase(this, _dc); this.tx = _dc.tx; this.ty = _dc.ty; } }
       else if (PL.deck && (acc = deckAccess(this))) {                              // up after you: over the nearest ramp, or the one ahead of you
         const d = hyp(acc[0] - this.x, acc[1] - this.y), ix = acc[2] - acc[0], iy = acc[3] - acc[1], il = hyp(ix, iy), lined = Math.abs((this.x - acc[0]) * iy - (this.y - acc[1]) * ix) / il < 2.2 && (this.x - acc[0]) * ix + (this.y - acc[1]) * iy > -30;
@@ -5277,8 +5381,9 @@ class Cop extends Car {
         if (dP < 30) { this.tx = PL.x + PL.vx * .35; this.ty = PL.y + PL.vy * .35; }
         else { const r = routeBetween(this.x, this.y, gx, gy); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = PL.x; this.ty = PL.y; } }
       }
-      tx = this.tx; ty = this.ty; thr = 1; const up = this.type === 'ww' ? 0 : G.heat * .1; this.acc = this.acc0 + pace(up, 'acc'); this.vmax = (23.5 + G.heat * 1.0 + this.vmaxB + pace(up, 'vmax')) * (this.type === 'ww' ? .72 : this.type === 'van' ? .93 : 1);       // the taxi does 27: on a straight you pull away
+      tx = this.tx; ty = this.ty; thr = 1; const up = this.type === 'ww' ? 0 : G.heat * .07; this.acc = this.acc0 + pace(up, 'acc'); this.vmax = (23.5 + G.heat * 1.0 + this.vmaxB + pace(up, 'vmax')) * (this.type === 'ww' ? .72 : this.type === 'van' ? .93 : 1);       // the taxi does 27: on a straight you pull away
     } else if (this.deck) { deckChase(this, _dc); tx = _dc.tx; ty = _dc.ty; thr = sp < 10.5 ? .6 : 0; this.vmax = 25; this.nn = -1; const ns = nearestSeg(this.x, this.y, true, 3); if (ns) this.pn = ns.seg.a;      // chase over: down again
+    } else if (this.mode === 'patrol' && navHome(this, dt)) { tx = this.nx; ty = this.ny; thr = sp < 8 ? .6 : 0; this.vmax = 25; this.acc = this.acc0; this.nn = -1; const ns = nearestSeg(this.x, this.y, true, 3); if (ns) this.pn = ns.seg.a;      // chase over in a yard: back out the way they came
     } else {
       if (this.nn < 0 || hyp(W.nx[this.nn] - this.x, W.ny[this.nn] - this.y) < 9) {
         const cur = this.nn < 0 ? this.pn : this.nn, opts = W.adj[cur].filter(e => e.to !== this.pn);
@@ -5291,6 +5396,7 @@ class Cop extends Car {
     st = clamp(diff * 2.4, -1, 1);
     if (Math.abs(diff) > 1.3) thr = Math.min(thr, .35);
     if (this.mode === 'chase' && Math.abs(diff) > 1.1 && sp > 17) thr = -.45;     // they brake late and run wide
+    if (this.mode === 'chase') thr = navThr(this, thr, sp, dP);
     if (this.mode === 'chase' && dP < 9 + this.cl && PL.speed() < 3 && Math.abs((PL.z || 0) - (this.z || 0)) < 2.5) thr = sp > 2 ? -1 : 0; // box the taxi in
     if (this.stun > 0) { this.stun -= dt; thr = 0; st = 0; }
     else if (this.rev > 0) { this.rev -= dt; thr = -1; st = -st; }
@@ -6186,18 +6292,19 @@ class Goon extends Car {
     }
     g.visible = false; scene.add(g); this.g = g; this.on = false; this.stun = 0; this.re = 0; this.tx = 0; this.ty = 0; this.rev = 0; this.stuck = 0; this.leave = false; this.sayCd = 0; this.near = 999;
   }
-  spawn(a, b, ahead) { const f = ahead ? segAhead(a, b) : null, s = f ? f.s : segNear(a || 140, b || 260, true); if (!s) return; const t = s.len / 2; this.x = s.ax + s.dx * t; this.y = s.ay + s.dy * t; this.a = Math.atan2(s.dy, s.dx) + (f && f.dir < 0 ? Math.PI : 0); this.vx = this.vy = 0; this.on = true; this.g.visible = true; this.leave = false; this.stun = 0; }
+  spawn(a, b, ahead) { const f = ahead ? segAhead(a, b) : null, s = f ? f.s : segNear(a || 140, b || 260, true); if (!s) return; const t = s.len / 2; this.x = s.ax + s.dx * t; this.y = s.ay + s.dy * t; this.a = Math.atan2(s.dy, s.dx) + (f && f.dir < 0 ? Math.PI : 0); this.vx = this.vy = 0; this.on = true; this.g.visible = true; this.leave = false; this.stun = 0; this.navT = 0; this.trail = null; }
   kill() { this.on = false; this.g.visible = false; }
   update(dt) {
     if (!this.on) return;
     const dP = hyp(PL.x - this.x, PL.y - this.y), sp = this.speed(); this.near = dP;
-    const up = this.loot || this.leave ? 0 : .5; this.vmax = 25 + pace(up, 'vmax'); this.acc = 10.5 + pace(up, 'acc');      // only while hunting: the getaway car with your things stays catchable
+    const up = this.leave ? 0 : this.up != null ? this.up : this.loot ? 0 : .5; this.vmax = 25 + pace(up, 'vmax'); this.acc = 10.5 + pace(up, 'acc');      // only while hunting: the getaway car with your things stays catchable
     if (this.loot ? dP > 420 : this.leave && dP > 160 || dP > 600) { this.kill(); return; }
-    this.re -= dt;
-    if (this.re <= 0) {
+    this.re -= dt; this.vlim = 99;
+    if (!this.loot && !this.leave && navChase(this, dP, dt)) this.re = 0;
+    else if (this.re <= 0) {
       this.re = .5;
       if (this.loot) {                                // the getaway car drives a real route to somewhere far from you
-        if (!this.fl || hyp(this.fl.x - this.x, this.fl.y - this.y) < 25) { let f = null; for (let k = 0; k < 30; k++) { const q = randomSpot(); if (hyp(q.x - PL.x, q.y - PL.y) > 380 && (!f || hyp(q.x - this.x, q.y - this.y) < hyp(f.x - this.x, f.y - this.y))) f = q; } this.fl = f || { x: this.x + (this.x - PL.x) * 4, y: this.y + (this.y - PL.y) * 4 }; }
+        if (this.goal) this.fl = this.goal; else if (!this.fl || hyp(this.fl.x - this.x, this.fl.y - this.y) < 25) { let f = null; for (let k = 0; k < 30; k++) { const q = randomSpot(); if (hyp(q.x - PL.x, q.y - PL.y) > 380 && (!f || hyp(q.x - this.x, q.y - this.y) < hyp(f.x - this.x, f.y - this.y))) f = q; } this.fl = f || { x: this.x + (this.x - PL.x) * 4, y: this.y + (this.y - PL.y) * 4 }; }
         const r = routeBetween(this.x, this.y, this.fl.x, this.fl.y); if (r && r.pts.length > 1) { let i = 1; if (r.pts.length > 2 && hyp(r.pts[1][0] - this.x, r.pts[1][1] - this.y) < 9) i = 2; this.tx = r.pts[i][0]; this.ty = r.pts[i][1]; } else { this.tx = this.x + (this.x - PL.x); this.ty = this.y + (this.y - PL.y); }
       }
       else if (this.leave) { this.tx = this.x + (this.x - PL.x); this.ty = this.y + (this.y - PL.y); }
@@ -6207,6 +6314,7 @@ class Goon extends Car {
     const diff = angDiff(Math.atan2(this.ty - this.y, this.tx - this.x), this.a); let thr = 1, st = clamp(diff * 2.4, -1, 1);
     if (Math.abs(diff) > 1.3) thr = .35; if (Math.abs(diff) > 1.1 && sp > 16) thr = -.45;
     if (!this.leave && dP < 8 && PL.speed() < 3) thr = sp > 2 ? -1 : 0;
+    thr = navThr(this, thr, sp, dP);
     if (this.stun > 0) { this.stun -= dt; thr = 0; st = 0; }
     else if (this.rev > 0) { this.rev -= dt; thr = -1; st = -st; }
     else if (thr > .2 && sp < 1.1) { this.stuck += dt; if (this.stuck > 1.3) { this.rev = 1; this.stuck = 0; } } else this.stuck = 0;
@@ -6395,7 +6503,7 @@ function updPolice(dt) {
   if (G.heat > 0) {
     deckCops(dt);
     if (nearChase > 110) G.escape += dt; else G.escape = Math.max(0, G.escape - dt * 1.5);
-    if (G.escape > 7 + G.heat) { G.heat--; G.escape = 0; G.met = false; toast(G.heat ? 'Fahndung sinkt.' : 'Abgehängt. Die Luft ist rein.', 'good'); if (!G.heat) { sfx('good'); if (G.chaseMax >= 3) { G.stats.esc3++; addXp(20); } G.chaseMax = 0; lootSafe(); } }
+    if (G.escape > 7 + G.heat * .5) { G.heat--; G.escape = 0; G.met = false; toast(G.heat ? 'Fahndung sinkt.' : 'Abgehängt. Die Luft ist rein.', 'good'); if (!G.heat) { sfx('good'); if (G.chaseMax >= 3) { G.stats.esc3++; addXp(20); } G.chaseMax = 0; lootSafe(); } }
     // caught: boxed in and standing still
     if (nearChase < 7.8 && PL.speed() < 2.2) { G.bustT += dt; if (G.bustT > 1.5) { G.bustT = 0; dlgBust(); } } else G.bustT = Math.max(0, G.bustT - dt);
   } else {
@@ -8750,8 +8858,15 @@ function shadowsOn(on) {
   if (!renderer.shadowMap.enabled || SHD.on === on) return; SHD.on = on; renderer.shadowMap.autoUpdate = on; renderer.shadowMap.needsUpdate = false; if (on || !moon.shadow.map) return;
   const c = renderer.getClearColor(new THREE.Color()), a = renderer.getClearAlpha(); renderer.setRenderTarget(moon.shadow.map); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.setRenderTarget(null); renderer.setClearColor(c, a);
 }
+/* a phone's screen stays on while you drive, and may go dark again in a menu */
+let _wake = null, _wakeT = 0;
+function wakeKeep(now) {
+  const want = !!G.live && G.mode === 'play' && !document.hidden; if (!navigator.wakeLock || want === !!_wake || now < _wakeT) return; _wakeT = now + 5000;
+  if (want) navigator.wakeLock.request('screen').then(w => { _wake = w; w.addEventListener('release', () => { if (_wake === w) _wake = null; }); }, () => { });
+  else { const w = _wake; _wake = null; try { w.release(); } catch (e) { } }
+}
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); wakeKeep(now);
   if (SPAR && !paceGo(now)) return; const t0 = performance.now(), gap = now - _last;
   { const cv = $('gl'); if (SHARP.dirty || cv.clientWidth + 'x' + cv.clientHeight !== _rsz) { SHARP.dirty = false; resize(); } }          // a size change no event told us about                  // saver mode: every other screen refresh, so a series can keep playing next to the game
   let dt = Math.min(.05, (now - _last) / 1000 || .016); _last = now;
@@ -9030,11 +9145,10 @@ function renderBak() {
 /* ================= online: friends drive through the same city (first step, off until NET_URL is set) =================
    Everybody who opens the game with the same room code (…/?raum=KIEZ42) sees the others drive.
    Each browser stays in charge of its own car and its own night: money, orders, police and traffic are not shared yet.
-   The room server (raum-server/worker.js) only passes positions on, twelve times a second; the others' cars are drawn a
-   tenth of a second behind, gliding between the last two positions that arrived, so a shaky connection does not make them jump. */
+   The room server (raum-server/worker.js) only passes positions on. How the others' cars are kept smooth and without delay: see netPos. */
 const NET_URL = '';                                    // wss://… of the room server; empty: online is off and nothing below runs
-const NET_HZ = 12, NET_LAG = 110, NET_COL = [0x3a8dff, 0xff8a3d, 0x3dffb5, 0xff5fa8, 0xffd23d, 0xb38bff, 0x6fe3ff, 0xff6a5c];
-const NET = { url: '', room: '', ws: null, id: 0, peers: new Map(), acc: 0, meT: 0, me: '', tries: 0, lost: false, bump: 0, sb: false, ref: 0, beat: 0, lastT: 0 };
+const NET_COL = [0x3a8dff, 0xff8a3d, 0x3dffb5, 0xff5fa8, 0xffd23d, 0xb38bff, 0x6fe3ff, 0xff6a5c];
+const NET = { url: '', room: '', ws: null, id: 0, peers: new Map(), meT: 0, me: '', tries: 0, lost: false, bump: 0, sb: false, ref: 0, beat: 0, lastT: 0, w: 0, k: 0, pa: 0, pc: 0, sent: null, rN: 0, loc: null };
 const netCol = id => NET.sb ? (RVK_COL[id - 1] || RVK_COL[0]) : NET_COL[(id - 1) % NET_COL.length];          // in a round everybody keeps the colour of his crew
 const netOn = () => !!(NET.url && NET.room);
 const netCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[(Math.random() * A.length) | 0]; return s; };      // no 0/O, 1/I: it gets read out loud
@@ -9059,7 +9173,7 @@ function netConnect() {
     if (NET.tries < 6) setTimeout(netConnect, 1500 * ++NET.tries);
   };
 }
-function netLeave() { duelStop(''); DUEL.rc = null; const ws = NET.ws; NET.room = ''; NET.ws = null; NET.id = 0; NET.sb = false; clearInterval(NET.beat); if (ws) try { ws.close(); } catch (e) { } for (const id of [...NET.peers.keys()]) netDrop(id); netChip(); }
+function netLeave() { duelStop(''); DUEL.rc = null; const ws = NET.ws; NET.room = ''; NET.ws = null; NET.id = 0; NET.sb = false; NET.sent = null; netLocal(''); clearInterval(NET.beat); if (ws) try { ws.close(); } catch (e) { } for (const id of [...NET.peers.keys()]) netDrop(id); netChip(); }
 function netSend(o) {
   const ws = NET.ws; if (!ws || ws.readyState !== 1) return;
   try {
@@ -9074,7 +9188,7 @@ function netSend(o) {
    is near enough to be seen, slowly for the map while somebody is further away, and every few seconds while alone. */
 function netSbJoin(code) {
   if (!cloudOn() || NET.ws || !code) return; const me = rvkMe(); if (!me) return;
-  NET.sb = true; NET.room = code; NET.id = me.farbe + 1; NET.me = ''; NET.tries = 0; NET.lastT = 0; netSbConnect();
+  NET.sb = true; NET.room = code; NET.id = me.farbe + 1; NET.me = ''; NET.tries = 0; NET.lastT = 0; netLocal(code); netSbConnect();
 }
 function netSbConnect() {
   if (!NET.sb || NET.ws) return;
@@ -9088,29 +9202,117 @@ function netSbConnect() {
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (!m || m.event !== 'broadcast' || !m.payload) return; const b = m.payload.payload, id = b && typeof b === 'object' ? b.i | 0 : 0; if (id < 1 || id > 8 || id === NET.id) return; netSbMsg(String(m.payload.event), id, b); };
   ws.onclose = () => { if (NET.ws !== ws) return; NET.ws = null; clearInterval(NET.beat); if (NET.sb && NET.tries < 8) setTimeout(netSbConnect, 2000 * ++NET.tries); };
 }
-function netSbMsg(ev, id, b) {
-  let p = NET.peers.get(id);
+function netSbMsg(ev, id, b, near) {
+  let p = NET.peers.get(id); if (ev === 's' && p && !near && performance.now() - (p.loc || -1e9) < 1000) { p.heard = performance.now(); return; }          // he plays on this very computer: the short way is quicker
   if (!p) {
     const s = RVK.st && RVK.st.spieler.find(x => x.farbe === id - 1); if (!s) return;          // not in my copy of the round: no car for a stranger
     netPeer({ id, n: s.name, c: s.car, p: -1 }, false); p = NET.peers.get(id); if (!p) return; NET.me = ''; NET.lastT = 0;
     if (!DUEL.told) { DUEL.told = true; sms('Kiez-Funk', s.name + ' ist gerade auch unterwegs. Neben ihm hupen: Wettrennen um bis zu 100 €. Ihn rammen: du ziehst ihm 10 % vom Bargeld ab.'); }      // and I say who I am again, for him
   }
-  p.heard = performance.now();
-  if (ev === 's') netMsg({ t: 's', id, d: b.d });
+  p.heard = performance.now(); if (near) p.loc = p.heard;
+  if (ev === 's') netMsg({ t: 's', id, d: b.d, r: b.r, near });
   else if (ev === 'me') netPeer({ id, n: p.n, c: b.c, p: b.p }, true);
   else if (ev === 'e') { if (b.k === 'horn') netMsg({ t: 'e', id, k: 'horn' }); else duelMsg(p, b); }
 }
-function netSbHz() {
-  const now = performance.now(); let any = false, near = false;
-  for (const p of NET.peers.values()) if (now - (p.heard || 0) < 6000) { any = true; if (hyp(p.x - PL.x, p.y - PL.y) < 260) near = true; }
-  const still = hyp(PL.vx, PL.vy) < .5;
-  return !any ? .25 : near ? (still ? 2 : 10) : (still ? .5 : 2);
+/* <netz-gleiten> ---- smooth and without delay -----------------------------------------------------------------------
+   Every position carries the time it was true (on the sender's clock) and how the car was turning. The receiver works out
+   how old it is when it is drawn, travel time included, and drives the car on by exactly that much: the others are drawn where they
+   are now, not where they were, and a position that comes early or late lands in the same place. What the guess was off by is
+   never jumped, it is worked off softly over the next moments.
+   The sender does the same sum. While the others guess right he says little, as soon as they would be wrong he speaks up at once
+   (pulling away, braking, steering, a crash). That is quicker than a fixed beat and costs fewer messages.
+   Tested by werkzeug/revierkampf/test-fluessig.js, which cuts out this block. */
+const NET_FULL = .35, NET_SOFT = .15, NET_EASE = 11;          // s the car is driven on in full, s it then takes to roll out when nothing comes any more; how briskly an error is worked off
+/* where a car is, dt seconds after the state s: along the bend it was in */
+function netAhead(s, dt, o) {
+  const T = dt <= NET_FULL ? dt : NET_FULL + NET_SOFT * (1 - Math.exp((NET_FULL - dt) / NET_SOFT)), f = dt <= NET_FULL ? 1 : Math.exp((NET_FULL - dt) / NET_SOFT);
+  const k = s.k || 0, q = k * T, sn = Math.sin(q), cs = Math.cos(q), u = Math.abs(q) < 1e-3 ? T : sn / k, v = Math.abs(q) < 1e-3 ? q * T / 2 : (1 - cs) / k;
+  o.x = s.x + s.vx * u - s.vy * v; o.y = s.y + s.vx * v + s.vy * u; o.a = s.a + (s.w || 0) * T; o.vx = (s.vx * cs - s.vy * sn) * f; o.vy = (s.vx * sn + s.vy * cs) * f; return o;
+}
+/* how far his clock is from mine: the quickest message of the last ten to twenty seconds tells, the slow ones only had a bad trip */
+function netClock(c, ts, now) {
+  const d = now - ts; if (c.a === undefined || Math.abs(d - Math.min(c.a, c.b)) > 3000) { c.a = c.b = d; c.t = now; }
+  if (now - c.t > 10000) { c.b = c.a; c.a = d; c.t = now; } else if (d < c.a) c.a = d;
+  return Math.min(c.a, c.b);
+}
+const _nA = {}, _nB = {};
+/* a new state for a car that is already on the screen: the difference to what is being shown becomes the error to work off, speed included, so nothing kinks */
+function netTake(o, s) {
+  const was = o.s, t = o.tl; o.s = s; if (!was || !t) { o.ex = o.ey = o.ea = o.eu = o.ev = o.ew = 0; return; }
+  const A = netAhead(was, (t - was.at) / 1000, _nA), B = netAhead(s, (t - s.at) / 1000, _nB); if (o.wall && !s.dk) netWall(s, B);
+  o.ex = o.x - B.x; o.ey = o.y - B.y; o.ea = angDiff(o.a, B.a); o.eu += A.vx - B.vx; o.ev += A.vy - B.vy; o.ew = 0;
+  if (o.ex * o.ex + o.ey * o.ey > 81) o.ex = o.ey = o.ea = o.eu = o.ev = 0;          // that is not an error, he is somewhere else now
+}
+/* draw time: the state driven on to this moment plus what is left of the error */
+function netGlide(o, now, wall) {
+  const s = o.s; if (!s) return; let dt = (now - (o.tl || 0)) / 1000;
+  if (!o.tl || dt > .6) { o.ex = o.ey = o.ea = o.eu = o.ev = o.ew = 0; dt = 0; } o.tl = now; dt = Math.max(0, dt);
+  const f = Math.exp(-NET_EASE * dt), u = (o.eu + NET_EASE * o.ex) * dt, v = (o.ev + NET_EASE * o.ey) * dt, w = (o.ew + NET_EASE * o.ea) * dt;
+  o.ex = (o.ex + u) * f; o.ey = (o.ey + v) * f; o.ea = (o.ea + w) * f; o.eu = (o.eu - NET_EASE * u) * f; o.ev = (o.ev - NET_EASE * v) * f; o.ew = (o.ew - NET_EASE * w) * f;
+  const P = netAhead(s, (now - s.at) / 1000, _nA); o.wall = wall; if (wall && !s.dk) netWall(s, P);
+  o.x = P.x + o.ex; o.y = P.y + o.ey; o.a = P.a + o.ea; o.vx = P.vx; o.vy = P.vy;
+}
+/* do the others guess right? how far their picture of me is off by now, in metres (a wrong angle counts as well) */
+function netOff(s, me, now) { const A = netAhead(s, (now - s.at) / 1000, _nA); return Math.max(hyp(A.x - me.x, A.y - me.y), Math.abs(angDiff(A.a, me.a)) * 3); }
+/* </netz-gleiten> */
+/* the guess does not drive through houses. Fences do not count: he may just have knocked one over */
+function netWall(s, P) {
+  const nx = COL.nx, ny = COL.ny, e = COL.edge; FEN.pass = true; CIRC.x = s.x; CIRC.y = s.y;
+  if (!collide(CIRC, .9)) { CIRC.x = P.x; CIRC.y = P.y; if (collide(CIRC, .9)) { P.x = CIRC.x; P.y = CIRC.y; } }
+  FEN.pass = false; COL.nx = nx; COL.ny = ny; COL.edge = e;
+}
+/* a position came in: d = [x, y, angle, vx, vy, height, deck, time, turning, bend], r = [whom, his time, how long it lay here] answers one of my own positions */
+function netPos(p, d, r, near) {
+  const now = performance.now(), s = { t: now, x: d[0] / 10, y: d[1] / 10, a: d[2] / 100, vx: d[3] / 10, vy: d[4] / 10, z: d[5] / 10, dk: d[6] | 0, w: (+d[8] || 0) / 100, k: (+d[9] || 0) / 100, at: now - 60 };
+  if (![s.x, s.y, s.a, s.vx, s.vy, s.z].every(isFinite)) return;
+  if (isFinite(d[7])) {                             // versions before this one do not say when: then it counts as fresh from the road
+    const ts = +d[7]; if (Array.isArray(r) && (r[0] | 0) === NET.id && !near) { const rtt = now - r[1] - r[2]; if (rtt >= 0 && rtt < 3000) p.rtt = Math.min(rtt, (p.rtt === undefined ? rtt : p.rtt) + 2); }
+    const c = near ? p.ckN || (p.ckN = {}) : p.ck || (p.ck = {}); if (ts < c.ts && c.ts - ts < 2000) return; c.ts = ts;          // overtaken on the way
+    const off = netClock(c, ts, now); p.rTs = ts; p.rAt = now;
+    s.at = ts + off - (near ? 0 : clamp((p.rtt === undefined ? 80 : p.rtt) / 2, 0, 200));
+  }
+  netTake(p, s); p.q.push(s); if (p.q.length > 3) p.q.shift();
+}
+/* up on the U2 track and while he falls off it his own height counts, on the street he stands on my ground, hills included */
+function netHeight(p, s, dt) {
+  const g = terrH(p.x, p.y); p.deck = s.dk === 1;
+  if (s.dk) { p.fall = s.dk === 2; p.z = p.air ? p.z + (s.z - p.z) * clamp(dt * 14, 0, 1) : s.z; p.air = true; return; }
+  if (p.air && p.z > g + .05) { p.fall = true; p.z = Math.max(g, p.z - 16 * dt); } else { p.fall = p.air = false; p.z = g; }
+}
+/* how often I may and must speak, in ms: [at the earliest, at the latest], and how many metres off are fine from afar. The free plan of the database carries a hundred messages a second,
+   counted once for the sender and once for everybody who gets it, so the more of us are out, the longer everybody waits */
+function netPace(now) {
+  let n = 1, m = 1, any = false; const sp = hyp(PL.vx, PL.vy);
+  for (const p of NET.peers.values()) if (now - (p.heard || p.rAt || 0) < 6000 || !NET.sb) { n++; any = true; if (now - (p.loc || -1e9) > 1000 && hyp(p.x - PL.x, p.y - PL.y) < 300) m++; }
+  if (!any) return [4000, 4000]; if (m < 2) return [500, sp < .5 ? 2000 : 500, 3];
+  const lo = clamp(m * n * 1000 / 70, 50, 600); return [lo, Math.max(lo, sp < .5 ? 1000 : 220)];
+}
+function netPk(still) {
+  const v = still ? 0 : 1, c = x => Math.round(x * 100) / 10, pk = { t: 's', d: [c(PL.x), c(PL.y), Math.round(PL.a * 1000) / 10, v * c(PL.vx), v * c(PL.vy), c(PL.z || 0), PL.deck ? 1 : PL.fall ? 2 : 0, Math.round(_last * 10) / 10, v * Math.round(NET.w * 100), v * Math.round(NET.k * 100)] };
+  return pk;
+}
+/* every picture: am I still where the others think I am? */
+function netTell(still) {
+  const t = _last, now = performance.now(), dt = clamp((t - (NET.tT || 0)) / 1000, .001, .25), sp = hyp(PL.vx, PL.vy), c = Math.atan2(PL.vy, PL.vx), g = clamp(dt * 18, 0, 1); NET.tT = t;
+  NET.w += (clamp(angDiff(PL.a, NET.pa) / dt, -5, 5) - NET.w) * g; NET.k += ((sp > 2 ? clamp(angDiff(c, NET.pc) / dt, -3, 3) : 0) - NET.k) * g; NET.pa = PL.a; NET.pc = c;
+  const [lo, hi, tol] = netPace(now), el = now - NET.lastT; let near = false; for (const p of NET.peers.values()) if (now - (p.loc || -1e9) < 3000) near = true;
+  const due = !NET.lastT || el >= hi || (el >= lo && NET.sent && netOff(NET.sent, PL, t) > (tol || .12)); if (!due && !near) return; const pk = netPk(still);
+  if (NET.loc) try { NET.loc.postMessage(Object.assign({ i: NET.id }, pk)); } catch (e) { }
+  if (!due) return; const d = pk.d; NET.lastT = now; NET.sent = { at: t, x: d[0] / 10, y: d[1] / 10, a: d[2] / 100, vx: d[3] / 10, vy: d[4] / 10, w: d[8] / 100, k: d[9] / 100 };
+  const L = [...NET.peers.values()].filter(p => p.rAt); if (L.length) { const p = L[NET.rN++ % L.length]; pk.r = [p.id, p.rTs, Math.round(performance.now() - p.rAt)]; }
+  netSend(pk);
+}
+/* both on one computer (two halves, two windows): positions take the short way from page to page, every picture, and cost no messages */
+function netLocal(code) {
+  if (NET.loc) { NET.loc.close(); NET.loc = null; } if (!code || !window.BroadcastChannel) return;
+  try { NET.loc = new BroadcastChannel('schnee-' + code); } catch (e) { return; }
+  NET.loc.onmessage = ev => { const b = ev.data, id = b && typeof b === 'object' ? b.i | 0 : 0; if (id < 1 || id > 99 || id === NET.id || !NET.ws) return; netSbMsg('s', id, b, true); };
 }
 function netMsg(m) {
   if (m.t === 'hi') { NET.id = m.id | 0; for (const p of Array.isArray(m.peers) ? m.peers : []) netPeer(p, true); toast('Online im Raum ' + NET.room + (NET.peers.size ? ' · ' + (NET.peers.size + 1) + ' Fahrer' : ' · du bist der Erste'), 'good'); netChip(); }
   else if (m.t === 'in') netPeer(m, false);
   else if (m.t === 'out') { const p = NET.peers.get(m.id); if (p) { toast(p.n + ' ist raus.'); netDrop(m.id); netChip(); } }
-  else if (m.t === 's') { const p = NET.peers.get(m.id), d = m.d; if (p && Array.isArray(d) && d.length >= 6) { p.q.push({ t: performance.now(), x: d[0] / 10, y: d[1] / 10, a: d[2] / 100, vx: d[3] / 10, vy: d[4] / 10, z: d[5] / 10, dk: d[6] | 0 }); if (p.q.length > 8) p.q.shift(); } }
+  else if (m.t === 's') { const p = NET.peers.get(m.id), d = m.d; if (p && Array.isArray(d) && d.length >= 6) { netPos(p, d, m.r, m.near); } }
   else if (m.t === 'e') { const p = NET.peers.get(m.id); if (p && m.k === 'horn' && p.g.visible && hyp(p.x - PL.x, p.y - PL.y) < 90) sfx('horn', clamp(1 - hyp(p.x - PL.x, p.y - PL.y) / 90, .15, 1)); }
   else if (m.t === 'full') { NET.full = true; toast('Der Raum ' + NET.room + ' ist voll.', 'bad'); }
 }
@@ -9203,22 +9405,19 @@ function duelTick() {
   if (d < 14) { duelSay(rc.id, 'fin'); duelEnd(true, p); return; }
   if (now > (rc.chipT || 0)) { rc.chipT = now + 400; rc.txt = 'Rennen gegen ' + p.n + ' · Ziel ' + rc.n + ' · ' + Math.round(d / 10) * 10 + ' m'; netChip(); }
 }
-/* every frame: say where I am, glide the others to where they were a moment ago, and bump into them like into any car */
+/* every frame: say where I am, glide the others along to where they are right now, and bump into them like into any car */
 function netFrame(dt) {
   if (!NET.ws) return; if (NET.sb) duelTick();
   const play = G.mode === 'play' && G.live, show = G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end', now = performance.now();
   if (play) {
-    NET.acc += dt; if (NET.sb ? now - NET.lastT >= 1000 / netSbHz() : NET.acc >= 1 / NET_HZ) { NET.acc = 0; NET.lastT = now;          /* in a round by the clock, so a slow phone still gives its sign of life */ netSend({ t: 's', d: [Math.round(PL.x * 10), Math.round(PL.y * 10), Math.round(PL.a * 100), Math.round(PL.vx * 10), Math.round(PL.vy * 10), Math.round((PL.z || 0) * 10), PL.deck ? 1 : PL.fall ? 2 : 0] }); }
+    netTell(false);
     NET.meT -= dt; if (NET.meT <= 0 && GAR) { NET.meT = 1; const t = GAR.cur, paint = GAR.paint && GAR.paint[t] != null ? GAR.paint[t] : CARS[t].col, n = (CL.name || rekName()), key = n + '|' + t + '|' + paint; if (key !== NET.me) { NET.me = key; netSend({ t: 'me', n, c: t, p: paint }); } }
   }
   for (const p of NET.peers.values()) {
     const q = p.q, last = q[q.length - 1];
     if (NET.sb && now - (p.heard || 0) > 20000) { toast(p.n + ' ist nicht mehr unterwegs.'); netDrop(p.id); netChip(); continue; }
-    if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; continue; }      // nothing heard for three seconds: he is in a menu or gone
-    const rt = now - (NET.sb ? 170 : NET_LAG); let a = q[0], b = q[0]; for (let i = 0; i < q.length - 1; i++) if (q[i + 1].t >= rt) { a = q[i]; b = q[i + 1]; break; } else a = b = q[i + 1];
-    if (a === b) { const ex = clamp((rt - a.t) / 1000, 0, .25); p.x = a.x + a.vx * ex; p.y = a.y + a.vy * ex; p.a = a.a; p.z = a.z; p.deck = a.dk === 1; p.fall = a.dk === 2; p.vx = a.vx; p.vy = a.vy; }      // late: carry on for a moment with the speed he had
-    else { const k = clamp((rt - a.t) / (b.t - a.t || 1), 0, 1); p.x = a.x + (b.x - a.x) * k; p.y = a.y + (b.y - a.y) * k; p.a = a.a + angDiff(b.a, a.a) * k; p.z = a.z + (b.z - a.z) * k; p.deck = a.dk === 1 && b.dk === 1; p.fall = !p.deck && (a.dk > 0 || b.dk > 0) && p.z > terrH(p.x, p.y) + .05; p.vx = b.vx; p.vy = b.vy; }
-    if (!p.deck && !p.fall) p.z = terrH(p.x, p.y);          /* on the street he stands on my ground, hills included; up on the U2 track and while he falls off it, his own height counts */
+    if (!last || now - last.t > (NET.sb ? 5000 : 3000) || !show) { p.g.visible = false; p.tl = 0; continue; }      // nothing heard for a few seconds: he is in a menu or gone
+    netGlide(p, _last, true); netHeight(p, last, dt);
     if (play && !G.ut && Math.abs(p.x - PL.x) < 9 && Math.abs(p.y - PL.y) < 9) {
       const x = p.x, y = p.y, vx = p.vx, vy = p.vy, mine = hyp(PL.vx, PL.vy), imp = carCar(PL, p); p.x = x; p.y = y; p.vx = vx; p.vy = vy;          // I give way on my screen, he does on his: where he really is, only he decides
       if (imp > 4.5 && G.t > NET.bump) { NET.bump = G.t + .4; sparks((PL.x + x) / 2, (PL.y + y) / 2, 6); sfx('crash', clamp(imp / 14, .2, .7)); rumble(.5, .5, 160); if (NET.sb && imp > 6 && hyp(vx, vy) > mine + 2) duelRobbed(p); }
@@ -12558,7 +12757,7 @@ function chapList() {                                   // the career page: the 
 const HELP = [
   { u: 'taxi', t: 'Taxi', l: () => ['Gelbe Säule: Fahrgast. Reinfahren, dann geht das Fenster auf.', 'Die gelbe Linie führt zum Ziel. Wer schnell und ohne Kratzer ankommt, bekommt Trinkgeld.', 'Am Ende jeder Nacht zeigt der Bon, was übrig bleibt.'] },
   { u: 'taxi', t: 'Päckchen und Mischa', l: () => ['Ware gibt es an den Tickern (lila Säulen). Bestellungen kommen aufs Handy, ' + hint('yes') + ' nimmt an.', 'Blaue Säule: Kunde. Reinfahren, übergeben. Zu spät zahlt weniger.', 'Auf K kaufen geht, aber Mischa will sein Geld bis zur genannten Uhrzeit. Sonst schickt er sein Inkasso.'] },
-  { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Je schneller dein Auto, desto schneller ihre Wagen. Ab drei Sternen kommen dir auch welche entgegen.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
+  { u: 'taxi', t: 'Polizei und Bußgelder', l: () => ['Streifen haben einen blauen Fächer vor dem Auto. Darin unter 70 bleiben und nichts anstellen.', 'Jagen sie dich, zeigen die Sterne oben rechts die Fahndung. Abhängen, bis alle Sterne weg sind.', 'Je schneller dein Auto, desto schneller ihre Wagen. Ab drei Sternen kommen dir auch welche entgegen. In Hinterhöfe folgen sie dir auch, nur der Wasserwerfer passt nicht durch.', 'Rote Ampeln und Blitzer kosten Bußgeld. Ab dem vierten Verstoß in einer Nacht gibt jeder weitere einen Stern.'] },
   { u: 'taxi', t: 'Mate, Werkstatt, Garage', l: () => ['Schnelle Autos driften in scharfen Kurven von selbst: einfach auf dem Gas bleiben und lenken.', 'Grüne Säule: Spätis, Kneipen und Supermärkte, die Turbo-Mate haben. ' + hint('turbo') + ' trinkt sie: sechs Sekunden Turbo. Mit etwas Glück steckt auch in einer Pfandflasche am Straßenrand eine.', 'Werkstatt (orange Säule): repariert die Karre und verkauft Werkzeugkoffer. Mit ' + hint('kit') + ' flickst du unterwegs.', 'Nach jeder Nacht geht es in die Garage: Autos, Tuning, Lack, Hupen, Dachschmuck.'] },
   { u: 'ziele', t: 'Ziele und Respekt', l: () => NEWS.ziele.l },
   { u: 'lauf', t: 'VIPs', l: () => NEWS.lauf.l },
