@@ -64,11 +64,13 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   await A.evaluate(() => choose(6)); await A.waitForFunction("DLG && DLG.tag === 'Dein Posten'", null, { timeout: 30000 });
   ok('Zurück führt wieder zum Posten', true);
   // 7. the hunt: whoever is on duty brings along what he is good at
-  const jagd = await A.evaluate(() => { const C = { rid: 'helmi', t: 0, lose: 0, loseT: 0, cars: [{}, {}] }; rvkTicker(C); return { t: C.t, lead: C.cars.map(c => +c.lead.toFixed(1)), up: C.cars.map(c => c.up) }; });
-  ok('Jagd: der Fuchs schneidet den Weg ab, mit dem Schrank dauert sie 8 s länger', jagd.t === 15 + 8 && jagd.lead[0] > 0 && jagd.up[0] === jagd.up[1], jagd);
+  const jagd = await A.evaluate(() => { const C = { rid: 'helmi', t: 0, lose: 0, loseT: 0, cars: [{}, {}] }; rvkTicker(C); return { t: C.t, lead: C.cars.map(c => +c.lead.toFixed(1)), quick: C.cars.map(c => c.quick), up: C.cars.map(c => c.up) }; });
+  ok('Jagd: einer schneidet schon den Weg ab, der Fuchs reagiert schneller, mit dem Schrank dauert sie 8 s länger', jagd.t === 15 + 8 && jagd.lead[0] === 0 && jagd.lead[1] > 0 && jagd.quick[0] === 2 && jagd.up[0] === jagd.up[1], jagd);
   sql("update ck_ecken set stufe = 3, gast = 'Kalle', gast_at = now() where ecke = 'helmi'"); await A.evaluate(() => { closeDialog(); RVK.t = 0; }); await A.waitForFunction("revById('helmi').sv.st === 3", null, { timeout: 30000 });
   const j3 = await A.evaluate(() => { const C = { rid: 'helmi', t: 0, lose: 0, loseT: 0, cars: [{}, {}, {}] }; rvkTicker(C); return { up: C.cars.map(c => +c.up.toFixed(2)), n: rvkLaufName(revById('helmi'), 2) + ' ' + RVK_TYP[rvkLaufTyp(revById('helmi'), 2)].n }; });
-  ok('der dritte heißt wie der Gast und ist der Sprinter: er bleibt am schnellsten dran', j3.n === 'Kalle Sprinter' && j3.up[2] > j3.up[0] && j3.up[2] <= .93, j3);
+  ok('der dritte heißt wie der Gast und ist der Sprinter: er bleibt am schnellsten dran', j3.n === 'Kalle Sprinter' && j3.up[2] > j3.up[0] && j3.up[2] <= .91, j3);
+  const j4 = await A.evaluate(() => { const e = revById('helmi'), a = [e.sv.tp, e.sv.kp]; e.sv.tp = 2; e.sv.kp = 2; const C = { rid: 'helmi', t: 75, lose: 0, loseT: 0, cars: [{}, {}, {}] }; rvkTicker(C); e.sv.tp = a[0]; e.sv.kp = a[1]; return { t: C.t, lead: C.cars.map(c => +c.lead.toFixed(1)), up: C.cars.map(c => +c.up.toFixed(2)) }; });
+  ok('voll ausgebaut bleibt die Grenze: höchstens 105 s Jagd, einer fährt immer direkt hinterher, keiner holt den ganzen Vorsprung auf', j4.t === 105 && j4.lead[0] === 0 && j4.lead[1] > 0 && Math.max(...j4.up) <= .91, j4);
   // 8. on the street: jackets and builds
   await A.waitForFunction("RVK.lauf.helmi && RVK.lauf.helmi.list.length === 3", null, { timeout: 30000 });
   await A.evaluate(() => { const r = RVK.lauf.helmi.list[1]; const s = spotNear(r.x + 7, r.y + 5); PL.x = s.x; PL.y = s.y; PL.vx = PL.vy = 0; });

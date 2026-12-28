@@ -307,7 +307,8 @@ function rvkTicker(C) {
   C.cars.forEach((c, i) => { c.goal = null; c.up = k.o ? RVK_UP[tp] : undefined; c.lead = kp && (kp > 1 ? i > 0 : i === 1) ? 1.2 + kp * (i === 2 ? 1.6 : 1) : 0; c.quick = kp; });
   if (!k.o) return;                                                  // the runners of a clan: whoever is on duty brings along what he is good at
   const on = []; for (let i = 0; i < clamp(k.st || 1, 1, 3); i++) if (rvkJail(k) !== i && !rvkOut(k, i)) on.push(rvkLaufTyp(e, i));
-  C.cars.forEach((c, i) => { const t = on[i]; if (t === 0) c.up = Math.min(.93, c.up + .08); else if (t === 1) { c.lead = c.lead || 1.6; c.quick = Math.max(c.quick, 1); } else if (t === 2) { C.t += 8; C.loseT += 1; } });
+  const led = C.cars.some(c => c.lead), T = C.t;                    // never past what a fully built Revier does anyway: one always follows straight behind, and the hunt ends after 105 s at the latest
+  C.cars.forEach((c, i) => { const t = on[i]; if (t === 0) c.up = Math.min(.91, c.up + .06); else if (t === 1) { if (!led) c.lead = 1.6; c.quick += 1; } else if (t === 2) { C.t = Math.max(T, Math.min(105, T + 8)); C.loseT += 1; } });
 }
 /* ---------- the runners of my clan: out on the pavements of their Revier ----------
    One per security level. They are the same people who come after an attacker. Where each of them is follows from the clock alone
