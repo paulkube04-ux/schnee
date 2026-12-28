@@ -82,7 +82,7 @@ function rvkWatchTick() {
   const W2 = RVK.watch; if (!W2 || G.mode !== 'play') { if (!ar.hidden) ar.hidden = di.hidden = true; return; }
   const v = toScreen(W2.p.x, W2.p.y, 0), off = Math.abs(v.x) > .92 || Math.abs(v.y) > .86 || v.z > 1 || hyp(W2.p.x - PL.x, W2.p.y - PL.y) > 140; ar.hidden = di.hidden = !off; if (!off) return;          // far away he is behind houses even when he is straight ahead: the arrow stays until I am close
   let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m;
-  const x = (dx * .5 + .5) * hudW(), y = (-dy * .5 + .5) * innerHeight, l = hyp(dx, dy) || 1;
+  const x = (dx * .5 + .5) * hudW(), y = (-dy * .5 + .5) * hudH(), l = hyp(dx, dy) || 1;
   ar.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; di.style.transform = 'translate(' + (x - dx / l * 62) + 'px,' + (y + dy / l * 62) + 'px) translate(-50%,-50%)';
 }
 function rvkSees(p) { if (!G.rvk || rvkMate(p.n) || rvkWatch(p)) return true; const d = hyp(p.x - PL.x, p.y - PL.y); return d <= RVK_RANGE[0] || (!p.j && (d <= RVK_RANGE[clamp(GAR.ortung | 0, 0, 2)] || rvkHome(p))); }
