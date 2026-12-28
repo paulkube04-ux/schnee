@@ -131,3 +131,20 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
 - Dritter Läufer (Stück c): mit der Regel `lauf_gast` nur nach einem Gefallen im Kiez (`ck_gefallen`, Feld `g`, das Ereignis steht in
   feinschliff.js), danach am Posten einstellen. Test für Knast, Nachschub und Einstellen: `test-knast.js` (Datenbank `c3`, Ersatzserver auf 8792).
 - Tests, die `ck_stadt.regeln` zurücksetzen, sind von der Knast-Regel nicht betroffen: neue Spieler haben am ersten Tag Ruhe.
+- Der dritte Läufer heißt wie der, dem man den Gefallen getan hat: `gast` bleibt nach dem Einstellen stehen (`rvkLaufName`), und kein
+  anderer Läufer des Reviers trägt denselben Namen.
+
+## Anteile je Clan
+
+Schwächen mehrere Clans dasselbe Revier, zählt jeder Treffer für den Clan dessen, der ihn setzt (`ck_ecken.anteil`: Name → Punkte).
+Bei 0 % bekommt es der Clan mit dem größten Anteil, Boss wird dort, von wem am meisten kam; bei Gleichstand entscheidet der letzte
+Treffer, ebenso wenn der führende Clan keinen Platz hat. Wer ein Revier eines Spielers zum Wackeln bringt, bekommt von der Beute nur
+den Teil, der dem Anteil seines Clans entspricht. Alle Anteile zusammen sind nie mehr, als dem Revier gerade fehlt: Erholt es sich,
+schrumpfen sie im gleichen Maß (`ck_anteil_norm`), wer erwischt oder gestellt wird, verliert von seinem eigenen. Nach Übernahme,
+Verteidigung oder Fall sind sie weg. Der Bunker zählt mit.
+
+- Im Bild: Feld `an` je Revier, `[[Clan, Prozent], …]`, der größte zuerst. Antwort von `ck_treffer`: `sieger` und `fremd`.
+- Im Spiel: Balken unter dem Namen auf der großen Karte (`rvkBar`, eingehängt nach faden.py), einmal ein Hinweis, wer vorn liegt
+  (`rvkShareSay`), eigene Texte, wenn das Revier an einen anderen Clan geht.
+- Abschalten ohne Neubau: `ck_stadt.regeln` mit `{"anteile":0}`, dann gilt wieder der letzte Treffer und es gibt keine Balken.
+- Tests: `test-anteile.sql` (Regeln) und `test-anteile.js` (ein Browser, Datenbank `an`, Ersatzserver auf 8794).
