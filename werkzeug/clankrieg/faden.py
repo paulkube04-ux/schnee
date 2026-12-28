@@ -51,13 +51,17 @@ rep("#start-why { margin: 6px 0 0;", """#ziel-b { height: 5px; margin-top: 6px; 
 #ziel.hot .lab { color: #ff5a4d; } #ziel.hot b { color: #fff; }
 #fd-feier { position: fixed; left: 0; right: 0; top: 25%; z-index: 6; pointer-events: none; text-align: center; color: #fff; font-family: var(--f-u); text-shadow: 0 2px 0 rgba(0, 0, 0, .55), 0 0 26px rgba(0, 0, 0, .8); animation: fdf 3.3s both; }
 #fd-feier[hidden] { display: none; } #fd-feier small { display: block; font-size: 17px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--fc); } #fd-feier b { display: block; font-size: clamp(40px, 13vh, 84px); line-height: 1; font-weight: 800; text-transform: uppercase; } #fd-feier span { display: inline-block; margin-top: 6px; padding: 3px 14px; font-size: clamp(17px, 5vh, 26px); font-weight: 700; background: var(--fc); color: #0b0e1a; text-shadow: none; }
-/* somebody is behind me: small and out of the way of the road */ #fd-feier.eng { top: max(62px, 15%); } #fd-feier.eng small { display: none; } #fd-feier.eng b { font-size: clamp(24px, 6.5vh, 40px); } #fd-feier.eng span { margin-top: 3px; font-size: clamp(14px, 3.8vh, 19px); }
+body:has(#ph-offer:not([hidden])) #fd-feier { top: 34%; } /* somebody is behind me: small and out of the way of the road */ #fd-feier.eng { top: max(62px, 15%); } #fd-feier.eng small { display: none; } #fd-feier.eng b { font-size: clamp(24px, 6.5vh, 40px); } #fd-feier.eng span { margin-top: 3px; font-size: clamp(14px, 3.8vh, 19px); }
 @keyframes fdf { 0% { opacity: 0; transform: scale(1.7); } 9% { opacity: 1; transform: scale(.96); } 13% { transform: scale(1); } 86% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.04); } } @media (prefers-reduced-motion: reduce) { #fd-feier { animation: none; } }
 #fd-heute { color: var(--mint); letter-spacing: 0; text-transform: none; white-space: nowrap; }
 #fd-end { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid var(--sodium); font: 600 17px var(--f-u); } #fd-end[hidden] { display: none; }
 .fd-solo { margin: 14px 0 6px; } #t-rvk { margin-top: 0; background: var(--mint); color: #0b0e1a; } #t-rvk b { font-size: 26px; } #start { background: none; color: var(--sodium); border: 1px solid var(--sodium); }
 body.touch.clan #ziel #ziel-t { font-size: 17px; } body.touch.clan #ziel #ziel-s { font-size: 14px; color: var(--ivory); white-space: normal; }
 body.touch #rvk .fs-steps, body.touch #rvk .lab:has(+ .fs-steps) { display: none; }          /* on a phone the box and the line on the road lead to the first Revier, the button matters more */
+/* the title on a phone: the name of the game stays in sight on the left, the buttons stand on a dark side */
+@media (orientation: landscape) and (max-height: 520px) { #title { background: linear-gradient(90deg, rgba(11, 14, 26, .12) 30%, rgba(11, 14, 26, .88) 54%); } #title h1 { align-self: flex-start; position: sticky; top: 6px; } }
+/* the street sign on a phone: whose Revier it is and how much is left gets its own row, next to a long street name it was cut off */
+body.touch.clan #sign { max-width: calc(350px / var(--hz, 1)); line-height: 1.1; text-align: center; } body.touch.clan #sign-rv:not([hidden]) { display: block; margin: 2px -8px 1px; padding: 1px 6px; font-size: 14px; letter-spacing: 0; vertical-align: 0; }
 /* the clan menu on a phone: as tall as the screen, and the button to start is always in sight */
 body.touch #rvk { padding: 6px; } body.touch #rvk .pbox { max-height: calc(var(--vhz, var(--vh)) - 12px / var(--dz, 1)); padding: 12px 18px; } body.touch #rvk h2 { font-size: 26px; } body.touch #rvk .rk-sub { margin-bottom: 6px; }
 #rvk .rvk-go { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 6px rgba(13, 16, 30, .96); } .rvk-go[data-sub]:not([data-sub=""])::after { content: attr(data-sub); display: block; margin-top: 1px; font-size: 14px; font-weight: 600; opacity: .85; }
@@ -75,3 +79,6 @@ rep("""' pro Stunde, und ' + (lv + 1) + ' statt ' + lv + ' jagen den Angreifer' 
 rep("""'Läuft sonst für dich ' + e.in + '. Bis dahin bringt das Revier weniger, und einer weniger passt auf.'""", """'Solange bringt ' + e.n + ' weniger Geld.'""")
 rep("""'Eine Ladung füllt das Lager eines deiner Reviere für ' + Math.round(rvkRule('lager_h') / 24) + ' Tage. Lad sie an deinem Posten ab.'""", """'Bring eine Ladung zu deinem Posten. Dann ist das Lager für ' + Math.round(rvkRule('lager_h') / 24) + ' Tage voll.'""")
 rep("btn('Nacht starten', rvkPlay, 'rvk-go');", "btn('Nacht starten', rvkPlay, 'rvk-go').dataset.sub = fdWarte();")
+# an offer from a Revier we are after is good news, not a warning
+rep("if (foreign) w.textContent = '⚠ Fremdes Gebiet (' + foreign + '): die Bande kann dich jagen';", "const gut = foreign ? fdOffer(o) : ''; w.classList.toggle('gut', !!gut); if (foreign) w.textContent = gut || '⚠ Fremdes Gebiet (' + foreign + '): die Bande kann dich jagen';")
+rep("body.touch #po-warn { font-size: 17px;", "#po-warn.gut { background: var(--mint); color: #0b0e1a; } body.touch #po-warn { font-size: 17px;")
