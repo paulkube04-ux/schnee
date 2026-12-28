@@ -461,6 +461,21 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 #p2-po-bar { height: 100%; background: var(--schnee); transform-origin: left; }
 #p2-toasts { position: absolute; top: 150px; left: 75%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(460px, calc(50vw - 30px)); zoom: .85; }
 #p2-pops { position: absolute; left: 75%; top: 44%; }
+/* the other way to split: one above the other (Einstellungen, Grafik). Each strip is as wide as the screen, so both players get player one's normal places back */
+body.quer.coop #hud { right: 0; bottom: 50%; }
+body.quer.coop #phone { top: auto; bottom: 16px; } body.quer.coop #speedo { left: 252px; right: auto; bottom: 30px; }
+body.quer.coop #ph-msgs, body.quer #p2-ph-msgs { max-height: 104px; }
+body.quer.coop #dialog { left: 50%; bottom: calc(50vh + 12px); width: min(560px, calc(100vw - 32px)); max-height: calc(50vh - 24px); padding: 10px 18px 12px; } body.quer.coop #dialog.p2 { left: 50%; bottom: 12px; }
+body.quer.coop #d-title { font-size: 24px; margin: 0 0 4px; } body.quer.coop #d-text { font-size: 15px; margin: 0 0 4px; } body.quer.coop #d-meta { font-size: 15px; margin: 0; } body.quer.coop #d-opts { margin-top: 8px; gap: 5px; } body.quer.coop #d-opts button { padding: 5px 12px; font-size: 17px; }
+body.quer.coop #phone:has(#ph-offer:not([hidden])) #ph-msgs, body.quer #p2-phone:has(#p2-ph-offer:not([hidden])) #p2-ph-msgs { display: none; }      /* a strip is low: an offer takes the place of the messages */
+body.quer .rm-done { width: 100%; bottom: 50%; padding-top: 6vh; } body.quer #rm-done2 { left: 0; top: 50%; bottom: 0; } body.quer.coop .rm-done { padding-top: 0; }
+body.quer #p2line { top: 50%; bottom: auto; left: 0; right: 0; width: auto; height: 4px; margin: -2px 0 0; }
+body.quer #p2hud { left: 12px; top: calc((50vh + 12px) / .9); width: 230px; }
+body.quer #p2-mapwrap { left: 16px; }
+body.quer #p2-kmh { left: 186px; right: auto; bottom: 22px; }
+body.quer #p2-phone { top: auto; bottom: 14px; }
+body.quer #p2-jobs { left: 50%; right: auto; width: min(540px, 46vw); transform: translateX(-50%); }
+body.quer #p2-toasts { left: 50%; top: calc((50vh + 48px) / .85); } body.quer #p2-pops { left: 50%; top: 72%; }
 .arrow::after { content: ''; position: absolute; left: -22px; top: -13px; border: 13px solid transparent; border-left: 22px solid currentColor; filter: drop-shadow(0 0 6px currentColor); }
 #lootw b { color: #e6c86a; }
 #mapwrap .lab kbd { font-size: 11px; margin-left: 4px; }
@@ -505,6 +520,8 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 .o-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; } .o-tabs button { flex: 1; background: rgba(11, 14, 26, .5); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 7px 10px; font: 600 15px var(--f-u); } .o-tabs button.on { border-color: var(--sodium); color: var(--sodium); background: rgba(255, 159, 67, .1); }
 .o-sec[hidden] { display: none; } .p-btns.o-left { justify-content: flex-start; margin-top: 10px; }
 .o-cam { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .o-cam button { background: rgba(11, 14, 26, .5); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; font: 600 15px var(--f-u); text-align: left; } .o-cam button.on { border-color: var(--sodium); color: var(--sodium); }
+.o-split button { display: flex; align-items: center; gap: 12px; } .o-split small { display: block; font-weight: 500; font-size: 13px; color: var(--dim); }
+.o-split i { flex: none; width: 42px; height: 26px; border: 2px solid currentColor; border-radius: 3px; background: linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat; } .o-split [data-split="1"] i { background-size: 100% 2px; }
 body.touch .o-tabs button, body.touch .o-cam button { min-height: calc(40px / var(--dz, 1)); }
 .pbox.opt { width: min(660px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; }
 .opt h3 { font-family: var(--f-u); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 18px 0 6px; font-weight: 600; }
@@ -612,7 +629,7 @@ body.touch #rvk-alarm { zoom: var(--hz, 1); top: calc(8px / var(--hz, 1)); } bod
 #duel-btn { padding: 9px 20px 10px; font: 700 18px var(--f-u); letter-spacing: .02em; color: #10130c; background: var(--mint); border: 0; border-radius: 22px; box-shadow: 0 0 22px rgba(75, 227, 164, .4); white-space: nowrap; touch-action: manipulation; } #duel-btn:disabled { background: #3a3f55; color: var(--ivory); box-shadow: none; }
 #duel-cnt { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); font: 700 130px var(--f-u); color: #fff; text-shadow: 0 0 34px rgba(0, 0, 0, .85), 0 0 8px rgba(0, 0, 0, .9); pointer-events: none; }
 #t-zz b { font-size: 18px; } html.zz #cl-out { display: none; }
-html.zz #hud > :not(.arrow):not(#bubbles):not(#pops):not(#touch) { zoom: .74; } html.zz #status .gl, html.zz #goals, html.zz #radio { display: none; } html.zz #phone { bottom: auto; top: 180px; } html.zz #speedo { left: auto; right: 22px; bottom: 26px; }          /* half a screen: laid out like the split screen on one account */
+html.zz #hud > :not(.arrow):not(#bubbles):not(#pops):not(#touch) { zoom: .74; } html.zz #status .gl, html.zz #goals, html.zz #radio { display: none; } html.zz #phone { bottom: auto; top: 180px; } html.zz #speedo { left: auto; right: 22px; bottom: 26px; } html.zz body.quer #phone { top: auto; bottom: 16px; } html.zz body.quer #ph-msgs { max-height: 104px; } html.zz body.quer #phone:has(#ph-offer:not([hidden])) #ph-msgs { display: none; } html.zz body.quer #speedo { left: 252px; right: auto; bottom: 30px; }          /* half a screen: laid out like the split screen on one account */
 #duel-btn[data-k]::before { content: attr(data-k); display: inline-block; min-width: 22px; margin-right: 9px; padding: 0 6px 1px; border-radius: 5px; background: rgba(9, 11, 20, .85); color: var(--mint); font-size: 16px; text-align: center; }
 #duel-no[data-k]::after { content: attr(data-k); margin-left: 5px; } #duel-no[data-k] { width: auto; padding: 0 12px; border-radius: 19px; }
 #duel-less[data-k], #duel-more[data-k] { font-size: 0; } #duel-less[data-k]::before, #duel-more[data-k]::before { content: attr(data-k); font-size: 19px; }
@@ -957,6 +974,10 @@ body.gduo .g-foot kbd { display: none; }
 body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
 #g-msg.bad, #p2-g-msg.bad { border-color: var(--red); }
 #g-ready, #p2-g-ready { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(9, 11, 20, .9); text-align: center; }
+/* one above the other: the car on the left of the strip, its panel on the right */
+body.quer.gduo #garage, body.quer.gduo #p2-garage { left: 0; right: 0; } body.quer.gduo #garage { bottom: 50%; } body.quer.gduo #p2-garage { top: 50%; }
+body.quer.gduo .gpanel { top: 0; left: var(--gleft, 42%); border-width: 0 0 0 4px; padding: 10px 16px; gap: 6px; } body.quer.gduo #garage .gpanel { border-right: 0; border-left-color: #ffd23d; border-bottom: 2px solid #05060c; } body.quer.gduo #p2-garage .gpanel { border-left: 4px solid #3a8dff; border-top: 2px solid #05060c; }
+body.quer.gduo #g-msg, body.quer.gduo #p2-g-msg { top: auto; bottom: 84px; }
 .gr-h { font-size: 46px; font-weight: 700; line-height: 1; color: var(--mint); } .gr-s { font-size: 19px; color: var(--ivory); }
 #g-undo, #p2-g-undo { margin-top: 8px; background: transparent; border: 1px solid rgba(235, 226, 189, .35); border-radius: 4px; padding: 8px 16px; font-size: 16px; font-weight: 600; }
 /* race menu: one column of rows you walk through, what you chose beside it */
@@ -1298,6 +1319,8 @@ body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
     <section class="o-sec" data-ot="grafik">
     <label class="o-check"><input type="checkbox" id="o-spar"><span><b>Sparmodus</b><small>Weniger Details in der Ferne, am Rechner keine Kantenglättung. Am Rechner 30 Bilder pro Sekunde, das lässt Luft für anderes, etwa eine Serie nebenher. Auf dem Handy 60, wenn es die ohne Ruckeln schafft, sonst ruhige 30; glatte Kanten und mehr Schärfe kommen dort von selbst dazu, so weit das Handy mithält. Auf Handys und schwachen Grafikchips von selbst an. Gilt nach dem Neuladen der Seite.</small></span></label>
     <label class="o-check" id="o-xmas-row" hidden><input type="checkbox" id="o-xmas"><span><b>Weihnachten</b><small>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt in der Kulturbrauerei und ein Geweih fürs Auto. Die Seite lädt dafür neu.</small></span></label>
+    <h3>Geteilter Bildschirm</h3>
+    <div class="o-cam o-split" id="o-split"><button type="button" data-split="0"><i></i><span>Nebeneinander<small>Links und rechts</small></span></button><button type="button" data-split="1"><i></i><span>Übereinander<small>Oben und unten</small></span></button></div>
     <button type="button" id="o-full" class="o-full">Vollbild</button>
     </section>
     <section class="o-sec" data-ot="steuer">
@@ -7618,9 +7641,9 @@ function hud() {
     const ar = $('arrow-' + k), tg = G.tg[k]; if (!tg || !rt[k] || OPT.pro) { ar.hidden = true; continue; }
     const v = toScreen(tg.x, tg.y, 0), off = Math.abs(v.x) > .92 || Math.abs(v.y) > .86 || v.z > 1;
     ar.hidden = !off;
-    if (off) { let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m; ar.style.transform = 'translate(' + ((dx * .5 + .5) * hudW()) + 'px,' + ((-dy * .5 + .5) * innerHeight) + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; ar.style.color = '#' + rt[k].col.toString(16).padStart(6, '0'); }
+    if (off) { let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m; ar.style.transform = 'translate(' + ((dx * .5 + .5) * hudW()) + 'px,' + ((-dy * .5 + .5) * hudH()) + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; ar.style.color = '#' + rt[k].col.toString(16).padStart(6, '0'); }
   }
-  for (const b of BUB) { if (b.t <= 0) continue; const v = toScreen(b.x, b.y, 4); b.el.style.transform = 'translate(' + ((v.x * .5 + .5) * hudW()) + 'px,' + ((-v.y * .5 + .5) * innerHeight) + 'px) translate(-50%,-100%)'; }
+  for (const b of BUB) { if (b.t <= 0) continue; const v = toScreen(b.x, b.y, 4); b.el.style.transform = 'translate(' + ((v.x * .5 + .5) * hudW()) + 'px,' + ((-v.y * .5 + .5) * hudH()) + 'px) translate(-50%,-100%)'; }
   if (!PACE.fast || PACE.odd || CO.split) drawMini();
 }
 
@@ -7961,7 +7984,7 @@ const HOLD = { up: 1, down: 1, left: 1, right: 1, hb: 1 };
 const OPT = { v: 3, pro: false, fake: true, cam: 3, kb: JSON.parse(JSON.stringify(DEF_KB)), pad: Object.assign({}, DEF_PAD), kl: {} };
 try { const o = JSON.parse(localStorage.getItem('schnee-online-opt') || '{}'); if (o.kb) for (const k in DEF_KB) if (Array.isArray(o.kb[k])) OPT.kb[k] = o.kb[k]; if (o.pad) for (const k in DEF_PAD) if (typeof o.pad[k] === 'string') OPT.pad[k] = o.pad[k]; OPT.pro = !!o.pro; if (typeof o.spar === 'boolean') OPT.spar = o.spar; OPT.fake = o.fake === undefined ? true : !!o.fake; /* made-up shop names unless you switch the real ones on */ if (o.v >= 3 && o.cam >= 0 && o.cam < 4) OPT.cam = o.cam; /* older settings: the camera starts behind the car */ if (o.kl) OPT.kl = o.kl;
   if (!(o.v >= 2) && OPT.pad.down === 'r1' && OPT.pad.hb === 'l2') OPT.pad.down = 'l2';          // the layout before brake and drift shared a button
-  OPT.mob = o.mob; OPT.xmas = !!o.xmas; OPT.xq = !!o.xq;
+  OPT.quer = !!o.quer; OPT.mob = o.mob; OPT.xmas = !!o.xmas; OPT.xq = !!o.xq;
   if (!o.mob && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) { OPT.spar = true; OPT.fake = false; OPT.mob = 1; try { localStorage.setItem('schnee-online-opt', JSON.stringify(OPT)); } catch (e) { } }      // phones and tablets: saving mode on and the real shop names, once (afterwards the player decides)
 } catch (e) { }
 const XMAS_SEASON = false;                       // the Christmas event; true brings it all back (switch in the settings, question at the start, snow, market, races)
@@ -8046,7 +8069,7 @@ function renderOpts() {
   for (const sec of document.querySelectorAll('.o-sec')) sec.hidden = sec.dataset.ot !== OPT_TAB;
   $('o-cam').innerHTML = CAMNAME.map((n, i) => '<button type="button" data-cam="' + i + '"' + (CAM.mode === i ? ' class="on"' : '') + '>' + n + '</button>').join('');
   $('o-admin').disabled = G.mode !== 'title'; $('o-admin-note').textContent = G.mode === 'title' ? '' : 'Geht nur aus dem Hauptmenü.';
-  $('o-pro').checked = OPT.pro; $('o-fake').checked = OPT.fake; $('o-xmas').checked = !!OPT.xmas; $('o-xmas-row').hidden = !XMAS_SEASON; $('o-spar').checked = sparOn();
+  $('o-pro').checked = OPT.pro; $('o-fake').checked = OPT.fake; $('o-xmas').checked = !!OPT.xmas; $('o-xmas-row').hidden = !XMAS_SEASON; $('o-spar').checked = sparOn(); splitShow();
   const has = !G.admin && !!readSlot(SLOT), menu = G.mode === 'title';
   $('o-save-note').textContent = G.admin ? 'Im Admin-Modus gibt es keinen Spielstand.' : 'Gewählt ist Spielstand ' + SLOT + ': ' + (has ? slotLine(P) : 'leer') + '. Der Code enthält alles daraus: Geld, Autos, Tuning, Lager, Sender. In einer anderen Kopie des Spiels oder auf einem anderen Gerät hier einfügen und laden.' + (menu ? '' : ' Laden geht nur im Hauptmenü.');
   renderBak(); $('o-export').disabled = !has; $('o-import').disabled = !menu || G.admin; $('o-import').textContent = 'In Spielstand ' + SLOT + ' laden'; delete $('o-import').dataset.sure;
@@ -8065,6 +8088,7 @@ function KBMAPhas(c, not) { for (const k in OPT.kb) if (k !== not && OPT.kb[k].i
 function optsClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.ot) { OPT_TAB = b.dataset.ot; CAP = null; renderOpts(); $('opts').querySelector('.pbox').scrollTop = 0; sfx('click'); }
+  else if (b.dataset.split) { splitSet(b.dataset.split === '1'); sfx('click'); }
   else if (b.dataset.cam) { setCam(+b.dataset.cam); renderOpts(); }
   else if (b.id === 'o-admin') { if (G.mode !== 'title') return; closeOpts(); $('start-admin').click(); }
   else if (b.dataset.cap) { CAP = { dev: b.dataset.cap, a: b.dataset.a, n: +b.dataset.n || 0 }; renderOpts(); }
@@ -8195,16 +8219,16 @@ function initInput() {
   $('ph-yes').onclick = () => answerOffer(true); $('ph-no').onclick = () => answerOffer(false); $('job-x').onclick = () => { if (G.mode === 'play') dlgCancel(); }; $('mapwrap').onclick = toggleMap; $('d-esc').onclick = closeDialog;
   initTouch(); cloudInit();
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !PAD.act) b.blur(); });
-  addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); setTimeout(resize, 900); }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
+  splitShow(); addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); setTimeout(resize, 900); }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
 }
-function resize() { const cv = $('gl'), w = Math.round(cv.clientWidth || innerWidth), h = Math.round(cv.clientHeight || innerHeight); _rsz = w + 'x' + h;          /* the canvas's real box, not innerWidth: on some phones they disagree after turning, and the picture gets stretched */ document.documentElement.style.setProperty('--hz', clamp(Math.min(h / 640, (CO.split ? w / 2 : w) / 1100), .5, 1).toFixed(3)); const dz = clamp(Math.min(h / 520, w / 620), .6, 1); document.documentElement.style.setProperty('--dz', dz.toFixed(3));
+function resize() { const cv = $('gl'), w = Math.round(cv.clientWidth || innerWidth), h = Math.round(cv.clientHeight || innerHeight); _rsz = w + 'x' + h;          /* the canvas's real box, not innerWidth: on some phones they disagree after turning, and the picture gets stretched */ document.documentElement.style.setProperty('--hz', clamp(Math.min((CO.split && OPT.quer ? h / 2 : h) / 640, (CO.split && !OPT.quer ? w / 2 : w) / 1100), .5, 1).toFixed(3)); const dz = clamp(Math.min(h / 520, w / 620), .6, 1); document.documentElement.style.setProperty('--dz', dz.toFixed(3));
   /* the visible height in the zoomed windows' own units. Safari and Chrome disagree on whether vh inside a zoomed box gets zoomed too, px always does: so windows measure themselves in px */
   document.documentElement.style.setProperty('--vhz', ((window.visualViewport ? visualViewport.height : innerHeight) / dz).toFixed(1) + 'px'); if (SHARP.on) { const q = sharpRatio(w, h); if (Math.abs(q - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(q); } renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; _rm = ''; }
 
 
 /* ================= couch co-op =================
    A second player joins with Start on a second controller, or through "Zu zweit spielen" in the pause menu
-   (with only one controller, player one then drives with the keyboard). The screen splits left and right.
+   (with only one controller, player one then drives with the keyboard). The screen splits left and right, or into top and bottom (OPT.quer, settings).
    Player two has his own car (the other one from the garage, or a Miles rental billed at dawn like on the first night),
    his own trunk, Mate, phone, passengers and deliveries. Money, wanted level, reputation and debts are shared.
    How: the game's own code runs "as player two" (asP2) with his car in PL and his things in G, swapped in and out. */
@@ -8214,7 +8238,14 @@ const P2COL = 0x3a8dff;
 const P2KEYS = ['fare', 'stock', 'maxStock', 'orders', 'offer', 'nextOffer', 'slowOffer', 'declines', 'mate', 'mateMax', 'kit', 'kitMax', 'turbo', 'cs', 'dmg', 'tg', 'rt', 'gps', 'gpsPick', 'gpsMode', 'actOrd', 'viaSrc', 'routeT'];
 const P2OK = { hail: 1, dest: 1, order: 1, depot: 1, spaeti: 1, event: 1, werk: 1 };      // what player two can open himself; workshops, warehouses, races, the bank and story stay with player one
 const coopSplit = () => CO.on && G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end';
-const hudW = () => CO.split ? innerWidth / 2 : innerWidth;
+const hudW = () => CO.split && !OPT.quer ? innerWidth / 2 : innerWidth, hudH = () => CO.split && OPT.quer ? innerHeight / 2 : innerHeight;          // player one's part of the screen
+/* the part of a w × h picture that belongs to player i, counted from the top left: [x, y, width, height] */
+function splitBox(i, w, h) {
+  if (OPT.quer) { const H = Math.floor(h / 2); return i === 1 ? [0, 0, w, H] : [0, H, w, h - H]; }
+  const L = Math.floor(w / 2); return i === 1 ? [0, 0, L, h] : [L, 0, w - L, h];
+}
+function splitShow() { document.body.classList.toggle('quer', !!OPT.quer); for (const b of $('o-split').children) { const on = (b.dataset.split === '1') === !!OPT.quer; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
+function splitSet(q) { if (ZZ) { ZZ.host.split(q); return; } OPT.quer = q; saveOpt(); splitShow(); resize(); }
 const coopNear = (x, y, d) => CO.on && hyp(x - PL2.x, y - PL2.y) <= d;
 function coopPad() { const l = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of l) if (g && g.connected && g.index === CO.idx) return g; return null; }
 function coopSwap() { const t = PL; PL = PL2; PL2 = t; for (const k of P2KEYS) { const v = G[k]; G[k] = P2S[k]; P2S[k] = v; } }
@@ -8427,7 +8458,7 @@ function coopHud() {
   const ar = document.getElementById('arrow-p2'), tg = P2S.gps, R = tg && (rt.nav && rt.nav.tg === tg ? rt.nav : rt.taxi && rt.taxi.tg === tg ? rt.taxi : rt.snow);
   if (!tg || OPT.pro) { ar.hidden = true; return; }
   _v3.set(tg.x, 0, -tg.y).project(CO.cam); const v = _v3, off = Math.abs(v.x) > .92 || Math.abs(v.y) > .86 || v.z > 1; ar.hidden = !off;
-  if (off) { let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m; const hw = innerWidth / 2; ar.style.transform = 'translate(' + (hw + (dx * .5 + .5) * hw) + 'px,' + ((-dy * .5 + .5) * innerHeight) + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; ar.style.color = '#' + ((R && R.col) || P2COL).toString(16).padStart(6, '0'); }
+  if (off) { let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m; const [bx, by, bw, bh] = splitBox(2, innerWidth, innerHeight); ar.style.transform = 'translate(' + (bx + (dx * .5 + .5) * bw) + 'px,' + (by + (-dy * .5 + .5) * bh) + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; ar.style.color = '#' + ((R && R.col) || P2COL).toString(16).padStart(6, '0'); }
 }
 /* player two's camera: the street camera behind the car, as player one's default */
 function coopCam(dt) {
@@ -8441,28 +8472,26 @@ function coopCam(dt) {
   C.top = C.top + (top - C.top) * Math.min(1, dt * (top < C.top ? 8 : 2));
   cam.position.set(PL2.x - cx * C.cd, Math.min(1.4 + R * Math.sin(el), C.top), -(PL2.y - cy * C.cd)); cam.lookAt(PL2.x + cx * 7, 1.3, -(PL2.y + cy * 7));
 }
-/* one picture, or two halves side by side. Layers: 1 waving passengers, 2 and 3 the navi lines of player one and two, 4 and 5 their destinations and deliveries */
-const _coopV = new THREE.Vector2();
+/* one picture, or two halves, side by side or one above the other. Layers: 1 waving passengers, 2 and 3 the navi lines of player one and two, 4 and 5 their destinations and deliveries */
+const _coopV = new THREE.Vector2(), QUERZOOM = 1.25;          // a strip is very wide: a little closer, or the edges get stretched and the car tiny
 function coopRender() {
   { const g = (renderer.shadowMap.enabled ? 1 : 0) + (moon.castShadow ? 2 : 0) + (GAR_UI.room && GAR_UI.room.visible ? 4 : 0); if (g !== FAST.sig) { FAST.sig = g; FAST.stamp++; } }
   const split = coopSplit();
   if (split !== CO.split) { CO.split = split; document.body.classList.toggle('coop', split); $('p2layer').hidden = !split; if (!split) $('arrow-p2').hidden = true; resize(); }
   if (DG.on) { if (AA.fb) aaOff(); dgRender(); return; }          // the garage for two draws by itself, straight onto the canvas
-  const sz = renderer.getSize(_coopV), w = sz.x, h = sz.y, asp = split ? (w / 2) / h : w / h; { const q = renderer.getPixelRatio() / 2; MARK.px.value.set((split ? w / 2 : w) * q, h * q); }
-  if (Math.abs(camera.aspect - asp) > 1e-4) { camera.aspect = asp; camera.updateProjectionMatrix(); }
+  const sz = renderer.getSize(_coopV), w = sz.x, h = sz.y, [, , bw, bh] = split ? splitBox(1, w, h) : [0, 0, w, h], asp = bw / bh, zm = split && OPT.quer ? QUERZOOM : 1; { const q = renderer.getPixelRatio() / 2; MARK.px.value.set(bw * q, bh * q); }
+  if (Math.abs(camera.aspect - asp) > 1e-4 || camera.zoom !== zm) { camera.aspect = asp; camera.zoom = zm; camera.updateProjectionMatrix(); }
   for (const k in GPSM) { const l = k.endsWith('2') ? 3 : 2; GPSM[k].mesh.layers.set(l); GPSM[k].up.layers.set(l); }
   if (SHARP.on) {                                   // phone: smooth edges as far as the step in use asks for them
     if (SHARP.L[SHARP.lv][1] && AA.ok) { const gl = renderer.getContext(), bw = gl.drawingBufferWidth, bh = gl.drawingBufferHeight; if (AA.w !== bw || AA.h !== bh) aaOn(bw, bh); } else if (AA.fb) aaOff();
   }
   if (!split) { camera.layers.mask = 1 | 2 | 4 | 16 | 32; sqTick([camera]); renderer.render(scene, camera); }
   else {
-    if (Math.abs(CO.cam.aspect - asp) > 1e-4) { CO.cam.aspect = asp; CO.cam.updateProjectionMatrix(); }
+    if (Math.abs(CO.cam.aspect - asp) > 1e-4 || CO.cam.zoom !== zm) { CO.cam.aspect = asp; CO.cam.zoom = zm; CO.cam.updateProjectionMatrix(); }
     sqTick([camera, CO.cam]);
     camera.layers.mask = 1 | (G.fare ? 0 : 2) | 4 | 16; CO.cam.layers.mask = 1 | (P2S.fare ? 0 : 2) | 8 | 32;
-    const L = Math.floor(w / 2);
     renderer.setScissorTest(true);
-    renderer.setViewport(0, 0, L, h); renderer.setScissor(0, 0, L, h); renderer.render(scene, camera);
-    renderer.setViewport(L, 0, w - L, h); renderer.setScissor(L, 0, w - L, h); renderer.render(scene, CO.cam);
+    for (const i of [1, 2]) { const [x, y, W2, H2] = splitBox(i, w, h), b = h - y - H2; renderer.setViewport(x, b, W2, H2); renderer.setScissor(x, b, W2, H2); renderer.render(scene, i === 1 ? camera : CO.cam); }
     renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
   }
   if (AA.fb && !aaShow()) { aaOff(true); coopRender(); }          // nothing arrived: never again on this phone, and this picture once more the plain way
@@ -8621,7 +8650,7 @@ function budLeave() {
    The garage code knows one player. For player two his garage, car model and panel are swapped in (asG), and $() finds the copy of the
    panel with the p2- ids. Each half has its own frame for the chosen button (.pf), because the page has only one real focus.
    With one controller it belongs to player two; player one takes the keyboard or the mouse. */
-const DG = { on: false, s: null, ready: {}, f: {}, pad: {}, leave: false, t: 0, top: .3 };
+const DG = { on: false, s: null, ready: {}, f: {}, pad: {}, leave: false, t: 0, top: .3, left: .42 };
 /* who holds which controller, [-, player one, player two]: used here and at the start of the race */
 function dgPads() {
   const l = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected).sort((a, b) => (b.mapping === 'standard') - (a.mapping === 'standard') || a.index - b.index);
@@ -8632,7 +8661,7 @@ function asG(i, fn) {
   if (!DG.on || i !== 2 || CTX2) return fn();
   dgSwap(); CTX2 = true; try { return fn(); } finally { dgSwap(); CTX2 = false; }
 }
-const dgAt = e => DG.on && e.clientX > innerWidth / 2 ? 2 : 1;
+const dgAt = e => DG.on && (OPT.quer ? e.clientY > innerHeight / 2 : e.clientX > innerWidth / 2) ? 2 : 1;
 function dgOpen() {
   if (!GAR_UI.room) buildGarageRoom();
   if (!$('p2-garage')) {
@@ -8702,12 +8731,12 @@ function dgPoll(dt) {
 function dgFrame(dt) { for (const i of [1, 2]) asG(i, () => garageFrame(dt)); }
 /* one hall, two pictures: for each half only that player's car stands in it */
 function dgRender() {
-  const sz = renderer.getSize(_coopV), w = sz.x, h = sz.y, L = Math.floor(w / 2), top = Math.round(h * DG.top);
-  document.documentElement.style.setProperty('--gtop', top + 'px'); camera.layers.mask = 1; renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.setScissorTest(true);
+  const sz = renderer.getSize(_coopV), w = sz.x, h = sz.y, top = Math.round(h * DG.top), left = Math.round(w * DG.left); camera.zoom = 1;
+  document.documentElement.style.setProperty('--gtop', top + 'px'); document.documentElement.style.setProperty('--gleft', left + 'px'); camera.layers.mask = 1; renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.setScissorTest(true);
   for (const i of [1, 2]) asG(i, () => {
-    const o = DG.s.PLG, vis = o.visible, x = i === 1 ? 0 : L, wd = i === 1 ? L : w - L; o.visible = false;
-    camera.aspect = wd / top; camera.updateProjectionMatrix(); garageFrame(0); if (i === 1) sqTick([camera]);
-    renderer.setViewport(x, h - top, wd, top); renderer.setScissor(x, h - top, wd, top); renderer.render(scene, camera); o.visible = vis;
+    const o = DG.s.PLG, vis = o.visible, [x, y, bw, bh] = splitBox(i, w, h), wd = OPT.quer ? left : bw, hg = OPT.quer ? bh : top, b = h - y - hg; o.visible = false;          // the car on top of the panel, or left of it
+    camera.aspect = wd / hg; camera.updateProjectionMatrix(); garageFrame(0); if (i === 1) sqTick([camera]);
+    renderer.setViewport(x, b, wd, hg); renderer.setScissor(x, b, wd, hg); renderer.render(scene, camera); o.visible = vis;
   });
   renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
 }
@@ -12817,7 +12846,7 @@ function rvkWatchTick() {
   const W2 = RVK.watch; if (!W2 || G.mode !== 'play') { if (!ar.hidden) ar.hidden = di.hidden = true; return; }
   const v = toScreen(W2.p.x, W2.p.y, 0), off = Math.abs(v.x) > .92 || Math.abs(v.y) > .86 || v.z > 1 || hyp(W2.p.x - PL.x, W2.p.y - PL.y) > 140; ar.hidden = di.hidden = !off; if (!off) return;          // far away he is behind houses even when he is straight ahead: the arrow stays until I am close
   let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m;
-  const x = (dx * .5 + .5) * hudW(), y = (-dy * .5 + .5) * innerHeight, l = hyp(dx, dy) || 1;
+  const x = (dx * .5 + .5) * hudW(), y = (-dy * .5 + .5) * hudH(), l = hyp(dx, dy) || 1;
   ar.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; di.style.transform = 'translate(' + (x - dx / l * 62) + 'px,' + (y + dy / l * 62) + 'px) translate(-50%,-50%)';
 }
 function rvkSees(p) { if (!G.rvk || rvkMate(p.n) || rvkWatch(p)) return true; const d = hyp(p.x - PL.x, p.y - PL.y); return d <= RVK_RANGE[0] || (!p.j && (d <= RVK_RANGE[clamp(GAR.ortung | 0, 0, 2)] || rvkHome(p))); }
@@ -13462,6 +13491,7 @@ function zzBoot() {
   if (!ZZ) return;
   document.documentElement.classList.add('zz'); ZZ.styles();
   if (!SPAR) { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); resize(); }          // two cities on one graphics card
+  OPT.quer = ZZ.host.quer(); ZZ.split = q => { OPT.quer = q; saveOpt(); splitShow(); }; splitShow();          // the frame around both halves decides, see splitSet
   ZZ.wake = () => { auInit(); }; ZZ.save = zzSave; ZZ.name = () => CL.name; ZZ.live = () => G.live;
   if (CL.name) rvkMenu();
   ZZ.host.ready(ZZ.n);
@@ -14001,7 +14031,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '5b709d3cf649';
+const FS_BUILD = '3a9fb4a02e7c';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */

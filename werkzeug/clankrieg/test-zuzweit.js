@@ -76,6 +76,13 @@ let bad = 0; const ok = (what, c, extra) => { if (!c) bad++; console.log((c ? 'o
   // sie sehen sich in der Stadt
   await fr(2).evaluate(([x, y]) => { PL.x = x; PL.y = y; }, await fr(1).evaluate(() => { const s = spotNear(PL.x + 14, PL.y + 8); return [s.x, s.y]; }));
   await until(1, 'NET.peers.size === 1', 40000); await until(2, 'NET.peers.size === 1', 40000); ok('beide sehen sich', await fr(1).evaluate(() => [...NET.peers.values()][0].n) === 'Moritz' && await fr(2).evaluate(() => [...NET.peers.values()][0].n) === 'p_k');
+  // Aufteilung umstellen (Einstellungen, Grafik): gilt für beide, egal wer umstellt, und wird gemerkt
+  const lage = () => pg.evaluate(() => [1, 2].map(n => { const r = $('h' + n).getBoundingClientRect(); return [r.x > 9 ? 'rechts' : 'links', r.y > 9 ? 'unten' : 'oben', r.width > innerWidth * .9 ? 'breit' : 'schmal'].join(' '); }).join(', '));
+  await fr(2).evaluate(() => { OPT_TAB = 'grafik'; openOpts(); document.querySelector('[data-split="1"]').click(); }); await pg.waitForTimeout(600); await shot('zz-6-einstellung');
+  ok('übereinander: Spieler 1 oben, Spieler 2 unten', await lage() === 'links oben breit, links unten breit', await lage());
+  ok('beide Hälften wissen es', (await Promise.all([1, 2].map(n => fr(n).evaluate(() => OPT.quer && document.body.classList.contains('quer') && Math.abs(camera.aspect - innerWidth / innerHeight) < .02)))).every(x => x)); await fr(2).evaluate(() => closeOpts()); await shot('zz-7-uebereinander');
+  ok('gemerkt', await pg.evaluate(() => JSON.parse(localStorage.getItem(OPTKEY)).quer === true));
+  await fr(1).evaluate(() => splitSet(false)); await pg.waitForTimeout(400); ok('zurück: nebeneinander', await lage() === 'links oben schmal, rechts oben schmal', await lage());
   ok('Radio nur links', await fr(1).evaluate(() => AU.radio) > 0 && await fr(2).evaluate(() => AU.radio) === 0); await pg.waitForTimeout(2500); await shot('zz-5-zu-zweit');
   if (process.env.TEMPO) console.log('Rechenzeit je Bild in ms, ohne Grafikkarte:', await Promise.all([1, 2].map(n => fr(n).evaluate(() => { const g = renderer.getContext(); for (const k of ['drawElements', 'drawArrays']) g[k] = () => { }; top.__draw = true; const f = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; const a = []; let t = performance.now(); for (let i = 0; i < 90; i++) { const q = performance.now(); t += 17; frame(t); a.push(performance.now() - q); } window.requestAnimationFrame = f; top.__draw = false; for (const k of ['drawElements', 'drawArrays']) delete g[k]; f(frame); a.sort((x, y) => x - y); return [a[45], a[81]].map(x => +x.toFixed(1)); }))));
 
