@@ -64,7 +64,10 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
 - `faden.js` und `faden.py`: der rote Faden; `bauen.py` führt sie nach `rekord.py` und vor dem Feinschliff aus. Der Kasten `#ziel` zeigt immer genau
   einen nächsten Schritt (`fdStep`: verteidigen, Zeit vorlegen, Kasse abholen, ein Revier holen, Rekord), das Navi folgt ihm, solange kein
   Auftrag läuft und nichts gewählt ist. Treffer bei Banden zählen doppelt, solange der Clan kein Revier hat (`fdHit`, der Server nimmt
-  höchstens `treffer` je Meldung). Dazu die Titelseite, die fünf Regelzeilen, das Clan-Menü und die große Karte am Handy. Test: `test-faden.js`.
+  höchstens `treffer` je Meldung). Banden verzeihen: Wer erwischt wird, verliert die Sachen, nicht den Fortschritt, sie kommen mit einem Wagen plus
+  einem je eigenem Revier (höchstens drei) und geben 5 Sekunden Vorsprung (`fdCars`, `fdHead`). Gegen Clans gelten die vollen Regeln.
+  Große Momente (`FD_BIG`) stehen drei Sekunden mitten im Bild, auch am Handy, wo `banner` sonst nur im Posteingang landet. Dazu die Titelseite, die fünf Regelzeilen, das Clan-Menü und die große Karte am Handy. Test: `test-faden.js`.
+- `messfahrer.js`: ein Anfänger spielt ganze Nächte im Zeitraffer und folgt dem nächsten Schritt; zum Nachmessen, wenn sich Regeln ändern.
 - `test-feinschliff.js`: prüft das mit vier Browsern (einer im Handyformat), Aufbau wie `test-zwei-browser.js`.
 - Zu zweit an einem Rechner, jeder mit eigenem Konto: `clans/zu-zweit.html` (gebaut aus `zuzweit.html`) zeigt `clans/index.html` zweimal
   nebeneinander (`?sp=1`, `?sp=2`). `zuzweit-kopf.js` trennt die Hälften (Speicher, Controller, Fokus, Tastatur, Vollbild), `zuzweit.js` hat die
