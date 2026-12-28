@@ -8795,8 +8795,15 @@ function shadowsOn(on) {
   if (!renderer.shadowMap.enabled || SHD.on === on) return; SHD.on = on; renderer.shadowMap.autoUpdate = on; renderer.shadowMap.needsUpdate = false; if (on || !moon.shadow.map) return;
   const c = renderer.getClearColor(new THREE.Color()), a = renderer.getClearAlpha(); renderer.setRenderTarget(moon.shadow.map); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.setRenderTarget(null); renderer.setClearColor(c, a);
 }
+/* a phone's screen stays on while you drive, and may go dark again in a menu */
+let _wake = null, _wakeT = 0;
+function wakeKeep(now) {
+  const want = !!G.live && G.mode === 'play' && !document.hidden; if (!navigator.wakeLock || want === !!_wake || now < _wakeT) return; _wakeT = now + 5000;
+  if (want) navigator.wakeLock.request('screen').then(w => { _wake = w; w.addEventListener('release', () => { if (_wake === w) _wake = null; }); }, () => { });
+  else { const w = _wake; _wake = null; try { w.release(); } catch (e) { } }
+}
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); wakeKeep(now);
   if (SPAR && !paceGo(now)) return; const t0 = performance.now(), gap = now - _last;
   { const cv = $('gl'); if (SHARP.dirty || cv.clientWidth + 'x' + cv.clientHeight !== _rsz) { SHARP.dirty = false; resize(); } }          // a size change no event told us about                  // saver mode: every other screen refresh, so a series can keep playing next to the game
   let dt = Math.min(.05, (now - _last) / 1000 || .016); _last = now;
@@ -12819,7 +12826,7 @@ function ckKeys() {
    - the name above another car carries his clan; a phone's screen stays on while you drive
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '7e4b7eb4209e';
+const FS_BUILD = 'ef56533f06a8';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
