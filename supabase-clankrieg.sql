@@ -148,7 +148,7 @@ returns jsonb language sql immutable as $$
     'knast_chance', 20,   -- so viel Prozent je Läufer, dass die Polizei beim ersten Besuch des Tages einen mitnimmt
     'knast_t', 3,         -- nach so vielen Tagen kommt er von selbst frei
     'kaution', 300,       -- so viel kostet es, ihn an der Wache auszulösen
-    'lauf_gast', 0,       -- 1: den dritten Läufer gibt es nur nach einem Gefallen im Kiez
+    'lauf_gast', 1,       -- 1: den dritten Läufer gibt es nur nach einem Gefallen im Kiez (0: er ist zu kaufen wie der zweite)
     'stufe2_eur', 500,    -- Preis der Sicherheitsstufe 2 (zwei Ticker)
     'stufe3_eur', 1200)   -- und der Stufe 3 (drei Ticker)
   || jsonb_build_object(

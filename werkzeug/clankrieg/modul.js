@@ -18,7 +18,7 @@ const rvkClan = id => (RVK.st && id != null && RVK.st.clans.find(c => c.id === i
 const rvkMyClan = () => { const me = rvkMe(); return me ? rvkClan(me.clan) : null; };
 const rvkSame = (a, b) => { const x = rvkWho(a), y = rvkWho(b); return !!(x && y && x.clan != null && x.clan === y.clan); };
 const rvkMate = n => !!RVK.st && (n === RVK.st.ich || rvkSame(n, RVK.st.ich));          // somebody of my clan, me included
-const rvkRule = k => { const r = RVK.st && RVK.st.runde && RVK.st.runde.regeln; return r && typeof r[k] === 'number' ? r[k] : { fall_h: 24, schutz_h: 24, welpen: 1, halten: 50, erwischt: 25, clan_max: 3, boss_max: 3, clan_rev_max: 5, welpen_banden: 3, erholung: 1, kasse_h: 20, kasse_max_h: 24, kasse_lauf: 10, beute: 50, lauf_aus_min: 5, lager_h: 48, knast_t: 3, kaution: 300, lauf_gast: 0, bunker: 25, bunker_halt: 10, bunker_min: 20, stufe2_eur: 500, stufe3_eur: 1200 }[k]; };
+const rvkRule = k => { const r = RVK.st && RVK.st.runde && RVK.st.runde.regeln; return r && typeof r[k] === 'number' ? r[k] : { fall_h: 24, schutz_h: 24, welpen: 1, halten: 50, erwischt: 25, clan_max: 3, boss_max: 3, clan_rev_max: 5, welpen_banden: 3, erholung: 1, kasse_h: 20, kasse_max_h: 24, kasse_lauf: 10, beute: 50, lauf_aus_min: 5, lager_h: 48, knast_t: 3, kaution: 300, lauf_gast: 1, bunker: 25, bunker_halt: 10, bunker_min: 20, stufe2_eur: 500, stufe3_eur: 1200 }[k]; };
 const rvkGen = n => /[sxzß]$/i.test(n) ? n + '’' : n + 's';
 const rvkKey = () => RVK_KEY + CL.name.toLowerCase();
 const rvkHeld = () => { const me = RVK.st && RVK.st.ich; return RVK.st ? RVK.st.ecken.filter(k => k.o === me || (k.w && k.a === me)).length : 0; };          // what I am boss of, and what is about to fall to me
@@ -27,7 +27,7 @@ const rvkPeerCol = id => { const s = RVK.st && RVK.st.spieler.find(x => x.farbe 
 const rvkJail = k => { const lv = clamp((k && k.st) || 1, 1, 3); return k && k.o && k.j && +k.j[0] < lv ? +k.j[0] : -1; };          // the runner of this Revier the police took along, or -1
 const rvkStockH = k => k && k.o && k.l ? (k.l - rvkNow()) / 3600 : 1e9;          // hours the store of this Revier still lasts
 const rvkLow = k => rvkStockH(k) < 0;          // empty: the till fills half as fast until somebody brings a load
-const rvkStockTxt = k => { const h = rvkStockH(k); return h < 0 ? 'leer' : h < 1 ? 'keine Stunde mehr' : h < 24 ? 'noch ' + Math.floor(h) + ' Std' : 'noch ' + Math.floor(h / 24) + (h < 48 ? ' Tag' : ' Tage'); };
+const rvkStockTxt = k => { const h = rvkStockH(k); return h < 0 ? 'leer' : h < 1 ? 'keine Stunde mehr' : h < 24 ? 'noch ' + Math.floor(h) + ' Std' : h < 36 ? 'noch 1 Tag' : 'noch ' + Math.round(h / 24) + ' Tage'; };
 const rvkKasseH = k => (rvkRule('kasse_h') + (clamp((k && k.st) || 1, 1, 3) - 1 - (rvkJail(k) >= 0 ? 1 : 0)) * rvkRule('kasse_lauf')) * (rvkLow(k) ? .5 : 1);          // euros an hour: the first runner, and a little more for every further one
 const rvkKasse = k => k && k.o && k.k ? Math.max(0, Math.floor(Math.min((rvkNow() - k.k) / 3600, rvkRule('kasse_max_h')) * rvkKasseH(k))) + Math.max(0, k.f | 0) : 0;          // what lies in the till of a Revier right now: what it earned, and what the runners brought home from caught attackers
 const rvkOut = (k, i) => !!(k && k.x) && +k.x[i] > rvkNow();          // runner number i of this Revier was robbed a moment ago: he is out for a few minutes
@@ -175,17 +175,17 @@ function rvkSpots() {
 function rvkWacheDlg() {
   const e = rvkSat()[0]; if (!e) return; const nm = rvkJailName(e), pr = rvkRule('kaution');
   dialog({ kind: 'lager', tag: 'Wache', title: nm + ' sitzt',
-    text: 'Er läuft sonst ' + e.in + '. Solange er sitzt, bringt das Revier weniger, und einer weniger passt auf.', meta: 'In ' + rvkRule('knast_t') + ' Tagen käme er von selbst frei',
+    text: 'Läuft sonst für dich ' + e.in + '. Bis dahin bringt das Revier weniger, und einer weniger passt auf.', meta: 'Nach ' + rvkRule('knast_t') + ' Tagen kommt jeder von selbst frei',
     opts: [
-      { label: 'Kaution zahlen', sub: eur0(pr) + ' · er ist sofort frei' + (G.money < pr ? ' · dafür fehlt dir Geld' : ''), dis: G.money < pr || !!RVK.kauf, fn: () => rvkFree(e, 'kaution', pr, nm) },
-      { label: 'Rausholen', sub: G.heat > 0 ? 'Nicht, solange sie dich schon suchen' : 'Gratis · dann jagen dich die Bullen. Häng sie ab, und er ist frei', dis: G.heat > 0, fn: () => rvkBreak(e, nm) },
+      { label: 'Kaution zahlen', sub: eur0(pr) + ' · sofort frei' + (G.money < pr ? ' · dafür fehlt dir Geld' : ''), dis: G.money < pr || !!RVK.kauf, fn: () => rvkFree(e, 'kaution', pr, nm) },
+      { label: 'Rausholen', sub: G.heat > 0 ? 'Nicht, solange sie dich schon suchen' : 'Gratis · dann jagen dich die Bullen. Häng sie ab', dis: G.heat > 0, fn: () => rvkBreak(e, nm) },
       { label: 'Weiter', esc: 1, fn: () => { } }] });
 }
 async function rvkFree(e, art, pr, nm) {
   if (pr) { if (RVK.kauf || G.money < pr) return; RVK.kauf = true; G.money -= pr; }
   const r = await rvkCall('ck_knast_raus', { p_ecke: e.id, p_art: art }); if (pr) { RVK.kauf = false; if (!r || r.err) G.money += pr; }
   if (!G.rvk) return; if (r.err) { toast(RVK_ERR[r.err] || CLERR[r.err] || 'Das hat nicht geklappt.', 'bad'); RVK.t = 0; return; }
-  rvkApply(r); rvkRunners(); banner('Wieder draußen', nm, 'Er läuft wieder ' + e.in + '.', 'kiez'); sfx('good'); saveGame();
+  rvkApply(r); rvkRunners(); banner('Wieder draußen', nm, 'Läuft wieder für dich ' + e.in + '.', 'kiez'); sfx('good'); saveGame();
 }
 function rvkBreak(e, nm) {
   G.heatCd = 0; addHeat(3, nm + ' ist draußen!'); if (!G.heat) return;          // not while the police are switched off
@@ -244,10 +244,10 @@ function rvkPost(e) {
   dialog({ kind: 'lager', tag: 'Dein Posten', title: e.n,
     text: 'Du bist hier Boss. ' + (lv === 1 ? 'Dein Läufer bringt ' : 'Deine ' + lv + ' Läufer bringen ') + eur0(proH) + ' pro Stunde, mehr als ' + eur0(rvkRule('kasse_max_h') * proH) + ' passen nicht in die Kasse. Was sie erwischten Angreifern abnehmen, kommt obendrauf.',
     meta: (lv === 1 ? 'Ein Läufer hängt' : lv + ' Läufer hängen') + ' sich an jeden, der hier abzieht · Tempo: ' + RVK_TP[tp] + ' · Köpfchen: ' + RVK_KP[kp] + ' · Lager: ' + rvkStockTxt(k),
-    warn: k.w ? ['Wackelt!', 'Verteidige es an der roten Säule, sonst fällt es ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + '.'] : jail >= 0 ? [rvkJailName(e) + ' sitzt im Knast', 'Hol ihn an der Wache raus. Solange bringt das Revier weniger.'] : rvkLow(k) ? ['Lager leer', 'Die Kasse füllt sich nur halb so schnell. Hol Nachschub beim Großhändler.'] : rvkOuts(k) ? [rvkOuts(k) === 1 ? 'Ein Läufer fällt gerade aus' : rvkOuts(k) + ' Läufer fallen gerade aus', 'Abgezogen. In ein paar Minuten sind sie wieder da und passen wieder auf.'] : null,
+    warn: k.w ? ['Wackelt!', 'Verteidige es an der roten Säule, sonst fällt es ' + rvkWhen(k.w + rvkRule('fall_h') * 3600) + '.'] : jail >= 0 ? [rvkJailName(e) + ' sitzt im Knast', 'Die Wache steht auf der Karte. Bis dahin bringt das Revier weniger.'] : rvkLow(k) ? ['Lager leer', 'Die Kasse füllt sich nur halb so schnell. Hol Nachschub beim Großhändler.'] : rvkOuts(k) ? [rvkOuts(k) === 1 ? 'Ein Läufer fällt gerade aus' : rvkOuts(k) + ' Läufer fallen gerade aus', 'Abgezogen. In ein paar Minuten sind sie wieder da und passen wieder auf.'] : null,
     opts: [
       { label: 'Kasse abholen', sub: ka > 0 ? '+' + eur0(ka) + (fang ? ' · davon ' + eur0(fang) + ' von erwischten Angreifern' : '') + (full ? ' · voll, mehr passt nicht rein' : '') : 'Noch leer. Komm später wieder', dis: ka < 1, fn: () => call('ck_kasse', r => { const v = Math.max(0, Math.round(+r.eur || 0)); if (v) { G.money += v; G.stats.karEur += v; toast('+' + eur0(v) + ' aus der Kasse ' + e.in + '.', 'good'); sfx('good'); } re(); }) },
-      gast && lv === 2 && !k.g ? { label: 'Dritter Läufer', sub: 'Den kaufst du nicht. Tu jemandem hier im Kiez einen Gefallen, dann läuft er für dich', dis: true, fn: () => { } } :
+      gast && lv === 2 && !k.g ? { label: 'Dritter Läufer', sub: 'Nicht zu kaufen. Tu jemandem hier im Kiez einen Gefallen', dis: true, fn: () => { } } :
       buy(gast && lv === 2 ? k.g + ' einstellen' : 'Noch ein Läufer', 3, lv, lv < 3 ? rvkRule('stufe' + (lv + 1) + '_eur') : 0, lv < 3 ? '+' + eur0(rvkRule('kasse_lauf')) + ' pro Stunde, und ' + (lv + 1) + ' statt ' + lv + ' jagen den Angreifer' : 'Drei Läufer, mehr kannst du nicht kaufen', 'ck_ausbau', '', (lv + 1) + ' Läufer. Wer hier abzieht, hat sie am Heck.'),
       buy('Schnellere Läufer', 2, tp, tp < 2 ? rvkRule('tempo' + (tp + 1) + '_eur') : 0, tp < 2 ? 'Stufe ' + (tp + 1) + ' von 2 · bleiben auch an schnellen Autos dran' : 'Sehr schnell, mehr geht nicht', 'ck_ticker', 'tempo', 'Deine Läufer sind jetzt ' + RVK_TP[Math.min(2, tp + 1)] + '.'),
       buy('Schlauere Läufer', 2, kp, kp < 2 ? rvkRule('kopf' + (kp + 1) + '_eur') : 0, kp < 2 ? 'Stufe ' + (kp + 1) + ' von 2 · ' + (kp ? 'kommen von mehreren Seiten und bleiben länger dran' : 'einer schneidet den Weg ab, statt hinterherzufahren') : 'Kreisen den Angreifer ein, mehr geht nicht', 'ck_ticker', 'kopf', 'Deine Läufer ' + RVK_KP[Math.min(2, kp + 1)] + '.'),
@@ -470,8 +470,8 @@ function rvkFeed(log) {
     else if (l.art === 'erwischt') { if (them) sms('Eure Leute', 'Wir haben ' + l.wer + ' ' + e.in + ' erwischt. Das Revier steht wieder fester.', 'good'); }
     else if (l.art === 'gestellt') { if (them && l.ziel !== me) sms('Eure Leute', l.wer + ' wurde ' + e.in + ' gestellt und musste alles rausrücken.', 'good'); }
     else if (l.art === 'bunker') { if (l.ziel === me) sms('Deine Läufer', l.wer + ' hat ' + e.in + ' den Bunker ausgeräumt: ' + eur0(l.wert) + ' weg.', 'bad'); else if (them) sms('Eure Leute', l.wer + ' hat ' + e.in + ' den Bunker ausgeräumt.', 'bad'); }
-    else if (l.art === 'knast') { if (mine) banner('Hochgenommen', n, 'Die Polizei hat einen deiner Läufer mitgenommen. Hol ihn an der Wache raus.', 'cop'); else if (us) sms(l.wer, 'Die Bullen haben ' + e.in + ' einen meiner Läufer mitgenommen.', 'bad'); }
-    else if (l.art === 'frei') { if (us && !mine) sms(l.wer, l.ziel === 'flucht' ? 'Hab unseren Läufer rausgeholt und die Bullen abgehängt. Er läuft wieder ' + e.in + '.' : 'Unser Läufer ' + e.in + ' ist wieder draußen.', 'good'); }
+    else if (l.art === 'knast') { if (mine) banner('Hochgenommen', n, 'Die Polizei hat einen deiner Läufer mitgenommen. Die Wache steht auf der Karte.', 'cop'); else if (us) sms(l.wer, 'Die Bullen haben ' + e.in + ' einen meiner Läufer mitgenommen.', 'bad'); }
+    else if (l.art === 'frei') { if (us && !mine) sms(l.wer, l.ziel === 'flucht' ? 'Hab unseren Läufer ' + e.in + ' rausgeholt und die Bullen abgehängt.' : 'Unser Läufer ' + e.in + ' ist wieder draußen.', 'good'); }
     else if (l.art === 'nachschub') { if (us && !mine) sms(l.wer, 'Nachschub ' + e.in + ' ist da.', 'good'); }
     else if (l.art === 'gefallen') { if (us && !mine) sms(l.wer, l.ziel + ' will ' + e.in + ' für uns laufen.', 'good'); }
     else if (l.art === 'fang') { if (l.ziel === me) sms('Deine Läufer', 'Wir haben ' + l.wer + ' ' + e.in + ' erwischt. ' + eur0(l.wert) + ' liegen für dich in der Kasse.', 'good'); else if (them) sms('Eure Läufer', l.wer + ' ' + e.in + ' erwischt, ' + eur0(l.wert) + ' in der Kasse.', 'good'); }

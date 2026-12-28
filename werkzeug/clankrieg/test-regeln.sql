@@ -138,7 +138,10 @@ select t_ok('Deckel: nach 30 Stunden liegen 480 € drin (24 Stunden)', (ck_kass
 -- Sicherheitsstufen
 select t_ok('Ausbau nur durch den Boss', ck_ausbau('Lea','7777','helmi')->>'err' = 'nicht_boss');
 select t_ok('Stufe 2', (ck_ausbau('Paul','4321','helmi')->>'stufe')::int = 2);
-select t_ok('Stufe 3', (ck_ausbau('Paul','4321','helmi')->>'stufe')::int = 3);
+select t_ok('Stufe 3 gibt es nicht zu kaufen', ck_ausbau('Paul','4321','helmi')->>'err' = 'kein_gast');
+update ck_stadt set regeln = regeln || '{"lauf_gast":0}';
+select t_ok('Stufe 3, wenn die Regel aus ist', (ck_ausbau('Paul','4321','helmi')->>'stufe')::int = 3);
+update ck_stadt set regeln = regeln - 'lauf_gast';
 select t_ok('mehr als 3 geht nicht', ck_ausbau('Paul','4321','helmi')->>'err' = 'stufe_max');
 select t_ok('Ticker ausbauen nur durch den Boss', ck_ticker('Lea','7777','helmi','tempo')->>'err' = 'nicht_boss');
 select t_ok('Ticker: unbekannte Art wird abgewiesen', ck_ticker('Paul','4321','helmi','mauer')->>'err' = 'art');
@@ -229,7 +232,6 @@ select t_ok('Nachschub: Fremde nicht', ck_nachschub('Max','1111','helmi')->>'err
 insert into v values ('ns', ck_nachschub('Lea','7777','helmi'));
 select t_ok('Nachschub: ein Clankollege bringt ihn, das Lager reicht wieder 48 Stunden, die Kasse zählt voll', (j->>'ok')::boolean and (select (x->>'l')::bigint between ck_sek(now()) + 48 * 3600 - 5 and ck_sek(now()) + 48 * 3600 + 5 from jsonb_array_elements(j->'ecken') x where x->>'e' = 'helmi') and (select ck_kasse_eur(e, r, now()) = 120 from ck_ecken e, ck_stadt r where e.ecke='helmi') and (select art = 'nachschub' and wer = 'Lea' from ck_log order by id desc limit 1)) from v where k='ns';
 -- der dritte Läufer: mit der Regel lauf_gast nur nach einem Gefallen
-update ck_stadt set regeln = regeln || '{"lauf_gast":1}';
 select t_ok('dritter Läufer: ohne Gefallen nicht zu kaufen', ck_ausbau('Paul','4321','helmi')->>'err' = 'kein_gast');
 select t_ok('Gefallen: nur der Boss', ck_gefallen('Lea','7777','helmi','Kalle')->>'err' = 'nicht_boss');
 insert into v values ('gf', ck_gefallen('Paul','4321','helmi',' <b>Kalle</b> '));
@@ -238,7 +240,7 @@ select t_ok('Gefallen: nur einer wartet', ck_gefallen('Paul','4321','helmi','Meh
 insert into v values ('gf2', ck_ausbau('Paul','4321','helmi'));
 select t_ok('dritter Läufer: eingestellt, der Platz am Posten ist wieder frei', (j->>'stufe')::int = 3 and (select gast is null and stufe = 3 from ck_ecken where ecke='helmi')) from v where k='gf2';
 select t_ok('Gefallen: bei drei Läufern ist kein Platz mehr', ck_gefallen('Paul','4321','helmi','Mehmet')->>'err' = 'kein_platz');
-update ck_stadt set regeln = regeln - 'lauf_gast'; update ck_ecken set stufe = 2, gast = null, gast_at = null, lager_at = null, knast_at = null where ecke='helmi';
+update ck_ecken set stufe = 2, gast = null, gast_at = null, lager_at = null, knast_at = null where ecke='helmi';
 -- Beute: wer ein Revier zum Wackeln bringt, nimmt die halbe Kasse mit
 update ck_ecken set seit = now() - interval '4 hours', kasse_at = null, halt = 3, schutz = null, stufe = 2 where ecke='helmi'; update ck_spieler set tat_at = null, tat_summe = 0;
 insert into v values ('beute', ck_treffer('Max','1111','helmi',5));

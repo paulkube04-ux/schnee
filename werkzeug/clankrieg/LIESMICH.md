@@ -115,3 +115,19 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   `ph`), die spätere Meldung nach Serveruhr zählt. Nach 2 Minuten steht es wieder auf seinem Platz, auf der Fahrbahn nach 30 Sekunden, aber nur, wenn
   kein Spieler in 140 m Umkreis ist oder in die Richtung schaut (bis 320 m); bei Verfolgung und Rennen bleibt bis 320 m alles stehen. Zeiten und
   Abstände stehen in `PKS`. `online/index.html` hat das noch nicht: `python3 werkzeug/clankrieg/autos.py` setzt es dort ein. Test: `test-autos.js`.
+
+## Läufer, Stück b und c
+
+- Fremde Läufer (Stück b): In Revieren anderer Clans laufen deren Läufer in Clanfarbe, sichtbar erst aus etwa 170 m. Wer einen abzieht
+  (`rvkLaufRob`), hat die übrigen hinter sich, der Abgezogene fällt fünf Minuten aus (`ck_lauf_aus`, Feld `x` im Bild). Der Posten eines
+  fremden Reviers ist der Bunker (Markertyp `bunker`, `ck_bunker`): ein Viertel der Kasse, das Revier verliert 10, alle Läufer jagen.
+  In Bandenrevieren stehen zwei Läufer. Test: `test-laeufer.js` (Datenbank `lauf`, Ersatzserver auf 8791).
+- Knast (Stück c): Beim ersten Besuch eines Bosses am Tag nimmt die Polizei mit `knast_chance` Prozent je Läufer einen mit (`ck_knast_wurf`
+  in `ck_stand`, nie am ersten Tag eines neuen Spielers). Feld `j` im Bild. Solange er sitzt: 10 € pro Stunde weniger, ein Verteidiger weniger.
+  Raus an der Wache (Markertyp `wache`, Eberswalder Straße): Kaution oder rausholen und die Polizei abhängen (`ck_knast_raus`).
+- Nachschub (Stück c): Das Lager reicht `lager_h` Stunden ab Übernahme oder letzter Lieferung (Feld `l`), danach halbe Kasse. Ab unter einem
+  Tag steht der Großhändler auf der Karte (Markertyp `nachschub`, Prenzlauer Allee 34): Ladung einpacken (`G.nach`), am eigenen Posten
+  abladen (`ck_nachschub`). Der Satz gilt für alles, was in der Kasse liegt: wer vor dem Abholen liefert, bekommt alles.
+- Dritter Läufer (Stück c): mit der Regel `lauf_gast` nur nach einem Gefallen im Kiez (`ck_gefallen`, Feld `g`, das Ereignis steht in
+  feinschliff.js), danach am Posten einstellen. Test für Knast, Nachschub und Einstellen: `test-knast.js` (Datenbank `c3`, Ersatzserver auf 8792).
+- Tests, die `ck_stadt.regeln` zurücksetzen, sind von der Knast-Regel nicht betroffen: neue Spieler haben am ersten Tag Ruhe.
