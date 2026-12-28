@@ -44,3 +44,7 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
 - Flüssige Mitspieler: Der Code steht in `online/index.html` (Block `<netz-gleiten>` und `netPos`/`netTell` dahinter), hier hängen nur Verfolger,
   Störsender und „steht im Menü“ daran. Rechentest ohne Browser: `node werkzeug/revierkampf/test-fluessig.js .` (Rucke, Abstand zur echten Stelle,
   Meldungen je Sekunde, vorher und jetzt). Eine Leitung wie in echt für die Browser-Tests: `VERZUG=60,60 node supabase-ersatz.js`.
+- Verschobene Autos (`autos.js`, `autos.py`): Wer ein Auto, eine Tonne oder ein Rad wegschiebt, sagt den anderen, wo es landet (Ereignisse `pk`, `pq`,
+  `ph`), die spätere Meldung nach Serveruhr zählt. Nach 2 Minuten steht es wieder auf seinem Platz, auf der Fahrbahn nach 30 Sekunden, aber nur, wenn
+  kein Spieler in 140 m Umkreis ist oder in die Richtung schaut (bis 320 m); bei Verfolgung und Rennen bleibt bis 320 m alles stehen. Zeiten und
+  Abstände stehen in `PKS`. `online/index.html` hat das noch nicht: `python3 werkzeug/clankrieg/autos.py` setzt es dort ein. Test: `test-autos.js`.
