@@ -108,3 +108,7 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   braucht früh in der Nacht jemand aus dem Kiez Hilfe: der Gefallen aus der Karriere (abholen, absetzen ohne Polizei), Abholort im eigenen
   Revier, höchstens zwei Anläufe pro Nacht. Geschafft: `ck_gefallen(p_ecke, p_wer)`; kennt der Server die Funktion noch nicht, wartet der Name
   im Spielstand (`P.gef`) und geht später raus. Test: `test-gefallen.js` (legt sich eine Ersatzfunktion an und räumt sie weg).
+- Verschobene Autos (`autos.js`, `autos.py`): Wer ein Auto, eine Tonne oder ein Rad wegschiebt, sagt den anderen, wo es landet (Ereignisse `pk`, `pq`,
+  `ph`), die spätere Meldung nach Serveruhr zählt. Nach 2 Minuten steht es wieder auf seinem Platz, auf der Fahrbahn nach 30 Sekunden, aber nur, wenn
+  kein Spieler in 140 m Umkreis ist oder in die Richtung schaut (bis 320 m); bei Verfolgung und Rennen bleibt bis 320 m alles stehen. Zeiten und
+  Abstände stehen in `PKS`. `online/index.html` hat das noch nicht: `python3 werkzeug/clankrieg/autos.py` setzt es dort ein. Test: `test-autos.js`.
