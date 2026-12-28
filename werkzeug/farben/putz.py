@@ -7,8 +7,8 @@ H = json.load(open(REPO + '/haeuser.json')); K = json.load(open(REPO + '/kiez.js
 MT = json.load(open(HERE + '/material.json'))['material']                 # ein Zeichen je Haus: b Ziegel, s Putz … (BMAT, siehe material.js)
 F += [0] * (len(H) - len(F)); MT = MT.ljust(len(H), '.'); assert len(F) == len(H) == len(AL) == len(MT)      # später angehängte Häuser haben keine Messung
 SM = {int(k): v for k, v in json.load(open(HERE + '/schmuck.json')).items()}      # was auf den Fotos wirklich zu sehen ist: Bauart, l m r Balkone, L M R Erker (links, Mitte, rechts), g Giebel, z grau und unsaniert, p verputzt, obwohl BMAT Ziegel sagt (LIESMICH.md)
-GS = {int(k): v for k, v in json.load(open(HERE + '/gesehen.json')).items()}      # Farbe mit dem Auge vom Foto abgelesen, wo die Messung fehlt. Ein großer Buchstabe gilt auch gegen die Messung (Baum, Himmel, Nachbarhaus im Bild), X heißt: Messung verwerfen
-TON = {'w': 0xe0ddd3, 'c': 0xdccdb0, 'g': 0xaeaca6, 'm': 0x9a8a76, 'r': 0xb5684f, 'o': 0xd3946a, 'y': 0xddc07c, 'b': 0x9fadba, 'p': 0xd6b3a6, 'n': 0xb0bba0, 'd': 0x6e6c6c}      # weiß, creme, grau, matt braun, rot, orange, gelb, blau, rosa, grün, dunkel (Anthrazit), in derselben Skala wie farbe.json
+GS = {int(k): v for k, v in json.load(open(HERE + '/gesehen.json')).items()}      # Farbe mit dem Auge vom Foto abgelesen, wo die Messung fehlt. Ein großer Buchstabe gilt auch gegen die Messung (Baum, Himmel, Nachbarhaus im Bild), X heißt: Messung verwerfen. Mit einem Plus dahinter (c+) bleibt der Messwert, rückt aber so nah an den abgelesenen Ton, dass er dazu passt
+TON = {'w': 0xe0ddd3, 'c': 0xdccdb0, 'g': 0xaeaca6, 'm': 0x9a8a76, 'r': 0xb5684f, 'o': 0xd3946a, 'y': 0xddc07c, 'b': 0x9fadba, 'p': 0xd6b3a6, 'n': 0xb0bba0, 'd': 0x6e6c6c, 'l': 0xa898a8, 'i': 0xccd084}      # weiß, creme, grau, matt braun, rot, orange, gelb, blau, rosa, grün, dunkel (Anthrazit), lila, lindgrün, in derselben Skala wie farbe.json
 KRAFT, HELL = 1.35, 1.0                             # wie viel bunter als gemessen, Kontrast hell/dunkel
 BUNT = [(-10, .075), (25, .145), (60, .155), (105, .13), (130, .085), (165, .065), (230, .065), (280, .055), (320, .05), (350, .075)]      # größte Buntheit je Farbton (Grad): Sand, Ocker und Ziegel dürfen kräftig sein, Türkis, Blau und Lila streicht hier fast niemand
 
@@ -59,9 +59,13 @@ ids = list(FR); P = np.array([FR[i][0] for i in ids]); O = np.array([FR[i][1] fo
 print('Straßenfronten', len(ids), 'gemessen', sum(1 for i in ids if F[i]))
 
 for i in [i for i in GS if GS[i] == 'X']: F[i] = 0; del GS[i]      # X: im Foto steht ein Baum oder Auto davor, der Messwert ist wertlos
+NAH = {i: GS[i][0] for i in GS if GS[i][-1] == '+'}; GS.update(NAH)
 FEST = {i for i in GS if GS[i].isupper()}      # hier gilt das Auge
 # ---- 1. Messwerte: wand.py hat sie schon vom Farbstich der Kamera befreit. Hier wird nichts mehr zum Nachbarn hin verschoben, sonst wird aus Gelb Rosa und aus Grau Grün
-mj = [j for j, i in enumerate(ids) if F[i]]; Q = np.array([lab(F[ids[j]]) for j in mj]); med2 = np.median(Q, 0); print('typische Fassade (OKLab)', med2.round(3))
+mj = [j for j, i in enumerate(ids) if F[i]]; Q = np.array([lab(F[ids[j]]) for j in mj]); med2 = np.median(Q, 0)
+for a, j in enumerate(mj):                          # Schatten, Gegenlicht oder ein Stück Nachbarhaus im Bild: der Messwert weicht höchstens um .10 vom abgelesenen Ton ab
+    if ids[j] in NAH: t = lab(TON[NAH[ids[j]]]); d = Q[a] - t; Q[a] = t + d * min(1, .10 / (1e-9 + math.sqrt((d[0] * .7) ** 2 + (d[1] * 2.2) ** 2 + (d[2] * 2.2) ** 2)))
+print('typische Fassade (OKLab)', med2.round(3))
 
 # ---- 2. Kräftiger: bunter und mit mehr Kontrast, der Farbton bleibt der vom Foto. Grau mit einem Hauch Blau (Himmelslicht) wird neutral
 GRUND = np.array([.80, .002, .010])                 # so hell ist die typische Fassade im Spiel, mit einer Spur Sand
@@ -83,7 +87,7 @@ for j, i in enumerate(ids):
 
 # ---- Ziegel: welche Häuser wirklich gemauert sind, sagt BMAT. Zusammenhängende Ziegelhäuser (Schule, Brauerei) bekommen eine gemeinsame Farbe: den mittleren
 #      Messwert, auf Ziegelrot bis Ockergelb begrenzt und dunkler als Putz. Ist er grau oder grünlich (Schatten, Gegenlicht), gilt der nächste brauchbare Ziegelbau
-ZIE = [i for i in ids if not (i in FEST and (GS[i] in 'WCGBPNDM' or SM.get(i, '2')[0] != '2')) and (SM[i][0] == '2' or (MT[i] == 'b' and 'p' not in SM[i]) if i in SM else MT[i] == 'b')]; kopf = {i: i for i in ZIE}; IQ = {ids[j]: a for a, j in enumerate(mj)}
+ZIE = [i for i in ids if not ((i in FEST or i in NAH) and (GS[i] in 'WCGBPNDMwcgbpndm' or SM.get(i, '2')[0] != '2')) and (SM[i][0] == '2' or (MT[i] == 'b' and 'p' not in SM[i]) if i in SM else MT[i] == 'b')]; kopf = {i: i for i in ZIE}; IQ = {ids[j]: a for a, j in enumerate(mj)}
 def oben(i):
     while kopf[i] != i: i = kopf[i]
     return i
@@ -173,7 +177,7 @@ for i, c in ((3500, 0xd99a62), (3422, 0xddcf9f)): G[i] = lab(c)              # z
 NM = M['names']; LEG = {'Küselstraße', 'Lindenhoekweg', 'Sodtkestraße', 'Trachtenbrodtstraße'}; LEG2 = LEG | {'Georg-Blank-Straße', 'Sültstraße', 'Gubitzstraße', 'Erich-Weinert-Straße'}
 kern = np.array([FR[i][0] for i in ids if NM[FR[i][2]] in LEG and 4 <= H[i][2] <= 5]); leg = []
 for i in ids:
-    if NM[FR[i][2]] in LEG2 and 4 <= H[i][2] <= 6 and H[i][1] < 2 and AL[i] in '1590' and np.hypot(*(kern - FR[i][0]).T).min() < 75 and H[i][3] / 8 / H[i][2] > 3.3 and i not in FEST: leg.append(i); G[i] = np.array([.885, .012, .118]) + np.array([(hsh(i, 3) - .5) * .03, 0, 0]); BR[i] = 4
+    if NM[FR[i][2]] in LEG2 and 4 <= H[i][2] <= 6 and H[i][1] < 2 and AL[i] in '1590' and np.hypot(*(kern - FR[i][0]).T).min() < 75 and H[i][3] / 8 / H[i][2] > 3.3 and i not in FEST and NAH.get(i, 'y') == 'y': leg.append(i); G[i] = np.array([.885, .012, .118]) + np.array([(hsh(i, 3) - .5) * .03, 0, 0]); BR[i] = 4
 def hofpaar(p):                                        # drei Hofpaare entlang der Erich-Weinert-Straße. Dass sie rot, blau und grün sind, ist belegt, die Reihenfolge nicht
     s = (p[0] - 782) * .875 - (p[1] - 779) * .485; return 0x4a6f9e if 95 < s < 175 else 0x5f8553 if 175 <= s < 252 else 0xa8503a if 252 <= s < 335 else 0
 print('Carl Legien', len(leg), 'Häuser')
