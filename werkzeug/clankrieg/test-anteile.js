@@ -53,7 +53,7 @@ const hit = (n, pin, e, mal) => { for (let i = 0; i < mal; i++) sql("update ck_s
   sql("update ck_ecken set halt = 8 where ecke = 'helmi'"); await poll(); const m3 = await A.evaluate(() => G.money);
   await mine('helmi');
   const a3 = await A.evaluate(() => ({ o: revById('helmi').sv.o, an: revById('helmi').sv.an || null, m: G.money, b: window.__b.slice(-1)[0] || '', took: G.stats.took }));
-  ok('letzter Treffer von mir, größerer Anteil bei den anderen: das Revier geht an sie', a3.o === 'Kim' && !a3.an && a3.m === m3 && !a3.took && /^Knapp daneben \| Helmholtzplatz \| .*Wölfe hatte hier den größeren Anteil\. Boss ist dort jetzt Kim\./.test(a3.b), a3);
+  ok('letzter Treffer von mir, größerer Anteil bei den anderen: das Revier geht an sie', a3.o === 'Kim' && !a3.an && a3.m === m3 && !a3.took && /^Knapp daneben \| Helmholtzplatz \| .*aber der Clan Wölfe hatte hier den größeren Anteil\. Boss ist dort jetzt Kim\./.test(a3.b), a3);
   await A.waitForTimeout(600); await shot(A, 'anteile-3-daneben');
 
   // 4. the larger share is mine: it is mine
@@ -67,7 +67,7 @@ const hit = (n, pin, e, mal) => { for (let i = 0; i < mal; i++) sql("update ck_s
   await quiet(); sql("update ck_ecken set wem = 'Ida', schutz = null, seit = now() - interval '20 hours', kasse_at = now() - interval '10 hours', lager_at = now() where ecke = 'kollwitz'"); hit('Kim', '5555', 'kollwitz', 2); sql("update ck_ecken set halt = 8 where ecke = 'kollwitz'"); await poll();
   const m5 = await A.evaluate(() => G.money); await mine('kollwitz'); await A.waitForTimeout(400);
   const a5 = await A.evaluate(() => ({ w: !!revById('kollwitz').sv.w, a: revById('kollwitz').sv.a, m: G.money, b: window.__b.slice(-1)[0] || '', ask: !!EF.ask, side: efSide(revById('kollwitz')) }));
-  ok('Revier eines Spielers: es wackelt für den Clan mit dem größeren Anteil, meine Beute ist ein Drittel, keine Entscheidungsfahrt für mich', a5.w && a5.a === 'Kim' && a5.m - m5 >= 30 && a5.m - m5 <= 36 && /^Revier wackelt \| Kollwitzplatz \| .*Sonst gehört es Wölfe, die hatten hier den größeren Anteil\./.test(a5.b) && !a5.ask && a5.side === '', a5);
+  ok('Revier eines Spielers: es wackelt für den Clan mit dem größeren Anteil, meine Beute ist ein Drittel, keine Entscheidungsfahrt für mich', a5.w && a5.a === 'Kim' && a5.m - m5 >= 30 && a5.m - m5 <= 36 && /^Revier wackelt \| Kollwitzplatz \| .*Zeit, es zu verteidigen\. Sonst gehört es dem Clan Wölfe, der hier den größeren Anteil hatte\.$/.test(a5.b) && !a5.ask && a5.side === '', a5);
   await A.waitForTimeout(600); await shot(A, 'anteile-4-wackelt');
   console.log(bad ? bad + ' FEHLER' : 'ALLES BESTANDEN'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('ABBRUCH', e.message); process.exit(2); });
