@@ -13,7 +13,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
 const K = { a: 0, b: 1, share: 8, opt: 9, up: 12, down: 13, left: 14, right: 15 };
 (async () => {
   const who = TEIL === 'zeit' ? [['Lea', '7777', 'Kiez']] : [['Moritz', '1234', 'SGB'], ['Paul', '4321', 'Wedding']];
-  for (const [n, pin, c] of who) sql(`update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null where wem = '${n}' or angreifer = '${n}'; delete from ck_spieler where name = '${n}'; delete from ck_clans where name = '${c}'; delete from saves where name = '${n}'; select schnee_register('${n}','${pin}')`);
+  for (const [n, pin, c] of who) sql(`update ck_ecken set anteil = '{}'::jsonb, wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null where wem = '${n}' or angreifer = '${n}'; delete from ck_spieler where name = '${n}'; delete from ck_clans where name = '${c}'; delete from saves where name = '${n}'; select schnee_register('${n}','${pin}')`);
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), three = fs.readFileSync(THREE);
   const open = async (name, pin, pad) => {
     const pg = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();

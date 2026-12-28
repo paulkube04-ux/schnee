@@ -12,7 +12,7 @@ let bad = 0; const ok = (what, c, extra) => { if (!c) bad++; console.log((c ? 'o
 const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 'jpeg', quality: 85 });
 (async () => {
   sql("truncate ck_push_post, ck_push_abo, ck_push_tor; update ck_geheim set vapid_priv = null, vapid_pub = null, push_url = null, push_key = null, ping_at = null");
-  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, ruhe_at = null; update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null; delete from saves where name in ('Moritz','Paul','Lea'); select schnee_register('Moritz','1234'); select schnee_register('Paul','4321'); select schnee_register('Lea','7777');");
+  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set anteil = '{}'::jsonb, wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, ruhe_at = null; update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null; delete from saves where name in ('Moritz','Paul','Lea'); select schnee_register('Moritz','1234'); select schnee_register('Paul','4321'); select schnee_register('Lea','7777');");
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const three = fs.readFileSync(THREE);
   const open = async (name, pin, money, q, vp) => {
@@ -140,7 +140,7 @@ const shot = (pg, n) => pg.screenshot({ path: path.join(OUT, n + '.jpg'), type: 
   ok('mitten im Rennen kein Feierabend: weder per Knopf noch um sechs Uhr', ot.frueh && ot.sechs, ot);
   // Pause ist kein Fluchtknopf: Paul steht weiter sichtbar auf der Straße
   await B.evaluate(() => { setPause(true); }); await A.waitForTimeout(6500);
-  const pz = await A.evaluate(() => { const p = [...NET.peers.values()].find(x => x.n === 'Paul'), l = p.q[p.q.length - 1]; return { da: p.g.visible, frisch: performance.now() - l.t < 1500, steht: l.vx === 0 && l.vy === 0 }; });
+  const pz = await A.evaluate(() => { const p = [...NET.peers.values()].find(x => x.n === 'Paul'), l = p.q[p.q.length - 1]; return { da: p.g.visible, frisch: performance.now() - l.t < 2600, steht: l.vx === 0 && l.vy === 0 }; });          // a standing car reports every second, every two when nobody is near (netPace), plus one slow frame here
   ok('Pause: Paul bleibt für Moritz sichtbar und steht', pz.da && pz.frisch && pz.steht && await B.evaluate(() => G.mode === 'pause'), pz);
   await B.evaluate(() => { setPause(false); });
   await A.bringToFront(); await A.waitForFunction("DUEL.rc && DUEL.rc.st === 'go'", null, { timeout: 15000 });

@@ -10,7 +10,7 @@ http.createServer((req, res) => {
 }).listen(8768);
 let bad = 0; const ok = (what, c, extra) => { if (!c) bad++; console.log((c ? 'ok: ' : 'FEHLER: ') + what + (extra !== undefined ? ' ' + JSON.stringify(extra) : '')); };
 (async () => {
-  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null; delete from saves where name in ('p_k','Moritz','Lea'); select schnee_register('p_k','1234'); select schnee_register('Moritz','4321');");
+  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set anteil = '{}'::jsonb, wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null; delete from saves where name in ('p_k','Moritz','Lea'); select schnee_register('p_k','1234'); select schnee_register('Moritz','4321');");
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), three = fs.readFileSync(THREE);
   const ctx = await b.newContext({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1 }), pg = await ctx.newPage();
   await pg.route('**/*', async r => {

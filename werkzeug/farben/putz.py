@@ -6,8 +6,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..
 H = json.load(open(REPO + '/haeuser.json')); K = json.load(open(REPO + '/kiez.json')); M = json.load(open(REPO + '/map.json')); F = json.load(open(HERE + '/farbe.json')); AL = K['alter']
 MT = json.load(open(HERE + '/material.json'))['material']                 # ein Zeichen je Haus: b Ziegel, s Putz … (BMAT, siehe material.js)
 F += [0] * (len(H) - len(F)); MT = MT.ljust(len(H), '.'); assert len(F) == len(H) == len(AL) == len(MT)      # später angehängte Häuser haben keine Messung
-SM = {int(k): v for k, v in json.load(open(HERE + '/schmuck.json')).items()}      # was auf den Fotos wirklich zu sehen ist: Bauart, l m r Balkone, L M R Erker (links, Mitte, rechts), g Giebel, z grau und unsaniert (LIESMICH.md)
-KRAFT, HELL = 2.3, 1.3                              # wie stark der Unterschied zur typischen Fassade verstärkt wird, Kontrast hell/dunkel
+SM = {int(k): v for k, v in json.load(open(HERE + '/schmuck.json')).items()}      # was auf den Fotos wirklich zu sehen ist: Bauart, l m r Balkone, L M R Erker (links, Mitte, rechts), g Giebel, z grau und unsaniert, p verputzt, obwohl BMAT Ziegel sagt (LIESMICH.md)
+GS = {int(k): v for k, v in json.load(open(HERE + '/gesehen.json')).items()}      # Farbe mit dem Auge vom Foto abgelesen, wo die Messung fehlt. Ein großer Buchstabe gilt auch gegen die Messung (Baum, Himmel, Nachbarhaus im Bild), X heißt: Messung verwerfen. Mit einem Plus dahinter (c+) bleibt der Messwert, rückt aber so nah an den abgelesenen Ton, dass er dazu passt
+TON = {'w': 0xe0ddd3, 'c': 0xdccdb0, 'g': 0xaeaca6, 'm': 0x9a8a76, 'r': 0xb5684f, 'o': 0xd3946a, 'y': 0xddc07c, 'b': 0x9fadba, 'p': 0xd6b3a6, 'n': 0xb0bba0, 'd': 0x6e6c6c, 'l': 0xa898a8, 'i': 0xccd084, 'h': 0x84abd2, 'k': 0xa2c6b8, 'f': 0xd8683a}      # weiß, creme, grau, matt braun, rot, orange, gelb, blau, rosa, grün, dunkel (Anthrazit), lila, lindgrün, himmelblau, mint, kräftiges Orangerot, in derselben Skala wie farbe.json
+KRAFT, HELL = 1.35, 1.0                             # wie viel bunter als gemessen, Kontrast hell/dunkel
 BUNT = [(-10, .075), (25, .145), (60, .155), (105, .13), (130, .085), (165, .065), (230, .065), (280, .055), (320, .05), (350, .075)]      # größte Buntheit je Farbton (Grad): Sand, Ocker und Ziegel dürfen kräftig sein, Türkis, Blau und Lila streicht hier fast niemand
 
 # ---- OKLab: gleicher Abstand sieht dort gleich groß aus
@@ -23,6 +25,7 @@ def rgb(q):
         q[1:] *= .95
     c = np.clip(c, 0, 1); c = np.where(c <= .0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - .055); return int(''.join('%02x' % int(round(x * 255)) for x in np.clip(c, 0, 1)), 16)
 DUNKEL = [(-10, .62), (20, .52), (58, .52), (80, .64), (110, .68), (180, .65), (350, .62)]      # dunkelster Wert je Farbton: Ziegelrot darf tief sein, ein dunkles Oliv gibt es hier nicht
+HOCH = [(-10, .62), (20, .62), (40, .65), (55, .73), (75, .83), (95, .88), (130, .84), (180, .80), (250, .74), (350, .62)]      # hellster Wert für ganz kräftige Farben
 def hsh(x, y): v = math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - math.floor(v)
 
 # ---- Straßenfronten: welche Wand schaut auf welche Straße, wohin zeigt sie
@@ -50,28 +53,29 @@ for hi, h in enumerate(H):
         a, b = r[k], r[(k + 1) % n]; l = math.hypot(*(b - a))
         if k in party or l < 4: continue
         o = np.array([b[1] - a[1], a[0] - b[0]]) / l * (1 if ar > 0 else -1); d, si = near((a + b) / 2 + o * 4)
-        if d < SW[si] + 9 and (best is None or l > best[4]): best = [(a + b) / 2, o, M['st'][si][0], (a, b), l]
+        if d < SW[si] + 9 and (best is None or l > best[4]): best = [(a + b) / 2, o, M['st'][si][0], (a, b), l, k]
     if best: FR[hi] = best
 ids = list(FR); P = np.array([FR[i][0] for i in ids]); O = np.array([FR[i][1] for i in ids]); ST = np.array([FR[i][2] for i in ids]); IX = {i: j for j, i in enumerate(ids)}
 print('Straßenfronten', len(ids), 'gemessen', sum(1 for i in ids if F[i]))
 
-# ---- 1. Licht herausrechnen: Schattenseiten sind auf den Fotos dunkler und blau (Himmel) oder grün (Laub), und zwar die ganze Häuserzeile.
-#        Ein kühler Stich der Nachbarschaft wird ganz abgezogen, ein warmer bleibt: Sandfarben und Ziegel sind hier wirklich die Regel
-mj = [j for j, i in enumerate(ids) if F[i]]; X = np.array([lab(F[ids[j]]) for j in mj]); med = np.median(X, 0); Q = X.copy()
-for a, j in enumerate(mj):
-    d = np.hypot(*(P[mj] - P[j]).T); k = (d < 150) & (O[mj] @ O[j] > .7) & (ST[mj] == ST[j])
-    if k.sum() < 6: k = (d < 150) & (O[mj] @ O[j] > .7)
-    if k.sum() < 6: k = d < 150
-    off = np.median(X[k], 0) - med; Q[a, 0] -= off[0] * .7
-    if off[2] < 0: Q[a, 1:] -= off[1:]
-med2 = np.median(Q, 0); print('typische Fassade (OKLab)', med2.round(3))
+for i in [i for i in GS if GS[i] == 'X']: F[i] = 0; del GS[i]      # X: im Foto steht ein Baum oder Auto davor, der Messwert ist wertlos
+NAH = {i: GS[i][0] for i in GS if GS[i][-1] == '+'}; GS.update(NAH)
+FEST = {i for i in GS if GS[i].isupper()}      # hier gilt das Auge
+# ---- 1. Messwerte: wand.py hat sie schon vom Farbstich der Kamera befreit. Hier wird nichts mehr zum Nachbarn hin verschoben, sonst wird aus Gelb Rosa und aus Grau Grün
+mj = [j for j, i in enumerate(ids) if F[i]]; Q = np.array([lab(F[ids[j]]) for j in mj]); med2 = np.median(Q, 0)
+for a, j in enumerate(mj):                          # Schatten, Gegenlicht oder ein Stück Nachbarhaus im Bild: der Messwert weicht höchstens um .10 vom abgelesenen Ton ab
+    if ids[j] in NAH: t = lab(TON[NAH[ids[j]]]); d = Q[a] - t; Q[a] = t + d * min(1, .10 / (1e-9 + math.sqrt((d[0] * .7) ** 2 + (d[1] * 2.2) ** 2 + (d[2] * 2.2) ** 2)))
+print('typische Fassade (OKLab)', med2.round(3))
 
-# ---- 2. Kräftiger: der Unterschied zur typischen Fassade wird größer gezogen, Farbton und Reihenfolge bleiben
-BASE = np.array([.80, .004, .040])                  # die typische Fassade im Spiel: heller Sand
+# ---- 2. Kräftiger: bunter und mit mehr Kontrast, der Farbton bleibt der vom Foto. Grau mit einem Hauch Blau (Himmelslicht) wird neutral
+GRUND = np.array([.80, .002, .010])                 # so hell ist die typische Fassade im Spiel, mit einer Spur Sand
 def kraft(q):
-    d = q - med2; a, b = BASE[1] + d[1] * KRAFT, BASE[2] + d[2] * KRAFT; c = math.hypot(a, b); w = (math.degrees(math.atan2(b, a)) + 10) % 360 - 10; m = np.interp(w, *zip(*BUNT)); f = m * math.tanh(c / m) / c if c else 0
-    return np.array([min(.95, max(np.interp(w, *zip(*DUNKEL)), BASE[0] + d[0] * HELL)), a * f, b * f])
-G = {ids[j]: kraft(Q[a]) for a, j in enumerate(mj)}; echt = set(G)
+    a, b = q[1], q[2]; c = math.hypot(a, b)
+    if c < .035 and b < 0: a, b = a * .4, b * .4
+    a, b = a * KRAFT + GRUND[1], b * KRAFT + GRUND[2]; c = math.hypot(a, b); w = (math.degrees(math.atan2(b, a)) + 10) % 360 - 10; m = np.interp(w, *zip(*BUNT)); f = m * math.tanh(c / m) / c if c else 0
+    return np.array([min(np.interp(c * f, [.045, .105], [.95, np.interp(w, *zip(*HOCH))]), max(np.interp(w, *zip(*DUNKEL)), GRUND[0] + (q[0] - med2[0]) * HELL)), a * f, b * f])      # kräftige Farben nicht ganz hell, sonst wird Goldgelb zu Zitrone und Rot zu Lachs
+G = {ids[j]: kraft(Q[a]) for a, j in enumerate(mj) if ids[j] not in FEST}; echt = set(G); auge = [i for i in ids if i not in G and i in GS]
+for i in auge: G[i] = kraft(lab(TON[GS[i].lower()]) + np.array([(hsh(i, 11) - .5) * .02, 0, 0]))
 
 # ---- wer stößt an wen
 adj = collections.defaultdict(set)
@@ -83,7 +87,7 @@ for j, i in enumerate(ids):
 
 # ---- Ziegel: welche Häuser wirklich gemauert sind, sagt BMAT. Zusammenhängende Ziegelhäuser (Schule, Brauerei) bekommen eine gemeinsame Farbe: den mittleren
 #      Messwert, auf Ziegelrot bis Ockergelb begrenzt und dunkler als Putz. Ist er grau oder grünlich (Schatten, Gegenlicht), gilt der nächste brauchbare Ziegelbau
-ZIE = [i for i in ids if MT[i] == 'b']; kopf = {i: i for i in ZIE}; IQ = {ids[j]: a for a, j in enumerate(mj)}
+ZIE = [i for i in ids if not ((i in FEST or i in NAH) and (GS[i] in 'WCGBPNDMwcgbpndm' or SM.get(i, '2')[0] != '2')) and (SM[i][0] == '2' or (MT[i] == 'b' and 'p' not in SM[i]) if i in SM else MT[i] == 'b')]; kopf = {i: i for i in ZIE}; IQ = {ids[j]: a for a, j in enumerate(mj)}
 def oben(i):
     while kopf[i] != i: i = kopf[i]
     return i
@@ -94,7 +98,7 @@ bau = collections.defaultdict(list)
 for i in ZIE: bau[oben(i)].append(i)
 gut, mitte = {}, {k: np.mean([FR[i][0] for i in v], 0) for k, v in bau.items()}
 for k, v in bau.items():
-    q = [Q[IQ[i]] for i in v if i in IQ]
+    q = [Q[IQ[i]] if i in IQ and i not in FEST else lab(TON[GS[i].lower()]) for i in v if i in IQ or i in GS]
     if not q: continue
     z = np.median(q, 0); c = math.hypot(z[1], z[2]); w = math.degrees(math.atan2(z[2], z[1]))
     if 18 < w < 95 and c > .02:
@@ -122,7 +126,7 @@ for j, i in enumerate(ids):
         c = G[ids[gm[near60[k]]]] + np.array([(hsh(c1, c0 + t) - .5) * .05, 0, 0]); s = min([dist(c, G[n]) for n in adj[i] if n in G] or [1])
         if best is None or s > best[0]: best = (s, c)
     G[i] = best[1]; est += 1
-print('Farbe aus Fotos', len(echt), 'aus der Nachbarschaft geschätzt', est)
+print('Farbe gemessen', len(echt), 'vom Foto abgelesen', len(auge), 'aus der Nachbarschaft geschätzt', est)
 
 # ---- 4. Nachbarn auseinanderziehen: zwei Häuser, die aneinanderstoßen und fast gleich aussehen, rücken in der Helligkeit etwas ab
 MIN = .085; A0 = {i: G[i].copy() for i in G}
@@ -144,6 +148,7 @@ def ziegel(q): c = math.hypot(q[1], q[2]); w = math.degrees(math.atan2(q[2], q[1
 WEISS = {'Streustraße', 'Langhansstraße', 'Gustav-Adolf-Straße', 'Lehderstraße', 'Goethestraße', 'Charlottenburger Straße', 'Friesickestraße', 'Roelckestraße', 'Behaimstraße'}
 def stil(i):
     t, a = H[i][1], AL[i]
+    if i in SM: return int(SM[i][0])                                      # auf dem Foto gesehen: das gilt vor jeder Schätzung aus Baualter und Geschosshöhe
     if t == 1:                                                            # flaches Dach: hohe Häuser und niedrige Geschosse sind Platte, der Rest Siedlungen der zwanziger bis fünfziger Jahre
         fl = max(1, H[i][2]); g = H[i][3] / 8 / fl
         if 3 <= fl <= 5 and g > 3.4 and i in FR and M['names'][FR[i][2]] in WEISS: return (0, 1, 3)[int(hsh(i, 7) * 3)]      # Weißensee: auch hier stehen Mietshäuser um 1900
@@ -163,6 +168,8 @@ def code(i):
         GE[i] = v[0].replace('0', '1') + ''.join(c for c in v[1:] if c in 'lmr')
     return GE[i]
 for i in ids: BR[i] = stil(i)
+for i in FEST:
+    if GS[i] == 'D': G[i] = np.array([.47, .002, -.008])                      # Anthrazit und Schwarzblau: im Spiel sonst zu hell
 for i in SM:
     if 'z' in SM[i] and i in G: G[i] = np.array([.60, .004, .018])             # seit dem Krieg nicht mehr gestrichen
 for i, c in ((3500, 0xd99a62), (3422, 0xddcf9f)): G[i] = lab(c)              # zwei Eckhäuser mit Turm, Farbe von Hand nach Straßenfotos (nicht gemessen)
@@ -170,7 +177,7 @@ for i, c in ((3500, 0xd99a62), (3422, 0xddcf9f)): G[i] = lab(c)              # z
 NM = M['names']; LEG = {'Küselstraße', 'Lindenhoekweg', 'Sodtkestraße', 'Trachtenbrodtstraße'}; LEG2 = LEG | {'Georg-Blank-Straße', 'Sültstraße', 'Gubitzstraße', 'Erich-Weinert-Straße'}
 kern = np.array([FR[i][0] for i in ids if NM[FR[i][2]] in LEG and 4 <= H[i][2] <= 5]); leg = []
 for i in ids:
-    if NM[FR[i][2]] in LEG2 and 4 <= H[i][2] <= 6 and H[i][1] < 2 and AL[i] in '1590' and np.hypot(*(kern - FR[i][0]).T).min() < 75 and H[i][3] / 8 / H[i][2] > 3.3: leg.append(i); G[i] = np.array([.885, .012, .118]) + np.array([(hsh(i, 3) - .5) * .03, 0, 0]); BR[i] = 4
+    if NM[FR[i][2]] in LEG2 and 4 <= H[i][2] <= 6 and H[i][1] < 2 and AL[i] in '1590' and np.hypot(*(kern - FR[i][0]).T).min() < 75 and H[i][3] / 8 / H[i][2] > 3.3 and i not in FEST and NAH.get(i, 'y') == 'y': leg.append(i); G[i] = np.array([.885, .012, .118]) + np.array([(hsh(i, 3) - .5) * .03, 0, 0]); BR[i] = 4
 def hofpaar(p):                                        # drei Hofpaare entlang der Erich-Weinert-Straße. Dass sie rot, blau und grün sind, ist belegt, die Reihenfolge nicht
     s = (p[0] - 782) * .875 - (p[1] - 779) * .485; return 0x4a6f9e if 95 < s < 175 else 0x5f8553 if 175 <= s < 252 else 0xa8503a if 252 <= s < 335 else 0
 print('Carl Legien', len(leg), 'Häuser')
@@ -195,6 +202,8 @@ K['hof'] = [[i, c, *e] for (i, c), e in hofw.items()]
 K['farbe'] = out; K['stil'] = ''.join(st)
 # Schmuck je Haus an der Straße: Nummer, Bitfeld 1 2 4 Balkone, 8 16 32 Erker, 64 Giebel. Steht ein Haus nicht darin, hat es nichts davon
 K['turm'] = json.load(open(HERE + '/ecktuerme.json'))      # Haus, Ecke x y, Winkel, Radius, Höhe über der Traufe, Haube, Farbe, nur auf dem Dach
-K['schmuck'] = [v for i in ids if BR[i] < 7 and H[i][1] == 0 and (i in SM or BR[i] in (0, 1, 3)) and (m := sum(1 << 'lmrLMRg'.index(c) for c in code(i)[1:] if c in 'lmrLMRg')) for v in (i, m)]
+# Bauplan je Haus nach Foto (bau.json, siehe LIESMICH.md): Haus, Nummer der Wand, ob sie von vorn gesehen von rechts nach links läuft, Plan
+K['bau'] = [v for i, p in sorted((int(k), v) for k, v in json.load(open(HERE + '/bau.json')).items()) if i in FR for a, b in [FR[i][3]] for v in (i, FR[i][5], 0 if (b - a) @ np.array([-FR[i][1][1], FR[i][1][0]]) > 0 else 1, p)]
+K['schmuck'] = [v for i in ids if BR[i] < 7 and (H[i][1] < 2 if i in SM else H[i][1] == 0 and BR[i] in (0, 1, 3)) and (m := sum(1 << 'lmrLMRg'.index(c) for c in code(i)[1:] if c in 'lmrLMRg')) for v in (i, m)]
 json.dump(K, open(REPO + '/kiez.json', 'w'), separators=(',', ':'), ensure_ascii=False)
-print('Häuser mit Farbe', sum(1 for v in out if v), 'mit Schmuck', len(K['schmuck']) // 2, 'Bauarten', collections.Counter(K['stil']), 'an der Straße', collections.Counter(BR.values()))
+print('Fronten angesehen', sum(1 for i in ids if i in SM), 'Häuser mit Farbe', sum(1 for v in out if v), 'mit Schmuck', len(K['schmuck']) // 2, 'Bauarten', collections.Counter(K['stil']), 'an der Straße', collections.Counter(BR.values()))

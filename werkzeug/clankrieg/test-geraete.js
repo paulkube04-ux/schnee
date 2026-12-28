@@ -38,7 +38,7 @@ const AUDIT = async HANDY => {
 };
 
 (async () => {
-  sql(`update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null where wem = '${NAME}' or angreifer = '${NAME}'; delete from ck_spieler where name = '${NAME}'; delete from ck_clans where name = '${CLAN}'; delete from saves where name = '${NAME}'; select schnee_register('${NAME}','1234')`);
+  sql(`update ck_ecken set anteil = '{}'::jsonb, wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null where wem = '${NAME}' or angreifer = '${NAME}'; delete from ck_spieler where name = '${NAME}'; delete from ck_clans where name = '${CLAN}'; delete from saves where name = '${NAME}'; select schnee_register('${NAME}','1234')`);
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), three = fs.readFileSync(THREE);
   const cx = await b.newContext(HANDY ? { viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Mobile Safari/537.36' } : { viewport: { width: 1280, height: 720 } });
   const pg = await cx.newPage(); pg.setDefaultTimeout(15000);
