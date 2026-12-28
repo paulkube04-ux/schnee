@@ -10,7 +10,7 @@ http.createServer((req, res) => {
 }).listen(8767);
 let bad = 0; const ok = (w, c, x) => { if (!c) bad++; console.log((c ? 'ok: ' : 'FEHLER: ') + w + (x !== undefined ? ' ' + JSON.stringify(x) : '')); };
 (async () => {
-  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null; delete from saves where name in ('Moritz','Paul','Lea')");
+  sql("truncate ck_log; delete from ck_spieler; delete from ck_clans; update ck_ecken set anteil = '{}'::jsonb, wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, kasse_at = null; delete from saves where name in ('Moritz','Paul','Lea')");
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), three = fs.readFileSync(THREE);
   const open = async (name, pin, vp) => {
     const ctx = await b.newContext(Object.assign({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 }, vp || {})), pg = await ctx.newPage();

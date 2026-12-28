@@ -2,7 +2,20 @@
 
 Eine gemeinsame Stadt mit 19 Revieren. Clans aus höchstens drei Leuten holen sie sich von den Banden und voneinander.
 Wer ein Revier holt, ist dort Boss. Reviere anderer Clans wackeln bei 0 % erst 24 Stunden, in denen der Boss oder sein
-Clan an der roten Säule verteidigen kann.
+Clan in der Entscheidungsfahrt verteidigen kann.
+
+Entscheidungsfahrt: Wackelt ein Revier, wird darum gefahren. Eine feste Runde durch den Kiez, rund eine Minute, alle im gleichen
+Leihauto. Wer angreift, legt eine Zeit vor; wer verteidigt, muss sie in 24 Stunden schlagen, dann steht das Revier wieder bei 50 %.
+Sonst fällt es. Jeder aus beiden Clans hat drei Versuche, die beste Zeit fährt als Geisterwagen mit. Hat noch keiner vorgelegt,
+gilt eine Vorgabe. Je Sicherheitsstufe über 1 bekommt der Verteidiger 1,5 Sekunden dazu. Start an der roten Säule oder direkt aus
+dem Clan-Menü. Solange einer fährt, hat er seine Ruhe: keine Polizei, kein Verkehr, das eigene
+Auto wartet, wo es stand. Die Uhren laufen weiter, auch hinter Karte, Fenster und Pause.
+
+Rekordstrecken: zwei feste Runden (Kastanienrunde, Alleenring), gefahren gegen den Geisterwagen dessen, der gerade den Rekord hält,
+wieder alle im gleichen Leihauto. Wer 50 € setzt und den Rekord schlägt, bekommt den Topf der Strecke. Dort liegen alle verlorenen
+Einsätze und 100 € von der Stadt für jeden Tag seit dem letzten Gewinn (höchstens 700 €, mit Einsätzen 2.000 €). Mehr Geld entsteht
+nicht, deshalb lohnt es sich nicht, sich Rekorde zuzuschieben. Auf den eigenen Rekord setzt keiner, zehn Einsätze am Tag je Strecke.
+Ein Rekord gilt sieben Tage, dann zählt der nächstbeste; die beste Zeit aller Zeiten bleibt daneben stehen.
 
 Dazu: Jedes Revier füllt seinem Boss eine Kasse (30 € pro Stunde, höchstens 12 Stunden), abzuholen an seiner Säule im
 Revier. Dort baut er auch seine Ticker aus: bis zu drei (zu sehen an den Ringen der Säule), schneller (nie ganz so schnell
@@ -37,14 +50,102 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   dasselbe Konto auf einem zweiten Gerät in die Nacht, endet sie auf dem ersten. `clans/version.txt` trägt den Stempel des Baus: steht dort
   ein anderer als in der offenen Seite, bietet das Menü „Neue Version laden“ an. Im Clan-Menü: Neuigkeiten, „zuletzt da“, erste Schritte,
   Regeln eingeklappt. Über fremden Autos steht der Clan. Beim Fahren bleibt der Handy-Bildschirm an.
+- `fahrt.js` und `fahrt.py`: die Entscheidungsfahrt; `bauen.py` führt sie vor dem Feinschliff aus. `EF_KURS` hat je Revier Start (auch
+  Ziel) und Tore, Längen und Vorgaben stehen in `ck_fahrt_strecke()` im SQL. Beides gehört zusammen: Wer ein Tor verschiebt, misst die
+  Länge neu. Zeiten, Versuche und Fristen zählt der Server (`ck_fahrt`, `ck_fahrt_los`, `ck_fahrt_fertig`), die Seite meldet nur die
+  Zeit und den gefahrenen Weg. `ck_halten` verteidigt nichts mehr. Beim Freischalten zuerst das SQL, dann die Seite.
+- `test-fahrt.sql`: prüft die Regeln dazu (leert die Tabellen, nie in Supabase ausführen). `test-fahrt.js`: zwei Browser, vorlegen,
+  verteidigen, abbrechen, Funkloch im Ziel. Mit `runden` am Ende fährt es alle 19 Runden ab und vergleicht die Längen mit dem SQL;
+  nach Änderungen an Straßen einmal laufen lassen.
+- `rekord.js` und `rekord.py`: die Rekordstrecken, gefahren mit der Fahrt aus `fahrt.js`; `bauen.py` führt sie direkt danach aus. Die Tore
+  stehen in `RK_KURS` und genauso in `ck_rekord_strecken()` im SQL, das prüft, ob eine gemeldete Fahrspur durch alle Tore geht. Die Zahlen
+  (Einsatz, Topf, Tage) stehen in `ck_fahrt_zahl()` und lassen sich in `ck_stadt.regeln` ändern.
+- `test-rekord.sql` und `test-rekord.js`: Regeln und Ablauf dazu, Aufbau wie bei der Entscheidungsfahrt. `test-fahrer.js` ist der Testfahrer für beide.
+- `faden.js` und `faden.py`: der rote Faden; `bauen.py` führt sie nach `rekord.py` und vor dem Feinschliff aus. Der Kasten `#ziel` zeigt immer genau
+  einen nächsten Schritt (`fdStep`: verteidigen, Zeit vorlegen, Kasse abholen, ein Revier holen, Rekord), das Navi folgt ihm, solange kein
+  Auftrag läuft und nichts gewählt ist. Treffer bei Banden zählen doppelt, solange der Clan kein Revier hat (`fdHit`, der Server nimmt
+  höchstens `treffer` je Meldung). Banden verzeihen: Wer erwischt wird, verliert die Sachen, nicht den Fortschritt, sie kommen mit einem Wagen plus
+  einem je eigenem Revier (höchstens drei) und geben 5 Sekunden Vorsprung (`fdCars`, `fdHead`). Gegen Clans gelten die vollen Regeln.
+  Große Momente (`FD_BIG`) stehen drei Sekunden mitten im Bild, auch am Handy, wo `banner` sonst nur im Posteingang landet. Dazu die Titelseite, die fünf Regelzeilen, das Clan-Menü und die große Karte am Handy. Test: `test-faden.js`.
+- `messfahrer.js`: ein Anfänger spielt ganze Nächte im Zeitraffer und folgt dem nächsten Schritt; zum Nachmessen, wenn sich Regeln ändern.
 - `test-feinschliff.js`: prüft das mit vier Browsern (einer im Handyformat), Aufbau wie `test-zwei-browser.js`.
 - Zu zweit an einem Rechner, jeder mit eigenem Konto: `clans/zu-zweit.html` (gebaut aus `zuzweit.html`) zeigt `clans/index.html` zweimal
   nebeneinander (`?sp=1`, `?sp=2`). `zuzweit-kopf.js` trennt die Hälften (Speicher, Controller, Fokus, Tastatur, Vollbild), `zuzweit.js` hat die
   Knöpfe, `zuzweit.py` setzt beides ein. Spieler 2 speichert auf dem Rechner unter `zz:<name>:…`. Test: `test-zuzweit.js`.
+- Läufer, Alarm und selbst verteidigen (alles in `modul.js`, Abschnitte 11 und 12 in `bauen.py`):
+  - Jedes Revier eines Spielers hat einen Läufer je Stufe. Die eigenen laufen sichtbar durch den Kiez und stehen als Punkte auf beiden
+    Karten (`rvkLaufPath`: fester Weg je Revier und Läufer, Ort aus der Server-Uhr, also überall derselbe). Kasse: `kasse_h` plus
+    `kasse_lauf` je weiterem Läufer.
+  - Jagdtempo: `Goon.up` ist der Anteil am Tempovorsprung des gejagten Autos (`RVK_UP` für die Jäger, `RVK_LUP` für den Wagen mit der
+    Beute, je nach Ausbau „schneller“). Ein schwaches Auto wird nicht überrannt, ein starkes fährt nicht einfach davon.
+  - Erwischt: Der Wagen fährt über einen Umweg zum Posten seines Reviers (`rvkLoot`, `rvkLootTick`). Rammen bringt `RVK_LOOT.hi` sofort
+    und fällt in `fall` Sekunden auf `lo`, dazu etwas Glück. Der Rest, und alles, wenn er ankommt, geht mit `ck_fang` in die Kasse des
+    Reviers (Deckel `fang_max` je Fang, `fang_topf` im Revier, höchstens alle 20 s, weil der Erwischte selbst meldet).
+  - Selbst verteidigen: Rammt jemand vom Clan des Reviers den Angreifer, während der dort am Werk ist (`rvkBusy`), verliert er das Geld
+    dieser Nacht und alle Päckchen an ihn, das Revier holt zurück, was er dort abgezogen hat (`ck_gestellt`), und es gibt nichts
+    zurückzuholen. Den Stoß meldet auch der Rammende (Ereignis `ram`), weil die zwei Bildschirme nie ganz gleich sind.
+  - Alarm: ein Banner oben (`#rvk-alarm`, einmal je Angreifer, ein paar Sekunden), danach nur der rote Pfeil mit Metern am Rand.
+  - Kleine Regeln: Kasse bis 24 h, höchstens `clan_rev_max` Reviere je Clan, Erholung `erholung` % je Stunde ab `ruhe_at`,
+    Neulings-Sperre nur bei mindestens `welpen_banden` Bandenrevieren, in Gefahr ist nur das Geld der laufenden Nacht.
 - Flüssige Mitspieler: Der Code steht in `online/index.html` (Block `<netz-gleiten>` und `netPos`/`netTell` dahinter), hier hängen nur Verfolger,
   Störsender und „steht im Menü“ daran. Rechentest ohne Browser: `node werkzeug/revierkampf/test-fluessig.js .` (Rucke, Abstand zur echten Stelle,
   Meldungen je Sekunde, vorher und jetzt). Eine Leitung wie in echt für die Browser-Tests: `VERZUG=60,60 node supabase-ersatz.js`.
+- `controller.js` und `controller.py`: Rennen per Controller und Tastatur (↑/J fragt an und nimmt an, ←/→ oder −/+ stellt den Einsatz, ↓/N lehnt
+  ab; eine klingelnde Bestellung geht vor), und nichts hält online die Zeit an: hinter Karte, Menü, Nachrichten, Rubbellos und Gespräch laufen
+  Uhr, Verkehr und Polizei weiter, das Auto rollt aus. Wird man dort angehalten, geht das Fenster darüber zu (`ckShut`). In der Werkstatt läuft
+  nur die Uhr, und mit Verfolgern kommt man nicht hinein. `dlgLive()` ist jetzt für all das wahr, `netOut()` kennt auch die Nachrichten.
+- `test-controller.js`: prüft das mit nachgestelltem Controller, zwei Teile (`rennen`, `zeit`), die gleichzeitig laufen können.
+- `basis.html` gibt es nicht mehr: Was die Menüs für den Controller brauchen (Nachrichten im Menü, Scrollen, Textfelder), setzt `controller.py` ein,
+  gebaut wird direkt aus `online/index.html`. `controller.js` hat auch die Bildschirmtastatur (`ckType`) und hebt die Rennleiste über die Auftragszeilen (`ckLift`).
+- `test-geraete.js`: geht jeden Bildschirm und jede Aktion durch, `handy` nur mit Fingern (vier Größen), `controller` nur mit Controller. Neue Fenster und
+  Knöpfe dort in die Liste eintragen. Findet verdeckte, zu kleine und nicht erreichbare Knöpfe.
+- Tagesauftrag, Flamme und Clan-Aufgabe (auch in `feinschliff.js`): In einer Clan-Nacht ist das Schichtziel der Auftrag des Tages (für alle
+  derselbe, gilt bis Mitternacht Berliner Zeit, 150 €). Jeder geschaffte Tag in Folge lässt die Flamme wachsen und bringt dem Clan Punkte.
+  Clan-Aufgabe der Woche: zusammen 5 Reviere holen, zum Wackeln bringen oder verteidigen, dann 400 € für jeden. Der Server-Teil dazu ist
+  `supabase-clankrieg-aufgabe.sql` (zwei Spalten, Funktionen `ck_tag` und `ck_aufgabe`), einmal nach `supabase-clankrieg.sql` ausführen.
+  Solange er fehlt, zählt das Gerät die Flamme selbst und die Clan-Aufgabe bleibt unsichtbar.
+- Flüssige Mitspieler: Der Code steht in `online/index.html` (Block `<netz-gleiten>` und `netPos`/`netTell` dahinter), hier hängen nur Verfolger,
+  Störsender und „steht im Menü“ daran. Rechentest ohne Browser: `node werkzeug/revierkampf/test-fluessig.js .` (Rucke, Abstand zur echten Stelle,
+  Meldungen je Sekunde, vorher und jetzt). Eine Leitung wie in echt für die Browser-Tests: `VERZUG=60,60 node supabase-ersatz.js`.
+- Neuer Läufer über einen Gefallen (auch in `feinschliff.js`): Ist man Boss eines Reviers mit Stufe 2 und wartet dort noch niemand (`sv.g` leer),
+  braucht früh in der Nacht jemand aus dem Kiez Hilfe: der Gefallen aus der Karriere (abholen, absetzen ohne Polizei), Abholort im eigenen
+  Revier, höchstens zwei Anläufe pro Nacht. Geschafft: `ck_gefallen(p_ecke, p_wer)`; kennt der Server die Funktion noch nicht, wartet der Name
+  im Spielstand (`P.gef`) und geht später raus. Test: `test-gefallen.js` (legt sich eine Ersatzfunktion an und räumt sie weg).
 - Verschobene Autos (`autos.js`, `autos.py`): Wer ein Auto, eine Tonne oder ein Rad wegschiebt, sagt den anderen, wo es landet (Ereignisse `pk`, `pq`,
   `ph`), die spätere Meldung nach Serveruhr zählt. Nach 2 Minuten steht es wieder auf seinem Platz, auf der Fahrbahn nach 30 Sekunden, aber nur, wenn
   kein Spieler in 140 m Umkreis ist oder in die Richtung schaut (bis 320 m); bei Verfolgung und Rennen bleibt bis 320 m alles stehen. Zeiten und
   Abstände stehen in `PKS`. `online/index.html` hat das noch nicht: `python3 werkzeug/clankrieg/autos.py` setzt es dort ein. Test: `test-autos.js`.
+
+## Läufer, Stück b und c
+
+- Fremde Läufer (Stück b): In Revieren anderer Clans laufen deren Läufer in Clanfarbe, sichtbar erst aus etwa 170 m. Wer einen abzieht
+  (`rvkLaufRob`), hat die übrigen hinter sich, der Abgezogene fällt fünf Minuten aus (`ck_lauf_aus`, Feld `x` im Bild). Der Posten eines
+  fremden Reviers ist der Bunker (Markertyp `bunker`, `ck_bunker`): ein Viertel der Kasse, das Revier verliert 10, alle Läufer jagen.
+  In Bandenrevieren stehen zwei Läufer. Test: `test-laeufer.js` (Datenbank `lauf`, Ersatzserver auf 8791).
+- Knast (Stück c): Beim ersten Besuch eines Bosses am Tag nimmt die Polizei mit `knast_chance` Prozent je Läufer einen mit (`ck_knast_wurf`
+  in `ck_stand`, nie am ersten Tag eines neuen Spielers). Feld `j` im Bild. Solange er sitzt: 10 € pro Stunde weniger, ein Verteidiger weniger.
+  Raus an der Wache (Markertyp `wache`, Eberswalder Straße): Kaution oder rausholen und die Polizei abhängen (`ck_knast_raus`).
+- Nachschub (Stück c): Das Lager reicht `lager_h` Stunden ab Übernahme oder letzter Lieferung (Feld `l`), danach halbe Kasse. Ab unter einem
+  Tag steht der Großhändler auf der Karte (Markertyp `nachschub`, Prenzlauer Allee 34): Ladung einpacken (`G.nach`), am eigenen Posten
+  abladen (`ck_nachschub`). Der Satz gilt für alles, was in der Kasse liegt: wer vor dem Abholen liefert, bekommt alles.
+- Dritter Läufer (Stück c): mit der Regel `lauf_gast` nur nach einem Gefallen im Kiez (`ck_gefallen`, Feld `g`, das Ereignis steht in
+  feinschliff.js), danach am Posten einstellen. Test für Knast, Nachschub und Einstellen: `test-knast.js` (Datenbank `c3`, Ersatzserver auf 8792).
+- Tests, die `ck_stadt.regeln` zurücksetzen, sind von der Knast-Regel nicht betroffen: neue Spieler haben am ersten Tag Ruhe.
+- Der dritte Läufer heißt wie der, dem man den Gefallen getan hat: `gast` bleibt nach dem Einstellen stehen (`rvkLaufName`), und kein
+  anderer Läufer des Reviers trägt denselben Namen.
+
+## Anteile je Clan
+
+Schwächen mehrere Clans dasselbe Revier, zählt jeder Treffer für den Clan dessen, der ihn setzt (`ck_ecken.anteil`: Name → Punkte).
+Bei 0 % bekommt es der Clan mit dem größten Anteil, Boss wird dort, von wem am meisten kam; bei Gleichstand entscheidet der letzte
+Treffer, ebenso wenn der führende Clan keinen Platz hat. Wer ein Revier eines Spielers zum Wackeln bringt, bekommt von der Beute nur
+den Teil, der dem Anteil seines Clans entspricht. Alle Anteile zusammen sind nie mehr, als dem Revier gerade fehlt: Erholt es sich,
+schrumpfen sie im gleichen Maß (`ck_anteil_norm`), wer erwischt oder gestellt wird, verliert von seinem eigenen. Nach Übernahme,
+Verteidigung oder Fall sind sie weg. Der Bunker zählt mit. Es gilt nur, was seit dem letzten Besitzerwechsel gesammelt wurde
+(`anteil_at` gegen `seit`, `ck_anteil_von`): Wer ein Revier von Hand umsetzt, muss die Anteile nicht eigens leeren.
+
+- Im Bild: Feld `an` je Revier, `[[Clan, Prozent], …]`, der größte zuerst. Antwort von `ck_treffer`: `sieger` und `fremd`.
+- Im Spiel: Balken unter dem Namen auf der großen Karte (`rvkBar`, eingehängt nach faden.py), einmal ein Hinweis, wer vorn liegt
+  (`rvkShareSay`), eigene Texte, wenn das Revier an einen anderen Clan geht.
+- Abschalten ohne Neubau: `ck_stadt.regeln` mit `{"anteile":0}`, dann gilt wieder der letzte Treffer und es gibt keine Balken.
+- Tests: `test-anteile.sql` (Regeln) und `test-anteile.js` (ein Browser, Datenbank `an`, Ersatzserver auf 8794).

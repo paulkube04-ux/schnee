@@ -31,6 +31,23 @@ rep("#start-why { margin: 6px 0 0;", """#fs-chip { position: absolute; top: 58px
 .fs-fold { margin-top: 14px; } .fs-fold summary { cursor: pointer; padding: 8px 0; font: 600 16px var(--f-u); color: var(--dim); } .fs-fold[open] summary { color: var(--ivory); }
 #start-why { margin: 6px 0 0;""")
 
+# one job a day with a flame, one job a week for the clan
+rep("const pool = GOALPOOL.filter(g => !(taxiOff() && (g.id === 'fares' || g.id === 'tips' || g.id === 'ram'))); G.goals = [];", "if (P && P.rvk) { fsGoal(); renderGoals(); return; }\n  const pool = GOALPOOL.filter(g => !(taxiOff() && (g.id === 'fares' || g.id === 'tips' || g.id === 'ram'))); G.goals = [];")
+rep("if (!it.done && it.g.v() >= it.g.n) { it.done = true; G.stats.goalEur += it.g.pay;", "if (!it.done && it.g.v() >= it.g.n) { it.done = true; if (it.tag) { fsDayDone(it); continue; } G.stats.goalEur += it.g.pay;")
+rep("function renderGoals() {\n", "function renderGoals() {\n  fsLabel();\n")
+rep('<div class="lab gl">Schichtziel</div>', '<div class="lab gl" id="fs-gl">Schichtziel</div>')
+rep("  P.rvh[r.id] = Math.max(1, revHold(r) - d);\n", "  P.rvh[r.id] = Math.max(1, revHold(r) - d); fsHit(d);\n")
+rep("  rvkApply(r); rvkRunners(); rvkFeed(r.log);\n}", "  rvkApply(r); rvkRunners(); rvkFeed(r.log); fsWeekPoll();\n}")
+rep(".fs-steps { margin:", """.fs-job { margin: 10px 0 0; padding: 8px 10px 9px; border: 1px solid var(--line); border-radius: 4px; background: rgba(235, 226, 189, .04); font-family: var(--f-u); } .fs-job.ok { border-color: var(--mint); }
+.fs-job-h, .fs-job-t { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .fs-job-h { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); } .fs-job-h b { font-size: 17px; letter-spacing: 0; color: var(--sodium); }
+.fs-job-t { font-size: 18px; font-weight: 600; margin-top: 2px; } .fs-job-t b { color: var(--sodium); white-space: nowrap; } .fs-job.ok .fs-job-t b { color: var(--mint); } .fs-job small { display: block; margin-top: 5px; font: 13px var(--f-b); color: var(--dim); }
+.fs-bar { height: 5px; margin-top: 7px; border-radius: 3px; background: rgba(235, 226, 189, .12); overflow: hidden; } .fs-bar b { display: block; height: 100%; background: var(--sodium); } .fs-job.ok .fs-bar b { background: var(--mint); }
+.fs-steps { margin:""")
+
+# another runner through a favour: the career's favour, ended our way
+rep("  favOff(); G.favDone = true; P.fav[f.id] = 1; G.stats.favs++; addXp(40); sfx('good');", "  if (F.rvk) { fsFavDone(F); return; }\n  favOff(); G.favDone = true; P.fav[f.id] = 1; G.stats.favs++; addXp(40); sfx('good');")
+rep("function favFail(why) { const F = G.fav; if (!F) return; favOff(); G.favDone = true; toast(why + ' Vielleicht fragt sie oder er ein andermal wieder.', 'bad'); sfx('bad'); }", "function favFail(why) { const F = G.fav; if (!F) return; favOff(); G.favDone = true; toast(why + (F.rvk && FS.favN < 2 ? ' Später in der Nacht fragt noch jemand.' : ' Vielleicht fragt sie oder er ein andermal wieder.'), 'bad'); sfx('bad'); }")
+
 # a stamp on this build, and the same stamp in a small file next to the page: how a running game notices that it is out of date
 h = hashlib.sha1(s.encode('utf-8')).hexdigest()[:12]
 rep("const FS = { bad: 0,", "const FS_BUILD = '" + h + "';\nconst FS = { bad: 0,")
