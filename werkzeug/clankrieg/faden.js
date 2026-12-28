@@ -27,11 +27,16 @@ const fdNear = list => list.filter(m => m && !m.off).sort((a, b) => hyp(a.x - PL
 /* how to go on with it: { h: heading, t: what, s: how, f: bar 0..1, mk: where } */
 function fdStep() {
   const E = id => ECKEN.find(x => x.id === id), hot = G.heat > 0 || (G.rev && (G.rev.chase || G.rev.loot));
+  const L = G.rev && G.rev.loot; if (L) return { h: 'Dein Zeug ist weg', t: 'Zurückholen', s: 'Ramm den Wagen mit dem roten Pfeil', mk: { x: L.car.x, y: L.car.y, dot: 1 } };
   for (const id in EF.f) { const i = EF.f[id]; if (i.seite === 'v' && i.rest > 0 && efSide(E(id)) === 'v') return { h: 'Euer Revier wackelt', t: E(id).n + ' verteidigen', s: 'Zeit schlagen an der roten Säule', mk: EF.mk[id] }; }
   for (const id in EF.f) { const i = EF.f[id]; if (i.seite === 'a' && i.rest > 0 && !i.von && efSide(E(id)) === 'a') return { h: 'Fast eures', t: E(id).n, s: 'Zeit vorlegen an der roten Säule', mk: EF.mk[id] }; }
   let kb = null, kv = 0; for (const e of ECKEN) if (e.sv && e.sv.o === RVK.st.ich) { const v = rvkKasse(e.sv); if (v > kv) { kv = v; kb = e; } }
   if (kb && kv >= 150) return { h: 'Deine Kasse ist voll', t: eur0(kv) + ' abholen', s: 'An der Säule ' + kb.in, mk: RVK.posts[kb.id] && RVK.posts[kb.id].mk };
-  const L = G.rev && G.rev.loot; if (L) return { h: 'Dein Zeug ist weg', t: 'Zurückholen', s: 'Ramm den Wagen mit dem roten Pfeil', mk: { x: L.car.x, y: L.car.y, dot: 1 } };
+  /* what my own people need: one of them sits in jail (j), someone waits at the post to be hired (g), the store has run dry (l). Only where the server knows about it */
+  const typ = t => fdNear(MK.filter(m => m.type === t)), own = ECKEN.filter(e => e.sv && e.sv.o === RVK.st.ich);
+  for (const e of own) if (e.sv.j && typ('wache')) return { h: 'Dein Läufer sitzt im Knast', t: 'Rausholen', s: 'An der Wache', mk: typ('wache') };
+  for (const e of own) if (e.sv.g && RVK.posts[e.id]) return { h: 'Neuer Läufer', t: e.sv.g + ' einstellen', s: 'An der Säule ' + e.in, mk: RVK.posts[e.id].mk };
+  for (const e of own) if (e.sv.l && e.sv.l < rvkNow() && typ('nachschub')) return { h: 'Lager leer, halbe Kasse', t: 'Nachschub holen', s: 'Für ' + e.n, mk: typ('nachschub') };
   const e = fdTarget();
   if (e) {
     const w = e.sv && e.sv.o ? rvkWho(e.sv.o) : null, c = w && rvkClan(w.clan), o = { h: fdFirst(e) ? 'Euer erstes Revier' : c ? 'Gegen ' + c.name : 'Nächster Schritt', t: e.n + ' holen', f: 1 - revHold(e) / 100 }, runner = fdNear((w ? (RVK.lauf[e.id] || { list: [] }).list : G.rev.runners.filter(r => r.r === e && !r.gone)).map(r => r.mk)), bun = w && RVK.posts[e.id] && RVK.posts[e.id].mk, ord = G.orders.find(q => q.rv === e.id);
