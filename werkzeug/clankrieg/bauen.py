@@ -12,6 +12,7 @@ for kenn, name in (('function netLook', 'optik.patch'),          # die Autos der
         os.makedirs(T + '/online'); open(T + '/online/index.html', 'w', encoding='utf-8').write(s)
         subprocess.run(['git', 'apply', '--include=online/index.html', os.path.join(H, name)], cwd=T, check=True, env={**os.environ, 'GIT_CEILING_DIRECTORIES': os.path.dirname(T)})
         s = open(T + '/online/index.html', encoding='utf-8').read()
+exec(open(os.path.join(H, 'autos.py'), encoding='utf-8').read().split('if __name__')[0]); s = autos(s)          # shoved cars
 mod = open(os.path.join(H, 'modul.js'), encoding='utf-8').read()
 n = [0]
 def rep(old, new, count=1):
@@ -121,6 +122,7 @@ function duelStep(dir) {
   DUEL.bet = Math.max(10, v); DUEL.shown = null; sfx('click');
 }
 function duelMsg(p, m) {
+  if (m && pksMsg(p, m)) return;
   if (!m || m.to !== NET.id || !G.rvk || !G.live) return; const now = performance.now(), rc = DUEL.rc;
   if (m.k === 'rob') { if (now < (p.robT || 0)) return; p.robT = now + 50000; const a = clamp(Math.round(+m.a || 0), 0, 150); if (a > 0) { G.money += a; toast('Du hast ' + p.n + ' ' + eur0(a) + ' abgezogen.', 'good'); sfx('good'); } return; }
   if (m.k !== 'rc') return;
