@@ -100,9 +100,45 @@ Alle übrigen Straßenfronten entzerrt (`fronten.py`) und einzeln angesehen, auc
 - Offen: 381 Fronten ohne brauchbares Foto, 303 davon mit mindestens drei Geschossen. Die meisten stehen in Chodowieckistraße, Am Schweizer Garten,
   Lottumstraße, Kuglerstraße, Kanzowstraße, Lehderstraße und Langhansstraße. Sie bekommen Bauart und Farbe aus der Nachbarschaft.
 
+### Häuser nach Foto nachgebaut (28. Dezember 2026)
+
+Farbe und Bauart allein waren zu grob: Balkone, Erker und Gauben standen nicht dort, wo sie auf dem Foto stehen. Deshalb hat jedes Haus mit brauchbarem Foto
+einen eigenen Bauplan in **`bau.json`**, zum Beispiel `"4348": "6x5 E16.13t B25.13 D16r"`: 6 Fensterachsen, 5 Geschosse, Erker an Achse 1 und 6 vom ersten bis
+dritten Stock mit Balkon obendrauf, eiserne Balkone an Achse 2 und 5, runde Gauben über 1 und 6. Die ganze Schreibweise steht oben in `bauplan.py`.
+Gezeichnet wird das in `index.html` (`bauPlan`, `bauTeile`).
+
+    python3 bauplan.py plan.txt        # abgeschriebene Pläne prüfen und nach bau.json und schmuck.json übernehmen
+    python3 putz.py                    # Farben, Bauart und Pläne nach kiez.json
+    python3 waende.py                  # Wandbilder neu verteilen
+    python3 ../clankrieg/bauen.py      # /clans/ neu bauen
+    THREE=… python3 vergleich.py ordner bild.jpg 4348 7193     # Foto über dem Haus im Spiel, zum Prüfen
+
+- **Geprüft wird streng:** `bauplan.py` nimmt keinen Plan an, dessen Geschosse nicht zur gemessenen Haushöhe passen, dessen Achsen unmöglich breit oder schmal
+  wären oder der eine Achse nennt, die es nicht gibt. Die zehnte Achse heißt `A`, nicht `10`.
+- **Lange Blocks** ab 55 m zeigt kein Foto ganz. Das gesehene Stück wiederholt sich nach beiden Seiten (`44x4*18+13`).
+- **Farbbuchstaben** in `gesehen.json`: klein gilt nur, wo keine Messung vorliegt, GROSS gilt auch gegen die Messung, `X` verwirft die Messung, `c+` behält sie,
+  rückt sie aber an den abgelesenen Ton. Dazugekommen sind `d` dunkel, `l` lila, `i` lindgrün, `h` himmelblau, `k` mint und `f` Orangerot.
+- **Immer alle Fotos eines Hauses ansehen**, nicht nur das beste: Fotos sind entlang der Straße bis zu 5 m verschoben, und dann zeigt eines das Nachbarhaus.
+- **Fotos suchen:** Mapillary liefert je Anfrage nur einen Teil, und bei zu vielen Anfragen auf einmal fehlen Fotos ohne Fehlermeldung (siehe `meta.py`).
+
+| Stand 28. Dezember 2026 | Straßenfronten |
+|---|---|
+| insgesamt | 5.176 |
+| mit eigenem Bauplan nach Foto (Achsen, Geschosse, Bauteile) | 4.624 |
+| davon mit Balkon, Erker, Loggia, Giebel, Gaube, Glasband oder Fenstergitter | 2.541 |
+| Bauart auf einem Foto erkannt | 4.853 |
+| Farbe gemessen / vom Foto abgelesen / aus der Nachbarschaft geschätzt | 4.045 / 971 / 152 (acht ohne eigene Farbe) |
+
+Die 552 Fronten ohne Plan haben entweder kein brauchbares Foto, oder Foto und Hausmaße passen nicht zusammen. Sie sehen aus wie die Nachbarn, Bauteile werden dort nicht erfunden.
+
+Grenzen: Achsen und Balkone sind mit dem Auge abgelesen, teils von halb verdeckten oder unscharfen Fotos, sie können um eine Achse danebenliegen. Hofseiten und
+Seitenflügel sind nicht erfasst. Gauben sieht man von der Straße nur selten, es gibt also mehr, als im Spiel stehen.
+
 ### Geprüft, aber nicht verwendet
 
 - **KartaView** (Fotos CC BY-SA 4.0): Lizenz passt, aus der Cloud-Umgebung nicht erreichbar.
+- **YouTube-Fahrten und „Drive & Listen“**: nur zum Ansehen gedacht, aus der Cloud-Umgebung nicht erreichbar. Eine Websuche nach einzelnen Adressen brachte keine
+  brauchbaren Fassadenfotos. Panoramax hat im Gebiet knapp 1.000 Fotos, Mapillary über 500.000.
 - **Google Street View und Google Earth**: Die Bedingungen verbieten, daraus eigene Daten abzuleiten, auch von Hand.
 
 - **3D-Mesh-Modell Berlin 2025** (Befliegung Juni 2025, jede Fassade mit Foto): wäre die beste Quelle für das, was noch fehlt. Das Downloadportal
