@@ -10,7 +10,7 @@ rep("  const cn = $('duel-cnt'), ct = rc", "  ckKeys();\n  const cn = $('duel-cn
 rep("['pause', 'Pause']];", "['pause', 'Menü']];")
 rep("['yes', 'Auftrag annehmen'], ['no', 'Auftrag ablehnen']", "['yes', 'Auftrag oder Rennen annehmen, Rennen anfragen'], ['no', 'Auftrag oder Rennen ablehnen']")
 rep('<div id="duel-cap" hidden></div>', '<div id="duel-cap" hidden></div><div id="duel-help" hidden></div>')
-rep("if ((rc && !mine && !again) || EF.on || G.mode !== 'play' ||", "if ((rc && !mine && !again) || EF.on || (G.mode !== 'play' && !dlgLive()) ||")          # looking at the map is no "no"
+rep("if ((rc && !mine && !again) || G.mode !== 'play' ||", "if ((rc && !mine && !again) || (G.mode !== 'play' && !dlgLive()) ||")          # looking at the map is no "no"
 rep("isFinite) || hyp(bx - PL.x, by - PL.y) > 160) return false;", "isFinite) || hyp(bx - PL.x, by - PL.y) > 160) return false; if (ckGarage() || (DLG && DLG.kind === 'cop')) return false;")
 rep("  const rx = Math.sin(ha), ry = -Math.cos(ha), now = performance.now();\n", "  ckShut(); if (DLG) { DLG = null; $('dialog').hidden = true; G.mode = 'play'; }          // he said yes while I was looking elsewhere\n  const rx = Math.sin(ha), ry = -Math.cos(ha), now = performance.now();\n")
 
@@ -29,7 +29,7 @@ rep("  if (G.over) return; coopNightEnd();", "  if (G.over) return; ckShut(true)
 rep("function toTitle() {\n", "function toTitle() {\n  ckShut(true);\n")
 rep("G.mode === 'info' || G.mode === 'gift')));", "G.mode === 'info' || G.mode === 'gift' || G.mode === 'inbox')));")          # reading messages: still on the street for the others
 rep("else if (G.mode === 'garage') { G.t += dt; if (DG.on)", "else if (G.mode === 'garage') { G.t += dt; if (ckGarage()) ckInside(dt); if (G.mode !== 'garage') { } else if (DG.on)")
-rep(" netFrame(dt);\n  talkFrame(dt);", " netFrame(dt); ckFrame();\n  if (G.mode === 'map') drawBig();\n  talkFrame(dt);")
+rep("  netFrame(dt);\n  talkFrame(dt);", "  netFrame(dt); ckFrame();\n  if (G.mode === 'map') drawBig();\n  talkFrame(dt);")
 rep("else if (G.mode === 'map') { drawBig(); radioTick(); }", "else if (G.mode === 'map') radioTick();")
 rep("G.mode !== 'garage' && !dlgLive();\n", "G.mode !== 'garage' && !dlgLive() || (G.mode === 'map' && ckOver());          // the big map covers the street: no need to draw it underneath\n")
 rep("dis: rent || CTX2, fn: () => openGarage(w, 'shift')", "dis: rent || CTX2 || ckHunted(), fn: () => openGarage(w, 'shift')")
