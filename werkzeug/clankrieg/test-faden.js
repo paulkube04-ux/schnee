@@ -68,5 +68,9 @@ let bad = 0; const ok = (w, c, x) => { if (!c) bad++; console.log((c ? 'ok: ' : 
   // die Abrechnung sagt, was noch fehlt
   await ev(() => { const x = ECKEN.find(k => !revMine(k) && rvkCan(k)); FD.ziel = x.id; P.rvh[x.id] = 40; endShift('Test'); }); await pg.waitForTimeout(600); t = await ev(() => $('fd-end').hidden ? '' : $('fd-end').textContent); await ev(() => $('fd-end').scrollIntoView({ block: 'center' })); await shot('fd-7-abrechnung'); ok('Abrechnung: so viel fehlt noch', /^Nur noch \d+ %, dann gehört euch .+\.$/.test(t), t);
   await ev(() => toTitle()); ok('Titel: weiter als …', await ev(() => $('t-rvk').innerText.includes('Weiter als Neu') && !document.body.classList.contains('clan')));
+  // im Menü sagt der Startknopf, was draußen wartet
+  const knopf = async q => { sql(q); await ev(() => rvkMenu()); await pg.waitForTimeout(1200); await ack("!!document.querySelector('#rvk .rvk-go')"); return ev(() => { const g = document.querySelector('#rvk .rvk-go'); return [g.textContent, g.dataset.sub, getComputedStyle(g, '::after').content]; }); };
+  t = await knopf("update ck_ecken set stufe = 2, seit = now() - interval '3 days', lager_at = now(), kasse_at = now() - interval '10 hours', knast_at = now(), knast_lauf = 0 where ecke = '" + e + "'"); await shot('fd-9-menue-wartet'); ok('Knopf im Menü: Geld in der Kasse und einer sitzt', t[0] === 'Nacht starten' && /^\d+ € in deiner Kasse · ein Läufer sitzt im Knast$/.test(t[1]) && t[2].includes('Kasse'), t);
+  t = await knopf("update ck_ecken set wem = null, halt = 100, knast_at = null where wem = 'Neu'; update ck_ecken set wem = null, halt = 32, ruhe_at = now() where ecke = 'helmi'"); ok('ohne Revier: was fast geholt ist', /^Helmholtzplatz: nur noch 3\d %$/.test(t[1]), t);
   await b.close(); console.log(bad ? bad + ' FEHLER' : 'ALLES OK'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('ABBRUCH', e.message.slice(0, 500)); process.exit(1); });

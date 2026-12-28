@@ -103,6 +103,15 @@ function fdFeierNext() {
   const c = AU.ctx; if (c && c.state === 'running') [523, 659, 784, 1047].forEach((f, i) => tone(AU.fx, 'triangle', f, c.currentTime + i * .11, i > 2 ? .7 : .2, .2)); rumble(.3, .6, 300);
   setTimeout(fdFeierNext, 3300);
 }
+/* the button of the menu says what waits out there: my till, my people, or the Revier that is nearly ours */
+function fdWarte() {
+  const L = RVK.st.ecken, own = L.filter(k => k.o === RVK.st.ich), t = [], sum = own.reduce((n, k) => n + rvkKasse(k), 0);
+  if (sum >= 20) t.push(eur0(sum) + ' in deiner Kasse');
+  const g = own.find(k => k.g && (k.st | 0) === 2);
+  if (own.some(k => rvkJail(k) >= 0)) t.push('ein Läufer sitzt im Knast'); else if (own.some(rvkLow)) t.push('Lager leer'); else if (g) t.push(g.g + ' will für dich laufen');
+  if (!t.length) { const z = L.filter(k => !k.o && k.h < 100).sort((a, b) => a.h - b.h)[0], e = z && ECKEN.find(x => x.id === z.e); if (e) t.push(e.n + ': nur noch ' + Math.max(1, Math.round(z.h)) + ' %'); }
+  return t.join(' · ');
+}
 /* the receipt: what is left to do is what brings you back */
 function fdEnd() {
   const b = $('fd-end'); b.hidden = true; if (!G.rvk || !RVK.st) return; const e = ECKEN.find(x => x.id === FD.ziel), n = fdMine().length, h = e && !revMine(e) ? revHold(e) : 100;
