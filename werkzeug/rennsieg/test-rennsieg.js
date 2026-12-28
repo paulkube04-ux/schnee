@@ -39,6 +39,13 @@ let bad = 0; const ok = (w, c, x) => { if (!c) bad++; console.log((c ? 'ok: ' : 
     const c = await pg.evaluate(() => { coopRace(); G.freeze = 0; const g = gatePassed; gatePassed = p => p === PL2; coopRaceTick(.01); gatePassed = g; const e = $('win2'); return { l: !!$('win1'), x: e && e.offsetLeft, t: e && e.innerText }; });
     ok('zu zweit: nur die Hälfte des Siegers feiert', !c.l && c.x === 720, c); await pg.waitForTimeout(700); await bild('zuzweit');
     ok('Konfetti nur in seiner Hälfte', await pg.evaluate(() => !!$('win-c') && !$('win-c').getContext('2d').getImageData(0, 0, 705, 810).data.some(v => v))); await weg();
+    // übereinander: Spieler 2 unten, dann Spieler 1 oben
+    for (const w of [2, 1]) {
+      const c = await pg.evaluate(w => { splitSet(true); coopRace(); G.freeze = 0; const g = gatePassed; gatePassed = p => p === (w === 1 ? PL : PL2); coopRaceTick(.01); gatePassed = g; const e = $('win' + w); return { andere: !!$('win' + (3 - w)), y: e.offsetTop, b: e.offsetWidth, ende: e.offsetTop + e.offsetHeight }; }, w);
+      ok('übereinander: Spieler ' + w + ' feiert in seinem Streifen', !c.andere && c.b === 1440 && (w === 1 ? c.ende < 405 : c.y > 405 && c.ende < 810), c); await pg.waitForTimeout(700); await bild('quer' + w);
+      ok('Konfetti nur in seinem Streifen', await pg.evaluate(w => !!$('win-c') && !$('win-c').getContext('2d').getImageData(0, w === 1 ? 420 : 0, 1440, 390).data.some(v => v), w)); await weg();
+    }
+    await pg.evaluate(() => splitSet(false));
     // Rennmodus: gegen den Computer, dann zu zweit
     const cfg = m => `rmLaunch({ track: rmTracks()[0], mode: '${m}', ki: 0, hard: 1, p1: { car: 'taxi', lv: { motor: 0, fahrwerk: 0, panzer: 0 }, mate: 0 }, p2: ${m === 'duo' ? "{ car: 'pappe', lv: { motor: 0, fahrwerk: 0, panzer: 0 }, mate: 0 }" : 'null'} })`;
     const ki = await pg.evaluate(c => { eval(c); const R = G.rm; localStorage.setItem(RM_TIMES_KEY, JSON.stringify({ [R.cfg.track.id]: [{ n: 'x', car: 'taxi', t: 1, d: '' }] })); R.go = true; R.t = 50; R.pl[1].gi = R.gates.length; R.pl[1].done = 50; __s.length = 0; rmFinish(); return { h: $('rr-h').textContent, s: __s.slice(), k: WIN.P.length }; }, cfg('ki'));

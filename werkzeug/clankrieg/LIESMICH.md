@@ -72,7 +72,7 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
 - `test-feinschliff.js`: prüft das mit vier Browsern (einer im Handyformat), Aufbau wie `test-zwei-browser.js`.
 - Zu zweit an einem Rechner, jeder mit eigenem Konto: `clans/zu-zweit.html` (gebaut aus `zuzweit.html`) zeigt `clans/index.html` zweimal
   nebeneinander (`?sp=1`, `?sp=2`). `zuzweit-kopf.js` trennt die Hälften (Speicher, Controller, Fokus, Tastatur, Vollbild), `zuzweit.js` hat die
-  Knöpfe, `zuzweit.py` setzt beides ein. Spieler 2 speichert auf dem Rechner unter `zz:<name>:…`. Test: `test-zuzweit.js`.
+  Knöpfe, `zuzweit.py` setzt beides ein. Nebeneinander oder übereinander (Einstellungen, Grafik) entscheidet die Hülle für beide (`ZZP.split`). Spieler 2 speichert auf dem Rechner unter `zz:<name>:…`. Test: `test-zuzweit.js`.
 - Läufer, Alarm und selbst verteidigen (alles in `modul.js`, Abschnitte 11 und 12 in `bauen.py`):
   - Jedes Revier eines Spielers hat einen Läufer je Stufe. Die eigenen laufen sichtbar durch den Kiez und stehen als Punkte auf beiden
     Karten (`rvkLaufPath`: fester Weg je Revier und Läufer, Ort aus der Server-Uhr, also überall derselbe). Kasse: `kasse_h` plus
