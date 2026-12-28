@@ -58,6 +58,10 @@ body:has(#ph-offer:not([hidden])) #fd-feier { top: 34%; } /* somebody is behind 
 .fd-solo { margin: 14px 0 6px; } #t-rvk { margin-top: 0; background: var(--mint); color: #0b0e1a; } #t-rvk b { font-size: 26px; } #start { background: none; color: var(--sodium); border: 1px solid var(--sodium); }
 body.touch.clan #ziel #ziel-t { font-size: 17px; } body.touch.clan #ziel #ziel-s { font-size: 14px; color: var(--ivory); white-space: normal; }
 body.touch #rvk .fs-steps, body.touch #rvk .lab:has(+ .fs-steps) { display: none; }          /* on a phone the box and the line on the road lead to the first Revier, the button matters more */
+/* the title on a phone: the name of the game stays in sight on the left, the buttons stand on a dark side */
+@media (orientation: landscape) and (max-height: 520px) { #title { background: linear-gradient(90deg, rgba(11, 14, 26, .12) 30%, rgba(11, 14, 26, .88) 54%); } #title h1 { align-self: flex-start; position: sticky; top: 6px; } }
+/* the street sign on a phone: whose Revier it is and how much is left gets its own row, next to a long street name it was cut off */
+body.touch.clan #sign { max-width: calc(350px / var(--hz, 1)); line-height: 1.1; text-align: center; } body.touch.clan #sign-rv:not([hidden]) { display: block; margin: 2px -8px 1px; padding: 1px 6px; font-size: 14px; letter-spacing: 0; vertical-align: 0; }
 /* the clan menu on a phone: as tall as the screen, and the button to start is always in sight */
 body.touch #rvk { padding: 6px; } body.touch #rvk .pbox { max-height: calc(var(--vhz, var(--vh)) - 12px / var(--dz, 1)); padding: 12px 18px; } body.touch #rvk h2 { font-size: 26px; } body.touch #rvk .rk-sub { margin-bottom: 6px; }
 #rvk .rvk-go { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 6px rgba(13, 16, 30, .96); } .rvk-go[data-sub]:not([data-sub=""])::after { content: attr(data-sub); display: block; margin-top: 1px; font-size: 14px; font-weight: 600; opacity: .85; }
