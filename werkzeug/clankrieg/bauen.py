@@ -224,7 +224,7 @@ function duelStop(why, back) {
 }
 function duelEnd(won, p, ms) {
   const rc = DUEL.rc, n = p ? p.n : 'Der andere';
-  if (won) { DUEL.won = { id: rc.id, ms: ms || 0, bet: rc.bet, t: performance.now() }; toast('Rennen gewonnen! ' + eur0(rc.bet) + ' von ' + n + '.', 'good'); sfx('good'); } else { toast(n + ' war zuerst im Ziel. ' + eur0(rc.bet) + ' weg.', 'bad'); sfx('bad'); }
+  if (won) { DUEL.won = { id: rc.id, ms: ms || 0, bet: rc.bet, t: performance.now() }; winShow({ eur: rc.bet, sub: 'von ' + n }); } else { toast(n + ' war zuerst im Ziel. ' + eur0(rc.bet) + ' weg.', 'bad'); sfx('bad'); }
   duelStop('', won ? 2 : 0);
 }
 /* my own line is down: a race waits twenty seconds for it, then it is over */

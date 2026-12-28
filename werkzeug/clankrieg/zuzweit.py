@@ -8,7 +8,7 @@ rep('/* the career page: every territory, who holds it', zzread('zuzweit.js') + 
 rep('<small>Clan gründen oder beitreten, Reviere holen</small></button>', '<small>Clan gründen oder beitreten, Reviere holen</small></button>\n      <button type="button" id="t-zz" class="t-clan" hidden><b>Zweiten Spieler hinzufügen</b><small>Ein Bildschirm, zwei Controller, jeder mit eigenem Konto</small></button>')
 rep('<button type="button" id="p-coop">Zu zweit spielen</button>', '<button type="button" id="p-zz" hidden>Zweiten Spieler hinzufügen</button><button type="button" id="p-zzpad" hidden>Controller tauschen</button><button type="button" id="p-coop">Zu zweit spielen</button>')
 rep('#start-why { margin: 6px 0 0;', '''#t-zz b { font-size: 18px; } html.zz #cl-out { display: none; }
-html.zz #hud > :not(.arrow):not(#bubbles):not(#pops):not(#touch) { zoom: .74; } html.zz #status .gl, html.zz #goals, html.zz #radio { display: none; } html.zz #phone { bottom: auto; top: 180px; } html.zz #speedo { left: auto; right: 22px; bottom: 26px; }          /* half a screen: laid out like the split screen on one account */
+html.zz #hud > :not(.arrow):not(#bubbles):not(#pops):not(#touch) { zoom: .74; } html.zz #status .gl, html.zz #goals, html.zz #radio { display: none; } html.zz #phone { bottom: auto; top: 180px; } html.zz #speedo { left: auto; right: 22px; bottom: 26px; } html.zz body.quer #phone { top: auto; bottom: 16px; } html.zz body.quer #ph-msgs { max-height: 104px; } html.zz body.quer #phone:has(#ph-offer:not([hidden])) #ph-msgs { display: none; } html.zz body.quer #speedo { left: 252px; right: auto; bottom: 30px; }          /* half a screen: laid out like the split screen on one account */
 #start-why { margin: 6px 0 0;''')
 rep("coopCarLabel(); $('p-pvp').hidden = true;", "coopCarLabel(); zzPause(); $('p-pvp').hidden = true;")
 
@@ -25,14 +25,18 @@ rep("function ensureFocus(root) {\n  const items = navItems(root); if (!items.le
 # player two starts with the radio off, and it stays off when the night begins
 rep("radioShuffle(); if (!radioHas(AU.radio))", "radioShuffle(); if (!radioHas(AU.radio) && !(ZZ && ZZ.n === 2 && !AU.radio))")
 
+# how the screen is split: here the frame around both halves does it
+rep("function splitSet(q) { OPT.quer = q;", "function splitSet(q) { if (ZZ) { ZZ.host.split(q); return; } OPT.quer = q;")
+
 # boot, and one account only once
 rep("window.READY = 1; netBoot();", "window.READY = 1; netBoot(); zzBoot();")
 rep("  if (!quiet) say(fresh ? 'Lege Konto an …' : 'Logge ein …');\n", "  if (zzOther(name)) { say('Diese Hälfte gehört ' + ZZ.host.name(ZZ.n) + '. Für ein anderes Konto erst „Zu zweit beenden“.', 'bad'); return; }\n  if (!quiet) say(fresh ? 'Lege Konto an …' : 'Logge ein …');\n")
 
 # the frame around both halves; the address of the server and the texts for a failed login come from the game itself
 w = zzread('zuzweit.html')
-for k, p in (('CLOUD', r"^const CLOUD = \{.*?\};"), ('CLERR', r"^const CLERR = \{.*?\};"), ('CLKEY', r"^const CLKEY = '[^']+';")):
+for k, p in (('CLOUD', r"^const CLOUD = \{.*?\};"), ('CLERR', r"^const CLERR = \{.*?\};"), ('CLKEY', r"^const CLKEY = '[^']+';"), ('OPTKEY', r"localStorage\.setItem\(('[^']+'), JSON\.stringify\(OPT\)\)")):
     m = re.search(p, s, re.M); assert m, 'zu zweit: ' + k + ' nicht gefunden'
+    if k == 'OPTKEY': w = w.replace('/*OPTKEY*/', 'const OPTKEY = ' + m.group(1) + ';          // the settings of player one'); continue
     assert w.count('/*' + k + '*/') == 1; w = w.replace('/*' + k + '*/', m.group(0))
 os.makedirs(R + 'clans', exist_ok=True)
 open(R + 'clans/zu-zweit.html', 'w', encoding='utf-8').write(w)

@@ -364,6 +364,18 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 .rd-card { background: rgba(10, 12, 24, .9); border: 2px solid var(--mint); border-radius: 8px; padding: 14px 26px 16px; text-align: center; box-shadow: 0 0 28px rgba(0, 0, 0, .5); }
 .rd-h { font: 700 44px var(--f-d, var(--f-u)); letter-spacing: .04em; color: var(--mint); text-transform: uppercase; line-height: 1.05; }
 .rd-p { font-size: 26px; font-weight: 700; margin-top: 4px; } .rd-s { font-size: 17px; opacity: .8; margin-top: 6px; } .rd-s:empty { display: none; }
+/* a race is won (winShow): lettering over the road, high enough that the car stays in sight */
+#win-c { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 55; }
+.win { position: fixed; z-index: 46; pointer-events: none; text-align: center; font-family: var(--f-u); color: var(--ivory); padding: 0 12px; animation: win-in .55s cubic-bezier(.2, 1.6, .4, 1) both; }
+.win.out { opacity: 0; transform: translateY(-24px); transition: opacity .45s, transform .45s; }
+.win-h { font: 400 clamp(46px, 7.4vw, 104px)/1 var(--f-d); color: #ffd23d; text-shadow: 0 0 34px rgba(255, 176, 31, .55), 0 4px 0 #6b3300, 0 6px 18px rgba(0, 0, 0, .85); }
+.win-n { font-size: clamp(40px, 5.4vw, 76px); font-weight: 700; line-height: 1.05; margin-top: 6px; color: var(--mint); font-variant-numeric: tabular-nums; text-shadow: 0 3px 14px rgba(0, 0, 0, .95), 0 0 3px #000; }
+.win-n.win-p { font-size: clamp(26px, 3.2vw, 44px); } .win-n.hit { animation: win-hit .4s ease-out; }
+.win-s { font-size: clamp(17px, 1.7vw, 24px); font-weight: 600; margin-top: 4px; text-shadow: 0 2px 8px #000, 0 0 3px #000; }
+.win-sm .win-h { font-size: 46px; } .win-sm .win-n { font-size: 40px; } .win-sm .win-n.win-p { font-size: 25px; } .win-sm .win-s { font-size: 17px; }
+@keyframes win-in { 0% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes win-hit { 40% { transform: scale(1.18); color: #fff; } }
+@media (prefers-reduced-motion: reduce) { .win, .win-n.hit { animation: none; } }
 #p2layer { position: fixed; inset: 0; pointer-events: none; font-family: var(--f-u); color: var(--ivory); }
 #p2line { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #090b14; box-shadow: 0 0 0 1px rgba(235, 226, 189, .16); }
 #p2hud { position: absolute; top: 10px; left: calc(50% + 12px); width: min(250px, calc(25vw - 20px)); background: rgba(11, 14, 26, .82); border: 1px solid var(--line); border-left: 4px solid #3a8dff; border-radius: 4px; padding: 6px 12px 8px; backdrop-filter: blur(5px); zoom: .9; }
@@ -404,6 +416,21 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 #p2-po-bar { height: 100%; background: var(--schnee); transform-origin: left; }
 #p2-toasts { position: absolute; top: 150px; left: 75%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(460px, calc(50vw - 30px)); zoom: .85; }
 #p2-pops { position: absolute; left: 75%; top: 44%; }
+/* the other way to split: one above the other (Einstellungen, Grafik). Each strip is as wide as the screen, so both players get player one's normal places back */
+body.quer.coop #hud { right: 0; bottom: 50%; }
+body.quer.coop #phone { top: auto; bottom: 16px; } body.quer.coop #speedo { left: 252px; right: auto; bottom: 30px; }
+body.quer.coop #ph-msgs, body.quer #p2-ph-msgs { max-height: 104px; }
+body.quer.coop #dialog { left: 50%; bottom: calc(50vh + 12px); width: min(560px, calc(100vw - 32px)); max-height: calc(50vh - 24px); padding: 10px 18px 12px; } body.quer.coop #dialog.p2 { left: 50%; bottom: 12px; }
+body.quer.coop #d-title { font-size: 24px; margin: 0 0 4px; } body.quer.coop #d-text { font-size: 15px; margin: 0 0 4px; } body.quer.coop #d-meta { font-size: 15px; margin: 0; } body.quer.coop #d-opts { margin-top: 8px; gap: 5px; } body.quer.coop #d-opts button { padding: 5px 12px; font-size: 17px; }
+body.quer.coop #phone:has(#ph-offer:not([hidden])) #ph-msgs, body.quer #p2-phone:has(#p2-ph-offer:not([hidden])) #p2-ph-msgs { display: none; }      /* a strip is low: an offer takes the place of the messages */
+body.quer .rm-done { width: 100%; bottom: 50%; padding-top: 6vh; } body.quer #rm-done2 { left: 0; top: 50%; bottom: 0; } body.quer.coop .rm-done { padding-top: 0; }
+body.quer #p2line { top: 50%; bottom: auto; left: 0; right: 0; width: auto; height: 4px; margin: -2px 0 0; }
+body.quer #p2hud { left: 12px; top: calc((50vh + 12px) / .9); width: 230px; }
+body.quer #p2-mapwrap { left: 16px; }
+body.quer #p2-kmh { left: 186px; right: auto; bottom: 22px; }
+body.quer #p2-phone { top: auto; bottom: 14px; }
+body.quer #p2-jobs { left: 50%; right: auto; width: min(540px, 46vw); transform: translateX(-50%); }
+body.quer #p2-toasts { left: 50%; top: calc((50vh + 48px) / .85); } body.quer #p2-pops { left: 50%; top: 72%; }
 .arrow::after { content: ''; position: absolute; left: -22px; top: -13px; border: 13px solid transparent; border-left: 22px solid currentColor; filter: drop-shadow(0 0 6px currentColor); }
 #lootw b { color: #e6c86a; }
 #mapwrap .lab kbd { font-size: 11px; margin-left: 4px; }
@@ -448,6 +475,8 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 .o-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; } .o-tabs button { flex: 1; background: rgba(11, 14, 26, .5); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 7px 10px; font: 600 15px var(--f-u); } .o-tabs button.on { border-color: var(--sodium); color: var(--sodium); background: rgba(255, 159, 67, .1); }
 .o-sec[hidden] { display: none; } .p-btns.o-left { justify-content: flex-start; margin-top: 10px; }
 .o-cam { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .o-cam button { background: rgba(11, 14, 26, .5); color: var(--ivory); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; font: 600 15px var(--f-u); text-align: left; } .o-cam button.on { border-color: var(--sodium); color: var(--sodium); }
+.o-split button { display: flex; align-items: center; gap: 12px; } .o-split small { display: block; font-weight: 500; font-size: 13px; color: var(--dim); }
+.o-split i { flex: none; width: 42px; height: 26px; border: 2px solid currentColor; border-radius: 3px; background: linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat; } .o-split [data-split="1"] i { background-size: 100% 2px; }
 body.touch .o-tabs button, body.touch .o-cam button { min-height: calc(40px / var(--dz, 1)); }
 .pbox.opt { width: min(660px, 100%); max-height: calc(var(--vh) - 32px); overflow-y: auto; }
 .opt h3 { font-family: var(--f-u); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 18px 0 6px; font-weight: 600; }
@@ -834,6 +863,10 @@ body.gduo .g-foot kbd { display: none; }
 body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
 #g-msg.bad, #p2-g-msg.bad { border-color: var(--red); }
 #g-ready, #p2-g-ready { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(9, 11, 20, .9); text-align: center; }
+/* one above the other: the car on the left of the strip, its panel on the right */
+body.quer.gduo #garage, body.quer.gduo #p2-garage { left: 0; right: 0; } body.quer.gduo #garage { bottom: 50%; } body.quer.gduo #p2-garage { top: 50%; }
+body.quer.gduo .gpanel { top: 0; left: var(--gleft, 42%); border-width: 0 0 0 4px; padding: 10px 16px; gap: 6px; } body.quer.gduo #garage .gpanel { border-right: 0; border-left-color: #ffd23d; border-bottom: 2px solid #05060c; } body.quer.gduo #p2-garage .gpanel { border-left: 4px solid #3a8dff; border-top: 2px solid #05060c; }
+body.quer.gduo #g-msg, body.quer.gduo #p2-g-msg { top: auto; bottom: 84px; }
 .gr-h { font-size: 46px; font-weight: 700; line-height: 1; color: var(--mint); } .gr-s { font-size: 19px; color: var(--ivory); }
 #g-undo, #p2-g-undo { margin-top: 8px; background: transparent; border: 1px solid rgba(235, 226, 189, .35); border-radius: 4px; padding: 8px 16px; font-size: 16px; font-weight: 600; }
 /* race menu: one column of rows you walk through, what you chose beside it */
@@ -1169,6 +1202,8 @@ body.gduo #g-msg, body.gduo #p2-g-msg { top: -56px; bottom: auto; }
     <section class="o-sec" data-ot="grafik">
     <label class="o-check"><input type="checkbox" id="o-spar"><span><b>Sparmodus</b><small>Weniger Details in der Ferne, am Rechner keine Kantenglättung. Am Rechner 30 Bilder pro Sekunde, das lässt Luft für anderes, etwa eine Serie nebenher. Auf dem Handy 60, wenn es die ohne Ruckeln schafft, sonst ruhige 30; glatte Kanten und mehr Schärfe kommen dort von selbst dazu, so weit das Handy mithält. Auf Handys und schwachen Grafikchips von selbst an. Gilt nach dem Neuladen der Seite.</small></span></label>
     <label class="o-check" id="o-xmas-row" hidden><input type="checkbox" id="o-xmas"><span><b>Weihnachten</b><small>Schnee auf Dächern und Wiesen, Tannenbäume mit Lichterketten, Schneefall, ein Weihnachtsmarkt in der Kulturbrauerei und ein Geweih fürs Auto. Die Seite lädt dafür neu.</small></span></label>
+    <h3>Geteilter Bildschirm</h3>
+    <div class="o-cam o-split" id="o-split"><button type="button" data-split="0"><i></i><span>Nebeneinander<small>Links und rechts</small></span></button><button type="button" data-split="1"><i></i><span>Übereinander<small>Oben und unten</small></span></button></div>
     <button type="button" id="o-full" class="o-full">Vollbild</button>
     </section>
     <section class="o-sec" data-ot="steuer">
@@ -5593,6 +5628,14 @@ function sfx(k, v) {
   else if (k === 'alarm') for (let i = 0; i < 8; i++) tone(m, 'square', i % 2 ? 760 : 980, t + i * .16, .15, .035);
   else if (k === 'bad') tone(m, 'sawtooth', 220, t, .3, .1, 105, 900);
   else if (k === 'good') { tone(m, 'triangle', 660, t, .1, .14); tone(m, 'triangle', 880, t + .09, .1, .14); tone(m, 'triangle', 1320, t + .18, .2, .14); }
+  else if (k === 'win') {          // fanfare: run-up, a full chord with a drum under it, then glitter. v 1: coins while the money counts up. The radio steps back meanwhile
+    AU.rad.gain.setTargetAtTime(VOL.r * .3, t, .05); AU.rad.gain.setTargetAtTime(VOL.r, t + 2.1, .35);
+    [392, 523.3, 659.3].forEach((f, i) => { tone(m, 'sawtooth', f, t + i * .12, .2, .09, 0, 2400); tone(m, 'triangle', f * 2, t + i * .12, .16, .06); });
+    const u = t + .4; tone(m, 'sine', 130, u, .5, .4, 42); nz(m, u, 1.3, .1, 'highpass', 6000); tone(m, 'triangle', 130.8, u, 1.3, .16);
+    [523.3, 659.3, 784, 1046.5].forEach((f, i) => { tone(m, 'sawtooth', f, u, 1.5, .055, 0, 2800); tone(m, 'sawtooth', f * 1.005, u, 1.4, .035, 0, 2200); if (i > 1) tone(m, 'triangle', f, u + .02, 1.7, .06); });
+    if (v) { for (let i = 0; i < 10; i++) tone(m, 'square', 880 * Math.pow(2, i / 12), t + .54 + i * .083, .05, .03, 0, 4000); tone(m, 'square', 1568, t + 1.38, .08, .07); tone(m, 'square', 2093, t + 1.46, .3, .07); }
+    [2093, 2637, 3136, 4186, 3136, 4186].forEach((f, i) => tone(m, 'sine', f, t + 1.5 + i * .09, .4, .035));
+  }
   else if (k === 'click') tone(m, 'square', 900, t, .03, .05);
   else if (k === 'kit') { for (let j = 0; j < 5; j++) tone(m, 'square', 1500 - j * 90, t + j * .06, .025, .06); nz(m, t + .32, .18, .12, 'bandpass', 2600); }
   else if (k === 'turbo') { nz(m, t, .7, .35, 'bandpass', 900); tone(m, 'sawtooth', 120, t, .6, .14, 480, 1600); tone(m, 'square', 880, t + .05, .25, .05, 1760); }
@@ -5825,6 +5868,44 @@ function toastLife(d) {
 }
 function pop(text, cls) {
   const d = document.createElement('div'); d.className = 'pop ' + (cls || ''); d.textContent = text; $('pops').appendChild(d); setTimeout(() => d.remove(), 1700);
+}
+/* ---------- a race is won: confetti, a big "Gewonnen!", the money counting up and a fanfare. The game runs on underneath and nothing here takes a tap ---------- */
+const WIN = { P: [], raf: 0, last: 0, cv: null }, WINCOL = ['#ffd23d', '#ff4f9a', '#4be3a4', '#9fe6ff', '#b56bff', '#ff9f43', '#ffffff'];
+const winSide = () => !CO.on ? 0 : CTX2 ? 2 : 1;                       // 0: the whole screen, 1 and 2: a player's half in co-op
+const winArea = side => side ? splitBox(side, innerWidth, innerHeight) : [0, 0, innerWidth, innerHeight];          // side by side or one above the other
+const winCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* o.eur: what was won, counted up · o.big: a prize instead of money · o.sub: the small line below */
+function winShow(o) {
+  const side = winSide(), [x, y, w, h] = winArea(side), old = $('win' + side); if (old) old.remove();
+  const box = document.createElement('div'); box.id = 'win' + side; box.className = 'win'; box.setAttribute('role', 'status'); Object.assign(box.style, { left: x + 'px', width: w + 'px', top: y + h * (h < 500 ? .26 : .19) + 'px' });
+  const line = (c, t) => { const d = document.createElement('div'); d.className = c; d.textContent = t; box.append(d); return d; };
+  line('win-h', 'Gewonnen!'); const n = o.eur > 0 ? line('win-n', '+' + eur0(0)) : o.big ? line('win-n win-p', o.big) : null; if (o.sub) line('win-s', o.sub);
+  if (w < 620 || (side && h < 450)) box.classList.add('win-sm'); document.body.append(box);
+  if (o.eur > 0) {
+    const t0 = performance.now() + 520, step = () => { const k = winCalm() ? 1 : clamp((performance.now() - t0) / 850, 0, 1); n.textContent = '+' + eur0(Math.round(o.eur * (1 - (1 - k) * (1 - k)))); if (k < 1) { if (box.isConnected) requestAnimationFrame(step); } else n.classList.add('hit'); };
+    step();
+  }
+  setTimeout(() => box.classList.add('out'), 3600); setTimeout(() => box.remove(), 4100);
+  winBurst(side); sfx('win', o.eur > 0 ? 1 : 0); rumble(.5, .8, 160); setTimeout(() => rumble(.8, 1, 380), 520);
+}
+/* two cannons in the lower corners and one behind the lettering. Half as many scraps on a phone */
+function winBurst(side) {
+  if (winCalm()) return; const [x, y, w, h] = winArea(side), m = TCH.on ? .5 : side ? .7 : 1, v = Math.sqrt(h * 900);
+  const shot = (n, px, py, a, sp, f, late) => { for (let i = 0; i < n * m; i++) { const b = a + rnd(-sp, sp), s = v * f * rnd(.55, 1.15); WIN.P.push({ x: px, y: py, vx: Math.cos(b) * s, vy: Math.sin(b) * s, w: rnd(6, 12), h: rnd(4, 8), a: rnd(0, TAU), va: rnd(-7, 7), f: rnd(0, TAU), vf: rnd(7, 15), t: -late - rnd(0, .12), T: rnd(2.4, 3.6), c: pick(WINCOL), r: [x, y, w, h] }); } };
+  shot(90, x, y + h, -1.08, .3, 1.35, 0); shot(90, x + w, y + h, -Math.PI + 1.08, .3, 1.35, 0); shot(80, x + w / 2, y + h * .3, -Math.PI / 2, 1.5, .62, .5);
+  if (!WIN.cv) { WIN.cv = document.createElement('canvas'); WIN.cv.id = 'win-c'; WIN.cv.setAttribute('aria-hidden', 'true'); }
+  if (!WIN.raf) { document.body.append(WIN.cv); WIN.last = performance.now(); WIN.raf = requestAnimationFrame(winDraw); }
+}
+function winDraw(now) {
+  const cv = WIN.cv, g = cv.getContext('2d'), dt = Math.min(.05, Math.max(0, (now - WIN.last) / 1000)); WIN.last = now;
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; } else g.clearRect(0, 0, cv.width, cv.height);
+  WIN.P = WIN.P.filter(p => p.t < p.T && p.y < p.r[1] + p.r[3] + 30);
+  for (const p of WIN.P) {
+    p.t += dt; if (p.t < 0) continue; const k = Math.exp(-1.5 * dt); p.vx *= k; p.vy = p.vy * k + 620 * dt; p.f += p.vf * dt; p.a += p.va * dt; p.x += (p.vx + Math.sin(p.f * .6) * 38) * dt; p.y += p.vy * dt;
+    if (p.x < p.r[0] || p.x > p.r[0] + p.r[2] || p.y < p.r[1] || p.y > p.r[1] + p.r[3]) continue;              // stays in its own half
+    g.save(); g.globalAlpha = clamp((p.T - p.t) / .5, 0, 1); g.translate(p.x, p.y); g.rotate(p.a); g.scale(1, Math.cos(p.f)); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+  }
+  if (WIN.P.length) WIN.raf = requestAnimationFrame(winDraw); else { WIN.raf = 0; cv.remove(); }
 }
 function earn(v, why) { v = +v; if (!isFinite(v)) return; G.money += v; pop('+' + eur(v), 'plus'); sfx('cash'); if (why) toast(why + ' +' + eur(v), 'good'); }
 function pay(v, kind) { v = Math.min(v, Math.max(0, G.money)); G.money -= v; if (v > 0) pop('−' + eur(v), 'minus'); if (kind) G.stats[kind] += v; return v; }
@@ -7383,9 +7464,9 @@ function hud() {
     const ar = $('arrow-' + k), tg = G.tg[k]; if (!tg || !rt[k] || OPT.pro) { ar.hidden = true; continue; }
     const v = toScreen(tg.x, tg.y, 0), off = Math.abs(v.x) > .92 || Math.abs(v.y) > .86 || v.z > 1;
     ar.hidden = !off;
-    if (off) { let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m; ar.style.transform = 'translate(' + ((dx * .5 + .5) * hudW()) + 'px,' + ((-dy * .5 + .5) * innerHeight) + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; ar.style.color = '#' + rt[k].col.toString(16).padStart(6, '0'); }
+    if (off) { let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m; ar.style.transform = 'translate(' + ((dx * .5 + .5) * hudW()) + 'px,' + ((-dy * .5 + .5) * hudH()) + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; ar.style.color = '#' + rt[k].col.toString(16).padStart(6, '0'); }
   }
-  for (const b of BUB) { if (b.t <= 0) continue; const v = toScreen(b.x, b.y, 4); b.el.style.transform = 'translate(' + ((v.x * .5 + .5) * hudW()) + 'px,' + ((-v.y * .5 + .5) * innerHeight) + 'px) translate(-50%,-100%)'; }
+  for (const b of BUB) { if (b.t <= 0) continue; const v = toScreen(b.x, b.y, 4); b.el.style.transform = 'translate(' + ((v.x * .5 + .5) * hudW()) + 'px,' + ((-v.y * .5 + .5) * hudH()) + 'px) translate(-50%,-100%)'; }
   if (!PACE.fast || PACE.odd || CO.split) drawMini();
 }
 
@@ -7721,7 +7802,7 @@ const HOLD = { up: 1, down: 1, left: 1, right: 1, hb: 1 };
 const OPT = { v: 3, pro: false, fake: true, cam: 3, kb: JSON.parse(JSON.stringify(DEF_KB)), pad: Object.assign({}, DEF_PAD), kl: {} };
 try { const o = JSON.parse(localStorage.getItem('schnee-online-opt') || '{}'); if (o.kb) for (const k in DEF_KB) if (Array.isArray(o.kb[k])) OPT.kb[k] = o.kb[k]; if (o.pad) for (const k in DEF_PAD) if (typeof o.pad[k] === 'string') OPT.pad[k] = o.pad[k]; OPT.pro = !!o.pro; if (typeof o.spar === 'boolean') OPT.spar = o.spar; OPT.fake = o.fake === undefined ? true : !!o.fake; /* made-up shop names unless you switch the real ones on */ if (o.v >= 3 && o.cam >= 0 && o.cam < 4) OPT.cam = o.cam; /* older settings: the camera starts behind the car */ if (o.kl) OPT.kl = o.kl;
   if (!(o.v >= 2) && OPT.pad.down === 'r1' && OPT.pad.hb === 'l2') OPT.pad.down = 'l2';          // the layout before brake and drift shared a button
-  OPT.mob = o.mob; OPT.xmas = !!o.xmas; OPT.xq = !!o.xq;
+  OPT.quer = !!o.quer; OPT.mob = o.mob; OPT.xmas = !!o.xmas; OPT.xq = !!o.xq;
   if (!o.mob && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) { OPT.spar = true; OPT.fake = false; OPT.mob = 1; try { localStorage.setItem('schnee-online-opt', JSON.stringify(OPT)); } catch (e) { } }      // phones and tablets: saving mode on and the real shop names, once (afterwards the player decides)
 } catch (e) { }
 const XMAS_SEASON = false;                       // the Christmas event; true brings it all back (switch in the settings, question at the start, snow, market, races)
@@ -7805,7 +7886,7 @@ function renderOpts() {
   for (const sec of document.querySelectorAll('.o-sec')) sec.hidden = sec.dataset.ot !== OPT_TAB;
   $('o-cam').innerHTML = CAMNAME.map((n, i) => '<button type="button" data-cam="' + i + '"' + (CAM.mode === i ? ' class="on"' : '') + '>' + n + '</button>').join('');
   $('o-admin').disabled = G.mode !== 'title'; $('o-admin-note').textContent = G.mode === 'title' ? '' : 'Geht nur aus dem Hauptmenü.';
-  $('o-pro').checked = OPT.pro; $('o-fake').checked = OPT.fake; $('o-xmas').checked = !!OPT.xmas; $('o-xmas-row').hidden = !XMAS_SEASON; $('o-spar').checked = sparOn();
+  $('o-pro').checked = OPT.pro; $('o-fake').checked = OPT.fake; $('o-xmas').checked = !!OPT.xmas; $('o-xmas-row').hidden = !XMAS_SEASON; $('o-spar').checked = sparOn(); splitShow();
   const has = !G.admin && !!readSlot(SLOT), menu = G.mode === 'title';
   $('o-save-note').textContent = G.admin ? 'Im Admin-Modus gibt es keinen Spielstand.' : 'Gewählt ist Spielstand ' + SLOT + ': ' + (has ? slotLine(P) : 'leer') + '. Der Code enthält alles daraus: Geld, Autos, Tuning, Lager, Sender. In einer anderen Kopie des Spiels oder auf einem anderen Gerät hier einfügen und laden.' + (menu ? '' : ' Laden geht nur im Hauptmenü.');
   renderBak(); $('o-export').disabled = !has; $('o-import').disabled = !menu || G.admin; $('o-import').textContent = 'In Spielstand ' + SLOT + ' laden'; delete $('o-import').dataset.sure;
@@ -7824,6 +7905,7 @@ function KBMAPhas(c, not) { for (const k in OPT.kb) if (k !== not && OPT.kb[k].i
 function optsClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.ot) { OPT_TAB = b.dataset.ot; CAP = null; renderOpts(); $('opts').querySelector('.pbox').scrollTop = 0; sfx('click'); }
+  else if (b.dataset.split) { splitSet(b.dataset.split === '1'); sfx('click'); }
   else if (b.dataset.cam) { setCam(+b.dataset.cam); renderOpts(); }
   else if (b.id === 'o-admin') { if (G.mode !== 'title') return; closeOpts(); $('start-admin').click(); }
   else if (b.dataset.cap) { CAP = { dev: b.dataset.cap, a: b.dataset.a, n: +b.dataset.n || 0 }; renderOpts(); }
@@ -7953,16 +8035,16 @@ function initInput() {
   $('ph-yes').onclick = () => answerOffer(true); $('ph-no').onclick = () => answerOffer(false); $('job-x').onclick = () => { if (G.mode === 'play') dlgCancel(); }; $('mapwrap').onclick = toggleMap; $('d-esc').onclick = closeDialog;
   initTouch(); cloudInit();
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !PAD.act) b.blur(); });
-  addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); setTimeout(resize, 900); }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
+  splitShow(); addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); setTimeout(resize, 900); }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
 }
-function resize() { const cv = $('gl'), w = Math.round(cv.clientWidth || innerWidth), h = Math.round(cv.clientHeight || innerHeight); _rsz = w + 'x' + h;          /* the canvas's real box, not innerWidth: on some phones they disagree after turning, and the picture gets stretched */ document.documentElement.style.setProperty('--hz', clamp(Math.min(h / 640, (CO.split ? w / 2 : w) / 1100), .5, 1).toFixed(3)); const dz = clamp(Math.min(h / 520, w / 620), .6, 1); document.documentElement.style.setProperty('--dz', dz.toFixed(3));
+function resize() { const cv = $('gl'), w = Math.round(cv.clientWidth || innerWidth), h = Math.round(cv.clientHeight || innerHeight); _rsz = w + 'x' + h;          /* the canvas's real box, not innerWidth: on some phones they disagree after turning, and the picture gets stretched */ document.documentElement.style.setProperty('--hz', clamp(Math.min((CO.split && OPT.quer ? h / 2 : h) / 640, (CO.split && !OPT.quer ? w / 2 : w) / 1100), .5, 1).toFixed(3)); const dz = clamp(Math.min(h / 520, w / 620), .6, 1); document.documentElement.style.setProperty('--dz', dz.toFixed(3));
   /* the visible height in the zoomed windows' own units. Safari and Chrome disagree on whether vh inside a zoomed box gets zoomed too, px always does: so windows measure themselves in px */
   document.documentElement.style.setProperty('--vhz', ((window.visualViewport ? visualViewport.height : innerHeight) / dz).toFixed(1) + 'px'); if (SHARP.on) { const q = sharpRatio(w, h); if (Math.abs(q - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(q); } renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); BIG.dirty = true; _rm = ''; }
 
 
 /* ================= couch co-op =================
    A second player joins with Start on a second controller, or through "Zu zweit spielen" in the pause menu
-   (with only one controller, player one then drives with the keyboard). The screen splits left and right.
+   (with only one controller, player one then drives with the keyboard). The screen splits left and right, or into top and bottom (OPT.quer, settings).
    Player two has his own car (the other one from the garage, or a Miles rental billed at dawn like on the first night),
    his own trunk, Mate, phone, passengers and deliveries. Money, wanted level, reputation and debts are shared.
    How: the game's own code runs "as player two" (asP2) with his car in PL and his things in G, swapped in and out. */
@@ -7972,7 +8054,14 @@ const P2COL = 0x3a8dff;
 const P2KEYS = ['fare', 'stock', 'maxStock', 'orders', 'offer', 'nextOffer', 'slowOffer', 'declines', 'mate', 'mateMax', 'kit', 'kitMax', 'turbo', 'cs', 'dmg', 'tg', 'rt', 'gps', 'gpsPick', 'gpsMode', 'actOrd', 'viaSrc', 'routeT'];
 const P2OK = { hail: 1, dest: 1, order: 1, depot: 1, spaeti: 1, event: 1, werk: 1 };      // what player two can open himself; workshops, warehouses, races, the bank and story stay with player one
 const coopSplit = () => CO.on && G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end';
-const hudW = () => CO.split ? innerWidth / 2 : innerWidth;
+const hudW = () => CO.split && !OPT.quer ? innerWidth / 2 : innerWidth, hudH = () => CO.split && OPT.quer ? innerHeight / 2 : innerHeight;          // player one's part of the screen
+/* the part of a w × h picture that belongs to player i, counted from the top left: [x, y, width, height] */
+function splitBox(i, w, h) {
+  if (OPT.quer) { const H = Math.floor(h / 2); return i === 1 ? [0, 0, w, H] : [0, H, w, h - H]; }
+  const L = Math.floor(w / 2); return i === 1 ? [0, 0, L, h] : [L, 0, w - L, h];
+}
+function splitShow() { document.body.classList.toggle('quer', !!OPT.quer); for (const b of $('o-split').children) { const on = (b.dataset.split === '1') === !!OPT.quer; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
+function splitSet(q) { OPT.quer = q; saveOpt(); splitShow(); resize(); }
 const coopNear = (x, y, d) => CO.on && hyp(x - PL2.x, y - PL2.y) <= d;
 function coopPad() { const l = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of l) if (g && g.connected && g.index === CO.idx) return g; return null; }
 function coopSwap() { const t = PL; PL = PL2; PL2 = t; for (const k of P2KEYS) { const v = G[k]; G[k] = P2S[k]; P2S[k] = v; } }
@@ -8185,7 +8274,7 @@ function coopHud() {
   const ar = document.getElementById('arrow-p2'), tg = P2S.gps, R = tg && (rt.nav && rt.nav.tg === tg ? rt.nav : rt.taxi && rt.taxi.tg === tg ? rt.taxi : rt.snow);
   if (!tg || OPT.pro) { ar.hidden = true; return; }
   _v3.set(tg.x, 0, -tg.y).project(CO.cam); const v = _v3, off = Math.abs(v.x) > .92 || Math.abs(v.y) > .86 || v.z > 1; ar.hidden = !off;
-  if (off) { let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m; const hw = innerWidth / 2; ar.style.transform = 'translate(' + (hw + (dx * .5 + .5) * hw) + 'px,' + ((-dy * .5 + .5) * innerHeight) + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; ar.style.color = '#' + ((R && R.col) || P2COL).toString(16).padStart(6, '0'); }
+  if (off) { let dx = v.x, dy = v.y; if (v.z > 1) { dx = -dx; dy = -dy; } const m = Math.max(Math.abs(dx) / .9, Math.abs(dy) / .8) || 1; dx /= m; dy /= m; const [bx, by, bw, bh] = splitBox(2, innerWidth, innerHeight); ar.style.transform = 'translate(' + (bx + (dx * .5 + .5) * bw) + 'px,' + (by + (-dy * .5 + .5) * bh) + 'px) rotate(' + Math.atan2(-dy, dx) + 'rad)'; ar.style.color = '#' + ((R && R.col) || P2COL).toString(16).padStart(6, '0'); }
 }
 /* player two's camera: the street camera behind the car, as player one's default */
 function coopCam(dt) {
@@ -8199,28 +8288,26 @@ function coopCam(dt) {
   C.top = C.top + (top - C.top) * Math.min(1, dt * (top < C.top ? 8 : 2));
   cam.position.set(PL2.x - cx * C.cd, Math.min(1.4 + R * Math.sin(el), C.top), -(PL2.y - cy * C.cd)); cam.lookAt(PL2.x + cx * 7, 1.3, -(PL2.y + cy * 7));
 }
-/* one picture, or two halves side by side. Layers: 1 waving passengers, 2 and 3 the navi lines of player one and two, 4 and 5 their destinations and deliveries */
-const _coopV = new THREE.Vector2();
+/* one picture, or two halves, side by side or one above the other. Layers: 1 waving passengers, 2 and 3 the navi lines of player one and two, 4 and 5 their destinations and deliveries */
+const _coopV = new THREE.Vector2(), QUERZOOM = 1.25;          // a strip is very wide: a little closer, or the edges get stretched and the car tiny
 function coopRender() {
   { const g = (renderer.shadowMap.enabled ? 1 : 0) + (moon.castShadow ? 2 : 0) + (GAR_UI.room && GAR_UI.room.visible ? 4 : 0); if (g !== FAST.sig) { FAST.sig = g; FAST.stamp++; } }
   const split = coopSplit();
   if (split !== CO.split) { CO.split = split; document.body.classList.toggle('coop', split); $('p2layer').hidden = !split; if (!split) $('arrow-p2').hidden = true; resize(); }
   if (DG.on) { if (AA.fb) aaOff(); dgRender(); return; }          // the garage for two draws by itself, straight onto the canvas
-  const sz = renderer.getSize(_coopV), w = sz.x, h = sz.y, asp = split ? (w / 2) / h : w / h; { const q = renderer.getPixelRatio() / 2; MARK.px.value.set((split ? w / 2 : w) * q, h * q); }
-  if (Math.abs(camera.aspect - asp) > 1e-4) { camera.aspect = asp; camera.updateProjectionMatrix(); }
+  const sz = renderer.getSize(_coopV), w = sz.x, h = sz.y, [, , bw, bh] = split ? splitBox(1, w, h) : [0, 0, w, h], asp = bw / bh, zm = split && OPT.quer ? QUERZOOM : 1; { const q = renderer.getPixelRatio() / 2; MARK.px.value.set(bw * q, bh * q); }
+  if (Math.abs(camera.aspect - asp) > 1e-4 || camera.zoom !== zm) { camera.aspect = asp; camera.zoom = zm; camera.updateProjectionMatrix(); }
   for (const k in GPSM) { const l = k.endsWith('2') ? 3 : 2; GPSM[k].mesh.layers.set(l); GPSM[k].up.layers.set(l); }
   if (SHARP.on) {                                   // phone: smooth edges as far as the step in use asks for them
     if (SHARP.L[SHARP.lv][1] && AA.ok) { const gl = renderer.getContext(), bw = gl.drawingBufferWidth, bh = gl.drawingBufferHeight; if (AA.w !== bw || AA.h !== bh) aaOn(bw, bh); } else if (AA.fb) aaOff();
   }
   if (!split) { camera.layers.mask = 1 | 2 | 4 | 16 | 32; sqTick([camera]); renderer.render(scene, camera); }
   else {
-    if (Math.abs(CO.cam.aspect - asp) > 1e-4) { CO.cam.aspect = asp; CO.cam.updateProjectionMatrix(); }
+    if (Math.abs(CO.cam.aspect - asp) > 1e-4 || CO.cam.zoom !== zm) { CO.cam.aspect = asp; CO.cam.zoom = zm; CO.cam.updateProjectionMatrix(); }
     sqTick([camera, CO.cam]);
     camera.layers.mask = 1 | (G.fare ? 0 : 2) | 4 | 16; CO.cam.layers.mask = 1 | (P2S.fare ? 0 : 2) | 8 | 32;
-    const L = Math.floor(w / 2);
     renderer.setScissorTest(true);
-    renderer.setViewport(0, 0, L, h); renderer.setScissor(0, 0, L, h); renderer.render(scene, camera);
-    renderer.setViewport(L, 0, w - L, h); renderer.setScissor(L, 0, w - L, h); renderer.render(scene, CO.cam);
+    for (const i of [1, 2]) { const [x, y, W2, H2] = splitBox(i, w, h), b = h - y - H2; renderer.setViewport(x, b, W2, H2); renderer.setScissor(x, b, W2, H2); renderer.render(scene, i === 1 ? camera : CO.cam); }
     renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
   }
   if (AA.fb && !aaShow()) { aaOff(true); coopRender(); }          // nothing arrived: never again on this phone, and this picture once more the plain way
@@ -8286,7 +8373,8 @@ function coopRaceTick(dt) {
   if (p1 || p2) {
     const w = p1 && (!p2 || d1 <= d2) ? 1 : 2; CO.wins = CO.wins || [0, 0, 0]; CO.wins[w]++;
     const txt = 'Spieler ' + w + ' gewinnt das Wettrennen! Stand ' + CO.wins[1] + ' : ' + CO.wins[2];
-    sfx('cash'); coopRaceEnd(null); toast(txt, 'good'); asP2(() => toast(txt, w === 2 ? 'good' : '')); return;
+    const won = () => winShow({ sub: 'Stand ' + CO.wins[1] + ' : ' + CO.wins[2] });
+    coopRaceEnd(null); if (w === 1) { won(); asP2(() => toast(txt)); } else { asP2(won); toast(txt); } return;
   }
   if (R.t > 300) coopRaceEnd('Wettrennen: Zeit um, keiner da. Unentschieden.');
 }
@@ -8379,7 +8467,7 @@ function budLeave() {
    The garage code knows one player. For player two his garage, car model and panel are swapped in (asG), and $() finds the copy of the
    panel with the p2- ids. Each half has its own frame for the chosen button (.pf), because the page has only one real focus.
    With one controller it belongs to player two; player one takes the keyboard or the mouse. */
-const DG = { on: false, s: null, ready: {}, f: {}, pad: {}, leave: false, t: 0, top: .3 };
+const DG = { on: false, s: null, ready: {}, f: {}, pad: {}, leave: false, t: 0, top: .3, left: .42 };
 /* who holds which controller, [-, player one, player two]: used here and at the start of the race */
 function dgPads() {
   const l = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected).sort((a, b) => (b.mapping === 'standard') - (a.mapping === 'standard') || a.index - b.index);
@@ -8390,7 +8478,7 @@ function asG(i, fn) {
   if (!DG.on || i !== 2 || CTX2) return fn();
   dgSwap(); CTX2 = true; try { return fn(); } finally { dgSwap(); CTX2 = false; }
 }
-const dgAt = e => DG.on && e.clientX > innerWidth / 2 ? 2 : 1;
+const dgAt = e => DG.on && (OPT.quer ? e.clientY > innerHeight / 2 : e.clientX > innerWidth / 2) ? 2 : 1;
 function dgOpen() {
   if (!GAR_UI.room) buildGarageRoom();
   if (!$('p2-garage')) {
@@ -8460,12 +8548,12 @@ function dgPoll(dt) {
 function dgFrame(dt) { for (const i of [1, 2]) asG(i, () => garageFrame(dt)); }
 /* one hall, two pictures: for each half only that player's car stands in it */
 function dgRender() {
-  const sz = renderer.getSize(_coopV), w = sz.x, h = sz.y, L = Math.floor(w / 2), top = Math.round(h * DG.top);
-  document.documentElement.style.setProperty('--gtop', top + 'px'); camera.layers.mask = 1; renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.setScissorTest(true);
+  const sz = renderer.getSize(_coopV), w = sz.x, h = sz.y, top = Math.round(h * DG.top), left = Math.round(w * DG.left); camera.zoom = 1;
+  document.documentElement.style.setProperty('--gtop', top + 'px'); document.documentElement.style.setProperty('--gleft', left + 'px'); camera.layers.mask = 1; renderer.setViewport(0, 0, w, h); renderer.clear(); renderer.setScissorTest(true);
   for (const i of [1, 2]) asG(i, () => {
-    const o = DG.s.PLG, vis = o.visible, x = i === 1 ? 0 : L, wd = i === 1 ? L : w - L; o.visible = false;
-    camera.aspect = wd / top; camera.updateProjectionMatrix(); garageFrame(0); if (i === 1) sqTick([camera]);
-    renderer.setViewport(x, h - top, wd, top); renderer.setScissor(x, h - top, wd, top); renderer.render(scene, camera); o.visible = vis;
+    const o = DG.s.PLG, vis = o.visible, [x, y, bw, bh] = splitBox(i, w, h), wd = OPT.quer ? left : bw, hg = OPT.quer ? bh : top, b = h - y - hg; o.visible = false;          // the car on top of the panel, or left of it
+    camera.aspect = wd / hg; camera.updateProjectionMatrix(); garageFrame(0); if (i === 1) sqTick([camera]);
+    renderer.setViewport(x, b, wd, hg); renderer.setScissor(x, b, wd, hg); renderer.render(scene, camera); o.visible = vis;
   });
   renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
 }
@@ -8680,7 +8768,8 @@ function rmDone(R, i) {
   const q = R.pl[i], box = $('rm-done' + i); if (!q || !q.done) { box.hidden = true; return; }
   const times = [1, 2].map(k => R.pl[k] && R.pl[k].done).concat([R.opp && R.opp.done]).filter(t => t), place = times.filter(t => t < q.done).length + 1;
   const o = R.pl[i === 1 ? 2 : 1], rest = o && !o.done ? 'Spieler ' + (i === 1 ? 2 : 1) + ' fährt noch · Tor ' + Math.min(o.gi + 1, R.gates.length) + '/' + R.gates.length : '';
-  setT(box.querySelector('.rd-p'), 'Platz ' + place + ' · ' + rmTime(q.done)); setT(box.querySelector('.rd-s'), rest); box.hidden = false;
+  setT(box.querySelector('.rd-p'), 'Platz ' + place + ' · ' + rmTime(q.done)); setT(box.querySelector('.rd-s'), rest); setT(box.querySelector('.rd-h'), place === 1 ? 'Gewonnen!' : 'Im Ziel');
+  if (box.hidden && place === 1) { winBurst(i); sfx('win', 0); } box.hidden = false;
 }
 const rmDoneOff = () => { $('rm-done1').hidden = true; $('rm-done2').hidden = true; };
 function rmFinish() {
@@ -8691,12 +8780,13 @@ function rmFinish() {
   list.sort((a, b) => a.t - b.t); all[id] = list.slice(0, 20); try { localStorage.setItem(RM_TIMES_KEY, JSON.stringify(all)); } catch (e) { }
   rows.sort((a, b) => (a.t || 1e9) - (b.t || 1e9));
   const win = rows[0], rec = marks.length && all[id][0] && marks.includes(all[id][0]);
-  $('rr-h').textContent = rec ? 'Streckenrekord!' : win && win.t ? win.n + ' gewinnt' : 'Zeit um'; $('rr-sub').textContent = R.cfg.track.n;
+  const beat = R.opp && !R.pl[2] && R.pl[1].done && win.t === R.pl[1].done;          // alone against the computer
+  $('rr-h').textContent = rec ? 'Streckenrekord!' : beat ? 'Gewonnen!' : win && win.t ? win.n + ' gewinnt' : 'Zeit um'; $('rr-sub').textContent = R.cfg.track.n;
   const el = $('rr-list'); el.textContent = '';
   rows.forEach((r, k) => { const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'), c = document.createElement('td'); a.textContent = (k + 1) + '.'; b.textContent = r.n + ' · ' + (CARS[r.car] ? CARS[r.car].n : r.car); c.textContent = r.t ? rmTime(r.t) : 'nicht im Ziel'; tr.append(a, b, c); el.append(tr); });
   rmBestRows($('rr-best'), all[id], marks[0]);
   $('rr-gh').hidden = true; if (R.pl[1] && R.pl[1].done && R.cfg.mode !== 'duo') ghSave(R, R.pl[1].done); ghDone(R);
-  sfx(rec ? 'cash' : 'good'); G.mode = 'end'; G.freeze = 0; setTask(''); $('hud').hidden = true; rmDoneOff(); $('rmres').hidden = false;
+  if (rec || beat) { winBurst(0); sfx('win', 0); } else if (!WIN.raf) sfx('good'); G.mode = 'end'; G.freeze = 0; setTask(''); $('hud').hidden = true; rmDoneOff(); $('rmres').hidden = false;
 }
 function rmQuit() {
   const R = G.rm; if (!R) return;
@@ -9424,7 +9514,7 @@ function duelStop(why) {
 }
 function duelEnd(won, p) {
   const rc = DUEL.rc, n = p ? p.n : 'Der andere';
-  if (won) { G.money += rc.bet; toast('Rennen gewonnen! ' + eur0(rc.bet) + ' von ' + n + '.', 'good'); sfx('good'); } else { G.money = Math.max(0, G.money - rc.bet); toast(n + ' war zuerst am Ziel. ' + eur0(rc.bet) + ' weg.', 'bad'); sfx('bad'); }
+  if (won) { G.money += rc.bet; winShow({ eur: rc.bet, sub: 'von ' + n }); } else { G.money = Math.max(0, G.money - rc.bet); toast(n + ' war zuerst am Ziel. ' + eur0(rc.bet) + ' weg.', 'bad'); sfx('bad'); }
   duelStop('');
 }
 function duelTick() {
@@ -10305,7 +10395,7 @@ function talk(who, lines, done) {
   if (G.mode !== 'talk') TALK.prev = G.mode;
   TALK.q = lines; TALK.i = 0; TALK.n = 0; TALK.shown = -1; TALK.who = who; TALK.done = done || null; G.mode = 'talk';
   for (const k in KEY) KEY[k] = false;
-  $('talk').hidden = false; document.body.classList.add('talking'); $('talk-name').textContent = (CHARS[who] || CHARS.kalle).n; drawFace($('talk-face'), who); $('talk-text').textContent = ''; sfx('ring');
+  $('talk').hidden = false; document.body.classList.add('talking'); $('talk-name').textContent = (CHARS[who] || CHARS.kalle).n; drawFace($('talk-face'), who); $('talk-text').textContent = ''; if (!WIN.raf) sfx('ring');          // not into the fanfare
 }
 function talkNext() {
   if (!TALK.q) return; const line = TALK.q[TALK.i];
@@ -10761,11 +10851,11 @@ function endRace(win, msg, silent) {
   G.stats.races++;
   if (rc.sp) {
     const sp = rc.sp;
-    if (win) { sfx('good'); pop('GEWONNEN', 'plus'); P.sp[sp.id] = 1; P.wins++; G.stats.raceWin++; jobDone('sp', 0); talk(sp.ch, sp.win, () => { sp.give(); if (!sp.xmas) toast('Gewonnen: ' + sp.prize + '.', 'good'); if (!sp.base && !sp.xmas) revBossRace(sp.ch); saveGame(); }); }
+    if (win) { winShow({ big: sp.xmas ? '' : sp.prize.split(':')[0], sub: 'gegen ' + vsName(rc) }); P.sp[sp.id] = 1; P.wins++; G.stats.raceWin++; jobDone('sp', 0); talk(sp.ch, sp.win, () => { sp.give(); if (!sp.xmas) toast('Gewonnen: ' + sp.prize + '.', 'good'); if (!sp.base && !sp.xmas) revBossRace(sp.ch); saveGame(); }); }
     else { sfx('bad'); laufEnd('Rennen verloren.'); talk(sp.ch, [sp.lose, rc.mate0 < rc.mateMax && rc.rule !== 'noturbo' ? mateTip(rc) : pick(['Kleiner Tipp: Fahr mal in die Garage und schraub an deiner Karre. Motor, Reifen, Turbo-Mate. So gewinnst du gegen mich nie.', 'Weißte, woran’s liegt? An der Kiste. Ab in die Garage, Tuning, dann reden wir weiter.', 'Mit dem Serienmotor? Echt jetzt? Geh mal in die Garage, bevor du wiederkommst.'])]); }                 // one try a night: the marker is back tomorrow
     return;
   }
-  if (win) { P.wins++; G.stats.raceWin++; G.stats.raceEur += rc.stake; earn(rc.stake * 2, 'Rennen gewonnen!'); jobDone('race', rc.stake); revRacer(rc.R); pop('GEWONNEN', 'plus'); say(rc.opp.x, rc.opp.y, pick(['Glück jehabt!', 'Revanche!', 'Nich schlecht, Taxi.'])); }
+  if (win) { P.wins++; G.stats.raceWin++; G.stats.raceEur += rc.stake; G.money += rc.stake * 2; winShow({ eur: rc.stake, sub: 'gegen ' + vsName(rc) + (rc.stake ? ' · Einsatz zurück' : '') }); jobDone('race', rc.stake); revRacer(rc.R); say(rc.opp.x, rc.opp.y, pick(['Glück jehabt!', 'Revanche!', 'Nich schlecht, Taxi.'])); }
   else { G.stats.raceEur -= rc.stake; sfx('bad'); laufEnd('Rennen verloren.'); toast((msg || 'Verloren.') + (rc.stake ? ' ' + eur0(rc.stake) + ' Einsatz weg.' : ''), 'bad'); if (rc.mate0 < rc.mateMax) { say(PL.x, PL.y, '„Mit halbleerem Becherhalter? Na dann.“'); setTimeout(() => toast('Tipp: ' + mateTip(rc)), 2500); } else { say(PL.x, PL.y, pick(['„Schraub mal an deiner Karre, Alter. Garage, Tuning.“', '„Mit der Kiste? Ab in die Garage!“'])); setTimeout(() => toast('Tipp: In der Garage unter „Tuning“ wird dein Auto schneller und griffiger.'), 2500); } }
 }
 
