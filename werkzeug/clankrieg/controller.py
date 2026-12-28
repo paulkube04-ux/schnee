@@ -56,14 +56,10 @@ body.ck-map #ck-chip { top: 54px; } body.ck-map > #toasts { top: 94px !important
 body.ck-over .screen { backdrop-filter: none; }
 #start-why { margin: 6px 0 0;""")
 
-# menus on the controller: messages in the menu, folded lines, the right stick scrolls, and text fields (see ckText in controller.js)
-rep('<button type="button" id="p-opts">', '<button type="button" id="p-inbox" hidden>Nachrichten</button><button type="button" id="p-opts">')
-rep("$('p-skip').hidden = !tutBusy(); $('p-end').hidden", "$('p-inbox').hidden = TCH.on && !PAD.act; $('p-inbox').textContent = 'Nachrichten' + (G.unread ? ' (' + G.unread + ' neu)' : ''); $('p-skip').hidden = !tutBusy(); $('p-end').hidden")
-rep("  $('p-coopcar').onclick = () => coopCarNext();", "  $('p-coopcar').onclick = () => coopCarNext(); $('p-inbox').onclick = () => { setPause(false); openInbox(); };          // a phone has its own button for the messages, keyboard and controller find them here")
-rep("body.padui button:focus, body.padui input[type=range]:focus {", "body.padui button:focus, body.padui summary:focus, body.padui a:focus, body.padui textarea:focus, body.padui input:focus {")
-rep("querySelectorAll('button, input[type=range], input[type=checkbox], select')", "querySelectorAll('button, summary, a[href], input, textarea, select')")
-rep("        else if (step) navMove(step === 'l'", "        else if (ry && padScroll(root, ry * 900 * dt)) { }\n        else if (step) navMove(step === 'l'")
-rep("(el.tagName === 'BUTTON' || el.type === 'checkbox')) { PAD.focus = descr(el); el.click(); }", "ckText(el)) { PAD.focus = descr(el); ckType(el); } else if (el && root.contains(el) && (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY' || el.tagName === 'A' || el.type === 'checkbox')) { PAD.focus = descr(el); el.click(); }")
+# menus on the controller: links and text fields (see ckText in controller.js); messages in the menu, folded lines and scrolling come with the game itself
+rep("body.padui button:focus, body.padui summary:focus, body.padui input[type=range]:focus {", "body.padui button:focus, body.padui summary:focus, body.padui a:focus, body.padui textarea:focus, body.padui input:focus {")
+rep("querySelectorAll('button, summary, input[type=range], input[type=checkbox], select')", "querySelectorAll('button, summary, a[href], input, textarea, select')")
+rep("(el.tagName === 'BUTTON' || el.tagName === 'SUMMARY' || el.type === 'checkbox')) { PAD.focus = descr(el); el.click(); }", "ckText(el)) { PAD.focus = descr(el); ckType(el); } else if (el && root.contains(el) && (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY' || el.tagName === 'A' || el.type === 'checkbox')) { PAD.focus = descr(el); el.click(); }")
 
 # the keyboard on the screen, for text fields on a controller
 rep('<div id="talk"', """<div id="ck-kb" class="screen" hidden><div class="pbox"><div class="lab" id="ck-kb-t"></div><div id="ck-kb-v"></div><div id="ck-kb-k"></div>

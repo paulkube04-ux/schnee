@@ -14031,7 +14031,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '6c7664607518';
+const FS_BUILD = '444b74269228';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
@@ -14698,6 +14698,11 @@ function navStep(step, items, cur) {
   else if (sw) { const dir = step === 'd' ? 1 : -1; do j += dir; while (items[j] && items[j].closest('.g-sw') === sw); }
   else if (step === 'd' || step === 'r') j = i + 1; else j = i - 1;
   return items[j] || null;
+}
+/* the right stick scrolls a long window: without it everything between two buttons could not be read on a controller */
+function padScroll(root, d) {
+  const box = [root, ...root.querySelectorAll('.pbox, .cbox, [data-scroll]')].find(el => el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY)); if (!box) return false;
+  box.scrollTop += d; return true;
 }
 function padBack() {
   if (!$('ck-kb').hidden) return ckTypeEnd();
