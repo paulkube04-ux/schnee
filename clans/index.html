@@ -9172,7 +9172,7 @@ function netSbMsg(ev, id, b, near) {
   }
   p.heard = performance.now(); if (near) p.loc = p.heard;
   if (ev === 's') netMsg({ t: 's', id, d: b.d, r: b.r, near, c: b.c, j: b.j, h: b.h });
-  else if (ev === 'me') netPeer({ id, n: p.n, c: b.c, p: b.p }, true);
+  else if (ev === 'me') netPeer({ id, n: p.n, c: b.c, p: b.p, o: b.o, l: b.l, r: b.r, x: b.x }, true);
   else if (ev === 'e') { if (b.k === 'horn') netMsg({ t: 'e', id, k: 'horn' }); else if (b.k === 'hit') rvkLive(p, String(b.e)); else duelMsg(p, b); }
 }
 /* <netz-gleiten> ---- smooth and without delay -----------------------------------------------------------------------
@@ -9277,22 +9277,42 @@ function netMsg(m) {
   else if (m.t === 'e') { const p = NET.peers.get(m.id); if (p && m.k === 'horn' && p.g.visible && hyp(p.x - PL.x, p.y - PL.y) < 90) sfx('horn', clamp(1 - hyp(p.x - PL.x, p.y - PL.y) / 90, .15, 1)); }
   else if (m.t === 'full') { NET.full = true; toast('Der Raum ' + NET.room + ' ist voll.', 'bad'); }
 }
+/* what my car looks like, for the others: paint, level of looks (wing, stripes, underglow), colour of the glow, what sits on the roof, taxi sign off */
+function netLook() { const t = GAR.cur, g = GAR; return { n: CL.name || rekName(), c: t, p: g.paint && g.paint[t] != null ? g.paint[t] : CARS[t].col, o: g.lv[t] ? g.lv[t].optik | 0 : 0, l: g.neon ? g.neon[t] | 0 : 0, r: CARS[t].rent ? '' : g.top || '', x: taxiOff() ? 1 : 0 }; }
+/* lamps, signs and everything bolted on, like on the owner's own screen (buildPlayerCar) */
+function netDress(g, t, paint, k) {
+  const S = SHAPE[t], hw = S.Wd / 2, hx = S.L / 2 + .01, z = hw - .33, w = [1, 1, 1], two = (x, y, sz, a, b, c) => new MB().box(x, y, sz, a, b, c, w).box(x, y, -sz, a, b, c, w).build();
+  const add = (geo, m) => { const q = new THREE.Mesh(geo, m); g.add(q); return q; }, flat = c => new THREE.MeshBasicMaterial({ color: c });
+  add(t === 'roller' ? new MB().box(.98, 1.2, 0, .04, .2, .2, w).build() : t === 'schlitten' ? two(.1, .68, .62, .12, .18, .12) : two(hx, S.ly, z, .08, .2, .44), M_HEAD);
+  g.userData.tail = add(t === 'roller' ? new MB().box(-1, .66, 0, .04, .08, .16, w).build() : t === 'schlitten' ? two(-2.38, .62, .5, .04, .1, .14) : two(-hx, S.ly + .04, z, .08, .2, .44), M_TAIL);
+  if (M_CONE) { const c = add(coneGeo(), M_CONE); c.position.x = S.L / 2 - 2.3; c.renderOrder = 3; }
+  if (t === 'stromer') add(new MB().box(hx, S.ly + .12, 0, .06, .05, S.Wd - .5, w).build(), M_HEAD);
+  if (t === 'schlitten') add(new THREE.BoxGeometry(.12, .12, .12), flat(0xff2020)).position.set(2.4, 1.46, .38);
+  if (t === 'taxi' && !k.x) add(new THREE.BoxGeometry(.5, .24, 1), flat(0xffd21f)).position.set(S.rx + .4, S.rt + .16, 0);
+  if (t === 'miles') { add(new THREE.BoxGeometry(.9, .03, 1.1), flat(0x1fd6c0)).position.set(S.rx, S.rt + .065, 0); for (const sg of [1, -1]) add(new THREE.BoxGeometry(1.3, .2, .03), flat(0x1fd6c0)).position.set(-.15, .62, sg * (hw + .012)); }
+  carExtras(g, t, { optik: k.o }, paint, k.l, k.r);
+}
+/* a small lean on slopes, and brake lights when he slows down: seen from how his speed changes */
+function netBody(p, dt) {
+  if (p.zs === undefined) p.zs = p.da = p.vz = 0; tiltCar(p.g, p); const v = p.vx * Math.cos(p.a) + p.vy * Math.sin(p.a), t = p.g.userData.tail; p.acc = (p.acc || 0) + ((v - (p.v0 === undefined ? v : p.v0)) / Math.max(dt, .008) - (p.acc || 0)) * clamp(dt * 9, 0, 1); p.v0 = v;
+  if (t) t.material = p.acc < -5 && v > 1 ? M_TAILB : M_TAIL;
+}
 /* somebody is new, or has changed car or paint: (re)build his car with a ring in his colour and his name above it */
 function netPeer(o, quiet) {
   const id = o.id | 0; if (!id || id === NET.id) return;
-  const car = SHAPE[o.c] && CARS[o.c] ? o.c : 'taxi', paint = o.p >= 0 ? o.p : CARS[car].col, n = String(o.n || 'Fahrer ' + id).slice(0, 20);
+  const car = SHAPE[o.c] && CARS[o.c] ? o.c : 'taxi', paint = o.p >= 0 ? o.p : CARS[car].col, n = String(o.n || 'Fahrer ' + id).slice(0, 20), look = { o: clamp(o.o | 0, 0, 3), l: clamp(o.l | 0, 0, NEONS.length - 1), r: TOPS.some(q => q.id === o.r) ? o.r : '', x: o.x ? 1 : 0 }, lk = JSON.stringify(look);
   let p = NET.peers.get(id); const fresh = !p;
   if (!p) { p = { id, q: [], x: 0, y: 0, a: 0, vx: 0, vy: 0, z: 0, g: null }; NET.peers.set(id, p); }
-  if (p.g && p.c === car && p.p === paint && p.n === n) return;
-  Object.assign(p, { n, c: car, p: paint }); const cs = carStats(car, { motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 });
+  if (p.g && p.c === car && p.p === paint && p.n === n && p.lk === lk) return;
+  Object.assign(p, { n, c: car, p: paint, lk }); const cs = carStats(car, { motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 });
   Object.assign(p, { mass: cs.mass, cl: car === 'roller' ? .5 : clamp(cs.L / 2 - 1.05, .85, 1.6), cr: car === 'roller' ? .5 : cs.L > 5 ? 1.08 : 1.0 });
   const was = p.g ? p.g.visible : false; if (p.g) scene.remove(p.g);
-  const g = carMesh(car, paint), col = netCol(id), S = SHAPE[car];
+  const g = carMesh(car, paint), col = netCol(id), S = SHAPE[car]; netDress(g, car, paint, look); g.scale.setScalar(1.1);          // as big as he sees himself
   const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .55, depthWrite: false })); ring.scale.setScalar(3.3); ring.position.y = .3; ring.renderOrder = 9; g.add(ring);
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c2 = cv.getContext('2d');
   fsTag(c2, n, col);
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, fog: false, sizeAttenuation: false })); tag.scale.set(.2, .05, 1);          // the same size on screen near and far, so a name is readable down the street and never fills the picture
-  tag.position.y = (S.rt || 1.5) + 1.7; tag.renderOrder = 10; g.add(tag);
+  tag.position.y = (S.rt || 1.5) + (look.r ? 2.6 : 1.7); tag.renderOrder = 10; g.add(tag);
   g.visible = was; p.g = g; scene.add(g);
   if (fresh && !quiet) toast(n + ' fährt jetzt mit.', 'good'); netChip();
 }
@@ -9465,7 +9485,7 @@ function netFrame(dt) {
   const play = netOut(), still = play && G.mode !== 'play' && !dlgLive(), show = G.live && G.mode !== 'title' && G.mode !== 'garage' && G.mode !== 'end', now = performance.now();
   if (play) {
     netTell(still);
-    NET.meT -= dt; if (NET.meT <= 0 && GAR) { NET.meT = 1; const t = GAR.cur, paint = GAR.paint && GAR.paint[t] != null ? GAR.paint[t] : CARS[t].col, n = (CL.name || rekName()), key = n + '|' + t + '|' + paint; if (key !== NET.me) { NET.me = key; netSend({ t: 'me', n, c: t, p: paint }); } }
+    NET.meT -= dt; if (NET.meT <= 0 && GAR) { NET.meT = 1; const me = netLook(), key = JSON.stringify(me); if (key !== NET.me || (NET.peers.size && now - (NET.meL || 0) > 20000)) { NET.me = key; NET.meL = now; netSend(Object.assign({ t: 'me' }, me)); } }          // again every now and then, in case somebody missed it
   }
   for (const p of NET.peers.values()) {
     const q = p.q, last = q[q.length - 1];
@@ -9477,7 +9497,7 @@ function netFrame(dt) {
       const x = p.x, y = p.y, vx = p.vx, vy = p.vy, mine = hyp(PL.vx, PL.vy), imp = carCar(PL, p); p.x = x; p.y = y; p.vx = vx; p.vy = vy;          // I give way on my screen, he does on his: where he really is, only he decides
       if (imp > 4.5 && G.t > NET.bump) { NET.bump = G.t + .4; sparks((PL.x + x) / 2, (PL.y + y) / 2, 6); sfx('crash', clamp(imp / 14, .2, .7)); rumble(.5, .5, 160); if (NET.sb && imp > 6 && hyp(vx, vy) > mine + 2) duelRobbed(p); else if (NET.sb && G.rvk && imp > 6 && mine > hyp(vx, vy) + 2 && now > (p.ramT || 0)) { p.ramT = now + 2500; netSend({ t: 'e', k: 'ram', to: p.id }); } }
     }
-    place(p.g, p.x, p.y, p.a, p.z); p.g.visible = true; netCopsShow(p, true);
+    place(p.g, p.x, p.y, p.a, p.z); netBody(p, dt); p.g.visible = true; netCopsShow(p, true);
   }
 }
 /* whoever is after me goes out with my position, so the others see who I am running from: up to three police cars and up to three
@@ -13341,7 +13361,7 @@ function rkPanel(add, btn) {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = 'ee0cc76dda9a';
+const FS_BUILD = '78bd6dd7afd0';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */

@@ -88,12 +88,15 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   Uhr, Verkehr und Polizei weiter, das Auto rollt aus. Wird man dort angehalten, geht das Fenster darüber zu (`ckShut`). In der Werkstatt läuft
   nur die Uhr, und mit Verfolgern kommt man nicht hinein. `dlgLive()` ist jetzt für all das wahr, `netOut()` kennt auch die Nachrichten.
 - `test-controller.js`: prüft das mit nachgestelltem Controller, zwei Teile (`rennen`, `zeit`), die gleichzeitig laufen können.
-- `basis.html`: die Vorlage, aus der `bauen.py` baut, solange sie da ist. Sie ist `online/index.html` aus main plus die Änderungen der
-  Zweige „flüssige Mitspieler“ (PR 79) und „Controller und Zeit“ (PR 80), die für `online/` selbst noch nicht freigegeben sind
+- `basis.html`: die Vorlage, aus der `bauen.py` baut, solange sie da ist. Sie ist `online/index.html` aus main plus die Änderungen des
+  Zweigs „Controller und Zeit“ (PR 80), die für `online/` selbst noch nicht freigegeben sind
   (freigegeben war nur der Clankrieg). Neu erzeugen: `git merge-file basis.html <online aus main> <online aus dem Zweig>` je Zweig.
-  Sind beide PRs in main, `basis.html` löschen, dann baut `bauen.py` wieder direkt aus `online/index.html`.
+  Ist PR 80 in main, `basis.html` löschen, dann baut `bauen.py` wieder direkt aus `online/index.html`.
 - Tagesauftrag, Flamme und Clan-Aufgabe (auch in `feinschliff.js`): In einer Clan-Nacht ist das Schichtziel der Auftrag des Tages (für alle
   derselbe, gilt bis Mitternacht Berliner Zeit, 150 €). Jeder geschaffte Tag in Folge lässt die Flamme wachsen und bringt dem Clan Punkte.
   Clan-Aufgabe der Woche: zusammen 5 Reviere holen, zum Wackeln bringen oder verteidigen, dann 400 € für jeden. Der Server-Teil dazu ist
   `supabase-clankrieg-aufgabe.sql` (zwei Spalten, Funktionen `ck_tag` und `ck_aufgabe`), einmal nach `supabase-clankrieg.sql` ausführen.
   Solange er fehlt, zählt das Gerät die Flamme selbst und die Clan-Aufgabe bleibt unsichtbar.
+- Flüssige Mitspieler: Der Code steht in `online/index.html` (Block `<netz-gleiten>` und `netPos`/`netTell` dahinter), hier hängen nur Verfolger,
+  Störsender und „steht im Menü“ daran. Rechentest ohne Browser: `node werkzeug/revierkampf/test-fluessig.js .` (Rucke, Abstand zur echten Stelle,
+  Meldungen je Sekunde, vorher und jetzt). Eine Leitung wie in echt für die Browser-Tests: `VERZUG=60,60 node supabase-ersatz.js`.
