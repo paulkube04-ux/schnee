@@ -38,3 +38,10 @@ Im Spiel baut `fenceRun()` daraus Zäune und Hecken, die beim Durchfahren umfall
 * `kiez.py` übernimmt alle drei; danach immer `../farben/uebernehmen.py`, `../farben/putz.py` und `../farben/waende.py`.
 * `../parks/parks.py` schreibt direkt in `kiez.json` (`pk`): fehlende Parkbäume, Plätze, Wiesen, Wege und Hecken, siehe `../parks/LIESMICH.md`. `kiez.py` lässt den Schlüssel stehen.
 * `../haeuser/fugen.py` schreibt direkt in `kiez.json` (`fugen`): geschlossene Spalten zwischen zwei Häusern, `[Haus, Höhe dm, Umriss, offene Seiten]`. Im Spiel am Ende von `buildHouses()`.
+
+## Ampeln (2026-12-28)
+
+`ampel.py` holt Ampelmasten und Richtungspfeile aus der `strassenbefahrung` (`at_mast_lsa`, `an_fahrbahnmarkierung_piktogramm`) und schreibt direkt in `kiez.json` (`ampel`: `m` Masten, `p` Pfeile, Aufbau im Kopf der Datei). `kiez.py` lässt den Schlüssel stehen.
+Im Spiel verteilt `buildSignals()` sie auf die Zufahrten der Ampelkreuzungen aus `map.json`, `signalMeshes()` baut Masten, Bögen und Lampen, `lampState()` sagt, was sie zeigen.
+Echt sind: welche Zufahrt einen Bogen, einen geraden Ausleger oder nur einen Pfosten hat, und die Pfeile auf der Fahrbahn. Angenommen: gerader Ausleger an Hauptstraßen in Mitte (dort fehlt die Mastart), und ein Linksabbieger-Signal überall dort, wo eine echte Linksabbiegerspur und ein Ausleger zusammenkommen.
+Der Pfeil schaltet gleich mit dem Geradeaus-Signal, weil Verkehr und Bußgeld im Spiel nur zwei Phasen kennen.
