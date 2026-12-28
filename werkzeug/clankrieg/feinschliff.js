@@ -91,6 +91,8 @@ function fsLine(l) {
     case 'rekord': return RK_N[l.ecke] ? l.wer + ' fährt Rekord ' + RK_N[l.ecke].in + ': ' + efT(l.wert / 100) + '.' : '';
     case 'haelt': return l.wer + ' verteidigt ' + n + (l.ziel ? ' gegen ' + l.ziel : '') + '.';
     case 'erwischt': return l.wer + ' wird in ' + n + ' erwischt.';
+    case 'gestellt': return l.wer + ' wird in ' + n + ' vom Boss gestellt und rückt alles raus.';
+    case 'fang': return 'Läufer bringen in ' + n + ' ' + l.wert + ' € von ' + l.wer + ' heim.';
     case 'krone': return l.wer + ' ist Clan der Woche.';
     case 'clan_neu': return l.wer + ' gründet den Clan ' + l.ziel + '.';
     case 'clan_bei': return l.wer + ' ist jetzt bei ' + l.ziel + '.';

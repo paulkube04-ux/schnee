@@ -65,3 +65,18 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
 - Zu zweit an einem Rechner, jeder mit eigenem Konto: `clans/zu-zweit.html` (gebaut aus `zuzweit.html`) zeigt `clans/index.html` zweimal
   nebeneinander (`?sp=1`, `?sp=2`). `zuzweit-kopf.js` trennt die Hälften (Speicher, Controller, Fokus, Tastatur, Vollbild), `zuzweit.js` hat die
   Knöpfe, `zuzweit.py` setzt beides ein. Spieler 2 speichert auf dem Rechner unter `zz:<name>:…`. Test: `test-zuzweit.js`.
+- Läufer, Alarm und selbst verteidigen (alles in `modul.js`, Abschnitte 11 und 12 in `bauen.py`):
+  - Jedes Revier eines Spielers hat einen Läufer je Stufe. Die eigenen laufen sichtbar durch den Kiez und stehen als Punkte auf beiden
+    Karten (`rvkLaufPath`: fester Weg je Revier und Läufer, Ort aus der Server-Uhr, also überall derselbe). Kasse: `kasse_h` plus
+    `kasse_lauf` je weiterem Läufer.
+  - Jagdtempo: `Goon.up` ist der Anteil am Tempovorsprung des gejagten Autos (`RVK_UP` für die Jäger, `RVK_LUP` für den Wagen mit der
+    Beute, je nach Ausbau „schneller“). Ein schwaches Auto wird nicht überrannt, ein starkes fährt nicht einfach davon.
+  - Erwischt: Der Wagen fährt über einen Umweg zum Posten seines Reviers (`rvkLoot`, `rvkLootTick`). Rammen bringt `RVK_LOOT.hi` sofort
+    und fällt in `fall` Sekunden auf `lo`, dazu etwas Glück. Der Rest, und alles, wenn er ankommt, geht mit `ck_fang` in die Kasse des
+    Reviers (Deckel `fang_max` je Fang, `fang_topf` im Revier, höchstens alle 20 s, weil der Erwischte selbst meldet).
+  - Selbst verteidigen: Rammt jemand vom Clan des Reviers den Angreifer, während der dort am Werk ist (`rvkBusy`), verliert er das Geld
+    dieser Nacht und alle Päckchen an ihn, das Revier holt zurück, was er dort abgezogen hat (`ck_gestellt`), und es gibt nichts
+    zurückzuholen. Den Stoß meldet auch der Rammende (Ereignis `ram`), weil die zwei Bildschirme nie ganz gleich sind.
+  - Alarm: ein Banner oben (`#rvk-alarm`, einmal je Angreifer, ein paar Sekunden), danach nur der rote Pfeil mit Metern am Rand.
+  - Kleine Regeln: Kasse bis 24 h, höchstens `clan_rev_max` Reviere je Clan, Erholung `erholung` % je Stunde ab `ruhe_at`,
+    Neulings-Sperre nur bei mindestens `welpen_banden` Bandenrevieren, in Gefahr ist nur das Geld der laufenden Nacht.
