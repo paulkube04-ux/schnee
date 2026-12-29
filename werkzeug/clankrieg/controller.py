@@ -51,8 +51,7 @@ rep("#start-why { margin: 6px 0 0;", """#duel-btn[data-k]::before { content: att
 #duel-help { font: 600 14px var(--f-u); color: var(--ivory); background: rgba(12, 14, 22, .84); padding: 3px 12px 4px; border-radius: 12px; white-space: nowrap; }
 #ck-chip { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 74; pointer-events: none; padding: 5px 16px 6px; font: 600 16px var(--f-u); color: var(--ivory); background: rgba(12, 14, 22, .92); border: 1px solid var(--mint); border-radius: 18px; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; } #ck-chip[hidden] { display: none; }
 #ck-chip.bad { background: rgba(120, 0, 0, .94); border-color: #ff3b3b; color: #fff; font-size: 19px; }
-body.ck-over > #toasts { position: fixed !important; top: 52px !important; left: 50% !important; right: auto !important; bottom: auto !important; transform: translateX(-50%) !important; align-items: center !important; width: min(560px, 80vw) !important; z-index: 73; pointer-events: none; }
-body.ck-map #ck-chip { top: 54px; } body.ck-map > #toasts { top: 94px !important; }
+body.ck-over > #toasts { position: fixed !important; top: calc(52px / var(--hz, 1)) !important; left: 50% !important; right: auto !important; bottom: auto !important; transform: translateX(-50%) !important; align-items: center !important; width: min(560px, 80vw) !important; z-index: 73; pointer-events: none; }
 body.ck-over .screen { backdrop-filter: none; }
 #start-why { margin: 6px 0 0;""")
 
