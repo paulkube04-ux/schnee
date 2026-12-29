@@ -28,9 +28,8 @@ rep("  if (fresh) saveGame(false);\n", "  FD.said = false; if (fresh) { G.stock 
 # the long message at the start of a night: the box says it better
 s, _n = _re.subn(r"\n  toast\(\(c \? c\.name : 'Dein Clan'\) \+ ' hält ' [^\n]*", "\n  toast((c ? c.name : 'Dein Clan') + (n ? ' hält ' + n + (n === 1 ? ' Revier' : ' Reviere') + '.' : ' hat noch kein Revier. Folg der Linie zum ersten.'), 'good');", s)
 assert _n == 1, 'Die Meldung zum Start der Nacht ist nicht da, wo faden.py sie erwartet'
-# the big map: nineteen names on top of each other say nothing. Zoomed out it shows the numbers, a name only for yours and the one you are after; on a phone it opens where you are
+# the big map: nineteen names on top of each other say nothing. Zoomed out it shows the numbers, a name only for yours and the one you are after
 rep("  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';\n  for (const r of REVIERE) {\n", "  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';\n  for (const r of REVIERE) {\n    if (G.rvk && fdLabel(g, tx(r.cx, r.cy), r)) continue;\n")
-rep("$('maptip').hidden = true; bigFit(); drawBig(); mapSel(); }", "$('maptip').hidden = true; bigFit(); if (G.rvk) fdMapOpen(); drawBig(); mapSel(); }")
 # the receipt and the title page
 rep('<p id="e-foot"></p>', '<p id="fd-end" hidden></p>\n    <p id="e-foot"></p>')
 rep("  careerReceipt(car, profit); if (G.rek)", "  careerReceipt(car, profit); fdEnd(); if (G.rek)")
