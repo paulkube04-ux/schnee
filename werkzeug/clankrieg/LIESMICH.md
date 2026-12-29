@@ -152,3 +152,11 @@ Verteidigung oder Fall sind sie weg. Der Bunker zählt mit. Es gilt nur, was sei
 - Tests: `test-anteile.sql` (Regeln) und `test-anteile.js` (ein Browser, Datenbank `an`, Ersatzserver auf 8794).
 - Große Karte: Symbole, Zielliste und Karte unten (`mapIcons`, `MAPGO`, `mapSel`) stehen in `online/index.html` gleich wie im Hauptspiel. Neue Säulenarten
   brauchen dort ein Zeichen (`GLY` oder `GLT`), einen Rang (`MKPRI`) und, wenn man sie direkt ansteuern soll, eine Zeile in `MAPGO`. Test: `../karte/test-karte.js`.
+
+## Treffer spürbar (alle drei Fassungen)
+- `blow('mine' | 'ouch', Wort, Zeile)`: großes Wort für knapp zwei Sekunden, dazu Schein, Klang und Vibration. `blowHit(x, y, n)`: ich treffe jemanden
+  (Ring, Funken, Schlag, mit jedem Treffer höher). `blowSide(x, y, a)`: roter Schein aus der Richtung, aus der es kam. Nichts davon hält das Spiel an.
+- `buzz('mine' | 'hit' | 'ouch' | 'warn')`: Muster für Controller und Handy. `rumble()` vibriert jetzt auch am Handy, aber nur ab Stärke .3.
+  Das iPhone kann im Browser nicht vibrieren, dort bleiben Bild und Klang. Schalter: Einstellungen, Spiel, „Vibration“ (`OPT.vib`).
+- Wo ein großes Wort steht, gibt es keine zweite Meldung mit demselben Inhalt (`FEEL.q` hält die Prozent-Meldung zurück).
+- Test: `werkzeug/treffer/test-treffer.js` (laptop, handy, clan), ohne Datenbank.
