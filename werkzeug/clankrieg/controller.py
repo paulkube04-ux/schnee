@@ -25,7 +25,7 @@ rep("  if (G.dmg >= 100 && G.mode === 'play') {", "  if (G.dmg >= 100 && (G.mode
 rep("if (R.q.length && G.t > 4 && !DLG &&", "if (R.q.length && G.t > 4 && !ckBusy() && !DLG &&")
 rep("  if (G.depotSeen && !G.race && !G.heist && (!G.hold || G.tutOffer)) {", "  if (G.depotSeen && !G.race && !G.heist && !ckBusy() && (!G.hold || G.tutOffer)) {")
 rep("$('info').hidden) { infoShow(IQ.shift()); return; }", "$('info').hidden) { if (G.rvk) ckTip(IQ.shift()); else infoShow(IQ.shift()); return; }")
-rep("if (nearChase < 7.8 && PL.speed() < 2.2) {", "if (nearChase < 7.8 && PL.speed() < 2.2 && !(DLG && DLG.kind === 'cop')) {")          # he is already standing at my window
+rep("if (boxedIn(COPS, c => c.mode === 'chase', dt)) dlgBust();", "if (!(DLG && DLG.kind === 'cop') && boxedIn(COPS, c => c.mode === 'chase', dt)) dlgBust();")          # he is already standing at my window
 rep("  if (G.over) return; coopNightEnd();", "  if (G.over) return; ckShut(true); coopNightEnd();")
 rep("function toTitle() {\n", "function toTitle() {\n  ckShut(true);\n")
 rep("G.mode === 'info' || G.mode === 'gift')));", "G.mode === 'info' || G.mode === 'gift' || G.mode === 'inbox')));")          # reading messages: still on the street for the others
