@@ -19,6 +19,7 @@ rep("    if (C.ram) { C.ram = false;", "    if (C.ram && G.t < (C.frei || 0)) C.
 rep("  if (G.rvk) { if (rvkCan(r)) { P.rvh", "  if (fdGang(r)) { toast('Erwischt. ' + r.n + ' bleibt aber bei ' + revHold(r) + ' %.', 'bad'); return; }\n  if (G.rvk) { if (rvkCan(r)) { P.rvh")
 rep('<span id="rkw" hidden>', '<span id="fd-heute" hidden></span><span id="rkw" hidden>')
 # the big moments, and what to do when they drive off with your things, in two sentences
+rep("top: y + h * .27 + 'px'", "top: y + h * ($('fd-feier').hidden ? .27 : .55) + 'px'")          # a blow while a big moment is on: below it
 rep('<div id="chase-edge" hidden></div>', '<div id="chase-edge" hidden></div>\n<div id="fd-feier" role="status" hidden><small></small><b></b><span></span></div>')
 rep("function banner(tag, title, text, cls) {\n", "function banner(tag, title, text, cls) {\n  if (G.rvk) fdFeier(tag, title, text);\n")
 s, _n = _re.subn(r"const rvkLootWarn = \(\) => \[[^\n]*\];\n", "const rvkLootWarn = () => ['Er haut mit deinen Sachen ab!', 'Ramm ihn, bis seine Leiste leer ist, das sind etwa ' + lootNeed() + ' harte Treffer. Je schneller du bist, desto mehr kriegst du zurück: erst 70 %, später 30 %.'];\n", s)

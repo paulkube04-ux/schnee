@@ -274,7 +274,7 @@ body.touch #atk-warn { zoom: var(--hz, 1); top: calc(70px / var(--hz, 1)); } bod
 #loot-warn { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; text-align: center; padding: 7px 18px 8px; border-radius: 8px; background: rgba(60, 30, 0, .82); border: 2px solid #ffb02e; font-family: var(--f-u); max-width: calc(100vw - 24px); }
 #loot-warn .lw-bar { position: relative; height: 16px; margin: 6px auto 1px; width: min(320px, 70vw); background: rgba(0, 0, 0, .55); border: 1px solid #ffb02e; border-radius: 4px; overflow: hidden; }
 #lw-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(#ff5a3c, #c81e1e); transition: width .25s ease-out; } #loot-warn .lw-bar small { position: relative; font: 700 11px var(--f-u); letter-spacing: .1em; text-transform: uppercase; color: #fff; line-height: 16px; text-shadow: 0 1px 2px #000; }
-#loot-warn b { display: block; color: #ffd27a; font-size: 22px; line-height: 1.1; } #loot-warn span { display: block; color: var(--ivory); font-size: 14px; margin-top: 2px; } #loot-warn em { font-style: normal; color: #ffb02e; font-weight: 700; }
+#loot-warn b { display: block; color: #ffd27a; font-size: 22px; line-height: 1.1; } #loot-warn span { display: block; color: var(--ivory); font-size: 14px; margin-top: 2px; } #loot-warn .lw-how { font-style: normal; } #loot-warn em { font-style: normal; color: #ffb02e; font-weight: 700; }
 body.touch #loot-warn { zoom: var(--hz, 1); top: calc(70px / var(--hz, 1)); } body.touch #loot-warn b { font-size: 28px; } body.touch #loot-warn span { font-size: 17px; }
 #chase-edge { position: fixed; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 70px 18px rgba(255, 30, 30, .5); animation: cwedge 1.2s ease-in-out infinite; }
 @keyframes cwpulse { 50% { border-color: #ff9a9a; box-shadow: 0 0 22px rgba(255, 59, 59, .6); } } @keyframes cwedge { 50% { box-shadow: inset 0 0 90px 26px rgba(255, 30, 30, .65); } }
@@ -421,6 +421,23 @@ body.coop #dialog { left: 25%; width: min(560px, calc(50vw - 24px)); } body.coop
 .rd-card { background: rgba(10, 12, 24, .9); border: 2px solid var(--mint); border-radius: 8px; padding: 14px 26px 16px; text-align: center; box-shadow: 0 0 28px rgba(0, 0, 0, .5); }
 .rd-h { font: 700 44px var(--f-d, var(--f-u)); letter-spacing: .04em; color: var(--mint); text-transform: uppercase; line-height: 1.05; }
 .rd-p { font-size: 26px; font-weight: 700; margin-top: 4px; } .rd-s { font-size: 17px; opacity: .8; margin-top: 6px; } .rd-s:empty { display: none; }
+/* blows (blow, blowSide): gold is mine, red is against me. Big for a moment, then the road is free again */
+#blow { position: fixed; z-index: 7; pointer-events: none; text-align: center; font-family: var(--f-u); color: #fff; padding: 0 12px; animation: blow-in 1.9s both; }
+#blow b { display: block; font: 400 clamp(38px, 11vh, 84px)/1 var(--f-d); color: var(--bc); text-shadow: 0 4px 0 rgba(0, 0, 0, .7), 0 6px 20px rgba(0, 0, 0, .85); }
+#blow span { display: block; margin-top: 4px; font-size: clamp(22px, 6vh, 38px); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px #000, 0 0 3px #000; }
+#blow.mine { --bc: #ffd23d; } #blow.ouch { --bc: #ff4a55; } #blow.ouch { animation-name: blow-slam; }
+@keyframes blow-in { 0% { opacity: 0; transform: scale(.4); } 8% { opacity: 1; transform: scale(1.14); } 14%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-18px); } }
+@keyframes blow-slam { 0% { opacity: 0; transform: scale(2.1); } 8% { opacity: 1; transform: scale(.95); } 12% { transform: translateX(-9px); } 16% { transform: translateX(7px); } 20%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+#blow-fx { position: fixed; pointer-events: none; opacity: 0; z-index: 5; } #blow-fx.go { animation: hitfx .6s ease-out; }
+#blow-fx.mine { background: radial-gradient(ellipse at center, transparent 52%, rgba(255, 200, 50, .5) 118%); } #blow-fx.ouch { background: radial-gradient(ellipse 62% 62% at var(--x, 50%) var(--y, 50%), rgba(255, 30, 45, .88), rgba(255, 30, 45, .28) 55%, transparent); }
+.blow-ring { position: fixed; z-index: 5; width: 150px; height: 150px; margin: -75px 0 0 -75px; border: 9px solid #ffd23d; border-radius: 50%; pointer-events: none; animation: blow-ring .4s ease-out both; } @keyframes blow-ring { 0% { opacity: 1; transform: scale(.15); } 100% { opacity: 0; transform: scale(1.15); border-width: 1px; } }
+#dialog.d-hit { animation: d-hit .42s cubic-bezier(.2, 1.3, .4, 1); } #dialog.d-hit #d-title { color: #ff5a5a; } @keyframes d-hit { 0% { opacity: 0; transform: translateX(-50%) scale(1.25); } 45% { opacity: 1; transform: translateX(-51.6%) scale(.99); } 70% { transform: translateX(-48.9%); } 100% { transform: translateX(-50%); } }
+#loot-warn .lw-bar.hit { animation: lw-hit .35s ease-out; } @keyframes lw-hit { 0% { transform: scale(1.14, 1.7); filter: brightness(2.6); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #blow, #dialog.d-hit, #loot-warn .lw-bar.hit { animation: none; } .blow-ring { display: none; } }
+body:not(.touch):has(#chase-warn:not([hidden])) #toasts, body:not(.touch):has(#loot-warn:not([hidden])) #toasts, body:not(.touch):has(#atk-warn:not([hidden])) #toasts { top: 146px; }          /* messages below the box, not behind it */
+body:has(#blow) #toasts { opacity: 0; }          /* the small print waits until the big word is gone */
+/* on a phone the box says what to do and nothing else */
+body.touch #chase-warn span, body.touch #loot-warn .lw-how { display: none; }
 /* a race is won (winShow): lettering over the road, high enough that the car stays in sight */
 #win-c { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 55; }
 .win { position: fixed; z-index: 46; pointer-events: none; text-align: center; font-family: var(--f-u); color: var(--ivory); padding: 0 12px; animation: win-in .55s cubic-bezier(.2, 1.6, .4, 1) both; }
@@ -1036,6 +1053,7 @@ body.touch #meter .lab { justify-content: flex-start; line-height: 1.1; } body.t
 <div id="fx"></div>
 <div id="flash"></div>
 <div id="hitfx"></div>
+<div id="blow-fx" aria-hidden="true"></div>
 <div id="wet"></div>
 <div id="turbofx"></div>
 
@@ -1140,7 +1158,7 @@ body.touch #meter .lab { justify-content: flex-start; line-height: 1.1; } body.t
 <div id="chase-edge" hidden></div>
 <div id="fd-feier" role="status" hidden><small></small><b></b><span></span></div>
 <div id="atk-warn" hidden role="status"><b id="aw-b"></b><span id="aw-s"></span></div>
-<div id="loot-warn" hidden role="status"><b>Hol dir dein Zeug zurück!</b><span>Ramm den Wagen mit dem roten Pfeil, bis seine Leiste leer ist · <em id="lw-t"></em></span><div class="lw-bar"><i id="lw-fill"></i><small>Fluchtwagen</small></div></div>
+<div id="loot-warn" hidden role="status"><b>Hol dir dein Zeug zurück!</b><span><i class="lw-how">Ramm den Wagen mit dem roten Pfeil, bis seine Leiste leer ist · </i><em id="lw-t"></em></span><div class="lw-bar"><i id="lw-fill"></i><small>Fluchtwagen</small></div></div>
 <div id="dialog" hidden role="dialog" aria-labelledby="d-title">
   <button type="button" id="d-esc" hidden>Schließen <kbd data-fix="back">Esc</kbd></button>
   <div id="d-tag"></div>
@@ -1348,6 +1366,7 @@ body.touch #meter .lab { justify-content: flex-start; line-height: 1.1; } body.t
     <section class="o-sec" data-ot="spiel">
     <label class="o-check"><input type="checkbox" id="o-pro"><span><b>Profi-Modus</b><small>Keine Linie auf der Straße und keine Pfeile am Bildrand. Den Weg zeigt nur noch die Minimap.</small></span></label>
     <label class="o-check"><input type="checkbox" id="o-fake"><span><b>Erfundene Ladennamen</b><small>Die Läden stehen, wo sie wirklich sind, heißen aber anders. Ausschalten zeigt die echten Namen. Gilt nach dem Neuladen der Seite.</small></span></label>
+    <label class="o-check" id="o-vib-row" hidden><input type="checkbox" id="o-vib"><span><b>Vibration</b><small>Das Handy vibriert bei Treffern, Unfällen und wenn dich jemand erwischt.</small></span></label>
     <h3>Kamera</h3>
     <div class="o-cam" id="o-cam"></div>
     </section>
@@ -5977,6 +5996,9 @@ function sfx(k, v) {
     if (v) { for (let i = 0; i < 10; i++) tone(m, 'square', 880 * Math.pow(2, i / 12), t + .54 + i * .083, .05, .03, 0, 4000); tone(m, 'square', 1568, t + 1.38, .08, .07); tone(m, 'square', 2093, t + 1.46, .3, .07); }
     [2093, 2637, 3136, 4186, 3136, 4186].forEach((f, i) => tone(m, 'sine', f, t + 1.5 + i * .09, .4, .035));
   }
+  else if (k === 'punch') { const q = Math.pow(1.19, Math.min(v, 5) - 1); nz(m, t, .12, .6, 'lowpass', 1900); tone(m, 'sine', 170, t, .2, .7, 42); nz(m, t, .05, .22, 'highpass', 3800); tone(m, 'triangle', 620 * q, t + .03, .16, .13); tone(m, 'triangle', 930 * q, t + .03, .12, .07); }      // I hit somebody; v counts the hits, each one rings higher
+  else if (k === 'zack') { nz(m, t, .1, .3, 'bandpass', 2600); tone(m, 'sine', 190, t + .06, .24, .6, 45); nz(m, t + .06, .12, .4, 'lowpass', 1600); [988, 1319, 1976].forEach((f, i) => { tone(m, 'square', f, t + .15 + i * .07, i > 1 ? .26 : .07, .07, 0, 5000); tone(m, 'triangle', f, t + .15 + i * .07, i > 1 ? .3 : .08, .07); }); }      // got it: a grab, then coins
+  else if (k === 'slam') { AU.rad.gain.setTargetAtTime(VOL.r * .25, t, .03); AU.rad.gain.setTargetAtTime(VOL.r, t + .9, .3); nz(m, t, .4, .6, 'lowpass', 700); tone(m, 'sine', 95, t, .55, .75, 28); tone(m, 'sawtooth', 233, t + .05, .5, .11, 87, 900); tone(m, 'sawtooth', 220, t + .05, .5, .09, 82, 900); }      // they got me: a heavy door, and the music ducks
   else if (k === 'click') tone(m, 'square', 900, t, .03, .05);
   else if (k === 'kit') { for (let j = 0; j < 5; j++) tone(m, 'square', 1500 - j * 90, t + j * .06, .025, .06); nz(m, t + .32, .18, .12, 'bandpass', 2600); }
   else if (k === 'turbo') { nz(m, t, .7, .35, 'bandpass', 900); tone(m, 'sawtooth', 120, t, .6, .14, 480, 1600); tone(m, 'square', 880, t + .05, .25, .05, 1760); }
@@ -6248,6 +6270,35 @@ function winDraw(now) {
   }
   if (WIN.P.length) WIN.raf = requestAnimationFrame(winDraw); else { WIN.raf = 0; cv.remove(); }
 }
+/* ---------- blows: what I land and what I take. Picture, sound and vibration say the same thing at the same moment ----------
+   blow(kind, big, small): 'mine' or 'ouch', two words in the middle of the picture for a moment · blowHit(x, y, n): I hit somebody there, n counts up ·
+   blowSide(x, y, a): something hit me from there. None of it stops the game or takes a tap */
+const BUZZ = { mine: [[.7, .9, 60], [.9, 1, 150]], hit: [[1, .8, 90]], ouch: [[1, 1, 260], [.6, .5, 90], [1, 1, 320]], warn: [[.7, .7, 110], [.9, .9, 200]] }, FEEL = { till: 0, last: null, off: 0 };
+/* a pattern of knocks 70 ms apart, on the controller or on the phone; weaker rumbles wait until it is through. An iPhone's browser cannot vibrate */
+function buzz(k) {
+  const L = BUZZ[k], now = performance.now(); let t = 0; if (CTX2) return; const n = FEEL.n = (FEEL.n || 0) + 1;
+  for (const [s, w, ms] of L) { const go = () => { if (FEEL.n === n) rumble(s, w, ms, 1); }; if (t) setTimeout(go, t); else go(); t += ms + 70; }
+  FEEL.till = now + t; if (!PAD.act) vibe(L.flatMap(e => [e[2], 70]).slice(0, -1));
+}
+function vibe(p) { if (TCH.on && OPT.vib !== false && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { } }
+function blowBox(el) { const [x, y, w, h] = winArea(winSide()); Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); return [x, y, w, h]; }
+function blowFx(kind, a) { const f = $('blow-fx'); blowBox(f); f.className = kind; f.style.setProperty('--a', a || .8); void f.offsetWidth; f.classList.add('go'); }
+function blowOff() { clearTimeout(FEEL.off); const el = $('blow'); if (el) el.remove(); }
+function blow(kind, big, small) {
+  blowOff(); FEEL.last = [kind, big, small || '']; const [x, y, w, h] = winArea(winSide()), el = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
+  el.id = 'blow'; el.className = kind; el.setAttribute('role', 'status'); b.textContent = big; s.textContent = small || ''; el.append(b, s); Object.assign(el.style, { left: x + 'px', width: w + 'px', top: y + h * ($('fd-feier').hidden ? .27 : .55) + 'px' });
+  document.body.append(el); FEEL.off = setTimeout(blowOff, 1900); $('blow-fx').style.setProperty('--x', '50%'); $('blow-fx').style.setProperty('--y', '50%'); if (kind === 'mine') blowFx(kind); else blowEdge(0, 1, 1);
+  CAM.shake = Math.max(CAM.shake, kind === 'mine' ? .4 : .9); blowKick(kind === 'mine' ? 5 : 9); sfx(kind === 'mine' ? 'zack' : 'slam'); buzz(kind);
+}
+/* the picture jumps at the car for an instant and swings back by itself */
+function blowKick(k) { if (winCalm()) return; if (CAM.chase || CAM.pov) { CAM.fov -= k; camera.fov = CAM.fov; camera.updateProjectionMatrix(); } else CAM.zoom *= 1 - k * .012; }
+function blowEdge(dx, dy, a) { const m = Math.max(Math.abs(dx), Math.abs(dy)) || 1, f = $('blow-fx'); f.style.setProperty('--x', 50 + 52 * dx / m + '%'); f.style.setProperty('--y', 50 + 52 * dy / m + '%'); blowFx('ouch', a); }
+function blowSide(x, y, a) { const p = toScreen(PL.x, PL.y, 0), px = p.x, py = p.y, d = hyp(x - PL.x, y - PL.y) || 1, q = toScreen(PL.x + (x - PL.x) / d * 3, PL.y + (y - PL.y) / d * 3, 0); blowEdge(q.x - px, -(q.y - py), a); }
+function blowHit(x, y, n) {
+  const v = toScreen(x, y, 1); if (v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1) { const [bx, by, w, h] = winArea(winSide()), r = document.createElement('div'); r.className = 'blow-ring'; r.style.left = bx + (v.x * .5 + .5) * w + 'px'; r.style.top = by + (-v.y * .5 + .5) * h + 'px'; document.body.append(r); setTimeout(() => r.remove(), 420); }
+  blowFx('mine', .55); sparks((PL.x + x) / 2, (PL.y + y) / 2, 26); CAM.shake = Math.max(CAM.shake, .55); blowKick(4); sfx('punch', n || 1); buzz('hit');
+}
+const lootWhat = (n, v) => [v > 0 ? eur0(v) : '', n ? n + ' Päckchen' : ''].filter(Boolean).join(' · ');
 function earn(v, why) { v = +v; if (!isFinite(v)) return; G.money += v; pop('+' + eur(v), 'plus'); sfx('cash'); if (why) toast(why + ' +' + eur(v), 'good'); }
 function pay(v, kind) { v = Math.min(v, Math.max(0, G.money)); G.money -= v; if (v > 0) pop('−' + eur(v), 'minus'); if (kind) G.stats[kind] += v; return v; }
 const BUB = [];
@@ -6290,7 +6341,7 @@ const dlgLive = () => (G.mode === 'dialog' && !!DLG && !!DLG.live) || ckOver();
 function dialog(o) {
   o.live = !!(G.rvk && G.live && !G.over && !CO.on && (G.mode === 'play' || dlgLive())); ckShut();
   DLG = o; o.at = performance.now(); G.mode = 'dialog'; PL.vx = PL.vy = 0; PL.vf = PL.vr = 0;
-  const el = $('dialog'); el.className = 'k-' + (o.kind || 'kiez'); el.hidden = false; o.p2 = CTX2; el.classList.toggle('p2', CTX2);
+  const el = $('dialog'); el.className = 'k-' + (o.kind || 'kiez'); el.classList.toggle('d-hit', !!o.hit); el.hidden = false; o.p2 = CTX2; el.classList.toggle('p2', CTX2);
   $('d-tag').textContent = o.tag; $('d-title').textContent = o.title; $('d-text').textContent = o.text || ''; $('d-meta').textContent = o.meta || ''; $('d-meta').hidden = !o.meta; $('d-warn').hidden = !o.warn; $('d-warn').classList.toggle('gold', !!o.gold); if (o.warn) { $('d-warn').firstChild.textContent = o.warn[0]; $('d-warn').lastChild.textContent = o.warn[1] || ''; } $('d-wish').textContent = o.wish || ''; $('d-wish').hidden = !o.wish; $('d-wish').className = o.wishBad ? 'bad' : '';
   const box = $('d-opts'), sc = o.keep ? box.scrollTop : 0; box.textContent = '';
   o.opts.forEach((op, i) => {
@@ -7056,7 +7107,7 @@ function copHit(i, type, m) {
   const d = Math.min(COP_CAP[type], (i - 2.5) * COP_DMG[type]) * G.cs.armor * clamp(Math.sqrt((m || 1.2) / G.cs.mass), .8, 1.2) * (G.turbo > 0 ? .2 : 1);
   if (!(G.admin && ADM.god)) G.dmg = Math.min(100, G.dmg + d);
   CAM.shake = Math.min(1, CAM.shake + .2 + d / 25); sfx('crash', clamp(.5 + d / 20, .5, 1)); rumble(.55 + d / 25, .9, 220 + d * 10);
-  const f = $('hitfx'); f.style.setProperty('--a', clamp(.35 + d / 18, .35, 1).toFixed(2)); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  { let c = null; for (const q of COPS) if (q.on && (!c || q.near < c.near)) c = q; if (c && type !== 'rb') blowSide(c.x, c.y, clamp(.35 + d / 18, .35, 1).toFixed(2)); else blowSide(PL.x + Math.cos(PL.a), PL.y + Math.sin(PL.a), .7); }
   if (d > 4 && G.t > (G.ouchCd || 0)) { G.ouchCd = G.t + 12; toast(COP_OUCH[type] + ' (−' + Math.round(d) + ' %)', 'bad'); }
   checkWreck();
 }
@@ -8221,7 +8272,7 @@ const DEF_KB = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['K
 const DEF_PAD = { up: 'r2', down: 'l2', hb: 'l2', use: 'a', horn: 'b', turbo: 'l1', kit: 'x', yes: 'up', no: 'down', cancel: 'r3', radio: 'right', gps: 'left', map: 'share', cam: 'y', pov: '', pause: 'opt' };
 const HOLD = { up: 1, down: 1, left: 1, right: 1, hb: 1 };
 const OPT = { v: 3, pro: false, fake: true, cam: 3, kb: JSON.parse(JSON.stringify(DEF_KB)), pad: Object.assign({}, DEF_PAD), kl: {} };
-try { const o = JSON.parse(localStorage.getItem('schnee-online-opt') || '{}'); if (o.kb) for (const k in DEF_KB) if (Array.isArray(o.kb[k])) OPT.kb[k] = o.kb[k]; if (o.pad) for (const k in DEF_PAD) if (typeof o.pad[k] === 'string') OPT.pad[k] = o.pad[k]; OPT.pro = !!o.pro; if (typeof o.spar === 'boolean') OPT.spar = o.spar; OPT.fake = o.fake === undefined ? true : !!o.fake; /* made-up shop names unless you switch the real ones on */ if (o.v >= 3 && o.cam >= 0 && o.cam < 4) OPT.cam = o.cam; /* older settings: the camera starts behind the car */ if (o.kl) OPT.kl = o.kl;
+try { const o = JSON.parse(localStorage.getItem('schnee-online-opt') || '{}'); if (o.kb) for (const k in DEF_KB) if (Array.isArray(o.kb[k])) OPT.kb[k] = o.kb[k]; if (o.pad) for (const k in DEF_PAD) if (typeof o.pad[k] === 'string') OPT.pad[k] = o.pad[k]; OPT.pro = !!o.pro; if (o.vib === false) OPT.vib = false; if (typeof o.spar === 'boolean') OPT.spar = o.spar; OPT.fake = o.fake === undefined ? true : !!o.fake; /* made-up shop names unless you switch the real ones on */ if (o.v >= 3 && o.cam >= 0 && o.cam < 4) OPT.cam = o.cam; /* older settings: the camera starts behind the car */ if (o.kl) OPT.kl = o.kl;
   if (!(o.v >= 2) && OPT.pad.down === 'r1' && OPT.pad.hb === 'l2') OPT.pad.down = 'l2';          // the layout before brake and drift shared a button
   OPT.quer = !!o.quer; OPT.mob = o.mob; OPT.xmas = !!o.xmas; OPT.xq = !!o.xq;
   if (!o.mob && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) { OPT.spar = true; OPT.fake = false; OPT.mob = 1; try { localStorage.setItem('schnee-online-opt', JSON.stringify(OPT)); } catch (e) { } }      // phones and tablets: saving mode on and the real shop names, once (afterwards the player decides)
@@ -8308,7 +8359,7 @@ function renderOpts() {
   for (const sec of document.querySelectorAll('.o-sec')) sec.hidden = sec.dataset.ot !== OPT_TAB;
   $('o-cam').innerHTML = CAMNAME.map((n, i) => '<button type="button" data-cam="' + i + '"' + (CAM.mode === i ? ' class="on"' : '') + '>' + n + '</button>').join('');
   $('o-admin').disabled = G.mode !== 'title'; $('o-admin-note').textContent = G.mode === 'title' ? '' : 'Geht nur aus dem Hauptmenü.';
-  $('o-pro').checked = OPT.pro; $('o-fake').checked = OPT.fake; $('o-xmas').checked = !!OPT.xmas; $('o-xmas-row').hidden = !XMAS_SEASON; $('o-spar').checked = sparOn(); splitShow();
+  $('o-pro').checked = OPT.pro; $('o-vib').checked = OPT.vib !== false; $('o-vib-row').hidden = !(TCH.on && navigator.vibrate); $('o-fake').checked = OPT.fake; $('o-xmas').checked = !!OPT.xmas; $('o-xmas-row').hidden = !XMAS_SEASON; $('o-spar').checked = sparOn(); splitShow();
   const has = !G.admin && !!readSlot(SLOT), menu = G.mode === 'title';
   $('o-save-note').textContent = G.admin ? 'Im Admin-Modus gibt es keinen Spielstand.' : 'Gewählt ist Spielstand ' + SLOT + ': ' + (has ? slotLine(P) : 'leer') + '. Der Code enthält alles daraus: Geld, Autos, Tuning, Lager, Sender. In einer anderen Kopie des Spiels oder auf einem anderen Gerät hier einfügen und laden.' + (menu ? '' : ' Laden geht nur im Hauptmenü.');
   renderBak(); $('o-export').disabled = !has; $('o-import').disabled = !menu || G.admin; $('o-import').textContent = 'In Spielstand ' + SLOT + ' laden'; delete $('o-import').dataset.sure;
@@ -8444,7 +8495,7 @@ function initInput() {
   /* a tap (or click) beside an open window closes it, like its own Zurück button */
   for (const [id, btn] of [['help', 'h-close'], ['career', 'c-close'], ['opts', 'o-close'], ['sound', 'snd-close'], ['inbox', 'ib-close'], ['lb', 'lb-close'], ['rek', 'rk-back'], ['rmenu', 'rm-back'], ['pause', 'resume']]) $(id).addEventListener('click', e => { if (e.target === $(id) && !$(btn).hidden) $(btn).click(); }); $('i-ok').onclick = infoClose; $('c-close').onclick = closeCareer; $('e-share').onclick = shareNight;
   $('sound').addEventListener('input', soundInput); $('sound').addEventListener('click', soundClick);
-  $('opts').addEventListener('click', optsClick); $('o-pro').onchange = e => { OPT.pro = e.target.checked; saveOpt(); G.routeT = 0; };
+  $('opts').addEventListener('click', optsClick); $('o-vib').onchange = e => { OPT.vib = e.target.checked; saveOpt(); buzz('hit'); }; $('o-pro').onchange = e => { OPT.pro = e.target.checked; saveOpt(); G.routeT = 0; };
   $('o-full').onclick = () => goFull(true);
   // on a phone the game goes edge to edge with the first tap on a start button (Android; on an iPhone: add it to the home screen)
   for (const id of ['start', 'start-admin', 't-garage']) $(id).addEventListener('click', () => { if (TCH.on || matchMedia('(pointer: coarse)').matches) goFull(false); });
@@ -9926,7 +9977,7 @@ function duelRobbed(p) {
   if (r && r.sv && r.sv.o && !r.sv.w && rvkSame(p.n, r.sv.o) && revHold(r) < 100) { P.rvh[r.id] = Math.min(100, revHold(r) + rvkRule('erwischt')); rvkCall('ck_erwischt', { p_ecke: r.id }); toast(p.n + ' hat dich in seinem Revier erwischt: ' + r.n + ' erholt sich auf ' + P.rvh[r.id] + ' %.', 'bad'); }
   if (G.money < 20) return;
   const amt = clamp(Math.round(G.money * .1 / 10) * 10, 20, 150); G.money -= amt; netSend({ t: 'e', k: 'rob', to: p.id, a: amt });
-  toast(p.n + ' hat dich gerammt und dir ' + eur0(amt) + ' abgezogen.', 'bad'); sfx('bad'); rumble(1, 1, 300);
+  blow('ouch', 'Gerammt!', '−' + eur0(amt) + ' an ' + p.n); blowSide(p.x, p.y, 1);
 }
 const DUEL_BETS = [10, 20, 50, 100, 150, 200, 300, 500, 750, 1000];
 const duelOn = () => EF.on || !!(DUEL.rc && (DUEL.rc.st === 'count' || DUEL.rc.st === 'go'));          // lined up or racing: nothing but the gates stands in the street
@@ -9941,7 +9992,7 @@ function duelMsg(p, m) {
   if (m && pksMsg(p, m)) return;
   if (!m || m.to !== NET.id || !G.rvk || !G.live) return; const now = performance.now(), rc = DUEL.rc;
   if (m.k === 'ram') { if (hyp(p.x - PL.x, p.y - PL.y) < 40) duelRobbed(p); return; }          // he saw the crash on his screen, I may not have: the line is never quite even
-  if (m.k === 'rob') { if (now < (p.robT || 0)) return; p.robT = now + 50000; if (m.f) { rvkGestellt(p, m); return; } const a = clamp(Math.round(+m.a || 0), 0, 150); if (a > 0) { G.money += a; toast('Du hast ' + p.n + ' ' + eur0(a) + ' abgezogen.', 'good'); sfx('good'); } return; }
+  if (m.k === 'rob') { if (now < (p.robT || 0)) return; p.robT = now + 50000; if (m.f) { rvkGestellt(p, m); return; } const a = clamp(Math.round(+m.a || 0), 0, 150); if (a > 0) { G.money += a; blowHit(p.x, p.y); blow('mine', 'Abgezogen!', '+' + eur0(a) + ' von ' + p.n); } return; }
   if (m.k !== 'rc') return;
   if (m.w === 'fin' && !rc) {          // both through the finish within the time a message takes: the clock decides, and the slower one hands the pot over
     const w = DUEL.won, ms = +m.ms; DUEL.won = null; if (!w || w.id !== p.id || now - w.t > 5000 || !isFinite(ms) || !(ms < w.ms || (ms === w.ms && String(p.id) < String(NET.id)))) return;
@@ -12717,7 +12768,7 @@ function revTick(dt) {
     for (const c of C.cars) if (c.on && !c.leave) { any = true; near = Math.min(near, c.near); if (c.near < 8.5) close = true; }
     if (near < 45) C.met = true;                                     // shaking them off only counts once they have actually caught up
     C.far = C.met && near > (C.lose || 130) ? C.far + dt : 0;
-    if (C.ram && G.t < (C.frei || 0)) C.ram = false; if (C.ram) { C.ram = false; PL.vx *= .2; PL.vy *= .2; CAM.shake = .9; sfx('crash', .8); dlgAbzug(); return; }      // they got you: no running any more
+    if (C.ram && G.t < (C.frei || 0)) C.ram = false; if (C.ram) { C.ram = false; PL.vx *= .2; PL.vy *= .2; dlgAbzug(); return; }      // they got you: no running any more
     if (close && PL.speed() < 2.5) { C.box += dt; if (C.box > 1.2) { C.box = 0; dlgAbzug(); return; } } else C.box = 0;      // stopping is your own fault: same as being rammed
     if (!any) abzEnd(false); else if (C.t <= 0 || C.far > (C.loseT || 7)) abzEnd(true);
   }
@@ -12727,7 +12778,6 @@ function revTick(dt) {
   const A = R.atk;
   if (A) {
     A.t -= dt; const aw = $('atk-warn'), busy = !$('chase-warn').hidden || !$('loot-warn').hidden; aw.hidden = busy || DLG || G.mode !== 'play'; if (!aw.hidden) { const wob = revWob(A.r); aw.classList.toggle('last', wob); $('aw-b').textContent = 'Angriff auf ' + A.r.n + '!'; $('aw-s').textContent = 'Rote Säule · noch ' + Math.floor(A.t / 60) + ':' + String(Math.floor(A.t % 60)).padStart(2, '0') + ' · ' + Math.round(hyp(A.mk.x - PL.x, A.mk.y - PL.y) / 10) * 10 + ' m · ' + (A.rvk ? 'dann steht die Ecke wieder' : wob ? 'sonst ist das Revier weg' : 'sonst wackelt dein Revier'); }
-    if (!G.heist && !G.race) setTask('Revier verteidigen: ' + A.r.n, 'noch ' + Math.ceil(A.t) + ' s · rote Säule auf der Karte', A.t / A.T);
     if (A.t <= 0) revAtkLost();
   }
   for (const ref of R.runners) if (ref.gone && (ref.back -= dt) <= 0) { ref.back = 1e9; if (!revMine(ref.r)) revRunner(ref.r, ref); }
@@ -12740,7 +12790,7 @@ function revHit(r, d) {
   if (h <= 0) return revTake(r);
   if (h0 > 50 && h <= 50 && !P.seen['w' + r.id] && !G.admin) { P.seen['w' + r.id] = 1; setTimeout(() => { if (G.live) sms(cr.boss, cr.warn.replace('{in}', r.in), 'bad'); }, 3000); }      // halfway: the boss notices
   if (!can && h === floor) { if (h0 > floor || G.t > (G.rev.capT || 0)) { G.rev.capT = G.t + 90; toast(r.n + ': ' + cr.kurz + ' bei 25 %. Übernehmen darfst du erst als ' + RANKS[cr.rank][0] + '.'); } }
-  else toast(r.n + ': ' + cr.kurz + ' nur noch bei ' + h + ' %.', 'good');
+  else if (!FEEL.q) toast(r.n + ': ' + cr.kurz + ' nur noch bei ' + h + ' %.', 'good');
 }
 function revTake(r) {
   const cr = CREWS[r.crew], n = revCount(), v = 200 * n, who = r.runs[0];
@@ -12792,7 +12842,7 @@ function abzStart(id, rid, n, T) {
   const R = G.rev; if (R.chase) { R.chase.t = Math.max(R.chase.t, 30); return; }
   const cars = abzCars(id).filter(c => !c.loot).slice(0, n || 1); for (const c of cars) { c.leave = false; for (let k = 0; k < 4 && !c.on; k++) c.spawn(60 + k * 30, 130 + k * 40, cars.length > 1 && c === cars[0]); }      // cars still driving off from the last chase turn round      // close by: they come from round the corner, and when there are several, one of them from ahead
   R.chase = { crew: id, rid, t: T || 75, far: 0, box: 0, cars, met: false }; if (G.rvk) { rvkTicker(R.chase); fdHead(R.chase); }
-  toast('Abzieher ' + CREWS[id].gen + ' sind hinter dir her. Häng sie ab!', 'bad'); sfx('heat');
+  sfx('heat'); setTimeout(() => { if (G.rev && G.rev.chase) buzz('warn'); }, FEEL.till > performance.now() ? 700 : 0);          // the red box at the top says the rest
 }
 const chaseOff = () => { $('chase-warn').hidden = true; $('chase-edge').hidden = true; };
 const lootOff = () => { $('loot-warn').hidden = true; };
@@ -12806,18 +12856,16 @@ function lootMark(c, on) {
 }
 /* a hard ram (or boxing it in) counts as a hit; the third gets everything back */
 function lootHit() {
-  const L = G.rev.loot; if (!L) return; const d = lootDmg(); L.hp -= d; CAM.shake = .4 + d; sfx('crash', .8);
+  const L = G.rev.loot; if (!L) return; const d = lootDmg(); L.hp -= d; L.hits = (L.hits || 0) + 1; blowHit(L.car.x, L.car.y, L.hits); { const b = $('lw-fill').parentNode; b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
   if (L.hp <= 0.001) { lootEnd(true); return; }
-  say(L.car.x, L.car.y, pick(['Ey, lass das!', 'Bist du irre?', 'Die Karre is geliehen!'])); pop('Treffer! −' + Math.round(d * 100) + ' %', 'good');
+  say(L.car.x, L.car.y, pick(['Ey, lass das!', 'Bist du irre?', 'Die Karre is geliehen!'])); pop('Treffer! Noch ' + Math.ceil(L.hp / d - .001), 'plus');
 }
 function lootEnd(got) {
   const L = G.rev && G.rev.loot; if (!L) return; if (G.rvk && L.home) return rvkLootEnd(L, got); G.rev.loot = null; lootOff(); const c = L.car; c.loot = false; lootMark(c, false); c.leave = true;
   if (!got) { toast('Weg. Deine Sachen sind verloren.', 'bad'); sfx('bad'); return; }
   const k = Math.min(L.n, Math.max(0, G.maxStock - G.stock)); G.stock += k; G.noUms = true; G.money += L.cash; G.noUms = false; G.stats.abzEur = Math.max(0, (G.stats.abzEur || 0) - L.cash);
-  c.stun = 3; CAM.shake = .5; sfx('good'); addXp(20); G.stats.lootBack = (G.stats.lootBack || 0) + 1; say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
-  const got2 = [k ? k + ' Päckchen' : '', L.cash > 0 ? eur(L.cash) : ''].filter(Boolean).join(' und ');
-  dialog({ kind: 'gang', tag: 'Beute zurück', title: 'Alles wieder deins', text: 'Noch ein Rums, dann fliegt die Tasche aus dem Fenster.',
-    warn: ['Zurückgeholt: ' + got2, (k < L.n ? (L.n - k) + ' Päckchen passten nicht mehr in den Kofferraum. ' : '') + 'Das Revier bleibt trotzdem bei der Bande. +20 Respekt'], gold: true, opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] });
+  c.stun = 3; addXp(20); G.stats.lootBack = (G.stats.lootBack || 0) + 1; say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
+  blow('mine', 'Alles zurück!', '+' + lootWhat(k, L.cash)); if (k < L.n) toast((L.n - k) + ' Päckchen passten nicht mehr in den Kofferraum.', 'bad');
 }
 function abzEnd(escaped) {
   const C = G.rev.chase; if (!C) return; G.rev.chase = null; chaseOff(); for (const c of C.cars) c.leave = true;
@@ -12835,15 +12883,15 @@ function abzLose(C) {
 function dlgAbzug() {
   const C = G.rev.chase; if (!C) return; const cr = CREWS[C.crew], cash = Math.max(0, Math.round((G.rvk ? Math.min(G.money, G.money - (G.startMoney || 0)) : G.money) * 100) / 100), n = G.stock;
   // caught: they take every package and every euro in the car. The warehouse stays yours
-  pay(cash, 'abzEur'); G.stock = 0; G.orders.slice().forEach(dropOrder); if (!n && cash <= 0) G.dmg = Math.min(95, G.dmg + 20 * G.cs.armor);
-  abzLose(C); for (const c of C.cars) c.leave = true; G.rev.chase = null; chaseOff(); G.rev.aggro[C.crew] = 0; G.stats.abz++; sfx('bad');
+  G.money -= cash; G.stats.abzEur += cash; G.stock = 0; G.orders.slice().forEach(dropOrder); if (!n && cash <= 0) G.dmg = Math.min(95, G.dmg + 20 * G.cs.armor);
+  abzLose(C); for (const c of C.cars) c.leave = true; G.rev.chase = null; chaseOff(); G.rev.aggro[C.crew] = 0; G.stats.abz++; blowOff(); blowEdge(0, 1, 1); CAM.shake = .9; sfx('slam'); buzz('ouch');
   /* one of them drives off with your things: ram that car before it is gone and you get it all back (the territory they won back stays theirs) */
   const lc = C.cars.filter(c => c.on).sort((a, b) => a.near - b.near)[0];
   if (lc && (n || cash > 0)) { lc.loot = true; lc.fl = null; lootMark(lc, true); G.rev.loot = { car: lc, n, cash, crew: C.crew, t: 45, T: 45, hp: 1 }; if (G.rvk) rvkLoot(G.rev.loot, C); }
   dialog({
-    kind: 'gang', tag: 'Erwischt', title: cr.n, text: '„' + cr.abz + '“',
-    warn: G.rev.loot && G.rev.loot.home ? rvkLootWarn() : G.rev.loot ? ['Einer haut mit deinen Sachen ab!', 'Ramm seinen Wagen, bis seine Leiste leer ist, bevor er weg ist (' + G.rev.loot.T + ' Sekunden), dann ist alles wieder deins. Mit deinem Auto brauchst du etwa ' + lootNeed() + ' harte Treffer, schwere Autos rammen stärker. Einkesseln leert die Leiste langsam. Du erkennst ihn am roten Pfeil über dem Auto und am roten Ring auf der Karte.'] : null, gold: !!G.rev.loot,
-    meta: (n || cash > 0 ? 'Weg: ' + [n ? n + (n === 1 ? ' Päckchen' : ' Päckchen') : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Nichts dabei, also gab es Beulen') + (G.rvk ? ' · nur das Geld dieser Nacht, dein Erspartes liegt sicher zu Hause' : ' · dein Lager finden sie nicht'),
+    kind: 'gang', hit: 1, tag: 'Erwischt · ' + cr.n, title: n || cash > 0 ? 'Weg: ' + lootWhat(n, cash) : 'Nur Beulen', text: '„' + cr.abz + '“',
+    warn: G.rev.loot && G.rev.loot.home ? rvkLootWarn() : G.rev.loot ? ['Einer haut mit deinen Sachen ab!', 'Ramm den Wagen mit dem roten Pfeil, etwa ' + lootNeed() + '-mal hart. Du hast ' + G.rev.loot.T + ' Sekunden.'] : null, gold: !!G.rev.loot,
+    meta: G.rvk ? 'Dein Erspartes liegt sicher zu Hause.' : 'Dein Lager finden sie nicht.',
     opts: [{ label: G.rev.loot ? 'Hinterher!' : 'Weiterfahren', esc: 1, fn: () => { } }]
   });
 }
@@ -12855,9 +12903,9 @@ function dlgRunner(ref) {
     kind: 'gang', tag: 'Läufer ' + cr.gen, title: ref.name, text: '„' + cr.run + '“', warn: revMine(r) ? null : ['Vorsicht: Wenn du abziehst, wirst du verfolgt!', 'Wenn sie dich packen, verlierst du alles, was du dabeihast: Päckchen und Geld.'], meta: r.n + ' · ' + cr.kurz + ' bei ' + revHold(r) + ' %' + (revCan(cr) ? '' : ' · übernehmen erst als ' + RANKS[cr.rank][0]),
     opts: [
       { label: 'Abziehen', sub: (n ? n + ' Päckchen und ' : '') + eur0(ref.cash) + ' · die Bande kommt sofort', fn: () => {
-        G.stock += n; G.stats.rob++; G.stats.robEur += ref.cash; earn(ref.cash); rmMarker(ref.mk); revFigOff(ref.fig); ref.gone = true; ref.back = ref.n < 2 ? 150 : 1e9; say(PL.x, PL.y, pick(['Das gibt Ärger!', 'Ich sag’s der Chefin!', 'Ey! Das ist Diebstahl!', 'Das wirst du bereuen!']));
+        G.stock += n; G.stats.rob++; G.stats.robEur += ref.cash; G.money += ref.cash; const h0 = revHold(r); rmMarker(ref.mk); revFigOff(ref.fig); ref.gone = true; ref.back = ref.n < 2 ? 150 : 1e9; say(PL.x, PL.y, pick(['Das gibt Ärger!', 'Ich sag’s der Chefin!', 'Ey! Das ist Diebstahl!', 'Das wirst du bereuen!']));
         if (G.seen) addHeat(1, 'Überfall vor den Augen der Streife.');
-        addXp(12); G.rev.aggro[r.crew] = (G.rev.aggro[r.crew] || 0) + 2; revHit(r, 5); if (!revMine(r)) abzStart(r.crew, r.id, G.rvk ? rvkGuards(r) : 3);
+        addXp(12); G.rev.aggro[r.crew] = (G.rev.aggro[r.crew] || 0) + 2; FEEL.q = true; revHit(r, 5); FEEL.q = false; blow('mine', 'Abgezogen!', '+' + lootWhat(n, ref.cash) + (!revMine(r) && revHold(r) < h0 ? ' · Bande noch ' + revHold(r) + ' %' : '')); if (!revMine(r)) abzStart(r.crew, r.id, G.rvk ? rvkGuards(r) : 3);
       } },
       { label: 'Weiterfahren', esc: 1, fn: () => { } },
     ]
@@ -12874,12 +12922,12 @@ function revAttack() {
   if (!s) { R.atkT = 40; return; }
   const T = clamp(55 + hyp(s.x - PL.x, s.y - PL.y) / 8.5, 90, 210);
   R.atk = { r, crew: id, t: T, T, name: 'Angriff: ' + r.n }; R.atk.mk = mkMarker('fight', s, R.atk, 6.2);
-  sms(cr.boss, cr.atk.replace('{r}', r.n), 'bad'); sfx('heat');
+  sms(cr.boss, cr.atk.replace('{r}', r.n), 'bad'); sfx('heat'); buzz('warn'); blowEdge(0, -1, .9);
   if (!G.gpsPick && !G.gpsMode) { G.gpsPick = R.atk.mk; G.routeT = 0; }
   // say it loud: a window with what, why and what is at stake (the clock only runs once it is closed)
   const d = P.rvd[id] || 0, wob = revWob(r);
   const show = () => dialog({ kind: 'gang', tag: 'Angriff auf dein Revier', title: r.n, text: '„' + cr.atk.replace('{r}', r.n) + '“ – ' + cr.boss,
-    warn: [wob ? 'Letzte Chance: Verpasst du diesen Angriff, ist ' + r.n + ' weg!' : 'Fahr zur roten Säule, bevor die Zeit um ist!', 'Warum: Das Revier hast du der Bande abgenommen, und sie will es zurück. Was du tun musst: Fahr zur roten Säule, bevor die Zeit um ist, und vertreib sie (oder zahl ihnen 150 € Abfindung). Was passiert, wenn du es verpasst: Beim ersten Mal wackelt das Revier, beim zweiten Mal ist es weg, und ihre Läufer und Abzieher sind zurück. Dreimal abgewehrt, dann gibt die Bande für immer auf.'],
+    warn: [wob ? 'Letzte Chance: Verpasst du diesen Angriff, ist ' + r.n + ' weg!' : 'Fahr zur roten Säule, bevor die Zeit um ist!', 'Vertreib die Bande an der roten Säule oder zahl 150 €. ' + (wob ? '' : 'Sonst wackelt dein Revier. ') + 'Nach drei Abwehren geben sie auf.'],
     meta: 'Zeit: ' + Math.floor(T / 60) + ':' + String(Math.round(T % 60)).padStart(2, '0') + ' · ' + Math.round(hyp(s.x - PL.x, s.y - PL.y) / 10) * 10 + ' m · Abgewehrt: ' + d + ' von 3' + (wob ? ' · das Revier wackelt schon' : ''),
     opts: [{ label: 'Hinfahren', sub: 'Navi ist gesetzt', esc: 1, fn: () => { G.gpsPick = R.atk && R.atk.mk; G.routeT = 0; } }] });
   if (G.mode === 'play' && !DLG) show(); else { toast('Angriff auf dein Revier ' + r.n + '! Fahr zur roten Säule und vertreib sie.', 'bad'); R.q.push(() => { if (G.rev.atk === R.atk) show(); }); }
@@ -13361,10 +13409,10 @@ function rvkLaufDlg(r) {
 function rvkLaufRob(r) {
   const e = r.e; if (!rvkCan(e) || rvkOut(e.sv, r.i) || (r.gone || 0) > rvkNow()) return;
   const n = Math.min(G.maxStock - G.stock, r.loot), g = rvkGuards(e) - 1;
-  G.stock += n; G.stats.rob++; G.stats.robEur += r.cash; earn(r.cash); addXp(12); r.gone = rvkNow() + rvkRule('lauf_aus_min') * 60; r.loot = 1 + (Math.random() * 2 | 0); r.cash = Math.round(rnd(30, 95) / 5) * 5;
+  G.stock += n; G.stats.rob++; const c0 = r.cash, h0 = revHold(e); G.stats.robEur += c0; G.money += c0; addXp(12); r.gone = rvkNow() + rvkRule('lauf_aus_min') * 60; r.loot = 1 + (Math.random() * 2 | 0); r.cash = Math.round(rnd(30, 95) / 5) * 5;
   if (r.mk) { rmMarker(r.mk); r.mk = null; } r.fig.g.visible = false; say(PL.x, PL.y, pick(['Das gibt Ärger!', 'Das hört ' + e.sv.o + '!', 'Ey! Das ist Diebstahl!', 'Das wirst du bereuen!']));
   if (G.seen) addHeat(1, 'Überfall vor den Augen der Streife.');
-  RVK.hl = r.i; rvkHit(e, 5); RVK.hl = null; if (g > 0) abzStart(e.crew, e.id, g);          // through rvkHit like every hit, with a note which of them it was
+  RVK.hl = r.i; FEEL.q = true; rvkHit(e, 5); FEEL.q = false; RVK.hl = null; blow('mine', 'Abgezogen!', '+' + lootWhat(n, c0) + (revHold(e) < h0 ? ' · ' + e.n + ' noch ' + revHold(e) + ' %' : '')); if (g > 0) abzStart(e.crew, e.id, g);          // through rvkHit like every hit, with a note which of them it was
 }
 /* on both maps: a small dot in my clan's colour for every runner */
 function rvkLaufMini(g, tx) {
@@ -13382,18 +13430,17 @@ function rvkBusy() {
 }
 function rvkStellen(p, e) {
   const cash = Math.max(0, Math.floor(Math.min(G.money, G.money - (G.startMoney || 0)))), n = G.stock, T = RVK.took && RVK.took.id === e.id ? RVK.took.pct : 0, up = Math.max(rvkRule('erwischt'), T), C = G.rev.chase;
-  pay(cash, 'abzEur'); G.stock = 0; G.orders.slice().forEach(dropOrder); if (C) { for (const c of C.cars) c.leave = true; G.rev.chase = null; chaseOff(); }
+  G.money -= cash; G.stats.abzEur += cash; G.stock = 0; G.orders.slice().forEach(dropOrder); if (C) { for (const c of C.cars) c.leave = true; G.rev.chase = null; chaseOff(); }
   if (!e.sv.w) P.rvh[e.id] = Math.min(100, revHold(e) + up); rvkCall('ck_gestellt', { p_ecke: e.id, p_prozent: Math.round(T) }).then(() => { RVK.t = Math.min(RVK.t, 2); });
-  RVK.took = null; RVK.last = null; if (P.heiss) delete P.heiss; netSend({ t: 'e', k: 'rob', to: p.id, a: cash, n, f: e.id }); G.stats.abz++; sfx('bad'); rumble(1, 1, 400); CAM.shake = .7; saveGame();
-  dialog({ kind: 'gang', tag: 'Gestellt', title: p.n, text: '„Das ist unser Kiez. Her damit.“',
-    warn: [p.n + ' hat dich selbst erwischt', 'Gegen einen Läufer hättest du dir einen Teil zurückholen können. Gegen den Boss und seine Leute nicht: Was du heute Nacht verdient hast, gehört jetzt ' + p.n + '.' + (e.sv.w ? '' : ' ' + e.n + ' erholt sich auf ' + P.rvh[e.id] + ' %.')],
-    meta: (n || cash > 0 ? 'Weg: ' + [n ? n + ' Päckchen' : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Du hattest nichts dabei') + ' · dein Erspartes liegt sicher zu Hause', opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] });
+  RVK.took = null; RVK.last = null; if (P.heiss) delete P.heiss; netSend({ t: 'e', k: 'rob', to: p.id, a: cash, n, f: e.id }); G.stats.abz++; blowOff(); blowSide(p.x, p.y, 1); CAM.shake = .9; sfx('slam'); buzz('ouch'); saveGame();
+  dialog({ kind: 'gang', hit: 1, tag: 'Gestellt von ' + p.n, title: n || cash > 0 ? 'Weg: ' + lootWhat(n, cash) : 'Nichts dabei', text: '„Das ist unser Kiez. Her damit.“',
+    warn: ['Das Geld dieser Nacht hat jetzt ' + p.n, e.sv.w ? '' : e.n + ' erholt sich auf ' + P.rvh[e.id] + ' %.'], meta: 'Dein Erspartes liegt sicher zu Hause.', opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] });
 }
 /* and on the other side: I rammed the one who is at it in our Revier */
 function rvkGestellt(p, m) {
   const e = ECKEN.find(x => x.id === m.f); if (!e || !e.sv || !e.sv.o || !rvkMate(e.sv.o)) return;
   const a = clamp(Math.round(+m.a || 0), 0, 5000), n = Math.min(clamp(Math.round(+m.n || 0), 0, 40), Math.max(0, G.maxStock - G.stock));
-  G.money += a; G.stock += n; G.stats.karEur = (G.stats.karEur || 0) + a; RVK.t = Math.min(RVK.t, 2); rvkBannerOff(); addXp(25); sfx('good'); rumble(.6, .6, 300); saveGame();
+  G.money += a; G.stock += n; G.stats.karEur = (G.stats.karEur || 0) + a; RVK.t = Math.min(RVK.t, 2); rvkBannerOff(); addXp(25); blowHit(p.x, p.y); sfx('zack'); buzz('mine'); saveGame();
   const got = [a > 0 ? eur0(a) : '', n ? n + ' Päckchen' : ''].filter(Boolean).join(' und ');
   banner('Gestellt', p.n, (got ? 'Er rückt ' + got + ' raus. ' : 'Er hatte nichts dabei. ') + e.n + ' steht wieder fester.', 'kiez'); if (a > 0) pop('+' + eur0(a), 'good');
 }
@@ -13422,10 +13469,8 @@ function rvkLootEnd(L, got) {
   if (own && rest >= 1) rvkCall('ck_fang', { p_ecke: e.id, p_eur: rest }).then(r => { if (r && !r.err) RVK.t = Math.min(RVK.t, 2); });
   if (!got) { toast((L.da ? 'Er ist am Posten angekommen. ' : 'Weg. ') + (own ? 'Deine Sachen gehören jetzt ' + own + '.' : 'Deine Sachen sind verloren.'), 'bad'); sfx('bad'); return; }
   G.stock += k; G.noUms = true; G.money += back; G.noUms = false; G.stats.abzEur = Math.max(0, (G.stats.abzEur || 0) - back);
-  c.stun = 3; CAM.shake = .5; sfx('good'); addXp(20); G.stats.lootBack = (G.stats.lootBack || 0) + 1; say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
-  const got2 = [k ? k + ' Päckchen' : '', back > 0 ? eur(back) : ''].filter(Boolean).join(' und ') || 'nichts mehr';
-  dialog({ kind: 'gang', tag: 'Beute zurück', title: Math.round(f * 100) + ' % wieder deins', text: 'Noch ein Rums, dann fliegt die Tasche aus dem Fenster. Ein Teil ist schon verteilt.',
-    warn: ['Zurückgeholt: ' + got2, (rest >= 1 ? eur(rest) + (own ? ' bleiben bei ' + own + '. ' : ' sind weg. ') : '') + 'Je schneller du ihn stellst, desto mehr holst du zurück. +20 Respekt'], gold: true, opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] });
+  c.stun = 3; addXp(20); G.stats.lootBack = (G.stats.lootBack || 0) + 1; say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
+  blow('mine', Math.round(f * 100) + ' % zurück!', k || back > 0 ? '+' + lootWhat(k, back) : 'Es war nichts mehr übrig');
 }
 /* a delivery or a robbed runner: shown at once, the server has the last word. Whoever of the other clan is out right now hears of it */
 function rvkHit(r, d) {
@@ -13435,7 +13480,7 @@ function rvkHit(r, d) {
   const last = RVK.q[RVK.q.length - 1], lauf = RVK.hl; if (lauf != null) RVK.q.push({ r, d, lauf }); else if (last && last.r === r && last.lauf == null && last.d + d <= 8) last.d += d; else RVK.q.push({ r, d });
   const n = RVK.hits[r.id] = (RVK.hits[r.id] || 0) + 1, own = r.sv && r.sv.o, ka = rvkKasse(r.sv);
   if (own && n === 1) toast(r.n + ' gehört ' + own + '. ' + (rvkGuards(r) === 1 ? 'Ein Läufer passt auf' : rvkGuards(r) + ' Läufer passen auf') + ((r.sv.tp | 0) || (r.sv.kp | 0) ? ' (' + [(r.sv.tp | 0) ? RVK_TP[clamp(r.sv.tp | 0, 0, 2)] : '', (r.sv.kp | 0) ? RVK_KP[clamp(r.sv.kp | 0, 0, 2)] : ''].filter(Boolean).join(', ') + ')' : '') + (ka >= 20 ? ', in der Kasse liegen ' + eur0(ka) + '. Bringst du es zum Wackeln, gehört dir die Hälfte.' : '.'));
-  else toast(r.n + ': ' + CREWS[r.crew].kurz + ' nur noch bei ' + P.rvh[r.id] + ' %.', 'good');
+  else if (!FEEL.q) toast(r.n + ': ' + CREWS[r.crew].kurz + ' nur noch bei ' + P.rvh[r.id] + ' %.', 'good');
   if (own && d > 0) { const now = performance.now(); RVK.last = { id: r.id, t: now }; RVK.took = RVK.took && RVK.took.id === r.id && now - RVK.took.t < 600000 ? RVK.took : { id: r.id, pct: 0 }; RVK.took.pct += d; RVK.took.t = now; if (RVK_QUIT > 1 && (!P.heiss || P.heiss.id !== r.id)) { P.heiss = { id: r.id, t: Date.now() }; rvkSave(); } if (NET.sb && now > (RVK.hitT[r.id] || 0)) { RVK.hitT[r.id] = now + 6000; netSend({ t: 'e', k: 'hit', e: r.id }); } }          // the alarm goes off at once, jammer or not
 }
 /* somebody who is out right now is at work in a Revier of my clan */
@@ -13443,7 +13488,7 @@ function rvkLive(p, id) {
   const e = ECKEN.find(x => x.id === id), now = performance.now(); if (!e || !G.rvk || !G.live || !e.sv || !e.sv.o || !rvkMate(e.sv.o) || rvkMate(p.n)) return;
   RVK.t = Math.min(RVK.t, 3);          // ask the server soon how much is left
   if (now < (RVK.liveT[id] || 0)) return; RVK.liveT[id] = now + 45000;
-  sms(p.n, 'Bin gerade ' + e.in + '. Läuft gut für mich. Komm doch vorbei.', 'bad'); rvkBanner(p, e); sfx('heat'); setTimeout(() => sfx('heat'), 450); rumble(.8, .8, 400); RVK.wT = 0;
+  sms(p.n, 'Bin gerade ' + e.in + '. Läuft gut für mich. Komm doch vorbei.', 'bad'); rvkBanner(p, e); sfx('heat'); setTimeout(() => sfx('heat'), 450); buzz('warn'); RVK.wT = 0;
 }
 async function rvkSend() {
   const it = RVK.q.shift(), r = it.r; RVK.busy = true; RVK.sendT = 2.4;
@@ -14235,7 +14280,7 @@ function fdHead(C) { if (!fdGang(revById(C.rid))) return; C.frei = G.t + 5; for 
 const FD_BIG = { 'Revier übernommen': ['gehört jetzt euch'], 'Revier wackelt': ['Legt eine Zeit vor, dann gehört es euch'], 'Bunker ausgeräumt': [''], 'Gestellt': ['erwischt, seine Beute gehört dir'], 'Tagesauftrag geschafft': [''], 'Clan-Aufgabe geschafft': [''], 'Clan der Woche': [''], 'Revier gefallen': ['gehört jetzt euch'] };
 function fdFeier(tag, title, text) { const k = FD_BIG[tag]; if (!k || CO.on) return; FD.fq.push([tag, title, k[0] || String(text || '').split(' · ')[0]]); if (!FD.fb) fdFeierNext(); }
 function fdFeierNext() {
-  const q = FD.fq.shift(), el = $('fd-feier'); el.hidden = true; if (!q || !G.live) { FD.fb = false; FD.fq.length = 0; return; } FD.fb = true;
+  const q = FD.fq.shift(), el = $('fd-feier'); if (q) blowOff(); el.hidden = true; if (!q || !G.live) { FD.fb = false; FD.fq.length = 0; return; } FD.fb = true;
   el.children[0].textContent = q[0]; el.children[1].textContent = q[1]; el.children[2].textContent = q[2]; el.style.setProperty('--fc', hex6(HOME_COL)); el.className = G.rev && (G.rev.chase || G.rev.loot) || G.heat > 0 ? 'eng' : ''; void el.offsetWidth; el.hidden = false;
   const c = AU.ctx; if (c && c.state === 'running') [523, 659, 784, 1047].forEach((f, i) => tone(AU.fx, 'triangle', f, c.currentTime + i * .11, i > 2 ? .7 : .2, .2)); rumble(.3, .6, 300);
   setTimeout(fdFeierNext, 3300);
@@ -14273,7 +14318,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '3d1d5407899c';
+const FS_BUILD = 'b72551307d07';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
@@ -14854,7 +14899,8 @@ function touchDrive(dt) { const [t, h] = comboBrake(TCH.brk ? 1 : 0, TCH.st, dt,
 function padKind(id) { return /054c|sony|playstation|wireless controller|dualshock|dualsense/i.test(id || '') ? 'sony' : 'xbox'; }
 /* which device the on-screen hints are written for; switches as soon as you touch the other one */
 function padUI(on) { on = !!on; if (PAD.ui === on) return; PAD.ui = on; document.body.classList.toggle('padui', on); if (!on) $('padcur').hidden = true; refreshHints(); }
-function rumble(strong, weak, ms) {
+function rumble(strong, weak, ms, own) {
+  if (!own && performance.now() < FEEL.till) return; if (!own && !PAD.act && !CTX2 && strong >= .3) vibe(Math.round(Math.min(ms, 260) * clamp(strong + .2, .4, 1)));
   const a = PAD.act && PAD.gp && PAD.gp.vibrationActuator; if (!a || !a.playEffect) return;
   try { a.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }).catch(() => { }); } catch (e) { }
 }

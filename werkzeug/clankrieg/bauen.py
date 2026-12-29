@@ -98,7 +98,7 @@ rep("const MKSQ = { depot: 1, werk: 1, spaeti: 1, lager: 1, gross: 1, bank: 1 };
 rep("if (m.type === 'fight') return m.ref.name;", "if (m.type === 'fight') return m.ref.name; if (m.type === 'posten') return 'Dein Posten: ' + m.ref.n; if (m.type === 'bunker') return 'Bunker: ' + m.ref.n; if (m.type === 'wache') return 'Wache: dein Läufer sitzt'; if (m.type === 'nachschub') return 'Großhändler: Nachschub';")
 rep("else if (m.type === 'fight') dlgFight(); else if (m.type === 'favor')", "else if (m.type === 'fight') dlgFight(); else if (m.type === 'posten') rvkPost(m.ref); else if (m.type === 'bunker') rvkBunker(m.ref); else if (m.type === 'wache') rvkWacheDlg(); else if (m.type === 'nachschub') rvkGrossDlg(); else if (m.type === 'favor')")
 rep("abzStart(c, r.id, R.aggro[c] > 2 ? 2 : 1);", "if (!G.rvk || rvkGuards(r) > 0) abzStart(c, r.id, Math.min(G.rvk ? rvkGuards(r) : 3, R.aggro[c] > 2 ? 2 : 1));")
-rep("revHit(r, 5); if (!revMine(r)) abzStart(r.crew, r.id, 3);", "revHit(r, 5); if (!revMine(r)) abzStart(r.crew, r.id, G.rvk ? rvkGuards(r) : 3);")
+rep("if (!revMine(r)) abzStart(r.crew, r.id, 3);", "if (!revMine(r)) abzStart(r.crew, r.id, G.rvk ? rvkGuards(r) : 3);")
 rep("for (const p of NET.peers.values()) { if (!p.g || !p.g.visible) continue; const q = tx(p.x, p.y, true); if (!q) continue;", "for (const p of NET.peers.values()) { if (!p.g || !p.g.visible || !rvkSees(p)) continue; const q = tx(p.x, p.y, true); if (!q) continue; if (rvkWatch(p)) { g.fillStyle = '#' + HOME_COL.toString(16).padStart(6, '0'); g.strokeStyle = '#0b0e1a'; g.lineWidth = 2; if (performance.now() - (p.ctT || 0) < 3000) for (const t of p.ct || []) if (t[3] === 2) { const k = tx(t[0] / 10, t[1] / 10, false); if (k) { g.beginPath(); g.rect(k[0] - 5, k[1] - 5, 10, 10); g.fill(); g.stroke(); } } g.strokeStyle = '#ff2a2a'; g.lineWidth = 3.5; g.beginPath(); g.arc(q[0], q[1], 15 + Math.sin(performance.now() / 200) * 3, 0, TAU); g.stroke(); }")
 
 # 7. duels: a button instead of the horn, a countdown, nobody robs his own clan, caught in their Revier
@@ -111,7 +111,7 @@ s = s[:a] + r'''function duelRobbed(p) {
   if (r && r.sv && r.sv.o && !r.sv.w && rvkSame(p.n, r.sv.o) && revHold(r) < 100) { P.rvh[r.id] = Math.min(100, revHold(r) + rvkRule('erwischt')); rvkCall('ck_erwischt', { p_ecke: r.id }); toast(p.n + ' hat dich in seinem Revier erwischt: ' + r.n + ' erholt sich auf ' + P.rvh[r.id] + ' %.', 'bad'); }
   if (G.money < 20) return;
   const amt = clamp(Math.round(G.money * .1 / 10) * 10, 20, 150); G.money -= amt; netSend({ t: 'e', k: 'rob', to: p.id, a: amt });
-  toast(p.n + ' hat dich gerammt und dir ' + eur0(amt) + ' abgezogen.', 'bad'); sfx('bad'); rumble(1, 1, 300);
+  blow('ouch', 'Gerammt!', '−' + eur0(amt) + ' an ' + p.n); blowSide(p.x, p.y, 1);
 }
 const DUEL_BETS = [10, 20, 50, 100, 150, 200, 300, 500, 750, 1000];
 const duelOn = () => !!(DUEL.rc && (DUEL.rc.st === 'count' || DUEL.rc.st === 'go'));          // lined up or racing: nothing but the gates stands in the street
@@ -126,7 +126,7 @@ function duelMsg(p, m) {
   if (m && pksMsg(p, m)) return;
   if (!m || m.to !== NET.id || !G.rvk || !G.live) return; const now = performance.now(), rc = DUEL.rc;
   if (m.k === 'ram') { if (hyp(p.x - PL.x, p.y - PL.y) < 40) duelRobbed(p); return; }          // he saw the crash on his screen, I may not have: the line is never quite even
-  if (m.k === 'rob') { if (now < (p.robT || 0)) return; p.robT = now + 50000; if (m.f) { rvkGestellt(p, m); return; } const a = clamp(Math.round(+m.a || 0), 0, 150); if (a > 0) { G.money += a; toast('Du hast ' + p.n + ' ' + eur0(a) + ' abgezogen.', 'good'); sfx('good'); } return; }
+  if (m.k === 'rob') { if (now < (p.robT || 0)) return; p.robT = now + 50000; if (m.f) { rvkGestellt(p, m); return; } const a = clamp(Math.round(+m.a || 0), 0, 150); if (a > 0) { G.money += a; blowHit(p.x, p.y); blow('mine', 'Abgezogen!', '+' + eur0(a) + ' von ' + p.n); } return; }
   if (m.k !== 'rc') return;
   if (m.w === 'fin' && !rc) {          // both through the finish within the time a message takes: the clock decides, and the slower one hands the pot over
     const w = DUEL.won, ms = +m.ms; DUEL.won = null; if (!w || w.id !== p.id || now - w.t > 5000 || !isFinite(ms) || !(ms < w.ms || (ms === w.ms && String(p.id) < String(NET.id)))) return;
@@ -261,7 +261,7 @@ rep("if (G.clock >= 30 * 60 && !G.over) { if (G.admin) G.clock = 22 * 60; else e
 rep("function endShift(why) {\n", "function endShift(why) {\n  if (G.rvk && why === 'frueh' && !G.over && rvkHot()) { toast(duelOn() ? 'Mitten im Rennen macht keiner Feierabend.' : 'Erst raus aus dem Revier und die Läufer abschütteln, dann Feierabend.', 'bad'); return; }\n  if (G.rvk && P) delete P.heiss;\n")
 # only what was earned tonight is at risk when a clan's or a gang's people catch you: savings stay at home
 rep("const C = G.rev.chase; if (!C) return; const cr = CREWS[C.crew], cash = Math.max(0, Math.round(G.money * 100) / 100), n = G.stock;", "const C = G.rev.chase; if (!C) return; const cr = CREWS[C.crew], cash = Math.max(0, Math.round((G.rvk ? Math.min(G.money, G.money - (G.startMoney || 0)) : G.money) * 100) / 100), n = G.stock;")
-rep("' · dein Lager finden sie nicht'", "(G.rvk ? ' · nur das Geld dieser Nacht, dein Erspartes liegt sicher zu Hause' : ' · dein Lager finden sie nicht')")
+rep("meta: 'Dein Lager finden sie nicht.'", "meta: G.rvk ? 'Dein Erspartes liegt sicher zu Hause.' : 'Dein Lager finden sie nicht.'")
 # during a race between two players only the gates stand in the street, and no pillar opens
 rep("((G.race || (G.rm && G.rm.gates)) && m.type !== 'fin' && m.type !== 'gate' && m.type !== 'pin');", "((G.race || duelOn() || (G.rm && G.rm.gates)) && m.type !== 'fin' && m.type !== 'gate' && m.type !== 'pin');")
 rep("if (G.race) { for (const m of MK) if (m.type !== 'fin' && m.type !== 'pin') m.g.visible = false; } else if (G.rHid) for (const m of MK) m.g.visible = !m.off;", "if (G.race || duelOn()) { for (const m of MK) if (m.type !== 'fin' && m.type !== 'gate' && m.type !== 'pin') m.g.visible = false; } else if (G.rHid) for (const m of MK) m.g.visible = !m.off;")
