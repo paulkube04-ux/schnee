@@ -386,10 +386,10 @@ function rvkLaufDlg(r) {
 function rvkLaufRob(r) {
   const e = r.e; if (!rvkCan(e) || rvkOut(e.sv, r.i) || (r.gone || 0) > rvkNow()) return;
   const n = Math.min(G.maxStock - G.stock, r.loot), g = rvkGuards(e) - 1, help = rvkHelp(g);
-  G.stock += n; G.stats.rob++; G.stats.robEur += r.cash; earn(r.cash); addXp(12); r.gone = rvkNow() + rvkRule('lauf_aus_min') * 60; r.loot = 1 + (Math.random() * 2 | 0); r.cash = Math.round(rnd(30, 95) / 5) * 5;
+  G.stock += n; G.stats.rob++; const c0 = r.cash, h0 = revHold(e); G.stats.robEur += c0; G.money += c0; addXp(12); r.gone = rvkNow() + rvkRule('lauf_aus_min') * 60; r.loot = 1 + (Math.random() * 2 | 0); r.cash = Math.round(rnd(30, 95) / 5) * 5;
   if (r.mk) { rmMarker(r.mk); r.mk = null; } r.fig.g.visible = false; say(PL.x, PL.y, pick(['Das gibt Ärger!', 'Das hört ' + e.sv.o + '!', 'Ey! Das ist Diebstahl!', 'Das wirst du bereuen!']));
   if (G.seen) addHeat(1, 'Überfall vor den Augen der Streife.');
-  RVK.hl = r.i; rvkHit(e, 5); RVK.hl = null; if (help > 0) { abzStart(e.crew, e.id, help); if (g < 1) toast('Er hat Hilfe gerufen. Einer ist hinter dir her.'); }          // through rvkHit like every hit, with a note which of them it was
+  RVK.hl = r.i; FEEL.q = true; rvkHit(e, 5); FEEL.q = false; RVK.hl = null; blow('mine', 'Abgezogen!', '+' + lootWhat(n, c0) + (revHold(e) < h0 ? ' · ' + e.n + ' noch ' + revHold(e) + ' %' : '')); if (help > 0) { abzStart(e.crew, e.id, help); if (g < 1) toast('Er hat Hilfe gerufen. Einer ist hinter dir her.'); }          // through rvkHit like every hit, with a note which of them it was
 }
 /* on both maps: a small dot in my clan's colour for every runner */
 function rvkLaufMini(g, tx) {
@@ -407,18 +407,17 @@ function rvkBusy() {
 }
 function rvkStellen(p, e) {
   const cash = Math.max(0, Math.floor(Math.min(G.money, G.money - (G.startMoney || 0)))), n = G.stock, T = RVK.took && RVK.took.id === e.id ? RVK.took.pct : 0, up = Math.max(rvkRule('erwischt'), T), C = G.rev.chase;
-  pay(cash, 'abzEur'); G.stock = 0; G.orders.slice().forEach(dropOrder); if (C) { for (const c of C.cars) c.leave = true; G.rev.chase = null; chaseOff(); }
+  G.money -= cash; G.stats.abzEur += cash; G.stock = 0; G.orders.slice().forEach(dropOrder); if (C) { for (const c of C.cars) c.leave = true; G.rev.chase = null; chaseOff(); }
   if (!e.sv.w) P.rvh[e.id] = Math.min(100, revHold(e) + up); rvkCall('ck_gestellt', { p_ecke: e.id, p_prozent: Math.round(T) }).then(() => { RVK.t = Math.min(RVK.t, 2); });
-  RVK.took = null; RVK.last = null; if (P.heiss) delete P.heiss; netSend({ t: 'e', k: 'rob', to: p.id, a: cash, n, f: e.id }); G.stats.abz++; sfx('bad'); rumble(1, 1, 400); CAM.shake = .7; saveGame();
-  dialog({ kind: 'gang', tag: 'Gestellt', title: p.n, text: '„Das ist unser Kiez. Her damit.“',
-    warn: [p.n + ' hat dich selbst erwischt', 'Gegen einen Läufer hättest du dir einen Teil zurückholen können. Gegen den Boss und seine Leute nicht: Was du heute Nacht verdient hast, gehört jetzt ' + p.n + '.' + (e.sv.w ? '' : ' ' + e.n + ' erholt sich auf ' + P.rvh[e.id] + ' %.')],
-    meta: (n || cash > 0 ? 'Weg: ' + [n ? n + ' Päckchen' : '', cash > 0 ? eur(cash) : ''].filter(Boolean).join(' und ') : 'Du hattest nichts dabei') + ' · dein Erspartes liegt sicher zu Hause', opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] });
+  RVK.took = null; RVK.last = null; if (P.heiss) delete P.heiss; netSend({ t: 'e', k: 'rob', to: p.id, a: cash, n, f: e.id }); G.stats.abz++; blowOff(); blowSide(p.x, p.y, 1); CAM.shake = .9; sfx('slam'); buzz('ouch'); saveGame();
+  dialog({ kind: 'gang', hit: 1, tag: 'Gestellt von ' + p.n, title: n || cash > 0 ? 'Weg: ' + lootWhat(n, cash) : 'Nichts dabei', text: '„Das ist unser Kiez. Her damit.“',
+    warn: ['Das Geld dieser Nacht hat jetzt ' + p.n, e.sv.w ? '' : e.n + ' erholt sich auf ' + P.rvh[e.id] + ' %.'], meta: 'Dein Erspartes liegt sicher zu Hause.', opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] });
 }
 /* and on the other side: I rammed the one who is at it in our Revier */
 function rvkGestellt(p, m) {
   const e = ECKEN.find(x => x.id === m.f); if (!e || !e.sv || !e.sv.o || !rvkMate(e.sv.o)) return;
   const a = clamp(Math.round(+m.a || 0), 0, 5000), n = Math.min(clamp(Math.round(+m.n || 0), 0, 40), Math.max(0, G.maxStock - G.stock));
-  G.money += a; G.stock += n; G.stats.karEur = (G.stats.karEur || 0) + a; RVK.t = Math.min(RVK.t, 2); rvkBannerOff(); addXp(25); sfx('good'); rumble(.6, .6, 300); saveGame();
+  G.money += a; G.stock += n; G.stats.karEur = (G.stats.karEur || 0) + a; RVK.t = Math.min(RVK.t, 2); rvkBannerOff(); addXp(25); blowHit(p.x, p.y); sfx('zack'); buzz('mine'); saveGame();
   const got = [a > 0 ? eur0(a) : '', n ? n + ' Päckchen' : ''].filter(Boolean).join(' und ');
   banner('Gestellt', p.n, (got ? 'Er rückt ' + got + ' raus. ' : 'Er hatte nichts dabei. ') + e.n + ' steht wieder fester.', 'kiez'); if (a > 0) pop('+' + eur0(a), 'good');
 }
@@ -447,10 +446,8 @@ function rvkLootEnd(L, got) {
   if (own && rest >= 1) rvkCall('ck_fang', { p_ecke: e.id, p_eur: rest }).then(r => { if (r && !r.err) RVK.t = Math.min(RVK.t, 2); });
   if (!got) { toast((L.da ? 'Er ist am Posten angekommen. ' : 'Weg. ') + (own ? 'Deine Sachen gehören jetzt ' + own + '.' : 'Deine Sachen sind verloren.'), 'bad'); sfx('bad'); return; }
   G.stock += k; G.noUms = true; G.money += back; G.noUms = false; G.stats.abzEur = Math.max(0, (G.stats.abzEur || 0) - back);
-  c.stun = 3; CAM.shake = .5; sfx('good'); addXp(20); G.stats.lootBack = (G.stats.lootBack || 0) + 1; say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
-  const got2 = [k ? k + ' Päckchen' : '', back > 0 ? eur(back) : ''].filter(Boolean).join(' und ') || 'nichts mehr';
-  dialog({ kind: 'gang', tag: 'Beute zurück', title: Math.round(f * 100) + ' % wieder deins', text: 'Noch ein Rums, dann fliegt die Tasche aus dem Fenster. Ein Teil ist schon verteilt.',
-    warn: ['Zurückgeholt: ' + got2, (rest >= 1 ? eur(rest) + (own ? ' bleiben bei ' + own + '. ' : ' sind weg. ') : '') + 'Je schneller du ihn stellst, desto mehr holst du zurück. +20 Respekt'], gold: true, opts: [{ label: 'Weiterfahren', esc: 1, fn: () => { } }] });
+  c.stun = 3; addXp(20); G.stats.lootBack = (G.stats.lootBack || 0) + 1; say(c.x, c.y, pick(['Ey! Schon gut, schon gut!', 'Nimm doch, nimm!', 'Das sag ich der Chefin!']));
+  blow('mine', Math.round(f * 100) + ' % zurück!', k || back > 0 ? '+' + lootWhat(k, back) : 'Es war nichts mehr übrig');
 }
 /* a delivery or a robbed runner: shown at once, the server has the last word. Whoever of the other clan is out right now hears of it */
 function rvkHit(r, d) {
@@ -459,7 +456,7 @@ function rvkHit(r, d) {
   const last = RVK.q[RVK.q.length - 1], lauf = RVK.hl; if (lauf != null) RVK.q.push({ r, d, lauf }); else if (last && last.r === r && last.lauf == null && last.d + d <= 8) last.d += d; else RVK.q.push({ r, d });
   const n = RVK.hits[r.id] = (RVK.hits[r.id] || 0) + 1, own = r.sv && r.sv.o, ka = rvkKasse(r.sv);
   if (own && n === 1) toast(r.n + ' gehört ' + own + '. ' + (rvkGuards(r) === 1 ? 'Ein Läufer passt auf' : rvkGuards(r) + ' Läufer passen auf') + ((r.sv.tp | 0) || (r.sv.kp | 0) ? ' (' + [(r.sv.tp | 0) ? RVK_TP[clamp(r.sv.tp | 0, 0, 2)] : '', (r.sv.kp | 0) ? RVK_KP[clamp(r.sv.kp | 0, 0, 2)] : ''].filter(Boolean).join(', ') + ')' : '') + (ka >= 20 ? ', in der Kasse liegen ' + eur0(ka) + '. Bringst du es zum Wackeln, gehört dir die Hälfte.' : '.'));
-  else toast(r.n + ': ' + CREWS[r.crew].kurz + ' nur noch bei ' + P.rvh[r.id] + ' %.', 'good');
+  else if (!FEEL.q) toast(r.n + ': ' + CREWS[r.crew].kurz + ' nur noch bei ' + P.rvh[r.id] + ' %.', 'good');
   if (own && d > 0) { const now = performance.now(); RVK.last = { id: r.id, t: now }; RVK.took = RVK.took && RVK.took.id === r.id && now - RVK.took.t < 600000 ? RVK.took : { id: r.id, pct: 0 }; RVK.took.pct += d; RVK.took.t = now; if (RVK_QUIT > 1 && (!P.heiss || P.heiss.id !== r.id)) { P.heiss = { id: r.id, t: Date.now() }; rvkSave(); } if (NET.sb && now > (RVK.hitT[r.id] || 0)) { RVK.hitT[r.id] = now + 6000; netSend({ t: 'e', k: 'hit', e: r.id }); } }          // the alarm goes off at once, jammer or not
 }
 /* somebody who is out right now is at work in a Revier of my clan */
@@ -467,7 +464,7 @@ function rvkLive(p, id) {
   const e = ECKEN.find(x => x.id === id), now = performance.now(); if (!e || !G.rvk || !G.live || !e.sv || !e.sv.o || !rvkMate(e.sv.o) || rvkMate(p.n)) return;
   RVK.t = Math.min(RVK.t, 3);          // ask the server soon how much is left
   if (now < (RVK.liveT[id] || 0)) return; RVK.liveT[id] = now + 45000;
-  sms(p.n, 'Bin gerade ' + e.in + '. Läuft gut für mich. Komm doch vorbei.', 'bad'); rvkBanner(p, e); sfx('heat'); setTimeout(() => sfx('heat'), 450); rumble(.8, .8, 400); RVK.wT = 0;
+  sms(p.n, 'Bin gerade ' + e.in + '. Läuft gut für mich. Komm doch vorbei.', 'bad'); rvkBanner(p, e); sfx('heat'); setTimeout(() => sfx('heat'), 450); buzz('warn'); RVK.wT = 0;
 }
 async function rvkSend() {
   const it = RVK.q.shift(), r = it.r; RVK.busy = true; RVK.sendT = 2.4;

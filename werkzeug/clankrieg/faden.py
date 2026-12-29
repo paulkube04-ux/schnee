@@ -19,6 +19,7 @@ rep("    if (C.ram) { C.ram = false;", "    if (C.ram && G.t < (C.frei || 0)) C.
 rep("  if (G.rvk) { if (rvkCan(r)) { P.rvh", "  if (fdGang(r)) { toast('Erwischt. ' + r.n + ' bleibt aber bei ' + revHold(r) + ' %.', 'bad'); return; }\n  if (G.rvk) { if (rvkCan(r)) { P.rvh")
 rep('<span id="rkw" hidden>', '<span id="fd-heute" hidden></span><span id="rkw" hidden>')
 # the big moments, and what to do when they drive off with your things, in two sentences
+rep("top: y + h * .27 + 'px'", "top: y + h * ($('fd-feier').hidden ? .27 : .55) + 'px'")          # a blow while a big moment is on: below it
 rep('<div id="chase-edge" hidden></div>', '<div id="chase-edge" hidden></div>\n<div id="fd-feier" role="status" hidden><small></small><b></b><span></span></div>')
 rep("function banner(tag, title, text, cls) {\n", "function banner(tag, title, text, cls) {\n  if (G.rvk) fdFeier(tag, title, text);\n")
 s, _n = _re.subn(r"const rvkLootWarn = \(\) => \[[^\n]*\];\n", "const rvkLootWarn = () => ['Er haut mit deinen Sachen ab!', 'Ramm ihn, bis seine Leiste leer ist, das sind etwa ' + lootNeed() + ' harte Treffer. Je schneller du bist, desto mehr kriegst du zurück: erst 70 %, später 30 %.'];\n", s)
@@ -28,9 +29,8 @@ rep("  if (fresh) saveGame(false);\n", "  FD.said = false; if (fresh) { G.stock 
 # the long message at the start of a night: the box says it better
 s, _n = _re.subn(r"\n  toast\(\(c \? c\.name : 'Dein Clan'\) \+ ' hält ' [^\n]*", "\n  toast((c ? c.name : 'Dein Clan') + (n ? ' hält ' + n + (n === 1 ? ' Revier' : ' Reviere') + '.' : ' hat noch kein Revier. Folg der Linie zum ersten.'), 'good');", s)
 assert _n == 1, 'Die Meldung zum Start der Nacht ist nicht da, wo faden.py sie erwartet'
-# the big map: nineteen names on top of each other say nothing. Zoomed out it shows the numbers, a name only for yours and the one you are after; on a phone it opens where you are
+# the big map: nineteen names on top of each other say nothing. Zoomed out it shows the numbers, a name only for yours and the one you are after
 rep("  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';\n  for (const r of REVIERE) {\n", "  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';\n  for (const r of REVIERE) {\n    if (G.rvk && fdLabel(g, tx(r.cx, r.cy), r)) continue;\n")
-rep("$('maptip').hidden = true; bigFit(); drawBig(); mapSel(); }", "$('maptip').hidden = true; bigFit(); if (G.rvk) fdMapOpen(); drawBig(); mapSel(); }")
 # the receipt and the title page
 rep('<p id="e-foot"></p>', '<p id="fd-end" hidden></p>\n    <p id="e-foot"></p>')
 rep("  careerReceipt(car, profit); if (G.rek)", "  careerReceipt(car, profit); fdEnd(); if (G.rek)")
