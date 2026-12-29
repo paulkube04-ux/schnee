@@ -150,6 +150,8 @@ Verteidigung oder Fall sind sie weg. Der Bunker zählt mit. Es gilt nur, was sei
   (`rvkShareSay`), eigene Texte, wenn das Revier an einen anderen Clan geht.
 - Abschalten ohne Neubau: `ck_stadt.regeln` mit `{"anteile":0}`, dann gilt wieder der letzte Treffer und es gibt keine Balken.
 - Tests: `test-anteile.sql` (Regeln) und `test-anteile.js` (ein Browser, Datenbank `an`, Ersatzserver auf 8794).
+- Große Karte: Symbole, Zielliste und Karte unten (`mapIcons`, `MAPGO`, `mapSel`) stehen in `online/index.html` gleich wie im Hauptspiel. Neue Säulenarten
+  brauchen dort ein Zeichen (`GLY` oder `GLT`), einen Rang (`MKPRI`) und, wenn man sie direkt ansteuern soll, eine Zeile in `MAPGO`. Test: `../karte/test-karte.js`.
 
 ## Treffer spürbar (alle drei Fassungen)
 - `blow('mine' | 'ouch', Wort, Zeile)`: großes Wort für knapp zwei Sekunden, dazu Schein, Klang und Vibration. `blowHit(x, y, n)`: ich treffe jemanden

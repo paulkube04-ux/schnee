@@ -84,7 +84,6 @@ function fdLabel(g, q, r) {
   const put = (t, y, px, c) => { g.font = '700 ' + px + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; g.lineWidth = 4; g.strokeStyle = 'rgba(11,14,26,.9)'; g.strokeText(t, q[0], y); g.fillStyle = c; g.fillText(t, q[0], y); };
   if (big) { put(r.n.toUpperCase(), q[1] - 7, f, col); put(b, q[1] + 7, 12.5, '#ebe2bd'); } else put(b, q[1], f, col); return true;
 }
-function fdMapOpen() { if (innerHeight > 520) return; BIG.k = Math.max(BIG.minK, .42); BIG.cx = PL.x; BIG.cy = PL.y; bigClamp(); }
 /* every second call comes out of the Revier we are after, as far as it lies in reach */
 let fdDraw = false;
 function fdSpot(k) {
