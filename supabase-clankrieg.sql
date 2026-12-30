@@ -77,6 +77,9 @@ alter table public.ck_ecken add column if not exists gast text;                 
 alter table public.ck_ecken add column if not exists gast_at timestamptz;
 alter table public.ck_ecken add column if not exists fang int not null default 0;   -- was die Läufer erwischten Angreifern abgenommen und heimgebracht haben: liegt in der Kasse, bis der Boss abholt
 alter table public.ck_ecken add column if not exists anteil jsonb not null default '{}'::jsonb;   -- wer dieses Revier um wie viel geschwächt hat (Name: Punkte): daraus werden die Anteile je Clan
+alter table public.ck_ecken add column if not exists geld smallint not null default 0;      -- Ausbau-Baum, Ast Geld (0 bis 2): die Kasse füllt sich schneller
+alter table public.ck_ecken add column if not exists strasse smallint not null default 0;   -- Ast Straße (0 bis 2): seltener Knast, das Lager hält länger
+alter table public.ck_ecken add column if not exists outfit smallint not null default 0;    -- was die Läufer hier tragen (0 bis 3), nur Aussehen
 alter table public.ck_ecken add column if not exists anteil_at timestamptz;      -- seit wann gesammelt wird: Anteile von vor dem letzten Besitzerwechsel gelten nicht mehr
 alter table public.ck_ecken add column if not exists push_at timestamptz;       -- wann der Boss zuletzt aufs Handy gemeldet bekam, dass hier jemand abzieht
 -- Handy-Nachrichten (Web-Push): wer sie haben will, was noch hinausgeht, und die Schlüssel dafür
@@ -143,6 +146,7 @@ returns jsonb language sql immutable as $$
     'fang_max', 400,      -- höchstens so viel bringt ein Läufer von einem erwischten Angreifer heim
     'fang_topf', 1500,    -- und mehr als so viel davon liegt nie in einer Kasse
     'lauf_aus_min', 5,    -- so viele Minuten fällt ein abgezogener Läufer aus: er bringt nichts und jagt niemanden
+    'lauf_hilfe', 60,     -- passt sonst keiner auf, ruft der abgezogene Läufer mit so viel Prozent trotzdem einen Verfolger (0 = nie)
     'bunker', 25,         -- so viel Prozent der Kasse nimmt mit, wer den Bunker ausräumt
     'bunker_halt', 10,    -- und so viele Punkte verliert das Revier dabei
     'bunker_min', 20,     -- danach ist der Bunker so viele Minuten leer
@@ -159,6 +163,15 @@ returns jsonb language sql immutable as $$
     'tempo2_eur', 900,    -- und Stufe 2
     'kopf1_eur', 400,     -- schlauere Ticker, Stufe 1
     'kopf2_eur', 900)     -- und Stufe 2
+  || jsonb_build_object(
+    'geld1_eur', 500,     -- Ausbau-Baum je Revier, Ast Geld: Stufe 1
+    'geld2_eur', 1200,    -- und Stufe 2
+    'geld_plus', 25,      -- so viel Prozent mehr bringt die Kasse je Stufe
+    'strasse1_eur', 400,  -- Ast Straße: Stufe 1
+    'strasse2_eur', 900,  -- und Stufe 2
+    'strasse_knast', 40,  -- so viel Prozent seltener landet je Stufe ein Läufer im Knast
+    'strasse_lager_h', 12,-- und so viele Stunden länger reicht das Lager je Stufe
+    'outfit_eur', 150)    -- neue Sachen für die Läufer eines Reviers (nur Aussehen)
   || jsonb_build_object(
     'clan_rev_max', 5,    -- so viele Reviere hält ein Clan höchstens: so bleibt Platz für mehrere Clans
     'erholung', 1,        -- so viel Prozent erholt sich ein angekratztes Revier pro Stunde ohne Angriff
@@ -190,13 +203,14 @@ $$;
 -- Bis wann das Lager reicht: zwei Tage ab dem letzten Nachschub, ein neuer Boss fängt mit vollem Lager an
 create or replace function public.ck_lager_bis(e public.ck_ecken, r public.ck_stadt)
 returns timestamptz language sql stable as $$
-  select greatest(coalesce(e.lager_at, e.seit), e.seit) + make_interval(hours => public.ck_zahl(r.regeln, 'lager_h')::int)
+  select greatest(coalesce(e.lager_at, e.seit), e.seit) + make_interval(hours => (public.ck_zahl(r.regeln, 'lager_h') + least(greatest(e.strasse, 0), 2) * public.ck_zahl(r.regeln, 'strasse_lager_h'))::int)
 $$;
 -- Euro pro Stunde: der erste Läufer, etwas mehr für jeden weiteren, weniger für einen, der sitzt, und die Hälfte bei leerem Lager.
 -- Gilt für alles, was gerade in der Kasse liegt: wer vor dem Abholen Nachschub bringt und seinen Läufer rausholt, bekommt alles.
 create or replace function public.ck_kasse_rate(e public.ck_ecken, r public.ck_stadt, t timestamptz)
 returns numeric language sql stable as $$
   select (public.ck_zahl(r.regeln, 'kasse_h') + (greatest(e.stufe, 1) - 1 - case when public.ck_knast(e, r, t) then 1 else 0 end) * public.ck_zahl(r.regeln, 'kasse_lauf'))
+    * (1 + least(greatest(e.geld, 0), 2) * public.ck_zahl(r.regeln, 'geld_plus') / 100.0)
     * case when public.ck_lager_bis(e, r) < t then 0.5 else 1 end
 $$;
 create or replace function public.ck_kasse_eur(e public.ck_ecken, r public.ck_stadt, t timestamptz)
@@ -319,7 +333,7 @@ begin
       v_erbe := public.ck_erbe(e.angreifer, e.ecke);          -- der Angreifer selbst, oder wer aus seinem Clan noch Platz hat
       if v_erbe is not null then
         perform public.ck_gutschrift(e.ecke, f);
-        update public.ck_ecken set wem = v_erbe, halt = 100, wackelt = null, angreifer = null, anteil = '{}'::jsonb, seit = f, stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0, ruhe_at = null,
+        update public.ck_ecken set wem = v_erbe, halt = 100, wackelt = null, angreifer = null, anteil = '{}'::jsonb, seit = f, stufe = 1, tempo = 0, kopf = 0, geld = 0, strasse = 0, outfit = 0, kasse_at = null, fang = 0, ruhe_at = null,
           schutz = f + make_interval(hours => public.ck_zahl(r.regeln, 'schutz_h')::int) where ecke = e.ecke;
         insert into public.ck_log (at, wer, art, ecke, ziel) values (f, v_erbe, 'faellt', e.ecke, e.wem);
         perform public.ck_push_clan(e.wem, null, 'Revier verloren', (public.ck_ecke_text(e.ecke)).n || ' ist gefallen. ' || v_erbe || ' ist dort jetzt Boss.', e.ecke, 43200);
@@ -342,7 +356,7 @@ begin
     select ecke into x from public.ck_ecken where wem = s.name and wackelt is null order by halt, seit limit 1;
     if found then
       perform public.ck_gutschrift(x, t);
-      update public.ck_ecken set wem = null, aus = '{}'::jsonb, anteil = '{}'::jsonb, bunker_at = null, halt = 100, schutz = null, seit = t, stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0 where ecke = x;
+      update public.ck_ecken set wem = null, aus = '{}'::jsonb, anteil = '{}'::jsonb, bunker_at = null, halt = 100, schutz = null, seit = t, stufe = 1, tempo = 0, kopf = 0, geld = 0, strasse = 0, outfit = 0, kasse_at = null, fang = 0 where ecke = x;
       insert into public.ck_log (at, wer, art, ecke) values (t, s.name, 'verfall', x);
     end if;
     update public.ck_spieler set verfall_at = t where name = s.name;
@@ -396,7 +410,7 @@ returns jsonb language sql stable security definer set search_path = public as $
         'punkte', round(s.punkte + coalesce((select sum(greatest(0, extract(epoch from (now() - greatest(k.seit, r.woche))) / 3600)) from public.ck_ecken k where k.wem = s.name), 0), 1)) order by s.bei)
       from public.ck_spieler s join public.ck_stadt r on r.id = 1), '[]'::jsonb),
     'ecken', coalesce((select jsonb_agg(jsonb_build_object('e', k.ecke, 'o', k.wem, 'h', k.halt, 'w', public.ck_sek(k.wackelt), 'a', k.angreifer, 's', case when k.schutz > now() then public.ck_sek(k.schutz) end,
-        'st', k.stufe, 'tp', k.tempo, 'kp', k.kopf, 'k', case when k.wem is not null then public.ck_sek(greatest(k.seit, coalesce(k.kasse_at, k.seit))) end, 'f', k.fang,
+        'st', k.stufe, 'tp', k.tempo, 'kp', k.kopf, 'ge', k.geld, 'sr', k.strasse, 'of', k.outfit, 'k', case when k.wem is not null then public.ck_sek(greatest(k.seit, coalesce(k.kasse_at, k.seit))) end, 'f', k.fang,
         'x', case when k.aus <> '{}'::jsonb then k.aus end, 'b', public.ck_sek(k.bunker_at),
         'j', case when public.ck_knast(k, r, now()) then jsonb_build_array(k.knast_lauf, public.ck_sek(k.knast_at)) end,
         'l', case when k.wem is not null then public.ck_sek(public.ck_lager_bis(k, r)) end,
@@ -434,7 +448,7 @@ begin
   if v_alt is null then return; end if;
   select * into r from public.ck_stadt where id = 1;
   for e in select * from public.ck_ecken where wem = p_nm and seit < now() - interval '1 hour' and wackelt is null order by stufe desc, random() loop
-    if not public.ck_knast(e, r, now()) and random() * 100 < public.ck_zahl(r.regeln, 'knast_chance') * e.stufe then
+    if not public.ck_knast(e, r, now()) and random() * 100 < public.ck_zahl(r.regeln, 'knast_chance') * e.stufe * greatest(0, 1 - least(greatest(e.strasse, 0), 2) * public.ck_zahl(r.regeln, 'strasse_knast') / 100.0) then
       update public.ck_ecken set knast_at = now(), knast_lauf = floor(random() * e.stufe)::int where ecke = e.ecke;
       insert into public.ck_log (wer, art, ecke) values (p_nm, 'knast', e.ecke);
       return;
@@ -799,22 +813,38 @@ begin
   return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false, 'stufe', e.stufe + 1);
 end $$;
 
--- Ticker ausbauen: p_art 'tempo' (schneller) oder 'kopf' (schlauer), je bis Stufe 2. Nur der Boss. Das Geld zahlt er im Spiel.
+-- Ein Revier ausbauen: p_art 'tempo' (schneller), 'kopf' (schlauer), 'geld' (mehr Kasse) oder 'strasse' (seltener Knast, Lager hält länger), je bis Stufe 2. Nur der Boss. Das Geld zahlt er im Spiel.
 create or replace function public.ck_ticker(p_name text, p_pin text, p_ecke text, p_art text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare w record; e public.ck_ecken; n int;
 begin
-  if p_art is null or p_art not in ('tempo', 'kopf') then return jsonb_build_object('err', 'art'); end if;
+  if p_art is null or p_art not in ('tempo', 'kopf', 'geld', 'strasse') then return jsonb_build_object('err', 'art'); end if;
   select * into w from public.ck_wer(p_name, p_pin);
   if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
   if not exists (select 1 from public.ck_spieler where name = w.nm and clan is not null) then return jsonb_build_object('err', 'fremd'); end if;
   perform public.ck_abgleich();
   select * into e from public.ck_ecken where ecke = p_ecke and wem = w.nm for update;
   if not found then return jsonb_build_object('err', 'nicht_boss'); end if;
-  n := case when p_art = 'tempo' then e.tempo else e.kopf end;
+  n := case p_art when 'tempo' then e.tempo when 'kopf' then e.kopf when 'geld' then e.geld else e.strasse end;
   if n >= 2 then return jsonb_build_object('err', 'stufe_max'); end if;
-  if p_art = 'tempo' then update public.ck_ecken set tempo = n + 1 where ecke = p_ecke; else update public.ck_ecken set kopf = n + 1 where ecke = p_ecke; end if;
+  update public.ck_ecken set tempo = tempo + (p_art = 'tempo')::int, kopf = kopf + (p_art = 'kopf')::int, geld = geld + (p_art = 'geld')::int, strasse = strasse + (p_art = 'strasse')::int where ecke = p_ecke;
   return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false, 'art', p_art, 'stufe', n + 1);
+end $$;
+
+-- Was die Läufer eines Reviers tragen (0 bis 3). Nur Aussehen, nur der Boss, das Geld zahlt er im Spiel.
+create or replace function public.ck_outfit(p_name text, p_pin text, p_ecke text, p_n int)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare w record; e public.ck_ecken;
+begin
+  if p_n is null or p_n < 0 or p_n > 3 then return jsonb_build_object('err', 'art'); end if;
+  select * into w from public.ck_wer(p_name, p_pin);
+  if w.st <> 'ok' then return jsonb_build_object('err', w.st); end if;
+  if not exists (select 1 from public.ck_spieler where name = w.nm and clan is not null) then return jsonb_build_object('err', 'fremd'); end if;
+  perform public.ck_abgleich();
+  select * into e from public.ck_ecken where ecke = p_ecke and wem = w.nm for update;
+  if not found then return jsonb_build_object('err', 'nicht_boss'); end if;
+  update public.ck_ecken set outfit = p_n where ecke = p_ecke;
+  return public.ck_bild(null) - 'log' || jsonb_build_object('ok', true, 'ich', w.nm, 'gast', false, 'outfit', p_n);
 end $$;
 
 -- Online-Spielstand sichern (höchstens 60 KB). p_nacht: eine Nacht ist zu Ende gespielt.
@@ -866,7 +896,7 @@ begin
       order by (select count(*) from public.ck_ecken q where q.wem = o.name), o.bei limit 1;
     perform public.ck_gutschrift(k.ecke, now());
     if erbe is not null then update public.ck_ecken set wem = erbe, seit = now() where ecke = k.ecke;
-    else update public.ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, anteil = '{}'::jsonb, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0 where ecke = k.ecke;
+    else update public.ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, anteil = '{}'::jsonb, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, geld = 0, strasse = 0, outfit = 0, kasse_at = null, fang = 0 where ecke = k.ecke;
     end if;
   end loop;
   update public.ck_ecken set wackelt = null, angreifer = null, anteil = '{}'::jsonb, halt = public.ck_zahl(r.regeln, 'halten')::int, ruhe_at = now() where angreifer = x;
@@ -963,11 +993,11 @@ revoke all on function public.ck_regeln(), public.ck_zahl(jsonb, text), public.c
   public.ck_push_einrichten(text, text) from public, anon, authenticated;
 revoke all on function public.ck_stand(text, text, bigint), public.ck_gruenden(text, text, text, text), public.ck_beitreten(text, text, bigint, text),
   public.ck_treffer(text, text, text, int), public.ck_halten(text, text, text), public.ck_erwischt(text, text, text), public.ck_sichern(text, text, jsonb, boolean),
-  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_fang(text, text, text, int), public.ck_gestellt(text, text, text, int), public.ck_lauf_aus(text, text, text, int), public.ck_bunker(text, text, text), public.ck_knast_raus(text, text, text, text), public.ck_nachschub(text, text, text), public.ck_gefallen(text, text, text, text), public.ck_ausbau(text, text, text), public.ck_ticker(text, text, text, text),
+  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_fang(text, text, text, int), public.ck_gestellt(text, text, text, int), public.ck_lauf_aus(text, text, text, int), public.ck_bunker(text, text, text), public.ck_knast_raus(text, text, text, text), public.ck_nachschub(text, text, text), public.ck_gefallen(text, text, text, text), public.ck_outfit(text, text, text, int), public.ck_ausbau(text, text, text), public.ck_ticker(text, text, text, text),
   public.ck_push_key(), public.ck_push_an(text, text, jsonb), public.ck_push_aus(text, text, text), public.ck_push_holen(text), public.ck_push_schluessel(text, jsonb, text), public.ck_push_fertig(text, bigint[], text[]) from public;
 grant execute on function public.ck_stand(text, text, bigint), public.ck_gruenden(text, text, text, text), public.ck_beitreten(text, text, bigint, text),
   public.ck_treffer(text, text, text, int), public.ck_halten(text, text, text), public.ck_erwischt(text, text, text), public.ck_sichern(text, text, jsonb, boolean),
-  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_fang(text, text, text, int), public.ck_gestellt(text, text, text, int), public.ck_lauf_aus(text, text, text, int), public.ck_bunker(text, text, text), public.ck_knast_raus(text, text, text, text), public.ck_nachschub(text, text, text), public.ck_gefallen(text, text, text, text), public.ck_ausbau(text, text, text), public.ck_ticker(text, text, text, text),
+  public.ck_laden(text, text), public.ck_raus(text, text, text), public.ck_kasse(text, text, text), public.ck_fang(text, text, text, int), public.ck_gestellt(text, text, text, int), public.ck_lauf_aus(text, text, text, int), public.ck_bunker(text, text, text), public.ck_knast_raus(text, text, text, text), public.ck_nachschub(text, text, text), public.ck_gefallen(text, text, text, text), public.ck_outfit(text, text, text, int), public.ck_ausbau(text, text, text), public.ck_ticker(text, text, text, text),
   public.ck_push_key(), public.ck_push_an(text, text, jsonb), public.ck_push_aus(text, text, text), public.ck_push_holen(text), public.ck_push_schluessel(text, jsonb, text), public.ck_push_fertig(text, bigint[], text[]) to anon, authenticated;
 
 -- ---------- Die Entscheidungsfahrt: ein wackelndes Revier wird gefahren, nicht geklickt ----------

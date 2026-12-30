@@ -5,7 +5,7 @@
 \pset format unaligned
 create or replace function t_ok(what text, cond boolean) returns void language plpgsql as $$ begin if cond is not true then raise exception 'FEHLER: %', what; else raise notice 'ok: %', what; end if; end $$;
 truncate ck_log, ck_push_post, ck_push_abo, ck_push_tor; update ck_geheim set vapid_priv = null, vapid_pub = null, push_url = null, push_key = null, ping_at = null; delete from ck_spieler; delete from ck_clans; delete from saves;
-update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, kasse_at = null, fang = 0, ruhe_at = null, aus = '{}'::jsonb, bunker_at = null, lager_at = null, knast_at = null, gast = null, gast_at = null, anteil = '{}'::jsonb;
+update ck_ecken set wem = null, halt = 100, wackelt = null, angreifer = null, schutz = null, seit = now(), stufe = 1, tempo = 0, kopf = 0, geld = 0, strasse = 0, outfit = 0, kasse_at = null, fang = 0, ruhe_at = null, aus = '{}'::jsonb, bunker_at = null, lager_at = null, knast_at = null, gast = null, gast_at = null, anteil = '{}'::jsonb;
 update ck_stadt set regeln = ck_regeln(), woche = ck_woche(now()), krone = null, krone_bis = null;
 select schnee_register('Moritz','1234'), schnee_register('Paul','4321'), schnee_register('Kim','5555'), schnee_register('Lea','7777'), schnee_register('Max','1111'), schnee_register('Ida','2222');
 create temp table v (k text primary key, j jsonb);
@@ -302,8 +302,9 @@ update ck_spieler set tat_at = null, tat_summe = 0, gesehen = now(); delete from
 select ck_push_einrichten(null, null);
 
 -- Punkte und Krone
-update ck_ecken set seit = now() - interval '10 hours' where wem is not null;
-update ck_stadt set woche = ck_woche(now() - interval '8 days');
+-- Genau eine Woche schließen, an jedem Wochentag: Die Woche davor läuft, die Reviere sind seit 10 Stunden vor ihrem Ende gehalten.
+update ck_ecken set seit = ck_woche(now()) - interval '10 hours' where wem is not null;
+update ck_stadt set woche = ck_woche(now()) - interval '7 days';
 insert into v values ('wo', ck_stand('Moritz','1234',0));
 select t_ok('Krone an den Clan mit den meisten Revierstunden', j->'runde'->>'pate' = 'Die Wölfe' and (select count(*) from ck_log where art='krone' and wer='Die Wölfe') = 1) from v where k='wo';
 

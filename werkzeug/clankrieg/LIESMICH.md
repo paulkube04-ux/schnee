@@ -123,6 +123,9 @@ Editor bleibt alles still und der Knopf im Clan-Menü unsichtbar. `test-push.mjs
   (`rvkLaufRob`), hat die übrigen hinter sich, der Abgezogene fällt fünf Minuten aus (`ck_lauf_aus`, Feld `x` im Bild). Der Posten eines
   fremden Reviers ist der Bunker (Markertyp `bunker`, `ck_bunker`): ein Viertel der Kasse, das Revier verliert 10, alle Läufer jagen.
   In Bandenrevieren stehen zwei Läufer. Test: `test-laeufer.js` (Datenbank `lauf`, Ersatzserver auf 8791).
+- Passt beim Abziehen eines Läufers sonst keiner auf (Revier mit einem Läufer, oder die anderen fallen gerade aus), ruft er trotzdem
+  oft einen Verfolger: Regel `lauf_hilfe` in Prozent (60, 0 = nie, 100 = immer), `rvkHelp` in `modul.js`. Das Fenster sagt dann
+  "Kann sein, dass er Hilfe ruft".
 - Knast (Stück c): Beim ersten Besuch eines Bosses am Tag nimmt die Polizei mit `knast_chance` Prozent je Läufer einen mit (`ck_knast_wurf`
   in `ck_stand`, nie am ersten Tag eines neuen Spielers). Feld `j` im Bild. Solange er sitzt: 10 € pro Stunde weniger, ein Verteidiger weniger.
   Raus an der Wache (Markertyp `wache`, Eberswalder Straße): Kaution oder rausholen und die Polizei abhängen (`ck_knast_raus`).
@@ -161,3 +164,19 @@ Verteidigung oder Fall sind sie weg. Der Bunker zählt mit. Es gilt nur, was sei
   Das iPhone kann im Browser nicht vibrieren, dort bleiben Bild und Klang. Schalter: Einstellungen, Spiel, „Vibration“ (`OPT.vib`).
 - Wo ein großes Wort steht, gibt es keine zweite Meldung mit demselben Inhalt (`FEEL.q` hält die Prozent-Meldung zurück).
 - Test: `werkzeug/treffer/test-treffer.js` (laptop, handy, clan), ohne Datenbank.
+
+## Ausbau-Baum je Revier, Läufer mit Stärke und Jacke
+
+Am eigenen Posten stehen drei Kacheln nebeneinander, jedes Revier hat seinen eigenen Stand:
+
+- **Geld** (`ck_ecken.geld`, 0 bis 2): die Kasse bringt je Stufe 25 % mehr (`geld_plus`). Preise `geld1_eur` 500, `geld2_eur` 1.200.
+- **Schutz** (0 bis 4): fasst die alten Stufen `tempo` und `kopf` zusammen. Gekauft wird abwechselnd schneller, schlauer, schneller, schlauer, zu den alten Preisen (400, 400, 900, 900). Am Server ändert sich dafür nichts.
+- **Straße** (`ck_ecken.strasse`, 0 bis 2): je Stufe 40 % seltener Knast (`strasse_knast`) und das Lager reicht 12 Stunden länger (`strasse_lager_h`). Preise `strasse1_eur` 400, `strasse2_eur` 900.
+
+Gekauft wird alles über `ck_ticker` (`p_art` tempo, kopf, geld, strasse). Wechselt das Revier den Boss, fängt der Baum von vorn an, wie bisher schon Läufer, Tempo und Köpfchen. Im Bild stehen die Felder `ge`, `sr`, `of`.
+
+Jeder Läufer kann eine Sache besonders gut (`RVK_TYP`, `rvkLaufTyp`): der Sprinter bleibt am schnellsten dran, der Fuchs schneidet den Weg ab, mit dem Schrank dauert die Jagd länger. Jedes Revier hat von jedem einen, in eigener Reihenfolge, die sich aus dem Revier ergibt: Der erste Läufer am Helmholtzplatz ist ein Fuchs, woanders ein Sprinter. Das wirkt nur in der Jagd (`rvkTicker`) und braucht nichts am Server. Der Sprinter ist schlank, der Schrank breit.
+
+Im Fenster "Deine Läufer" stehen Name und Stärke, dazu vier Jacken für alle Läufer des Reviers (`ck_ecken.outfit`, `ck_outfit`, `RVK_FIT`): Clanfarben gratis, Sportjacke und Lederjacke 150 €, Goldjacke 450 € (`outfit_eur`). Beine und Kappe bleiben in der Clanfarbe, damit man weiter sieht, wem sie gehören. Alle Spieler sehen die Jacke.
+
+Tests: `test-baum.sql` (20 Regeln) und `test-baum.js` (17 Prüfungen, Laptop und Handy quer, Bilder `baum-1` bis `baum-6`).
