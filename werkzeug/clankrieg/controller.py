@@ -97,5 +97,3 @@ rep("const cu = e => { if (cd && e.pointerId === cd.id) {", "const cu = e => { i
 rep("cd = { x: e.clientX, y: e.clientY, id: e.pointerId }; CAM.drag = true; }", "cd = { x: e.clientX, y: e.clientY, id: e.pointerId }; CAM.drag = true; CK.back = false; }")
 # and those buttons do not depend on the browser's click at all: a press of more than half a second is none for a phone
 rep("x: e.clientX, y: e.clientY, t: performance.now(), multi: downs.size > 0 });", "x: e.clientX, y: e.clientY, t: performance.now(), multi: downs.size > 0 || !!(b && (b.closest('#touch') || b.id === 'kit' || b.id === 'mapwrap')) });")
-rep("{ fake = d.b; fakeT = performance.now(); d.b.click(); } };", "{ fake = d.b; fakeT = performance.now(); CK.fx = e.clientX; CK.fy = e.clientY; d.b.click(); } };")
-rep("(e.target === fake || fake.contains(e.target))) {", "(e.target === fake || fake.contains(e.target) || hyp(e.clientX - CK.fx, e.clientY - CK.fy) < 24)) {")
