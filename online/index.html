@@ -13538,14 +13538,15 @@ function initTouch() {
     for (const b of $('d-opts').querySelectorAll('button:disabled')) { const r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { const os = b.querySelector('.os'); const why = (os && os.textContent.trim()) || 'Geht gerade nicht.'; toast(/^[\d.,]+ €$/.test(why) ? 'Reicht nicht: ' + why : why, 'bad'); sfx('bad'); return; } }
   });
   /* while a thumb rests on Gas or the wheel, phones fire no click for a second finger's tap. So a tap on any button (Ablehnen, Annehmen,
-     a window option) is turned into a click by hand when other fingers are down, and the browser's own late click, if one comes, is dropped */
-  const downs = new Map(); let fake = null, fakeT = 0;
-  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const b = e.target.closest && e.target.closest('button'); downs.set(e.pointerId, { b: b && !b.closest('#touch') ? b : null, x: e.clientX, y: e.clientY, t: performance.now(), multi: downs.size > 0 }); for (const d of downs.values()) if (downs.size > 1) d.multi = true; }, true);
+     a window option) is turned into a click by hand when other fingers are down, and the browser's own late click, if one comes, is dropped.
+     On the big map always: right after a swipe or a pinch the browser takes the next tap for "stop the map" and swallows its click */
+  const downs = new Map(); let fake = null, fakeT = 0, fakeX = 0, fakeY = 0;
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const b = e.target.closest && e.target.closest('button'); downs.set(e.pointerId, { b: b && !b.closest('#touch') ? b : null, map: !!(b && b.closest('#bigmap')), x: e.clientX, y: e.clientY, t: performance.now(), multi: downs.size > 0 }); for (const d of downs.values()) if (downs.size > 1) d.multi = true; }, true);
   const lift = e => { const d = downs.get(e.pointerId); downs.delete(e.pointerId); if (e.pointerType !== 'touch' || !d || !d.b || e.type === 'pointercancel' && !d.multi) return;
-    const multi = d.multi || downs.size > 0, near = hyp(e.clientX - d.x, e.clientY - d.y) < 18, quick = performance.now() - d.t < 1500;
-    if (multi && near && quick && !d.b.disabled && d.b.isConnected) { fake = d.b; fakeT = performance.now(); d.b.click(); } };
+    const multi = d.multi || d.map && e.type === 'pointerup' || downs.size > 0, near = hyp(e.clientX - d.x, e.clientY - d.y) < 18, quick = performance.now() - d.t < 1500;
+    if (multi && near && quick && !d.b.disabled && d.b.isConnected) { fake = d.b; fakeT = performance.now(); fakeX = e.clientX; fakeY = e.clientY; d.b.click(); } };
   addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
-  addEventListener('click', e => { if (fake && e.isTrusted && performance.now() - fakeT < 600 && (e.target === fake || fake.contains(e.target))) { e.stopImmediatePropagation(); e.preventDefault(); fake = null; } }, true);
+  addEventListener('click', e => { if (fake && e.isTrusted && performance.now() - fakeT < 600 && (e.target === fake || fake.contains(e.target) || hyp(e.clientX - fakeX, e.clientY - fakeY) < 24)) { e.stopImmediatePropagation(); e.preventDefault(); fake = null; } }, true);
   const sp = $('t-steer'), kn = $('t-knob'); let sid = null, sx0 = 0;
   const end = e => { if (e.pointerId !== sid) return; sid = null; TCH.st = 0; kn.style.transform = ''; sp.classList.remove('on'); };
   sp.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; sp.setPointerCapture(sid); sx0 = e.clientX; sp.classList.add('on'); });
