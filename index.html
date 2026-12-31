@@ -276,11 +276,6 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 .rk-tab tr.me td { color: var(--sodium); } .rk-tab .co { font-size: 12px; color: #7fb3ff; margin-left: 6px; }
 .rk-btns { display: flex; gap: 8px; } .rk-btns button { flex: 1; padding: 10px; font: 700 19px var(--f-u); border-radius: 4px; border: 1px solid var(--line); background: rgba(235, 226, 189, .06); color: var(--ivory); } .rk-btns #rk-go { background: var(--sodium); color: #15120a; border-color: var(--sodium); }
 #e-rek .rk-tab { font-size: 15px; margin-bottom: 8px; } #e-rek .rk-place { font-size: 20px; font-weight: 700; color: var(--sodium); margin: 6px 0 2px; }
-/* the loading screen: a picture of its own, laid out by CSS alone, so nothing moves while the page arrives. It fades away over the finished title screen */
-#lade { position: fixed; inset: 0; z-index: 60; background: var(--night); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(20px, 6vh, 56px); padding: 18px; transition: opacity .45s; } #lade.weg { opacity: 0; pointer-events: none; }
-.l-logo { font-family: var(--f-d); font-size: min(11vw, 23vh, 170px); line-height: .82; color: #f6f4ea; text-shadow: 0 0 40px rgba(159, 230, 255, .35), 5px 6px 0 rgba(255, 79, 154, .75); transform: rotate(-2.2deg); } .l-logo span { display: block; } .l-logo span + span { margin-left: .42em; color: var(--schnee); }
-.l-box { width: min(520px, 78vw); } .l-bar { height: 14px; border-radius: 7px; overflow: hidden; background: rgba(235, 226, 189, .14); } #l-voll { height: 100%; background: var(--sodium); border-radius: 7px; transform: translateX(-100%); will-change: transform; }
-#l-text { margin: 12px 0 0; text-align: center; font-family: var(--f-u); font-size: 20px; font-weight: 600; color: var(--ivory); }
 #title { flex-direction: column; justify-content: flex-end; padding: clamp(18px, 4vw, 54px); background: linear-gradient(180deg, rgba(11, 14, 26, .25) 0%, rgba(11, 14, 26, 0) 30%, rgba(11, 14, 26, .55) 62%, rgba(11, 14, 26, .94) 100%); }
 .t-top { position: absolute; top: clamp(16px, 3vw, 34px); left: clamp(18px, 4vw, 54px); right: clamp(18px, 4vw, 54px); display: flex; justify-content: space-between; gap: 16px; font-family: var(--f-u); font-size: 15px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--ivory); text-shadow: 0 2px 10px #000; }
 #title h1 { font-family: var(--f-d); font-weight: 400; font-size: clamp(64px, 13.5vw, 210px); line-height: .82; margin: 0; letter-spacing: -.01em; color: #f6f4ea; text-shadow: 0 0 40px rgba(159, 230, 255, .35), 5px 6px 0 rgba(255, 79, 154, .75); transform: rotate(-2.2deg); transform-origin: left bottom; }
@@ -291,11 +286,19 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 .t-keys div { display: flex; gap: 8px; align-items: baseline; } .t-keys kbd { color: var(--ivory); }
 #start, #again, #resume { background: var(--sodium); color: #15120a; border: 0; border-radius: 4px; padding: 13px 26px 14px; font-family: var(--f-u); font-size: 26px; font-weight: 700; letter-spacing: .03em; box-shadow: 0 0 34px rgba(255, 159, 67, .4); }
 #start:disabled { background: #3a3f55; color: var(--dim); box-shadow: none; cursor: progress; }
+/* loading: the start button is the bar. Everything else already stands where it will stay, only pale. The city stays dark until its first pictures are really drawn */
+#start { position: relative; overflow: hidden; } #start > span { position: relative; } #l-voll { display: none; } .laedt #l-voll { display: block; position: absolute; inset: 0; background: var(--sodium); transform: translateX(-100%); will-change: transform; }
+.laedt #start:disabled { color: #fff; text-shadow: 0 1px 5px #000, 0 0 2px #000; } .laedt #start kbd { display: none; }
+.t-right { transition: opacity .25s; } .t-right > :not(#start) { transition: opacity .3s; } .laedt .t-right > :not(#start):not(#start-why) { opacity: .35; pointer-events: none; } .laedt:not(.da) .t-right { opacity: 0; }
+.laedt:not(.da)::after { content: 'Das Spiel wird geladen …'; position: absolute; right: clamp(18px, 4vw, 54px); bottom: clamp(18px, 4vw, 54px); font: 600 20px var(--f-u); color: var(--dim); animation: l-spaet .3s 1.2s both; } @keyframes l-spaet { from { opacity: 0; } }
+#gl { transition: opacity .35s; } #gl.vor { opacity: 0; }
 #start kbd, #again kbd { border-color: rgba(0, 0, 0, .4); background: none; margin-left: 10px; }
 @media (min-width: 901px) and (min-height: 561px) {          /* the saves stand next to the lettering, not below it: on a low window the lettering slid out at the top */
-  #title { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 34px; align-content: end; } #title .t-row { display: contents; } #title :is(h1, .t-sub, .t-keys, .t-foot) { grid-column: 1; } #title .t-right { grid-area: 1 / 2 / span 4; align-self: end; } #title .t-keys { justify-content: start; } #title .t-foot { max-width: 120ch; }
-  #title h1 { font-size: clamp(64px, min(13.5vw, (100vh - 590px) / 1.64), 210px); }
+  #title { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 34px; align-content: end; } #title .t-row { display: contents; } #title :is(h1, .t-sub, .t-keys, .t-foot) { grid-column: 1; } #title .t-right { grid-area: 1 / 2 / span 4; align-self: end; } #title .t-keys { justify-content: start; align-content: start; min-height: 265px; } #title .t-foot { max-width: 120ch; }
+  #title h1 { font-size: clamp(64px, min(13.5vw, (100vh - 610px) / 1.64), 210px); }
 }
+@media (min-width: 901px) and (min-height: 561px) and (pointer: fine) { #title .t-keys:empty { display: grid; } }          /* keeps its place until it is filled in */
+@media (hover: none) and (pointer: coarse) { #title .t-keys { display: none; } }
 .t-foot { font-size: 13px; color: var(--dim); margin: 18px 0 0; max-width: 80ch; }
 
 #end, #pause { align-items: center; justify-content: center; background: rgba(8, 10, 20, .8); backdrop-filter: blur(6px); padding: 16px; }
@@ -568,7 +571,7 @@ body.touch #job { bottom: 14px; width: min(520px, calc((100vw - 520px) / var(--h
 body.touch #dialog { bottom: 8px; } body.touch #talk { bottom: 8px; }
 @media (max-height: 560px) {
   #title { flex-direction: row; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; overflow-y: auto; padding: 12px 18px; }
-  #title h1 { font-size: clamp(40px, 22vh, 110px); } .t-sub, .t-foot, .t-top, #title .t-keys { display: none; }
+  #title h1 { font-size: clamp(40px, 22vh, 110px); position: sticky; bottom: 0; } .t-sub, .t-foot, .t-top, #title .t-keys { display: none; }
   .t-row { flex: 1 1 320px; justify-content: flex-end; } .t-right { gap: 6px; } .s-main { padding: 3px 10px 4px; } #start { padding: 9px 20px 10px; font-size: 22px; }
 }
 @media (orientation: portrait) and (max-width: 700px) { body.touch #rotate { display: flex; position: fixed; inset: 0; z-index: 99; background: rgba(8, 10, 20, .94); align-items: center; justify-content: center; font-family: var(--f-u); font-size: 26px; font-weight: 700; text-align: center; padding: 24px; } }
@@ -930,7 +933,7 @@ body.touch #meter .lab { justify-content: flex-start; line-height: 1.1; } body.t
 </style>
 </head>
 <body>
-<canvas id="gl"></canvas>
+<canvas id="gl" class="vor"></canvas>
 <div id="fx"></div>
 <div id="flash"></div>
 <div id="hitfx"></div>
@@ -1099,11 +1102,7 @@ body.touch #meter .lab { justify-content: flex-start; line-height: 1.1; } body.t
   <div id="padcur" hidden></div>
 </div>
 
-<div id="lade" role="progressbar" aria-label="Das Spiel lädt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-  <div class="l-logo" aria-hidden="true"><span>Schnee</span><span>treiben</span></div>
-  <div class="l-box"><div class="l-bar"><div id="l-voll"></div></div><p id="l-text">Das Spiel wird geladen …</p></div>
-</div>
-<div id="title" class="screen">
+<div id="title" class="screen laedt">
   <div class="t-top"><span>Gugsa Empire Inc. präsentiert</span><span>V3.3 · Ab 18 · Satire</span></div>
   <h1><span>Schnee</span><span>treiben</span></h1>
   <p class="t-sub">Nachtschicht im Prenzlauer Berg. Du fährst Taxi. Offiziell.</p>
@@ -1114,7 +1113,7 @@ body.touch #meter .lab { justify-content: flex-start; line-height: 1.1; } body.t
       <p id="t-cloud" hidden></p>
       <button type="button" id="t-top" hidden aria-label="Bestenliste öffnen"><span class="tt-h">Bestenliste · Respekt</span><ol id="t-top-l"></ol></button>
       <div id="t-day" hidden></div>
-      <button type="button" id="start" disabled><span id="start-l">Die Stadt wird gebaut …</span><kbd data-fix="ok">Enter</kbd></button>
+      <button type="button" id="start" disabled><i id="l-voll" aria-hidden="true"></i><span id="start-l">Das Spiel wird geladen …</span><kbd data-fix="ok">Enter</kbd></button>
       <p id="start-why" hidden></p>
       <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin" hidden>Admin-Modus</button></div>
     </div>
@@ -8928,7 +8927,7 @@ function renderTitle() {
   $('t-garage').hidden = P.tut < 2; careerTitle();
 }
 /* the ride along the U2 behind the title starts where the line comes out of the ground. The camera is put there, it must not fly there first */
-function titleRide() { G.titleS = 0; const v = W.via; if (!v) return; const o = v.at(0, 1, 0, {}); PL.x = CAM.x = o.x; PL.y = CAM.y = o.y; }
+function titleRide() { G.titleS = 0; G.titleV = -.25; const v = W.via; if (!v) return; const o = v.at(0, 1, 0, {}); PL.x = CAM.x = o.x; PL.y = CAM.y = o.y; }
 function toTitle() {
   titleTop();
   chaseOff(); lootOff(); $('atk-warn').hidden = true;
@@ -9186,7 +9185,7 @@ function initInput() {
     if (G.mode === 'los') { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); LOS.cur && LOS.cur.done ? closeLos() : revealLos(); } else if (e.code === 'Escape') closeLos(); return; }
     if (G.mode === 'garage') { if (e.code === 'Escape' || (e.code === 'KeyB' && G.admin && !a)) closeGarage(); return; }
     if (G.mode === 'dialog') { if (e.code.startsWith('Digit') || e.code.startsWith('Numpad')) choose(+e.code.slice(-1) - 1); else if (e.code === 'Escape') closeDialog(); return; }
-    if (G.mode === 'title') { if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (window.READY === -1) location.reload(); else startSlot(); } return; }
+    if (G.mode === 'title') { if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (window.READY === -1) location.reload(); else if (window.READY) startSlot(); } return; }
     if (G.mode === 'end') { if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') nextNight(); return; }
     if (e.code === 'Escape') { if (G.mode === 'map') toggleMap(); else setPause(G.mode === 'play'); return; }
     if (e.code === 'Backquote' || e.code === 'IntlBackslash' || e.key === '^') { if (G.admin) { ADM.open = !ADM.open; renderAdmin(); } return; }
@@ -10058,7 +10057,6 @@ function initGame() {
   initInput(); refreshHints(); kiezInit(); revInit();
   setTimeout(xmasAsk, 900);
   G.mode = 'title'; PL.x = PL.y = CAM.x = CAM.y = 0; titleRide();
-  $('start').disabled = false; renderTitle();
 }
 let _last = 0, _fpsT = 0, _fpsN = 0, _q = 2, _lm = '';
 let _rsz = '';
@@ -10213,7 +10211,7 @@ function frame(now) {
     if (_fpsT > 4 && !SPAR) { const fps = _fpsN / _fpsT; _fpsT = 0; _fpsN = 0; if (fps < 31 && _q === 2) { _q = 1; renderer.setPixelRatio(1); resize(); } else if (fps < 27 && _q === 1) { _q = 0; shadowsOn(false); } }
   } else if (G.mode === 'title') {
     G.t += dt;
-    if (W.via) { G.titleS += dt * 9; if (G.titleS > W.via.len - 150) titleRide(); const o = W.via.at(G.titleS, 1, 0, {}); PL.x = o.x; PL.y = o.y; }
+    if (W.via) { if (!LADE.n) G.titleV = Math.min(1, G.titleV + dt / 1.5); G.titleS += dt * 9 * Math.max(0, G.titleV); if (G.titleS > W.via.len - 150) titleRide(); const o = W.via.at(G.titleS, 1, 0, {}); PL.x = o.x; PL.y = o.y; }
     stepWorld(dt, false); updCamera(dt, PL.x, PL.y, true);
   } else if (G.mode === 'garage') { G.t += dt; if (DG.on) dgFrame(dt); else garageFrame(dt); radioTick(); } else if (G.mode === 'map') { drawBig(); radioTick(); } else if (G.mode === 'dialog' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift') radioTick();
   if (G.mode !== 'play' && G.mode !== 'title' && G.cs && !$('hud').hidden) hud();          // money, goods, Mate: what you buy in a shop window shows at once, not only after closing it
@@ -10223,16 +10221,16 @@ function frame(now) {
   if (SNOW.pts && G.mode !== 'garage') snowTick(dt);
   const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage';
   if (still && _rm === G.mode) return; _rm = still ? G.mode : '';
-  shadowBeat(); coopRender(); if (SPAR) paceTick(gap, performance.now() - t0);
+  shadowBeat(); coopRender(); if (LADE.n > 0 && !--LADE.n) $('gl').classList.remove('vor'); if (SPAR) paceTick(gap, performance.now() - t0);
 }
 let _rm = '';
 /* ---------- the loading bar. First third: the bytes of the five data files as they arrive. The rest: the steps of building the city, each as long as it takes
-   on average. Between two steps the page gets a moment to draw; during a step nothing can be drawn by hand, so the bar glides towards the end of the step by a CSS
+   on average. The bar is the start button itself. Between two steps the page gets a moment to draw; during a step nothing can be drawn by hand, so the bar glides towards the end of the step by a CSS
    transition, which the browser runs on its own */
-const LADE = { soll: [2.19, 3.49, 1.01, .15, .33], ist: [0, 0, 0, 0, 0], p: 0, t: 0, ms: 0, est: 0 };          // megabytes unpacked: map, haeuser, kiez, bahn, strasse. Only for the bar, need not be exact
+const LADE = { soll: [2.19, 3.49, 1.01, .15, .33], ist: [0, 0, 0, 0, 0], p: 0, t: 0, ms: 0, est: 0, n: -1 };          // megabytes unpacked: map, haeuser, kiez, bahn, strasse. Only for the bar, need not be exact
 function ladeBis(p, sec, txt) {
   LADE.p = p = Math.max(LADE.p, p); const b = $('l-voll'); b.style.transition = 'transform ' + sec.toFixed(2) + 's ' + (sec > .3 ? 'cubic-bezier(.3, .5, .6, 1)' : 'linear'); b.style.transform = 'translateX(' + (p * 100 - 100).toFixed(1) + '%)';
-  $('lade').setAttribute('aria-valuenow', Math.round(p * 100)); if (txt) $('l-text').textContent = txt;
+  if (txt) $('start-l').textContent = txt;
 }
 function ladeJson(r, i) {
   const L = LADE; let got = 0; const auf = () => { let a = 0, b = 0; for (let k = 0; k < 5; k++) { a += L.ist[k]; b += L.soll[k]; } ladeBis(.33 * a / b, .2, 'Die Karte wird geladen …'); };
@@ -10247,7 +10245,17 @@ async function ladeSchritt(w, txt) {
   const L = LADE, now = performance.now(); if (L.t) { L.ms += now - L.t; L.est += L.w; } const je = L.est ? L.ms / L.est : 40;          // how long a hundredth takes on this device, learned on the way
   L.w = w; L.auf = (L.auf || 0) + w; ladeBis(.33 + .67 * Math.min(1, L.auf / 100), Math.max(.15, w * je / 1000), txt); await ladeBild(); L.t = performance.now();
 }
-function ladeWeg() { ladeBis(1, .1); const l = $('lade'); l.classList.add('weg'); setTimeout(() => { l.hidden = true; }, 500); }
+/* the whole title screen as it will look at the end, from what is saved on this device, before the city is built: so nothing has to move later */
+function ladeMenue() {
+  try {
+    let sl = 1; try { sl = clamp(+localStorage.getItem('schneetreiben-slot') || 1, 1, 3); } catch (e) { } const l = $('start-l').textContent; useSlot(sl); bindBuild(); refreshHints(); renderTitle(); $('start-l').textContent = l;
+    $('t-lb').hidden = !cloudOn(); cloudShow(); if (cloudOn()) { const el = $('t-top'); $('t-top-l').innerHTML = '<li><b>…</b></li>'.repeat(3); el.style.visibility = 'hidden'; el.hidden = false; titleTop(true); }          // the leaderboard keeps its place while it is on its way
+  } catch (e) { console.error(e); }
+  for (const e of document.querySelectorAll('.t-right > :not(#start)')) e.inert = true; $('title').classList.add('da');
+}
+/* the bar is full: the menu wakes up. The city shows once three pictures of it are drawn (LADE.n, counted in frame()), and only then the camera starts to move */
+function ladeWach() { for (const e of document.querySelectorAll('.t-right > :not(#start)')) e.inert = false; $('title').classList.remove('laedt'); }
+function ladeFertig() { ladeWach(); $('start').disabled = false; renderTitle(); LADE.n = 3; setTimeout(() => { if (LADE.n > 0 && !document.hidden) { LADE.n = 0; $('gl').classList.remove('vor'); } }, 3000); }
 /* the map is 2 MB: on a shaky phone connection it gets two more tries (fresh, past every cache) before giving up */
 function loadMap(n) {
   return fetch(n ? 'map.json?neu=' + Date.now() : 'map.json', n ? { cache: 'no-store' } : undefined)
@@ -10256,7 +10264,7 @@ function loadMap(n) {
 }
 /* if it fails anyway: say which part went wrong and why, and let the big button reload (a home screen app has no reload button) */
 function bootFail(txt, e) {
-  console.error(e); window.READY = -1; $('lade').hidden = true;
+  console.error(e); window.READY = -1; ladeWach();
   $('start-l').textContent = txt; const b = $('start'); b.disabled = false; b.onclick = () => location.reload();
   const fr = String(e && e.stack || '').split('\n').map(l => l.match(/^\s*(?:at\s+)?(?:([\w$.<> ]+?)\s*[@(])?\s*(\S+?):(\d+):\d+\)?\s*$/)).filter(m => m && !/cdnjs|three/.test(m[2]))[0] || [], fn = fr[1], ln = fr[3];          // the first place in the game's own code
   const w = $('start-why'); w.textContent = 'Grund: ' + String(e && e.message || e).slice(0, 140) + (fn || ln ? ' (' + [fn, ln && 'Zeile ' + ln].filter(Boolean).join(', ') + ')' : ''); w.hidden = false;
@@ -10266,12 +10274,13 @@ function loadHouses() { return fetch('haeuser.json').then(r => r.ok ? ladeJson(r
 function loadKiez() { return fetch('kiez.json').then(r => r.ok ? ladeJson(r, 2) : null).catch(() => null); }          // trees by species, doors, lamps, street furniture; without it the city looks as before
 function loadBahn() { return fetch('bahn.json').then(r => r.ok ? ladeJson(r, 3) : null).catch(() => null); }          // the Ringbahn as it really runs; without it the old straight ditch
 function boot() {
+  Promise.resolve().then(ladeMenue);          // after the whole script has run
   Promise.all([loadMap(0), loadHouses(), loadKiez(), loadBahn(), loadStrasse()]).then(([d, hs, kd, ba, sr]) => { if (ba && ba.st) d.ba = ba; if (sr && sr.vz) d.str = sr; if (Array.isArray(hs) && hs.length) d.hs = hs; if (kd && kd.ta) d.kd = kd; egLaden(d); return d; }).then(async d => {
     try {
       await ladeSchritt(2, 'Die Stadt wird gebaut …'); prepData(d); initScene($('gl')); for (const [w, t] of worldSteps()) await ladeSchritt(w, t);
       await ladeSchritt(1, 'Autos und Leute kommen dazu …'); initGame(); await ladeSchritt(14, 'Gleich geht’s los …'); try { warmUp(); } catch (e) { console.error(e); }
     } catch (e) { bootFail('Das Spiel konnte nicht starten. Hier tippen zum Neuladen.', e); return; }
-    ladeWeg();
+    ladeFertig();
     requestAnimationFrame(frame); window.READY = 1;
   }, e => bootFail('Die Karte kam nicht an (Internet?). Hier tippen zum Neuladen.', e));
 }
@@ -10636,13 +10645,13 @@ function closeLb() { $('lb').hidden = true; }
 let TOPT = 0;
 async function titleTop(force) {
   if (!cloudOn() || (!force && Date.now() - TOPT < 60000)) return; TOPT = Date.now();
-  const r = await cloudCall('schnee_top', { p_by: 'xp' }), el = $('t-top'), L = $('t-top-l');
+  const r = await cloudCall('schnee_top', { p_by: 'xp' }), el = $('t-top'), L = $('t-top-l'); el.style.visibility = '';
   if (!Array.isArray(r) || !r.length) { el.hidden = true; return; }
   L.textContent = ''; r.slice(0, 3).forEach((e, i) => { const li = document.createElement('li'), a = document.createElement('i'), b = document.createElement('b'), v = document.createElement('span'); a.textContent = i + 1; b.textContent = String(e.name || '?'); v.textContent = Math.round(e.xp).toLocaleString('de-DE'); if (CL.name && String(e.name).toLowerCase() === CL.name.toLowerCase()) li.className = 'me'; li.append(a, b, v); L.append(li); });
   el.hidden = false;
 }
 function cloudInit() {
-  $('t-lb').hidden = !cloudOn(); $('t-lb').onclick = openLb; $('t-top').onclick = () => { LB_BY = 'xp'; openLb(); }; titleTop(true); $('lb-close').onclick = closeLb;
+  $('t-lb').hidden = !cloudOn(); $('t-lb').onclick = openLb; $('t-top').onclick = () => { LB_BY = 'xp'; openLb(); }; titleTop(); $('lb-close').onclick = closeLb;
   for (const b of document.querySelectorAll('.lb-tabs button')) b.onclick = () => { LB_BY = b.dataset.by; openLb(); };
   if (!cloudOn()) { cloudShow(); return; }
   $('cl-login').onclick = () => cloudLogin($('cl-name').value, $('cl-pin').value, false);
