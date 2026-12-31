@@ -2,8 +2,8 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**4937 von 5177 Straßenfronten angesehen, davon 4273 sicher nach Foto und 664 geschätzt. Gebaut: 4937.**
-Kacheln: 159, davon 147 gebaut, 8 offen, 4 angefangen.
+**5177 von 5177 Straßenfronten angesehen, davon 4475 sicher nach Foto und 702 geschätzt. Gebaut: 5177.**
+Kacheln: 159, davon 159 gebaut.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -15,9 +15,9 @@ Kacheln: 159, davon 147 gebaut, 8 offen, 4 angefangen.
 | +0/+6 | Schonensche Straße, Kurze Straße, Baumbachstraße | 12 | 12 | 12 | gebaut |
 | +1/+6 | Neumannstraße | 5 | 5 | 5 | gebaut |
 | +2/+6 | Spiekermannstraße, Talstraße, Prenzlauer Promenade | 11 | 11 | 11 | gebaut |
-| +3/+6 |  | 16 | 0 | 0 | offen |
-| +4/+6 | Langhansstraße, Gustav-Adolf-Straße | 10 | 0 | 0 | offen |
-| +5/+6 | Charlottenburger Straße | 9 | 0 | 0 | offen |
+| +3/+6 |  | 16 | 16 | 16 | gebaut |
+| +4/+6 | Langhansstraße, Gustav-Adolf-Straße | 10 | 10 | 10 | gebaut |
+| +5/+6 | Charlottenburger Straße | 9 | 9 | 9 | gebaut |
 | -6/+5 | Norwegerstraße, Ueckermünder Straße | 6 | 6 | 6 | gebaut |
 | -5/+5 | Malmöer Straße, Finnländische Straße, Ueckermünder Straße | 51 | 51 | 51 | gebaut |
 | -4/+5 | Czarnikauer Straße, Paul-Robeson-Straße, Driesener Straße | 46 | 46 | 46 | gebaut |
@@ -26,10 +26,10 @@ Kacheln: 159, davon 147 gebaut, 8 offen, 4 angefangen.
 | -1/+5 | Kuglerstraße, Wisbyer Straße | 30 | 30 | 30 | gebaut |
 | +0/+5 | Wisbyer Straße, Scherenbergstraße, Lewaldstraße | 23 | 23 | 23 | gebaut |
 | +1/+5 | Wisbyer Straße, Glaßbrennerstraße, Spiekermannstraße | 13 | 13 | 13 | gebaut |
-| +2/+5 | Wisbyer Straße, Talstraße, Herthastraße | 20 | 15 | 15 | angefangen |
-| +3/+5 | Prenzlauer Promenade, Heinersdorfer Straße, Gustav-Adolf-Straße | 53 | 0 | 0 | offen |
-| +4/+5 | Lehderstraße, Streustraße, Langhansstraße | 65 | 0 | 0 | offen |
-| +5/+5 | Langhansstraße, Friesickestraße, Goethestraße | 25 | 0 | 0 | offen |
+| +2/+5 | Wisbyer Straße, Talstraße, Herthastraße | 20 | 20 | 20 | gebaut |
+| +3/+5 | Prenzlauer Promenade, Heinersdorfer Straße, Gustav-Adolf-Straße | 53 | 53 | 53 | gebaut |
+| +4/+5 | Lehderstraße, Streustraße, Langhansstraße | 65 | 65 | 65 | gebaut |
+| +5/+5 | Langhansstraße, Friesickestraße, Goethestraße | 25 | 25 | 25 | gebaut |
 | -6/+4 | Schwedter Steg, Behmstraße | 1 | 1 | 1 | gebaut |
 | -5/+4 | Behmstraße, Malmöer Straße | 23 | 23 | 23 | gebaut |
 | -4/+4 | Schivelbeiner Straße, Dänenstraße, Malmöer Straße | 39 | 39 | 39 | gebaut |
@@ -39,9 +39,9 @@ Kacheln: 159, davon 147 gebaut, 8 offen, 4 angefangen.
 | +0/+4 | Scherenbergstraße, Erich-Weinert-Straße, Rodenbergstraße | 38 | 38 | 38 | gebaut |
 | +1/+4 | Varnhagenstraße, Kuglerstraße, Stahlheimer Straße | 9 | 9 | 9 | gebaut |
 | +2/+4 | Gudvanger Straße, Dunckerstraße, Kuglerstraße | 6 | 6 | 6 | gebaut |
-| +3/+4 | Ostseestraße, Prenzlauer Allee | 4 | 3 | 3 | angefangen |
-| +4/+4 | Goethestraße, Paul-Grasse-Straße, Ostseestraße | 22 | 0 | 0 | offen |
-| +5/+4 | Lehderstraße, Streustraße, Gubitzstraße | 27 | 0 | 0 | offen |
+| +3/+4 | Ostseestraße, Prenzlauer Allee | 4 | 4 | 4 | gebaut |
+| +4/+4 | Goethestraße, Paul-Grasse-Straße, Ostseestraße | 22 | 22 | 22 | gebaut |
+| +5/+4 | Lehderstraße, Streustraße, Gubitzstraße | 27 | 27 | 27 | gebaut |
 | -6/+3 | Lichtburgring, Bärbel-Bohley-Ring | 25 | 25 | 25 | gebaut |
 | -5/+3 | Korsörer Straße, Kopenhagener Straße, Schwedter Straße | 36 | 36 | 36 | gebaut |
 | -4/+3 | Ystader Straße, Kopenhagener Straße | 37 | 37 | 37 | gebaut |
@@ -52,8 +52,8 @@ Kacheln: 159, davon 147 gebaut, 8 offen, 4 angefangen.
 | +1/+3 | Wichertstraße, Gudvanger Straße, Erich-Weinert-Straße | 20 | 20 | 20 | gebaut |
 | +2/+3 | Prenzlauer Allee, Meyerheimstraße, Dunckerstraße | 36 | 36 | 36 | gebaut |
 | +3/+3 | Sültstraße, Erich-Weinert-Straße, Trachtenbrodtstraße | 16 | 16 | 16 | gebaut |
-| +4/+3 | Georg-Blank-Straße, Ostseestraße, Gubitzstraße | 7 | 6 | 6 | angefangen |
-| +5/+3 | Ostseestraße, Paul-Grasse-Straße, Gubitzstraße | 7 | 1 | 1 | angefangen |
+| +4/+3 | Georg-Blank-Straße, Ostseestraße, Gubitzstraße | 7 | 7 | 7 | gebaut |
+| +5/+3 | Ostseestraße, Paul-Grasse-Straße, Gubitzstraße | 7 | 7 | 7 | gebaut |
 | -6/+2 | Graunstraße, Lichtburgring | 32 | 32 | 32 | gebaut |
 | -5/+2 | Gleimstraße, Schwedter Straße | 14 | 14 | 14 | gebaut |
 | -4/+2 | Gleimstraße, Am Falkplatz | 23 | 23 | 23 | gebaut |

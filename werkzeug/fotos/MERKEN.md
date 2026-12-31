@@ -52,3 +52,23 @@ Aus Kiez 8 (Wikimedia, für später):
 - Käthe-Kollwitz-Gymnasium (Dunckerstraße 65/66): roter Backstein mit hellen Streifen, geschwungener Giebel, grünes Tor, Uhrturm mit grüner Haube (Fotos 2022)
 - Colosseum (Schönhauser Allee 123): weißer Kinobau, Einzelbuchstaben, Plakatkästen (Foto 2012)
 - Brandwand Cantianstraße/Schönhauser Allee: Bär mit Fußball und großer Schrift (nur als eigener Entwurf, Foto 2009)
+
+Aus Kiez 9 bis 17 (Wikimedia und Mapillary, für später):
+
+- Kaplan-Imbiss (Schönhauser Allee): grüner Kiosk
+- St. Augustinus (Dänenstraße): Klinkerfront mit zwei Spitzbogenportalen, gegen die Fotos prüfen
+- Milastraße 1 bis 4: rotes Haus mit grüner Zwiebelhaube
+- Behmstraße: Brunnen, Fußballskulptur und Tafeln, Holzfigur auf dem Spielplatz an der Behmstraßenbrücke, Litfaßsäulen
+- Norwegerstraße: Kirschbäume am Mauerweg
+- Kuglerstraße 2 (Ecke Schönhauser Allee): weißes Eckhaus mit offener Säulenloggia und runder Haube; Kuglerstraße 4: kleiner Dachturm (Fotos 2016)
+- Stahlheimer Straße 26 / Gethsemanestraße 9: Pfarrhaus mit spitzem Giebel
+- Prenzlauer Allee 110: Giebelwand mit abstraktem Bild in Blau und Orange (nur als eigener Entwurf, Foto 2023)
+- Gubitzstraße: Bronze „Stehendes Paar“ auf hellem Sockel im Grünen, 52.54788, 13.43619 (Foto 2023)
+- Anton-Saefkow-Straße/Greifswalder Straße: helles Steinrelief mit zwei Bären und Kind auf Betonsockel (Foto 2011)
+- Bötzowstraße 53: weiße Giebelwand mit großem Wandbild und grünen Buchstaben (nur als eigener Entwurf, Foto 2025)
+- Am Schweizer Garten: flaches Wasserbecken mit Hecken an der Straße, Pförtnerhaus und Gittertor Am Friedrichshain (Fotos 2011)
+- Diesterwegstraße: Spielplatz mit Mosaikblumen hinter dem Planetarium (Foto 2013); lange Klinkermauer mit Pfeilern und Graffiti vor dem Krankenhaus
+- Scherenbergstraße 15 (Ärztehaus): Gebäude auf orangefarbenen Stützen, davor weiße Mauer mit grünem Bild (nur als eigener Entwurf, Foto 2023)
+- Lewaldstraße: Bronze „Wolf und Storch“ auf Rindenmulch (Fotos 2023)
+- Brotfabrik (Prenzlauer Promenade 3): orangegelber Giebelbau (Foto 2011)
+- Rundlokschuppen Pankow, Prenzlauer Promenade: Kuppel auf Klinkerring (Foto 2015), liegt am Kartenrand
