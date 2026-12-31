@@ -40,7 +40,7 @@ rang = np.where(R < R0, PITCH, np.where(R < R1, PITCH + (R - R0) / 4 * .8, PITCH
 h = h * F; angegraben = (th > -55) & (th < 48) & (R >= R2) & (R < 92); h = np.where(angegraben, np.maximum(h, kranz * F * np.clip((92 - R) / 12, 0, 1)), h)
 h = np.where(R < R2, rang, h); h = np.where(ost & (R >= R0 - 1) & (R < 104), np.where(be < 63, PITCH, h), h)
 # östlich der Haupttribüne liegt der Parkplatz auf Straßenhöhe
-h = np.where(np.abs(al) < 60, h * np.clip((np.abs(al) - 36) / 24 + np.clip((98 - be) / 4, 0, 1), 0, 1), h)
+h = np.where(np.abs(al) < 60, h * np.clip(np.clip((np.abs(al) - 36) / 24, 0, 1) + np.clip((98 - be) / 4, 0, 1), 0, 1), h)
 # Bearpit: ebene Bühne, dahinter steigt der Hang im Fächer der Sitzreihen überall gleich an, damit die Reihen im Boden sitzen
 bv = q - (-1022.4, 244); bp = np.hypot(*bv.T).reshape(S); bw = np.arctan2(bv[:, 1], bv[:, 0]).reshape(S); faecher = (bw > -.95) & (bw < 1.17)
 prof = np.maximum.accumulate([np.percentile(h[faecher & (np.abs(bp - r) < 1.8)], 85) for r in np.arange(9, 33)]); prof -= prof[0]
