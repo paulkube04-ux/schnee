@@ -56,6 +56,15 @@ rep("#start-why { margin: 6px 0 0;", """#ziel-b { height: 5px; margin-top: 6px; 
 #fd-heute { color: var(--mint); letter-spacing: 0; text-transform: none; white-space: nowrap; }
 #fd-end { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid var(--sodium); font: 600 17px var(--f-u); } #fd-end[hidden] { display: none; }
 .fd-solo { margin: 14px 0 6px; } #t-rvk { margin-top: 0; background: var(--mint); color: #0b0e1a; } #t-rvk b { font-size: 26px; } #start { background: none; color: var(--sodium); border: 1px solid var(--sodium); }
+/* the title page on a low window (most laptops): with a career, three saves and the leaderboard the right column is higher than the window. Closer together it fits; what still does
+   not fit hangs out at the bottom, where one can scroll to it, never at the top: there stands the button this version is about */
+@media (min-width: 901px) and (min-height: 561px) { #title { overflow: hidden auto; } #title .t-right { align-self: start; margin-top: auto; } }
+@media (min-width: 901px) and (min-height: 561px) and (max-height: 859px) {
+  #title .t-right { gap: 6px; } #title .fd-solo { margin: 5px 0 0; } #title #t-rvk { padding: 5px 14px 6px; } #title #t-zz { margin-top: 0; padding: 4px 14px 5px; } #title #t-zz small { display: none; }
+  #title #t-cloud { margin: 0; } #title #t-top { margin: 0; padding: 4px 10px 5px; } #title #t-top .tt-h { display: none; } #title #t-top-l { grid-auto-flow: column; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } #title #t-top-l li { font-size: 14px; gap: 5px; }
+  #title #start { padding: 8px 22px 9px; font-size: 24px; } #title .t-small button { padding: 5px 11px 6px; font-size: 16px; }
+}
+@media (min-width: 901px) and (min-height: 561px) and (max-height: 699px) { #title { padding-bottom: 12px; } #title .t-foot { margin-top: 8px; } }
 body.touch.clan #ziel #ziel-t { font-size: 17px; } body.touch.clan #ziel #ziel-s { font-size: 14px; color: var(--ivory); white-space: normal; }
 body.touch #rvk .fs-steps, body.touch #rvk .lab:has(+ .fs-steps) { display: none; }          /* on a phone the box and the line on the road lead to the first Revier, the button matters more */
 /* the clan menu on a phone: as tall as the screen, and the button to start is always in sight */
