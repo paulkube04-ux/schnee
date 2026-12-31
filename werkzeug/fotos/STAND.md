@@ -2,8 +2,8 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**1704 von 5177 Straßenfronten angesehen, davon 1540 sicher nach Foto und 164 geschätzt. Gebaut: 1704.**
-Kacheln: 159, davon 111 offen, 38 gebaut, 10 angefangen.
+**2060 von 5177 Straßenfronten angesehen, davon 1872 sicher nach Foto und 188 geschätzt. Gebaut: 2060.**
+Kacheln: 159, davon 102 offen, 45 gebaut, 12 angefangen.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -92,9 +92,9 @@ Kacheln: 159, davon 111 offen, 38 gebaut, 10 angefangen.
 | -4/-1 | Schwedter Straße, Rheinsberger Straße, Marthashof | 62 | 62 | 62 | gebaut |
 | -3/-1 | Oderberger Straße, Kastanienallee, Marthashof | 37 | 37 | 37 | gebaut |
 | -2/-1 | Schönhauser Allee, Kastanienallee | 22 | 22 | 22 | gebaut |
-| -1/-1 | Danziger Straße, Hagenauer Straße, Knaackstraße | 65 | 0 | 0 | offen |
-| +0/-1 | Danziger Straße, Kollwitzstraße | 47 | 0 | 0 | offen |
-| +1/-1 | Danziger Straße, Rykestraße, Prenzlauer Allee | 38 | 0 | 0 | offen |
+| -1/-1 | Danziger Straße, Hagenauer Straße, Knaackstraße | 65 | 31 | 31 | angefangen |
+| +0/-1 | Danziger Straße, Kollwitzstraße | 47 | 22 | 22 | angefangen |
+| +1/-1 | Danziger Straße, Rykestraße, Prenzlauer Allee | 38 | 9 | 9 | angefangen |
 | +2/-1 | Diesterwegstraße, Fröbelstraße, Ella-Kay-Straße | 8 | 0 | 0 | offen |
 | +3/-1 | Ella-Kay-Straße | 12 | 0 | 0 | offen |
 | +4/-1 | Lilli-Henoch-Straße, Greifswalder Straße | 9 | 0 | 0 | offen |
@@ -103,10 +103,10 @@ Kacheln: 159, davon 111 offen, 38 gebaut, 10 angefangen.
 | -5/-2 | Ruppiner Straße, Granseer Straße, Arkonaplatz | 68 | 68 | 68 | gebaut |
 | -4/-2 | Schwedter Straße, Wolliner Straße, Fürstenberger Straße | 36 | 36 | 36 | gebaut |
 | -3/-2 | Kastanienallee, Oderberger Straße | 45 | 45 | 45 | gebaut |
-| -2/-2 | Wörther Straße, Schönhauser Allee, Sredzkistraße | 29 | 22 | 22 | angefangen |
-| -1/-2 | Knaackstraße, Husemannstraße, Wörther Straße | 50 | 0 | 0 | offen |
-| +0/-2 | Sredzkistraße, Kollwitzstraße, Rykestraße | 56 | 0 | 0 | offen |
-| +1/-2 | Prenzlauer Allee, Christburger Straße, Sredzkistraße | 58 | 0 | 0 | offen |
+| -2/-2 | Wörther Straße, Schönhauser Allee, Sredzkistraße | 29 | 29 | 29 | gebaut |
+| -1/-2 | Knaackstraße, Husemannstraße, Wörther Straße | 50 | 50 | 50 | gebaut |
+| +0/-2 | Sredzkistraße, Kollwitzstraße, Rykestraße | 56 | 56 | 56 | gebaut |
+| +1/-2 | Prenzlauer Allee, Christburger Straße, Sredzkistraße | 58 | 3 | 3 | angefangen |
 | +2/-2 | Chodowieckistraße, Jablonskistraße, Winsstraße | 50 | 0 | 0 | offen |
 | +3/-2 | Danziger Straße, Chodowieckistraße | 15 | 0 | 0 | offen |
 | +4/-2 | Greifswalder Straße, Eugen-Schönhaar-Straße, John-Schehr-Straße | 20 | 0 | 0 | offen |
@@ -115,9 +115,9 @@ Kacheln: 159, davon 111 offen, 38 gebaut, 10 angefangen.
 | -5/-3 | Fehrbelliner Straße, Zionskirchstraße, Swinemünder Straße | 76 | 76 | 76 | gebaut |
 | -4/-3 | Zionskirchplatz, Kastanienallee, Schwedter Straße | 60 | 60 | 60 | gebaut |
 | -3/-3 | Choriner Straße, Schwedter Straße, Kastanienallee | 48 | 48 | 48 | gebaut |
-| -2/-3 | Schönhauser Allee | 14 | 11 | 11 | angefangen |
-| -1/-3 | Kollwitzstraße, Knaackstraße, Diedenhofer Straße | 42 | 0 | 0 | offen |
-| +0/-3 | Rykestraße, Prenzlauer Allee, Knaackstraße | 44 | 0 | 0 | offen |
+| -2/-3 | Schönhauser Allee | 14 | 14 | 14 | gebaut |
+| -1/-3 | Kollwitzstraße, Knaackstraße, Diedenhofer Straße | 42 | 42 | 42 | gebaut |
+| +0/-3 | Rykestraße, Prenzlauer Allee, Knaackstraße | 44 | 39 | 39 | angefangen |
 | +1/-3 | Marienburger Straße | 32 | 0 | 0 | offen |
 | +2/-3 | Christburger Straße, Marienburger Straße, Winsstraße | 37 | 0 | 0 | offen |
 | +3/-3 | Greifswalder Straße, Jablonskistraße, Pasteurstraße | 60 | 0 | 0 | offen |
@@ -128,8 +128,8 @@ Kacheln: 159, davon 111 offen, 38 gebaut, 10 angefangen.
 | -4/-4 | Fehrbelliner Straße, Weinbergsweg, Zionskirchstraße | 49 | 49 | 49 | gebaut |
 | -3/-4 | Templiner Straße, Christinenstraße, Zionskirchstraße | 59 | 59 | 59 | gebaut |
 | -2/-4 | Schönhauser Allee, Schwedter Straße, Kollwitzstraße | 40 | 40 | 40 | gebaut |
-| -1/-4 | Belforter Straße, Straßburger Straße, Kollwitzstraße | 40 | 7 | 7 | angefangen |
-| +0/-4 | Prenzlauer Allee, Kolmarer Straße, Belforter Straße | 49 | 0 | 0 | offen |
+| -1/-4 | Belforter Straße, Straßburger Straße, Kollwitzstraße | 40 | 40 | 40 | gebaut |
+| +0/-4 | Prenzlauer Allee, Kolmarer Straße, Belforter Straße | 49 | 35 | 35 | angefangen |
 | +1/-4 | Winsstraße, Immanuelkirchstraße, Raabestraße | 58 | 0 | 0 | offen |
 | +2/-4 | Immanuelkirchstraße, Greifswalder Straße | 42 | 0 | 0 | offen |
 | +3/-4 | Hufelandstraße, Esmarchstraße, Käthe-Niederkirchner-Straße | 50 | 0 | 0 | offen |
@@ -140,8 +140,8 @@ Kacheln: 159, davon 111 offen, 38 gebaut, 10 angefangen.
 | -4/-5 | Zehdenicker Straße, Choriner Straße, Torstraße | 71 | 71 | 71 | gebaut |
 | -3/-5 | Lottumstraße, Fehrbelliner Straße, Christinenstraße | 83 | 83 | 83 | gebaut |
 | -2/-5 | Straßburger Straße, Schönhauser Allee, Saarbrücker Straße | 36 | 36 | 36 | gebaut |
-| -1/-5 | Metzer Straße, Straßburger Straße, Saarbrücker Straße | 38 | 31 | 31 | angefangen |
-| +0/-5 | Prenzlauer Allee, Heinrich-Roller-Straße | 25 | 2 | 2 | angefangen |
+| -1/-5 | Metzer Straße, Straßburger Straße, Saarbrücker Straße | 38 | 38 | 38 | gebaut |
+| +0/-5 | Prenzlauer Allee, Heinrich-Roller-Straße | 25 | 21 | 21 | angefangen |
 | +1/-5 | Heinrich-Roller-Straße, Winsstraße | 27 | 0 | 0 | offen |
 | +2/-5 | Am Schweizer Garten, Greifswalder Straße | 71 | 0 | 0 | offen |
 | +3/-5 | Am Friedrichshain, Bötzowstraße, Käthe-Niederkirchner-Straße | 54 | 0 | 0 | offen |
