@@ -7,3 +7,5 @@ Orte und Häuser, die man wiedererkennt und die nicht zum gerade bearbeiteten Ki
 * Schönhauser Allee 43A: ganze Fassade grau in grau als gemalte Straßenschlucht, Glasdach darüber (nur als eigener Entwurf). Wikimedia 2021
 * Arkonaplatz (Kiez 4): altes Toilettenhäuschen mit geschwungenem Dach, voller Graffiti, blaugrüner Gitterzaun. Wikimedia 2021
 * Eberswalder Straße, Gleichrichterwerk 206: Ziegelbau mit gezacktem Dach und Landschaftsbild. Wikimedia 2020
+* Mauerpark: Kletterturm aus hellem Beton und Bauernhof Moritzhof mit Holzhaus und Zäunen gegen die Wikimedia-Fotos von 2018 prüfen
+- Sonderbau Saarbrücker Str./Pfefferberg (Haus 13093, 13114-Baustelle ansehen): flacher begrünter Bau mit Treppe
