@@ -1,0 +1,27 @@
+# Schilder, Hausnummern, Haltestellen, Toiletten, Brunnen
+
+    python3 werkzeug/strasse/strasse.py        # rund 7 s, braucht numpy und shapely, schreibt strasse.json
+
+`strasse.json` wird beim Start neben `kiez.json` geladen. **Fehlt sie, sieht die Straße aus wie vorher.**
+
+| Schlüssel | Inhalt | Quelle |
+| --- | --- | --- |
+| `vz` | Verkehrszeichen: x, y (dm), Blickrichtung (Milliradiant), bis zu drei Schilder von oben nach unten | Straßenbefahrung, Geoportal Berlin (dl-de/zero-2.0), Ebene `aa_verkehrszeichen` |
+| `nr`, `nt` | Hausnummern: x, y, Richtung aus der Wand heraus, und die Texte dazu | OpenStreetMap (ODbL), an die echten Haustüren aus `kiez.json` gesetzt |
+| `halt`, `hn` | Haltestellen: x, y, Richtung, Name, Linien mit Ziel, neues Wartehäuschen, Straßenbahn | OpenStreetMap, Standort der Schilder aus der Straßenbefahrung |
+| `wc` | Toiletten: 0 neues Häuschen, 1 ältere ovale, 2 grünes Achteck am Senefelderplatz | OpenStreetMap |
+| `tt`, `br`, `tb` | Tischtennisplatten, Brunnen (Bauform von Hand nach Fotos), Trinkbrunnen | OpenStreetMap |
+
+Die Rohdaten liegen gekürzt in `eingang.json`. Welche Nummer welches Schild ist, steht in `ART` in `strasse.py` und in `strBild()` in `index.html`.
+
+## Was echt ist und was nicht
+
+* **Standort und Art der Schilder sind echt**, Stand der Aufnahme 2011 bis 2016. Wohin sie schauen, steht nicht in den Daten: Sie schauen dem Verkehr entgegen, der auf ihrer Seite fährt. Einbahnstraßenschilder zeigen in die Fahrtrichtung aus OpenStreetMap.
+* Weggelassen: Parken und Halteverbot, Wegweiser, alles auf Mittelinseln.
+* Die Straßen im Spiel sind breiter als in echt. `ecke()` schiebt jeden Pfosten auf den Gehweg.
+* Haltestellen in der Straßenmitte (Prenzlauer Allee, Danziger, Greifswalder) fehlen mit Absicht: Die Mitte bleibt frei zum Fahren.
+* Wo die Stadt keine Türen aufgenommen hat (Mitte), hängt die Nummer an der nächsten Stelle der Hauswand.
+
+## Im Spiel
+
+Block „the street as the city's survey has it" in `index.html`: `strBau()`, `strDinge()`. Alle Schilder teilen sich ein gezeichnetes Bild (1024 Pixel, am Handy 512) und ein Material, ein Netz je 280-m-Quadrat, am Handy bis 130 m sichtbar. Keine Zufallszahlen aus `RW` oder `RC`.

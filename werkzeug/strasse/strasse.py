@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Straßenraum für das Spiel: Verkehrszeichen, Hausnummern, Haltestellen, Toiletten, Tischtennisplatten und Brunnen, schreibt strasse.json. Siehe LIESMICH.md.
+   python3 werkzeug/strasse/strasse.py        (braucht numpy und shapely)"""
+import json, math, os, re
+import numpy as np
+from collections import defaultdict
+from shapely.geometry import Point, Polygon, LineString
+from shapely.strtree import STRtree
+HIER = os.path.dirname(os.path.abspath(__file__)); WURZEL = os.path.dirname(os.path.dirname(HIER)); lies = lambda f: json.load(open(f))
+M = lies(WURZEL + '/map.json'); H = lies(WURZEL + '/haeuser.json'); K = lies(WURZEL + '/kiez.json'); E = lies(HIER + '/eingang.json')
+hsh = lambda x, y: (lambda v: v - math.floor(v))(math.sin(x * 12.9898 + y * 78.233) * 43758.5453)          # wie im Spiel
+FELD = lambda x, y, m=0: -1350 - m < x < 1350 + m and -1470 - m < y < 1460 + m
+mrad = lambda x, y: int(round(math.atan2(y, x) * 1000))
+
+# ---- Straßennetz des Spiels
+ND = np.array(M['nodes'], float).reshape(-1, 2) / 10; SEG = []; SN = []
+for s in M['st']:
+    n = M['names'][s[0]] if s[0] is not None and s[0] >= 0 else ''
+    for a, b in zip(s[5][:-1], s[5][1:]):
+        L = float(np.hypot(*(ND[b] - ND[a])))
+        if L > .01: SEG.append([*ND[a], *ND[b], L, s[1], s[2]]); SN.append(n)
+SEG = np.array(SEG); SN = np.array(SN); DX = (SEG[:, 2] - SEG[:, 0]) / SEG[:, 4]; DY = (SEG[:, 3] - SEG[:, 1]) / SEG[:, 4]
+def strasse(x, y, name=None):                           # nächstes Straßenstück: Abstand zur Mitte, Richtung, Seite (> 0 links), halbe Breite, Name
+    t = np.clip((x - SEG[:, 0]) * DX + (y - SEG[:, 1]) * DY, 0, SEG[:, 4]); d = np.hypot(SEG[:, 0] + DX * t - x, SEG[:, 1] + DY * t - y)
+    d = np.where((SEG[:, 5] <= 3) & ((SN == name) if name else True), d, 1e9); i = int(d.argmin())
+    return None if d[i] > 1e8 else (float(d[i]), float(DX[i]), float(DY[i]), float(DX[i] * (y - SEG[i, 1]) - DY[i] * (x - SEG[i, 0])), float(SEG[i, 6]), str(SN[i]))
+def ring(r):
+    q = []
+    for i, v in enumerate(r): q.append(v if i < 2 else q[i - 2] + v)
+    return np.array(q, float).reshape(-1, 2) / 10
+RG = []; HP = []
+for h in H:
+    r = h[7]; r = ring(r[0] if isinstance(r[0], list) else r); RG.append(r); p = Polygon(r) if len(r) > 2 else Point(*r[0]).buffer(.1); HP.append(p if p.is_valid else p.buffer(0))
+BAUM = STRtree(HP); imhaus = lambda x, y, r=0: any(HP[j].distance(Point(x, y)) <= r for j in BAUM.query(Point(x, y).buffer(r + .01)))
+aufstrasse = lambda x, y, m=.9: (lambda s: s is not None and s[0] < s[4] + m)(strasse(x, y))
+
+# ---- 1. Verkehrszeichen: wo sie stehen und was sie zeigen, hat die Stadt aufgenommen. Wohin sie schauen, folgt aus der Straße: dem Verkehr entgegen, der auf dieser Seite fährt
+ART = {'274-30': 0, '274-50': 1, '274-20': 2, '274-10': 3, '274-5': 3, '274.1': 4, '274.1-40': 4, '274.2': 5, '325.1': 6, '325.1-40': 6, '325.2': 7, '220-20': 8, '220-10': 9, '267': 10, '250': 11, '205': 12, '206': 13, '306': 14, '301': 15,
+       '209-30': 16, '209': 17, '209-20': 17, '209-10': 18, '211': 19, '211-10': 20, '214': 21, '214-10': 22, '237': 23, '240': 24, '241-30': 24, '244.1': 25, '244.2': 26, '350-10': 27, '350-20': 27, '350-40': 27, '357': 28, '136-10': 29, '136-20': 29,
+       '101': 30, '123': 31, '270.1': 32, '229': 33, '229-10': 33, '229-20': 33, '245': 34,
+       '1007-34': 40, '1022-10': 41, '1020-30': 42, '1040-30': 43, 'e1040-35': 43, '1042-33': 44, '1042-31': 44, '1000-32': 45, '1000-33': 45, '1026-35': 46, '1012-31': 47}
+BUND = {'Schönhauser Allee': 48, 'Danziger Straße': 48, 'Eberswalder Straße': 48, 'Bornholmer Straße': 48, 'Prenzlauer Allee': 49, 'Greifswalder Straße': 50, 'Torstraße': 50, 'Mollstraße': 50}     # 96a, 109, 2
+EIN = [(n, np.array(g, float).reshape(-1, 2) / 10) for n, g in E['ein']]
+def einbahn(x, y, name, weit):                          # Fahrtrichtung der nächsten Einbahnstraße
+    best = None
+    for n, g in EIN:
+        if name is not None and n != name: continue
+        a, b = g[:-1], g[1:]; L = np.maximum(np.hypot(*(b - a).T), .01); u = (b - a) / L[:, None]; t = np.clip(((np.array([x, y]) - a) * u).sum(1), 0, L); d = np.hypot(*(a + u * t[:, None] - [x, y]).T); i = int(d.argmin())
+        if d[i] < weit and (best is None or d[i] < best[0]): best = (float(d[i]), float(u[i, 0]), float(u[i, 1]))
+    return best and best[1:]
+V = E['vz']; vz = []; halt224 = []
+for i in range(0, len(V['v']), 4):
+    x, y = V['v'][i] / 10, V['v'][i + 1] / 10; k = V['k'][V['v'][i + 2]].split(','); name = V['s'][V['v'][i + 3]]
+    if any('224' in q for q in k): halt224.append((x, y))
+    if not FELD(x, y): continue
+    s = strasse(x, y, name) if name else None
+    if s is None or s[0] > 45: s = strasse(x, y)
+    if s is None or s[0] > 45: continue
+    a = []
+    for q in k:
+        n = ART.get(q, BUND.get(s[5]) if q == '401' else None)
+        if n is None or n in a or (n == 5 and 4 in a) or (40 <= n < 48 and not a): continue
+        a.append(n)
+    if 4 in a and 5 in a: a.remove(5)                      # Rückseite des Zonenschilds
+    a = [n for n in a if n not in (17, 18, 12) or not (n != 12 and 12 in a)][:3]; a = a if a and a[0] < 40 or a and a[0] >= 48 else []
+    if not a: continue
+    tx, ty = (s[1], s[2]) if s[3] < 0 else (-s[1], -s[2]); e = einbahn(x, y, s[5], 25)
+    if e: tx, ty = e
+    nx, ny = -tx, -ty
+    if a[0] in (8, 9, 10):
+        e = e or einbahn(x, y, None, 22)
+        if e: nx, ny = e if a[0] == 10 else (e[1], -e[0]) if a[0] == 8 else (-e[1], e[0])
+    vz.append([round(x * 10), round(y * 10), mrad(nx, ny), *a])
+
+# ---- 2. Hausnummern: jede Adresse an die nächste Haustür, die zur richtigen Straße zeigt
+A = E['adr']; AX = np.cumsum(A['x']) / 10; AY = np.cumsum(A['y']) / 10; AN = [A['N'][s] for s in A['s']]; AH = A['h'].split(',')
+kanten = defaultdict(list); gitter = defaultdict(list); KA = []
+def kante(hi, ei):
+    r = RG[hi]; a, b = r[ei], r[(ei + 1) % len(r)]; L = float(np.hypot(*(b - a))); d = (b - a) / max(L, .01); n = np.array([d[1], -d[0]]); m = (a + b) / 2
+    if HP[hi].contains(Point(*(m + n * .15))): n = -n
+    return a, d, n, L
+TUER = K['tuer']; tuer = defaultdict(list)
+for i in range(0, len(TUER), 4): tuer[TUER[i], TUER[i + 1]].append(TUER[i + 2] / 10)
+FRONT = []                                               # Straßenfronten: Anfang, Richtung, nach außen, Länge, Straße, Türen
+for hi, r in enumerate(RG):
+    if len(r) < 3 or H[hi][4] < 40: continue
+    for ei in range(len(r)):
+        a, d, n, L = kante(hi, ei)
+        if L < 2.2: continue
+        m = a + d * L / 2 + n * 4
+        if not FELD(*m, 20): continue
+        s = strasse(*m)
+        if s is None or s[0] > s[4] + 14: continue
+        if imhaus(*(a + d * L / 2 + n * 1.2)): continue
+        g = {'a': a, 'd': d, 'n': n, 'L': L, 's': {s[5]}, 't': sorted(tuer.get((hi, ei), [])), 'nr': []}
+        for f in (.08, .92):                              # an einer Ecke schaut die Front auch auf die andere Straße
+            q = strasse(*(a + d * L * f + n * 4)); q and q[0] < q[4] + 14 and g['s'].add(q[5])
+        FRONT.append(g)
+for i, f in enumerate(FRONT):
+    for k in range(int(f['L'] // 12) + 2):
+        p = f['a'] + f['d'] * min(f['L'], k * 12); gitter[int(p[0] // 30), int(p[1] // 30)].append(i)
+def nahe(x, y): return {i for a in (-1, 0, 1) for b in (-1, 0, 1) for i in gitter.get((int(x // 30) + a, int(y // 30) + b), [])}
+paare = []
+for j in range(len(AX)):
+    if not FELD(AX[j], AY[j], 10) or not re.match(r'^\d', AH[j]): continue
+    p = np.array([AX[j], AY[j]])
+    for i in nahe(*p):
+        f = FRONT[i]
+        if AN[j] not in f['s']: continue
+        s = float(np.clip((p - f['a']) @ f['d'], .8, max(.8, f['L'] - .8))); w = float(np.hypot(*(f['a'] + f['d'] * s - p)))
+        for t in f['t']:
+            e = float(np.hypot(*(f['a'] + f['d'] * t - p)))
+            if e < 26: paare.append((e, 0, j, i, t))
+        if w < 24: paare.append((w + 9, 1, j, i, s))         # ohne Tür: an die Wand, wo die Adresse am nächsten ist
+paare.sort(); fertig = set(); belegt = set(); nr = []; nt = []
+for w, ohne, j, i, t in paare:
+    f = FRONT[i]
+    if j in fertig or (i, t) in belegt or any(abs(t - q) < (5 if ohne else 2.2) for q in f['nr']): continue
+    fertig.add(j); belegt.add((i, t)); f['nr'].append(t); x, y = f['a'] + f['d'] * t; alt = hsh(x * 2.3, y * 1.9) < .22
+    seite = 0 if ohne else (1.85 if alt else 1.3) * (1 if hsh(x, y) < .5 else -1)
+    if seite and not .35 < t + seite < f['L'] - .35: seite = -seite
+    if seite and not .35 < t + seite < f['L'] - .35: seite = 0
+    q = f['a'] + f['d'] * (t + seite); h = AH[j].split('/')[0].split('-')[0].strip().lower()[:4]
+    nr.append((float(q[0]), float(q[1]), mrad(*f['n']), h))
+nr.sort(key=lambda q: (int((q[0] + 1400) // 280), int((q[1] + 1500) // 280), q[0]))
+
+# ---- 3. Haltestellen am Straßenrand. Wo die Bahn in der Straßenmitte hält, bleibt die Mitte frei zum Fahren
+MITTE = {'Danziger Straße', 'Greifswalder Straße', 'Prenzlauer Allee', 'Wisbyer Straße', 'Bornholmer Straße', 'Torstraße', 'Eberswalder Straße', 'Bernauer Straße', 'Ostseestraße', 'Langhansstraße'}
+HAUS = [(K['halt'][i] / 10, K['halt'][i + 1] / 10) for i in range(0, len(K['halt']), 4)]; halt = []; HN = []
+for n, x, y, dach, art, linien, _ in E['halt']:
+    x, y = x / 10, y / 10; s = strasse(x, y)
+    if not FELD(x, y) or s is None or not linien or (art == 't' and s[5] in MITTE and s[0] < s[4] + 2): continue
+    seite = lambda q: (lambda e: e is not None and e[5] == s[5] and (e[3] > 0) == (s[3] > 0))(strasse(*q)); z = [q for q in halt224 if math.hypot(q[0] - x, q[1] - y) < 30 and seite(q)]
+    kurz = lambda z: re.sub(r'\s*[(\[,/].*', '', z.replace('Mitte, Am Kupfergraben', 'Am Kupfergraben').replace('Rosenthal Nord', 'Rosenthal N')).strip(); ln = []
+    for q in linien.split('|'):
+        lin, _, zl = q.partition('>'); lin = lin.strip(); any(p[0] == lin for p in ln) or ln.append([lin, kurz(zl)])
+    haus = any(math.hypot(q[0] - x, q[1] - y) < 28 and seite(q) for q in HAUS)
+    if z: x, y = min(z, key=lambda q: math.hypot(q[0] - x, q[1] - y))
+    d = next((q for q in halt if math.hypot(q[0] / 10 - x, q[1] / 10 - y) < 18 and q[6] == (s[3] > 0) and q[7] == s[5]), None)
+    if d: d[4] += [q for q in ln if all(p[0] != q[0] for p in d[4])]; d[5] |= int(bool(dach) and not haus); continue
+    n = re.sub(r'^U ', '', n).split('/')[0].strip(); n not in HN and HN.append(n); tx, ty = (s[1], s[2]) if s[3] < 0 else (-s[1], -s[2])
+    halt.append([round(x * 10), round(y * 10), mrad(-tx, -ty), HN.index(n), ln, int(bool(dach) and not haus), s[3] > 0, s[5], 't' in art])
+for q in halt: q[4].sort(key=lambda p: (p[0][0] == 'N', p[0].isdigit() and len(p[0]) > 2))
+halt = [[*q[:3], q[3], [v for p in q[4] for v in p], q[5], int(q[8])] for q in halt]
+
+# ---- 4. Toiletten, Tischtennisplatten, Brunnen, Trinkbrunnen
+wc = []
+for x, y, n in E['wc']:
+    x, y = x / 10, y / 10; art = {'Berliner Toilette': 0, 'Wall': 1}.get(n, 2 if math.hypot(x + 344.7, y + 903.8) < 3 else None); s = strasse(x, y)
+    if art is not None and FELD(x, y): px, py = -s[2], s[1]; q = -1 if s[3] > 0 else 1; wc.append([round(x * 10), round(y * 10), mrad(px * q, py * q), art])
+schon = [(M['osm']['tt'][i] / 10, M['osm']['tt'][i + 1] / 10) for i in range(0, len(M['osm']['tt']), 3)]; tt = []
+for x, y in E['tt']:
+    x, y = x / 10, y / 10
+    if not FELD(x, y) or any(math.hypot(q[0] - x, q[1] - y) < 4 for q in schon) or imhaus(x, y, 1.5) or aufstrasse(x, y, 1.4): continue
+    if any(math.hypot(q[0] / 10 - x, q[1] / 10 - y) < 3 for q in tt): continue
+    g = [q for q in E['tt'] if 2.5 < math.hypot(q[0] / 10 - x, q[1] / 10 - y) < 9]; w = strasse(x, y)       # stehen mehrere zusammen, dann in einer Reihe
+    a = mrad(-(g[0][1] / 10 - y), g[0][0] / 10 - x) if g else mrad(w[1], w[2]); tt.append([round(x * 10), round(y * 10), a])
+# Bauform je Brunnen, nach Fotos eingeteilt: 0 rundes Becken, 1 Achteck mit hohem Strahl, 2 langes Becken, 3 Steinblock mit Auslauf, 4 Trog mit alter Pumpe, 5 Schale auf Fuß. Länge und Breite in m
+FORM = {(963.7, -120.9): (1, 7, 7), (1265.2, -166.5): (0, 9, 9), (19.3, -733.9): (2, 9, 3.6), (743.5, 829.9): (2, 26, 7), (-1099.4, -381.8): (4, 3.4, 1.8), (-570.5, -50.6): (5, 2.2, 2.2), (129.2, 246.8): (3, 1.6, 1.6), (-176, -969.7): (3, 1.8, 1.8),
+        (453.8, -119): (3, 1.8, 1.8), (-616.5, -989.3): (3, 2, 1.4), (-559.4, 1231.2): (3, 2.6, 2.6), (-497.1, 1228.3): (0, 5, 5), (-952.9, 611.4): (0, 8, 8), (660.3, -1215.3): (0, 7, 7), (1140.1, -1412.3): (1, 6, 6), (-1343, 36.4): (0, 6, 6), (-1323.4, 65.2): (0, 5, 5),
+        (-412.8, -991.6): (2, 6, 2.4), (-421.4, -977.3): (2, 6, 2.4), (-1056.4, -969.3): (0, 6, 6)}
+br = []
+for (x, y), (f, l, b) in FORM.items(): s = strasse(x, y); br.append([round(x * 10), round(y * 10), mrad(s[1], s[2]), f, l, b])
+tb = [[round(q[0]), round(q[1])] for q in E['tb'] if FELD(q[0] / 10, q[1] / 10) and not imhaus(q[0] / 10, q[1] / 10, .5)]
+S = {'q': 'Verkehrszeichen: Straßenbefahrung, Geoportal Berlin (dl-de/zero-2.0). Hausnummern, Haltestellen, Toiletten, Tischtennis, Brunnen: OpenStreetMap-Mitwirkende (ODbL)',
+     'vz': vz, 'nr': [v for q in nr for v in (round(q[0] * 10), round(q[1] * 10), q[2])], 'nt': ','.join(q[3] for q in nr), 'hn': HN, 'halt': halt, 'wc': wc, 'tt': [v for q in tt for v in q], 'br': br, 'tb': [v for q in tb for v in q]}
+json.dump(S, open(WURZEL + '/strasse.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+print('Schilder', len(vz), 'Hausnummern', len(nr), 'von', sum(FELD(a, b) for a, b in zip(AX, AY)), 'davon an Türen', sum(1 for i, t in belegt if t in FRONT[i]['t']), 'Haltestellen', len(halt), 'davon neues Häuschen', sum(q[5] for q in halt), 'Namen', len(HN), 'WC', len(wc), 'Platten', len(tt), 'Brunnen', len(br), 'Trinkbrunnen', len(tb), 'Bytes', os.path.getsize(WURZEL + '/strasse.json'))
