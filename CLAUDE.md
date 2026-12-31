@@ -23,10 +23,11 @@ Zurechtfinden in `index.html`: `grep -n '^/\* [-=]' index.html` listet rund 200 
 
 1. `git fetch`, neuer Zweig `claude/<thema>` von `origin/main`. **Offene Pull Requests ansehen:** An diesem Repo arbeiten zwei Claude-Accounts gleichzeitig. Nicht dieselbe Stelle bauen, nicht auf fremde Zweige pushen.
 2. In `index.html` ändern (bei Daten: über das Skript im Werkzeugordner, nie die JSON von Hand).
-3. `python3 werkzeug/pruefen/nachziehen.py` überträgt die Änderung in `online/` und baut `clans/` neu.
+3. `python3 werkzeug/pruefen/nachziehen.py` überträgt die Änderung in `online/` und baut `clans/` neu. Beim zweiten Mal an derselben Stelle: `--neu`.
 4. Prüfen, siehe unten. Bei allem, was man sieht: Bilder machen und **selbst ansehen**, vorher und nachher.
 5. Ein Pull Request je Thema gegen `main`. Text auf Deutsch, kurz, für jemanden, der nicht programmiert: was neu ist, was es am Handy kostet (Tabelle vorher/nachher), was geprüft ist und **was nicht** („nicht auf einem echten Handy getestet“).
 6. Direkt vor dem Mergen `main` hineinholen, `nachziehen.py` bzw. `bauen.py` noch einmal, kurz prüfen. Konflikte in `clans/` nie von Hand lösen, sondern neu bauen. Gemerged wird nur, wenn Paul es sagt.
+7. Nach dem Mergen dauert es ein, zwei Minuten. Live ist es, wenn <https://paulkube04-ux.github.io/schnee/clans/version.txt?neu=1> (Zahl jedes Mal ändern) dasselbe sagt wie `clans/version.txt` in `main`.
 
 `gh pr …` geht in Cloud-Sitzungen nicht, `gh api repos/paulkube04-ux/schnee/pulls …` schon.
 
