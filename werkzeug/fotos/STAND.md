@@ -2,8 +2,8 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**2459 von 5177 Straßenfronten angesehen, davon 2213 sicher nach Foto und 246 geschätzt. Gebaut: 2459.**
-Kacheln: 159, davon 89 offen, 55 gebaut, 15 angefangen.
+**3000 von 5177 Straßenfronten angesehen, davon 2699 sicher nach Foto und 301 geschätzt. Gebaut: 3000.**
+Kacheln: 159, davon 77 offen, 64 gebaut, 18 angefangen.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -58,19 +58,19 @@ Kacheln: 159, davon 89 offen, 55 gebaut, 15 angefangen.
 | -5/+2 | Gleimstraße, Schwedter Straße | 14 | 0 | 0 | offen |
 | -4/+2 | Gleimstraße, Am Falkplatz | 23 | 0 | 0 | offen |
 | -3/+2 | Cantianstraße, Gaudystraße, Gleimstraße | 38 | 0 | 0 | offen |
-| -2/+2 | Schönhauser Allee, Gaudystraße, Milastraße | 51 | 0 | 0 | offen |
-| -1/+2 | Greifenhagener Straße, Pappelallee, Stargarder Straße | 51 | 0 | 0 | offen |
-| +0/+2 | Stargarder Straße, Lychener Straße, Pappelallee | 44 | 0 | 0 | offen |
-| +1/+2 | Dunckerstraße | 32 | 0 | 0 | offen |
+| -2/+2 | Schönhauser Allee, Gaudystraße, Milastraße | 51 | 15 | 15 | angefangen |
+| -1/+2 | Greifenhagener Straße, Pappelallee, Stargarder Straße | 51 | 33 | 33 | angefangen |
+| +0/+2 | Stargarder Straße, Lychener Straße, Pappelallee | 44 | 18 | 18 | angefangen |
+| +1/+2 | Dunckerstraße | 32 | 2 | 2 | angefangen |
 | +2/+2 | Kanzowstraße, Wichertstraße, Prenzlauer Allee | 36 | 0 | 0 | offen |
 | +3/+2 | Küselstraße, Sodtkestraße, Trachtenbrodtstraße | 24 | 0 | 0 | offen |
 | +4/+2 | Gubitzstraße, Erich-Weinert-Straße, Sodtkestraße | 12 | 0 | 0 | offen |
 | +5/+2 | Hosemannstraße, Schieritzstraße | 23 | 0 | 0 | offen |
 | -6/+1 | Lortzingstraße, Swinemünder Straße, Graunstraße | 30 | 12 | 12 | angefangen |
-| -2/+1 | Schönhauser Allee, Cantianstraße, Gneiststraße | 51 | 0 | 0 | offen |
-| -1/+1 | Raumerstraße, Pappelallee, Buchholzer Straße | 51 | 0 | 0 | offen |
-| +0/+1 | Schliemannstraße, Lychener Straße, Lettestraße | 62 | 0 | 0 | offen |
-| +1/+1 | Stargarder Straße, Ahlbecker Straße, Senefelderstraße | 53 | 0 | 0 | offen |
+| -2/+1 | Schönhauser Allee, Cantianstraße, Gneiststraße | 51 | 48 | 48 | angefangen |
+| -1/+1 | Raumerstraße, Pappelallee, Buchholzer Straße | 51 | 51 | 51 | gebaut |
+| +0/+1 | Schliemannstraße, Lychener Straße, Lettestraße | 62 | 62 | 62 | gebaut |
+| +1/+1 | Stargarder Straße, Ahlbecker Straße, Senefelderstraße | 53 | 35 | 35 | angefangen |
 | +2/+1 | Prenzlauer Allee, Diesterwegstraße | 11 | 0 | 0 | offen |
 | +3/+1 | Grellstraße, Gubitzstraße | 15 | 0 | 0 | offen |
 | +4/+1 | Hosemannstraße, Grellstraße, Preußstraße | 18 | 0 | 0 | offen |
@@ -78,12 +78,12 @@ Kacheln: 159, davon 89 offen, 55 gebaut, 15 angefangen.
 | -6/+0 | Swinemünder Straße, Demminer Straße, Vinetaplatz | 32 | 32 | 32 | gebaut |
 | -5/+0 | Schwedter Straße, Wolliner Straße | 7 | 7 | 7 | gebaut |
 | -4/+0 | Eberswalder Straße, Schwedter Straße | 4 | 4 | 4 | gebaut |
-| -3/+0 | Eberswalder Straße, Topsstraße | 27 | 13 | 13 | angefangen |
-| -2/+0 | Pappelallee, Schönhauser Allee, Danziger Straße | 56 | 11 | 11 | angefangen |
-| -1/+0 | Lychener Straße, Schliemannstraße | 48 | 0 | 0 | offen |
-| +0/+0 | Dunckerstraße, Raumerstraße, Göhrener Straße | 48 | 0 | 0 | offen |
-| +1/+0 | Raumerstraße, Senefelderstraße, Prenzlauer Allee | 52 | 0 | 0 | offen |
-| +2/+0 | Diesterwegstraße, Prenzlauer Allee, Fröbelstraße | 14 | 0 | 0 | offen |
+| -3/+0 | Eberswalder Straße, Topsstraße | 27 | 24 | 24 | angefangen |
+| -2/+0 | Pappelallee, Schönhauser Allee, Danziger Straße | 56 | 56 | 56 | gebaut |
+| -1/+0 | Lychener Straße, Schliemannstraße | 48 | 48 | 48 | gebaut |
+| +0/+0 | Dunckerstraße, Raumerstraße, Göhrener Straße | 48 | 48 | 48 | gebaut |
+| +1/+0 | Raumerstraße, Senefelderstraße, Prenzlauer Allee | 52 | 52 | 52 | gebaut |
+| +2/+0 | Diesterwegstraße, Prenzlauer Allee, Fröbelstraße | 14 | 1 | 1 | angefangen |
 | +3/+0 | Ella-Kay-Straße, Diesterwegstraße | 9 | 0 | 0 | offen |
 | +4/+0 | Lilli-Henoch-Straße | 6 | 0 | 0 | offen |
 | +5/+0 | Grellstraße, Greifswalder Straße | 17 | 0 | 0 | offen |
@@ -92,9 +92,9 @@ Kacheln: 159, davon 89 offen, 55 gebaut, 15 angefangen.
 | -4/-1 | Schwedter Straße, Rheinsberger Straße, Marthashof | 62 | 62 | 62 | gebaut |
 | -3/-1 | Oderberger Straße, Kastanienallee, Marthashof | 37 | 37 | 37 | gebaut |
 | -2/-1 | Schönhauser Allee, Kastanienallee | 22 | 22 | 22 | gebaut |
-| -1/-1 | Danziger Straße, Hagenauer Straße, Knaackstraße | 65 | 31 | 31 | angefangen |
-| +0/-1 | Danziger Straße, Kollwitzstraße | 47 | 22 | 22 | angefangen |
-| +1/-1 | Danziger Straße, Rykestraße, Prenzlauer Allee | 38 | 25 | 25 | angefangen |
+| -1/-1 | Danziger Straße, Hagenauer Straße, Knaackstraße | 65 | 65 | 65 | gebaut |
+| +0/-1 | Danziger Straße, Kollwitzstraße | 47 | 47 | 47 | gebaut |
+| +1/-1 | Danziger Straße, Rykestraße, Prenzlauer Allee | 38 | 38 | 38 | gebaut |
 | +2/-1 | Diesterwegstraße, Fröbelstraße, Ella-Kay-Straße | 8 | 2 | 2 | angefangen |
 | +3/-1 | Ella-Kay-Straße | 12 | 0 | 0 | offen |
 | +4/-1 | Lilli-Henoch-Straße, Greifswalder Straße | 9 | 0 | 0 | offen |

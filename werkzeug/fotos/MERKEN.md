@@ -44,3 +44,11 @@ Aus Kiez 7 (Wikimedia, für später):
 - Heinrich-Böll-Stele vor der Bibliothek Greifswalder Straße, Krokoschlange aus Mosaik auf dem Spielplatz Marienburger Straße
 - Tordurchfahrt Olga-Benario-Prestes-Straße/Greifswalder Straße: großer weißer Bogen mit roten Rändern, zwei kleine Fußgängertore
 - Husemannstraße/Sredzkistraße (Kiez 6): rote Litfaßsäule mit dunkler Haube, verzierte Straßenschilder
+
+Aus Kiez 8 (Wikimedia, für später):
+
+- Alain Snack (Schönhauser Allee, unter der Hochbahn nahe Cantianstraße): runder weiß gekachelter Imbiss mit bunten Rauten in Rot, Gelb, Grün und Schwarz, blaues Banner, davor Biertische (Fotos 2019). Figuren und Schriftzug nicht nachmalen
+- Duncker-Club (Dunckerstraße 64): niedriger Klinkerbau mit steilem Dach, Spitzbogenfenster, Efeu, helles Banner über der Tür, Findlinge davor (Fotos 2022)
+- Käthe-Kollwitz-Gymnasium (Dunckerstraße 65/66): roter Backstein mit hellen Streifen, geschwungener Giebel, grünes Tor, Uhrturm mit grüner Haube (Fotos 2022)
+- Colosseum (Schönhauser Allee 123): weißer Kinobau, Einzelbuchstaben, Plakatkästen (Foto 2012)
+- Brandwand Cantianstraße/Schönhauser Allee: Bär mit Fußball und großer Schrift (nur als eigener Entwurf, Foto 2009)
