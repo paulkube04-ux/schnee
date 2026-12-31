@@ -11,7 +11,7 @@ def bau(quelle, neu):
     s, n = re.subn(r"'schneetreiben-", "'handytest-", s); assert n > 15 and 'schneetreiben-' not in s, n
     s, n = re.subn(r"const CLOUD = \{ url: '[^']*', key: '[^']*' \};", "const CLOUD = { url: '', key: '' };", s); assert n == 1
     r("fetch(n ? 'map.json?neu=' + Date.now() : 'map.json'", "fetch(n ? '../map.json?neu=' + Date.now() : '../map.json'")
-    r("fetch('haeuser.json')", "fetch('../haeuser.json')"); r("fetch('kiez.json')", "fetch('../kiez.json')")
+    r("fetch('haeuser.json')", "fetch('../haeuser.json')"); r("fetch('kiez.json')", "fetch('../kiez.json')"); s = s.replace("fetch('bahn.json')", "fetch('../bahn.json')")
     r("{ length: n }, (_, i) => 'music/' +", "{ length: n }, (_, i) => '../music/' +"); r("const f = 'music/' + S.id", "const f = '../music/' + S.id")
     s = s.replace("replace('music/', '')", "replace('../music/', '../')")
     r('<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-512.png"><link rel="icon" href="icon-192.png">', '<meta name="robots" content="noindex"><link rel="apple-touch-icon" href="../icon-512.png"><link rel="icon" href="../icon-192.png">')
