@@ -276,6 +276,11 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 .rk-tab tr.me td { color: var(--sodium); } .rk-tab .co { font-size: 12px; color: #7fb3ff; margin-left: 6px; }
 .rk-btns { display: flex; gap: 8px; } .rk-btns button { flex: 1; padding: 10px; font: 700 19px var(--f-u); border-radius: 4px; border: 1px solid var(--line); background: rgba(235, 226, 189, .06); color: var(--ivory); } .rk-btns #rk-go { background: var(--sodium); color: #15120a; border-color: var(--sodium); }
 #e-rek .rk-tab { font-size: 15px; margin-bottom: 8px; } #e-rek .rk-place { font-size: 20px; font-weight: 700; color: var(--sodium); margin: 6px 0 2px; }
+/* the loading screen: a picture of its own, laid out by CSS alone, so nothing moves while the page arrives. It fades away over the finished title screen */
+#lade { position: fixed; inset: 0; z-index: 60; background: var(--night); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(20px, 6vh, 56px); padding: 18px; transition: opacity .45s; } #lade.weg { opacity: 0; pointer-events: none; }
+.l-logo { font-family: var(--f-d); font-size: min(11vw, 23vh, 170px); line-height: .82; color: #f6f4ea; text-shadow: 0 0 40px rgba(159, 230, 255, .35), 5px 6px 0 rgba(255, 79, 154, .75); transform: rotate(-2.2deg); } .l-logo span { display: block; } .l-logo span + span { margin-left: .42em; color: var(--schnee); }
+.l-box { width: min(520px, 78vw); } .l-bar { height: 14px; border-radius: 7px; overflow: hidden; background: rgba(235, 226, 189, .14); } #l-voll { height: 100%; background: var(--sodium); border-radius: 7px; transform: translateX(-100%); will-change: transform; }
+#l-text { margin: 12px 0 0; text-align: center; font-family: var(--f-u); font-size: 20px; font-weight: 600; color: var(--ivory); }
 #title { flex-direction: column; justify-content: flex-end; padding: clamp(18px, 4vw, 54px); background: linear-gradient(180deg, rgba(11, 14, 26, .25) 0%, rgba(11, 14, 26, 0) 30%, rgba(11, 14, 26, .55) 62%, rgba(11, 14, 26, .94) 100%); }
 .t-top { position: absolute; top: clamp(16px, 3vw, 34px); left: clamp(18px, 4vw, 54px); right: clamp(18px, 4vw, 54px); display: flex; justify-content: space-between; gap: 16px; font-family: var(--f-u); font-size: 15px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--ivory); text-shadow: 0 2px 10px #000; }
 #title h1 { font-family: var(--f-d); font-weight: 400; font-size: clamp(64px, 13.5vw, 210px); line-height: .82; margin: 0; letter-spacing: -.01em; color: #f6f4ea; text-shadow: 0 0 40px rgba(159, 230, 255, .35), 5px 6px 0 rgba(255, 79, 154, .75); transform: rotate(-2.2deg); transform-origin: left bottom; }
@@ -287,6 +292,10 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 #start, #again, #resume { background: var(--sodium); color: #15120a; border: 0; border-radius: 4px; padding: 13px 26px 14px; font-family: var(--f-u); font-size: 26px; font-weight: 700; letter-spacing: .03em; box-shadow: 0 0 34px rgba(255, 159, 67, .4); }
 #start:disabled { background: #3a3f55; color: var(--dim); box-shadow: none; cursor: progress; }
 #start kbd, #again kbd { border-color: rgba(0, 0, 0, .4); background: none; margin-left: 10px; }
+@media (min-width: 901px) and (min-height: 561px) {          /* the saves stand next to the lettering, not below it: on a low window the lettering slid out at the top */
+  #title { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 34px; align-content: end; } #title .t-row { display: contents; } #title :is(h1, .t-sub, .t-keys, .t-foot) { grid-column: 1; } #title .t-right { grid-area: 1 / 2 / span 4; align-self: end; } #title .t-keys { justify-content: start; } #title .t-foot { max-width: 120ch; }
+  #title h1 { font-size: clamp(64px, min(13.5vw, (100vh - 590px) / 1.64), 210px); }
+}
 .t-foot { font-size: 13px; color: var(--dim); margin: 18px 0 0; max-width: 80ch; }
 
 #end, #pause { align-items: center; justify-content: center; background: rgba(8, 10, 20, .8); backdrop-filter: blur(6px); padding: 16px; }
@@ -1090,6 +1099,10 @@ body.touch #meter .lab { justify-content: flex-start; line-height: 1.1; } body.t
   <div id="padcur" hidden></div>
 </div>
 
+<div id="lade" role="progressbar" aria-label="Das Spiel lädt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div class="l-logo" aria-hidden="true"><span>Schnee</span><span>treiben</span></div>
+  <div class="l-box"><div class="l-bar"><div id="l-voll"></div></div><p id="l-text">Das Spiel wird geladen …</p></div>
+</div>
 <div id="title" class="screen">
   <div class="t-top"><span>Gugsa Empire Inc. präsentiert</span><span>V3.3 · Ab 18 · Satire</span></div>
   <h1><span>Schnee</span><span>treiben</span></h1>
@@ -2798,7 +2811,6 @@ function buildBlocks() {
   }
   MUTE = false;
   if (W.kb) kbCorner();
-  if (W.d.hs) buildHouses();
 }
 
 /* ---------- real houses (haeuser.json): one per house from Berlin's 3D city model (LoD2, © Geoportal Berlin, dl-de/zero-2.0), outline from the
@@ -5625,7 +5637,8 @@ function deckCops(dt) {
     const ns = nearestSeg(_dk2.x, _dk2.y, true, 3); if (!ns) continue; c.kill(); c.spawn(ns.seg, 1, 'sw'); c.x = _dk2.x; c.y = _dk2.y; c.a = _dk2.a + (d > 0 ? Math.PI : 0); c.deck = true; c.ds = s; c.dlat = 0; c.da = _dk2.a; c.z = W.viaH(s); c.zs = 0; c.mode = 'chase'; c.civ = false; c.near = hyp(c.x - PL.x, c.y - PL.y); return;
   }
 }
-function buildWorld() {
+/* the city in steps: before each it says how long that one usually takes (in hundredths) and what to write under the bar. The order is fixed, the chance of the world hangs on it */
+function* worldSteps() {
   mkTextures(); mkMaterials();
   for (const k of ['base', 'grass', 'walk', 'asph', 'cob', 'isl', 'osm', 'pk', 'opath']) GND[k] = new GB(true);
   for (const k of ['curb', 'flat', 'emis']) GND[k] = new GB(false); GND.mark = PHONE ? new GB(true, true) : new GB(false);
@@ -5643,8 +5656,8 @@ function buildWorld() {
   I.glow = new Inst(plane, MAT.glow, false); if (XMAS) I.fir = new Inst(firGeo(), MAT.crown, true);
   I.parked = new Inst(carGeo(9), MAT.car, true); for (const k of ['K', 'H', 'S', 'V']) I['parked' + k] = new Inst(carGeo('9' + k), MAT.car, true);
   for (const k in I) I[k].S = SQSIZE[k] || (SPAR && SQSMALL.test(k) ? CH / 2 : CH);
-  initTerrain(); initDurch(); buildRail(); BA.zu = BA.on; buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); if (W.via) hoKreuzung(); kiezMarks(); buildCity(); if (BA.on) baRaeder(); if (W.d.kd) { kdStreet(); NAH.on = SPAR; strBau(); NAH.on = false; spielplaetze(); kollwitzSchilder(); if (W.kb) kuHof(); thaelmannPark(); } buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
-  terrMeshes(); BA.zu = false; if (BA.on) { for (const k in GND) if (k !== 'flat' && k !== 'emis') baSchnitt(GND[k]); const g = GND.grass, q = BA.hang; for (const k of ['p', 'c', 'u']) { const o = g[k], n = q[k]; for (let i = 0; i < n.length; i++) o.push(n[i]); } BA.hang = BA.dr = null; }
+  yield [5, 'Straßen werden gezogen …']; initTerrain(); initDurch(); buildRail(); BA.zu = BA.on; buildStreets(); furnish(); buildAreas(); yield [4, 'Häuser werden gebaut …']; buildBlocks(); yield [19]; if (W.d.hs) buildHouses(); yield [3]; buildLandmarks(); buildViaduct(); imbiss(); if (W.via) hoKreuzung(); kiezMarks(); yield [11, 'Bäume und Laternen kommen dazu …']; buildCity(); yield [13]; if (BA.on) baRaeder(); if (W.d.kd) { kdStreet(); NAH.on = SPAR; strBau(); NAH.on = false; spielplaetze(); kollwitzSchilder(); if (W.kb) kuHof(); thaelmannPark(); } buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
+  yield [21, 'Letzte Handgriffe …']; terrMeshes(); BA.zu = false; if (BA.on) { for (const k in GND) if (k !== 'flat' && k !== 'emis') baSchnitt(GND[k]); const g = GND.grass, q = BA.hang; for (const k of ['p', 'c', 'u']) { const o = g[k], n = q[k]; for (let i = 0; i < n.length; i++) o.push(n[i]); } BA.hang = BA.dr = null; }
   for (const k in GND) gefFein(GND[k], k === 'base' ? .09 : k === 'grass' ? .025 : .015);
   for (const k in GND) if (k !== 'mark' && k !== 'cob') GND[k].u = null;          // no pictures on the ground but the setts, so no place in one
   for (const k of ['walk', 'flat']) for (const a of ['p', 'c']) { const o = GND.base[a], n = GND[k][a]; for (let i = 0; i < n.length; i++) o.push(n[i]); GND[k][a] = []; }          // the same paint: one mesh with the ground
@@ -5652,10 +5665,10 @@ function buildWorld() {
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); snowify(GND.pk, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.pk, MAT.pk, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
   add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true, PHONE ? -5 : 0); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
-  for (const [kind, mat] of [['hoch', MAT.via], ['gleis', MAT.gleis], ['nah', MAT.roof], ['wall', MAT.wall], ['fas', MAT.fas], ['roof', MAT.roof], ['plain', MAT.roof], ['licht', MAT.licht], ['laden', MAT.laden]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
+  yield [4]; for (const [kind, mat] of [['hoch', MAT.via], ['gleis', MAT.gleis], ['nah', MAT.roof], ['wall', MAT.wall], ['fas', MAT.fas], ['roof', MAT.roof], ['plain', MAT.roof], ['licht', MAT.licht], ['laden', MAT.laden]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
     if (!gb.p.length) continue; const m = new THREE.Mesh(gb.build(), mat), c = m.geometry.boundingSphere.center; m.receiveShadow = kind !== 'licht' && kind !== 'laden'; m.castShadow = m.receiveShadow && kind !== 'nah'; sqAdd(m, c.x, -c.z, CGS[kind] || CH, (kind === 'nah' || (SPAR && kind === 'hoch')) && { m, min: 0, max: 340 });
   }
-  for (const k in I) { I[k].small = k[0] === 'p' && !/^p(arked|litfass|schirm)/.test(k); I[k].build(SPAR ? /^parked/.test(k) ? LOD.near : LODMAX[k] || (k[0] === 'p' ? 190 : 0) : 0); }
+  yield [2]; for (const k in I) { I[k].small = k[0] === 'p' && !/^p(arked|litfass|schirm)/.test(k); I[k].build(SPAR ? /^parked/.test(k) ? LOD.near : LODMAX[k] || (k[0] === 'p' ? 190 : 0) : 0); }
   if (SPAR) { farCars(); shadowCars(); } bakeStill();
   W.instCount = Object.keys(I).map(k => k + ':' + I[k].n).join(' ');
   signalMeshes();
@@ -8914,12 +8927,14 @@ function renderTitle() {
   $('start-l').textContent = P.tut === 0 ? 'Erste Nacht starten' : P.tut === 1 ? (Object.keys(P.g.owned).length ? 'Weiter in Rudis Garage' : 'Weiter: erstes Auto kaufen') : 'Nacht ' + (P.night + 1) + ' starten';
   $('t-garage').hidden = P.tut < 2; careerTitle();
 }
+/* the ride along the U2 behind the title starts where the line comes out of the ground. The camera is put there, it must not fly there first */
+function titleRide() { G.titleS = 0; const v = W.via; if (!v) return; const o = v.at(0, 1, 0, {}); PL.x = CAM.x = o.x; PL.y = CAM.y = o.y; }
 function toTitle() {
   titleTop();
   chaseOff(); lootOff(); $('atk-warn').hidden = true;
   coopEnd();
   rmQuit(); if (G.admin || G.rek || G.rm0 || !P) { G.admin = false; G.rek = false; G.rm0 = false; useSlot(SLOT); }
-  G.mode = 'title'; G.live = false; G.titleS = 200; $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle(); CL.told = false; cloudSync();
+  G.mode = 'title'; G.live = false; titleRide(); $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle(); CL.told = false; cloudSync();
   if (CAM.mode !== 2) setCam(2, true);
 }
 function startSlot() { if (P.tut === 1) { loadP(); openGarage(null, 'intro'); } else startShift(false); }
@@ -10042,7 +10057,7 @@ function initGame() {
   initBiz(mk); initStory(mk);
   initInput(); refreshHints(); kiezInit(); revInit();
   setTimeout(xmasAsk, 900);
-  G.mode = 'title'; G.titleS = 200; PL.x = W.via ? W.via.p[0][0] : 0; PL.y = W.via ? W.via.p[0][1] : 0; CAM.x = PL.x; CAM.y = PL.y;
+  G.mode = 'title'; PL.x = PL.y = CAM.x = CAM.y = 0; titleRide();
   $('start').disabled = false; renderTitle();
 }
 let _last = 0, _fpsT = 0, _fpsN = 0, _q = 2, _lm = '';
@@ -10198,7 +10213,7 @@ function frame(now) {
     if (_fpsT > 4 && !SPAR) { const fps = _fpsN / _fpsT; _fpsT = 0; _fpsN = 0; if (fps < 31 && _q === 2) { _q = 1; renderer.setPixelRatio(1); resize(); } else if (fps < 27 && _q === 1) { _q = 0; shadowsOn(false); } }
   } else if (G.mode === 'title') {
     G.t += dt;
-    if (W.via) { G.titleS += dt * 9; if (G.titleS > W.via.len - 150) G.titleS = 150; const o = W.via.at(G.titleS, 1, 0, {}); PL.x = o.x; PL.y = o.y; }
+    if (W.via) { G.titleS += dt * 9; if (G.titleS > W.via.len - 150) titleRide(); const o = W.via.at(G.titleS, 1, 0, {}); PL.x = o.x; PL.y = o.y; }
     stepWorld(dt, false); updCamera(dt, PL.x, PL.y, true);
   } else if (G.mode === 'garage') { G.t += dt; if (DG.on) dgFrame(dt); else garageFrame(dt); radioTick(); } else if (G.mode === 'map') { drawBig(); radioTick(); } else if (G.mode === 'dialog' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift') radioTick();
   if (G.mode !== 'play' && G.mode !== 'title' && G.cs && !$('hud').hidden) hud();          // money, goods, Mate: what you buy in a shop window shows at once, not only after closing it
@@ -10211,26 +10226,52 @@ function frame(now) {
   shadowBeat(); coopRender(); if (SPAR) paceTick(gap, performance.now() - t0);
 }
 let _rm = '';
+/* ---------- the loading bar. First third: the bytes of the five data files as they arrive. The rest: the steps of building the city, each as long as it takes
+   on average. Between two steps the page gets a moment to draw; during a step nothing can be drawn by hand, so the bar glides towards the end of the step by a CSS
+   transition, which the browser runs on its own */
+const LADE = { soll: [2.19, 3.49, 1.01, .15, .33], ist: [0, 0, 0, 0, 0], p: 0, t: 0, ms: 0, est: 0 };          // megabytes unpacked: map, haeuser, kiez, bahn, strasse. Only for the bar, need not be exact
+function ladeBis(p, sec, txt) {
+  LADE.p = p = Math.max(LADE.p, p); const b = $('l-voll'); b.style.transition = 'transform ' + sec.toFixed(2) + 's ' + (sec > .3 ? 'cubic-bezier(.3, .5, .6, 1)' : 'linear'); b.style.transform = 'translateX(' + (p * 100 - 100).toFixed(1) + '%)';
+  $('lade').setAttribute('aria-valuenow', Math.round(p * 100)); if (txt) $('l-text').textContent = txt;
+}
+function ladeJson(r, i) {
+  const L = LADE; let got = 0; const auf = () => { let a = 0, b = 0; for (let k = 0; k < 5; k++) { a += L.ist[k]; b += L.soll[k]; } ladeBis(.33 * a / b, .2, 'Die Karte wird geladen …'); };
+  if (!r.body || !r.body.getReader || !window.ReadableStream) return r.json().then(j => { L.ist[i] = L.soll[i]; auf(); return j; });
+  const q = r.body.getReader();
+  return new Response(new ReadableStream({ pull: c => q.read().then(({ done, value }) => { if (done) { L.ist[i] = L.soll[i]; auf(); c.close(); return; } got += value.length / 1e6; L.ist[i] = Math.min(got, L.soll[i] * .99); auf(); c.enqueue(value); }) })).json();
+}
+/* let the browser draw once. In a hidden tab it never draws, so do not wait for that */
+const ladeBild = () => new Promise(ok => { let n = 0; const f = () => { if (!n++) ok(); }; requestAnimationFrame(() => setTimeout(f)); setTimeout(f, 120); });
+/* before a step that usually takes w (hundredths of the whole building time) */
+async function ladeSchritt(w, txt) {
+  const L = LADE, now = performance.now(); if (L.t) { L.ms += now - L.t; L.est += L.w; } const je = L.est ? L.ms / L.est : 40;          // how long a hundredth takes on this device, learned on the way
+  L.w = w; L.auf = (L.auf || 0) + w; ladeBis(.33 + .67 * Math.min(1, L.auf / 100), Math.max(.15, w * je / 1000), txt); await ladeBild(); L.t = performance.now();
+}
+function ladeWeg() { ladeBis(1, .1); const l = $('lade'); l.classList.add('weg'); setTimeout(() => { l.hidden = true; }, 500); }
 /* the map is 2 MB: on a shaky phone connection it gets two more tries (fresh, past every cache) before giving up */
 function loadMap(n) {
   return fetch(n ? 'map.json?neu=' + Date.now() : 'map.json', n ? { cache: 'no-store' } : undefined)
-    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return ladeJson(r, 0); })
     .catch(e => n < 2 ? new Promise(ok => setTimeout(ok, 1200 * (n + 1))).then(() => loadMap(n + 1)) : Promise.reject(e));
 }
 /* if it fails anyway: say which part went wrong and why, and let the big button reload (a home screen app has no reload button) */
 function bootFail(txt, e) {
-  console.error(e); window.READY = -1;
+  console.error(e); window.READY = -1; $('lade').hidden = true;
   $('start-l').textContent = txt; const b = $('start'); b.disabled = false; b.onclick = () => location.reload();
   const fr = String(e && e.stack || '').split('\n').map(l => l.match(/^\s*(?:at\s+)?(?:([\w$.<> ]+?)\s*[@(])?\s*(\S+?):(\d+):\d+\)?\s*$/)).filter(m => m && !/cdnjs|three/.test(m[2]))[0] || [], fn = fr[1], ln = fr[3];          // the first place in the game's own code
   const w = $('start-why'); w.textContent = 'Grund: ' + String(e && e.message || e).slice(0, 140) + (fn || ln ? ' (' + [fn, ln && 'Zeile ' + ln].filter(Boolean).join(', ') + ')' : ''); w.hidden = false;
 }
 /* the real houses come in their own file; if it does not arrive, the city is built from the old blocks as before */
-function loadHouses() { return fetch('haeuser.json').then(r => r.ok ? r.json() : null).catch(() => null); }
-function loadKiez() { return fetch('kiez.json').then(r => r.ok ? r.json() : null).catch(() => null); }          // trees by species, doors, lamps, street furniture; without it the city looks as before
-function loadBahn() { return fetch('bahn.json').then(r => r.ok ? r.json() : null).catch(() => null); }          // the Ringbahn as it really runs; without it the old straight ditch
+function loadHouses() { return fetch('haeuser.json').then(r => r.ok ? ladeJson(r, 1) : null).catch(() => null); }
+function loadKiez() { return fetch('kiez.json').then(r => r.ok ? ladeJson(r, 2) : null).catch(() => null); }          // trees by species, doors, lamps, street furniture; without it the city looks as before
+function loadBahn() { return fetch('bahn.json').then(r => r.ok ? ladeJson(r, 3) : null).catch(() => null); }          // the Ringbahn as it really runs; without it the old straight ditch
 function boot() {
-  Promise.all([loadMap(0), loadHouses(), loadKiez(), loadBahn(), loadStrasse()]).then(([d, hs, kd, ba, sr]) => { if (ba && ba.st) d.ba = ba; if (sr && sr.vz) d.str = sr; if (Array.isArray(hs) && hs.length) d.hs = hs; if (kd && kd.ta) d.kd = kd; egLaden(d); return d; }).then(d => {
-    try { prepData(d); initScene($('gl')); buildWorld(); initGame(); try { warmUp(); } catch (e) { console.error(e); } } catch (e) { bootFail('Das Spiel konnte nicht starten. Hier tippen zum Neuladen.', e); return; }
+  Promise.all([loadMap(0), loadHouses(), loadKiez(), loadBahn(), loadStrasse()]).then(([d, hs, kd, ba, sr]) => { if (ba && ba.st) d.ba = ba; if (sr && sr.vz) d.str = sr; if (Array.isArray(hs) && hs.length) d.hs = hs; if (kd && kd.ta) d.kd = kd; egLaden(d); return d; }).then(async d => {
+    try {
+      await ladeSchritt(2, 'Die Stadt wird gebaut …'); prepData(d); initScene($('gl')); for (const [w, t] of worldSteps()) await ladeSchritt(w, t);
+      await ladeSchritt(1, 'Autos und Leute kommen dazu …'); initGame(); await ladeSchritt(14, 'Gleich geht’s los …'); try { warmUp(); } catch (e) { console.error(e); }
+    } catch (e) { bootFail('Das Spiel konnte nicht starten. Hier tippen zum Neuladen.', e); return; }
+    ladeWeg();
     requestAnimationFrame(frame); window.READY = 1;
   }, e => bootFail('Die Karte kam nicht an (Internet?). Hier tippen zum Neuladen.', e));
 }
@@ -12913,7 +12954,7 @@ function cityMall() {
 /* ---------- the street as the city's survey has it (strasse.json, see werkzeug/strasse): traffic signs where they really stand, house numbers beside the doors,
    the stops with their H, public toilets, ping-pong tables, fountains. All signs share one picture and one unlit material, one mesh per square; nothing here uses
    the city's random numbers. Without the file the street stays as it was ---------- */
-function loadStrasse() { return fetch('strasse.json').then(r => r.ok ? r.json() : null).catch(() => null); }
+function loadStrasse() { return fetch('strasse.json').then(r => r.ok ? ladeJson(r, 4) : null).catch(() => null); }
 /* the picture, laid out for 1024 x 1024: signs in fields of 96, small plates 96 x 48, figures black on white, then the lines, names and displays of the stops */
 const STA = { G: '0123456789abcdefghijklmnopqrstuvwxyz', sign: k => k < 40 ? [k % 10 * 96, (k / 10 | 0) * 96, 96, 96] : [(k - 40) % 10 * 96, 384 + ((k - 40) / 10 | 0) * 48, 96, 48], glyph: i => [i * 28, 480, 28, 48], line: i => [i * 60, 528, 60, 28], text: i => [i % 4 * 256, 556 + (i / 4 | 0) * 28, 256, 28], weiss: [1000, 1000, 8, 8] };
 const STL = { rot: '#c1121c', blau: '#0f5aa8', gelb: '#f7b500', dk: '#14151a', gruen: '#00713c' };
