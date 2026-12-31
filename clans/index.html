@@ -12764,7 +12764,7 @@ const brandOf = o => { if (typeof OPT !== 'undefined' && OPT.fake) return null; 
 const shopPlace = o => { const x = o[1] / 10, y = o[2] / 10; return inBox(x, y) && !(o[6] & 8) && !(!(o[6] & 4) && inDurch(x, y, DURCH_B + Math.min(o[4] / 20, 3), 2)); };      // no shop front across a passage
 /* which field of the sign sheets a name gets: only names that hang somewhere, and neighbours on the same sheet, so that a sheet behind your back is not drawn */
 function signFields(S) {
-  const L = [], P = SGN.PER, F = CITY.feld = [], N = CITY.name = []; const G = new Map(), D = []; S.forEach((o, i) => { if (!shopPlace(o)) return; const x = o[1] / 10, y = o[2] / 10, n = shopName(o, i), g = G.get(n), a = g && g.find(q => hyp(q[1] - x, q[2] - y) < 500); if (a) { D.push([i, a[0]]); return; } const e = [i, x, y]; L.push(e); if (g) g.push(e); else G.set(n, [e]); });          // the same name twice in the quarter needs one field only L.push([S.length, REWAZ[0], REWAZ[1]]);
+  const L = [], P = SGN.PER, F = CITY.feld = [], N = CITY.name = []; const G = new Map(), D = []; S.forEach((o, i) => { if (!shopPlace(o)) return; const x = o[1] / 10, y = o[2] / 10, n = shopName(o, i), g = G.get(n), a = g && g.find(q => hyp(q[1] - x, q[2] - y) < 500); if (a) { D.push([i, a[0]]); return; } const e = [i, x, y]; L.push(e); if (g) g.push(e); else G.set(n, [e]); }); L.push([S.length, REWAZ[0], REWAZ[1]]);          // the same name twice in the quarter needs one field only
   const teil = (l, n) => {          // n sheets: cut the longer side in two, whole sheets on each side
     if (n < 2) { for (const q of l) { F[q[0]] = N.length; N.push(q[0]); } return; }
     const x = l.map(q => q[1]), y = l.map(q => q[2]), k = Math.max(...x) - Math.min(...x) > Math.max(...y) - Math.min(...y) ? 1 : 2, h = n >> 1; l.sort((a, b) => a[k] - b[k] || a[0] - b[0]); teil(l.slice(0, h * P), h); teil(l.slice(h * P), n - h);
@@ -15770,7 +15770,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = 'e5f14774d77b';
+const FS_BUILD = '63c088c044eb';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
