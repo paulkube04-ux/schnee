@@ -2,8 +2,8 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**1311 von 5177 Straßenfronten angesehen, davon 1193 sicher nach Foto und 118 geschätzt. Gebaut: 1311.**
-Kacheln: 159, davon 117 offen, 27 gebaut, 15 angefangen.
+**1704 von 5177 Straßenfronten angesehen, davon 1540 sicher nach Foto und 164 geschätzt. Gebaut: 1704.**
+Kacheln: 159, davon 111 offen, 38 gebaut, 10 angefangen.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -123,8 +123,8 @@ Kacheln: 159, davon 117 offen, 27 gebaut, 15 angefangen.
 | +3/-3 | Greifswalder Straße, Jablonskistraße, Pasteurstraße | 60 | 0 | 0 | offen |
 | +4/-3 | Dietrich-Bonhoeffer-Straße, Danziger Straße | 45 | 0 | 0 | offen |
 | +5/-3 | Bötzowstraße, Danziger Straße, Bernhard-Lichtenberg-Straße | 26 | 0 | 0 | offen |
-| -6/-4 | Brunnenstraße, Elisabethkirchstraße, Invalidenstraße | 44 | 5 | 5 | angefangen |
-| -5/-4 | Veteranenstraße | 23 | 13 | 13 | angefangen |
+| -6/-4 | Brunnenstraße, Elisabethkirchstraße, Invalidenstraße | 44 | 44 | 44 | gebaut |
+| -5/-4 | Veteranenstraße | 23 | 23 | 23 | gebaut |
 | -4/-4 | Fehrbelliner Straße, Weinbergsweg, Zionskirchstraße | 49 | 49 | 49 | gebaut |
 | -3/-4 | Templiner Straße, Christinenstraße, Zionskirchstraße | 59 | 59 | 59 | gebaut |
 | -2/-4 | Schönhauser Allee, Schwedter Straße, Kollwitzstraße | 40 | 40 | 40 | gebaut |
@@ -135,9 +135,9 @@ Kacheln: 159, davon 117 offen, 27 gebaut, 15 angefangen.
 | +3/-4 | Hufelandstraße, Esmarchstraße, Käthe-Niederkirchner-Straße | 50 | 0 | 0 | offen |
 | +4/-4 | Pasteurstraße, Bötzowstraße, Liselotte-Herrmann-Straße | 60 | 0 | 0 | offen |
 | +5/-4 | Hans-Otto-Straße, Pasteurstraße, Danziger Straße | 17 | 0 | 0 | offen |
-| -6/-5 | Torstraße, Ackerstraße | 38 | 0 | 0 | offen |
-| -5/-5 | Brunnenstraße, Weinbergsweg, Torstraße | 51 | 0 | 0 | offen |
-| -4/-5 | Zehdenicker Straße, Choriner Straße, Torstraße | 71 | 59 | 59 | angefangen |
+| -6/-5 | Torstraße, Ackerstraße | 38 | 38 | 38 | gebaut |
+| -5/-5 | Brunnenstraße, Weinbergsweg, Torstraße | 51 | 51 | 51 | gebaut |
+| -4/-5 | Zehdenicker Straße, Choriner Straße, Torstraße | 71 | 71 | 71 | gebaut |
 | -3/-5 | Lottumstraße, Fehrbelliner Straße, Christinenstraße | 83 | 83 | 83 | gebaut |
 | -2/-5 | Straßburger Straße, Schönhauser Allee, Saarbrücker Straße | 36 | 36 | 36 | gebaut |
 | -1/-5 | Metzer Straße, Straßburger Straße, Saarbrücker Straße | 38 | 31 | 31 | angefangen |
@@ -147,9 +147,9 @@ Kacheln: 159, davon 117 offen, 27 gebaut, 15 angefangen.
 | +3/-5 | Am Friedrichshain, Bötzowstraße, Käthe-Niederkirchner-Straße | 54 | 0 | 0 | offen |
 | +4/-5 | Hufelandstraße, Hans-Otto-Straße, Am Friedrichshain | 59 | 0 | 0 | offen |
 | +5/-5 | Liselotte-Herrmann-Straße, Kniprodestraße, Virchowstraße | 12 | 0 | 0 | offen |
-| -6/-6 | Koppenplatz, Linienstraße, Kleine Auguststraße | 71 | 0 | 0 | offen |
-| -5/-6 | Rosenthaler Straße, Auguststraße, Joachimstraße | 83 | 0 | 0 | offen |
-| -4/-6 | Linienstraße, Gormannstraße, Mulackstraße | 79 | 31 | 31 | angefangen |
+| -6/-6 | Koppenplatz, Linienstraße, Kleine Auguststraße | 71 | 71 | 71 | gebaut |
+| -5/-6 | Rosenthaler Straße, Auguststraße, Joachimstraße | 83 | 83 | 83 | gebaut |
+| -4/-6 | Linienstraße, Gormannstraße, Mulackstraße | 79 | 79 | 79 | gebaut |
 | -3/-6 | Alte Schönhauser Straße, Linienstraße, Torstraße | 73 | 73 | 73 | gebaut |
 | -2/-6 | Torstraße, Linienstraße, Rosa-Luxemburg-Straße | 33 | 33 | 33 | gebaut |
 | -1/-6 | Prenzlauer Allee, Saarbrücker Straße, Torstraße | 8 | 8 | 8 | gebaut |
@@ -157,9 +157,9 @@ Kacheln: 159, davon 117 offen, 27 gebaut, 15 angefangen.
 | +1/-6 | Mendelssohnstraße, Greifswalder Straße, Prenzlauer Berg | 17 | 0 | 0 | offen |
 | +2/-6 | Am Friedrichshain, Friedenstraße | 39 | 0 | 0 | offen |
 | +3/-6 | Am Friedrichshain, Bötzowstraße | 3 | 0 | 0 | offen |
-| -6/-7 | Auguststraße, Große Hamburger Straße, Kleine Hamburger Straße | 13 | 0 | 0 | offen |
-| -5/-7 | Gipsstraße | 14 | 0 | 0 | offen |
-| -4/-7 | Rosenthaler Straße, Steinstraße, Gormannstraße | 18 | 4 | 4 | angefangen |
+| -6/-7 | Auguststraße, Große Hamburger Straße, Kleine Hamburger Straße | 13 | 13 | 13 | gebaut |
+| -5/-7 | Gipsstraße | 14 | 14 | 14 | gebaut |
+| -4/-7 | Rosenthaler Straße, Steinstraße, Gormannstraße | 18 | 18 | 18 | gebaut |
 | -3/-7 | Schendelgasse, Mulackstraße, Alte Schönhauser Straße | 20 | 20 | 20 | gebaut |
 | -2/-7 | Weydingerstraße, Rosa-Luxemburg-Platz, Bartelstraße | 4 | 4 | 4 | gebaut |
 | -1/-7 | Karl-Liebknecht-Straße, Mollstraße, Linienstraße | 3 | 3 | 3 | gebaut |
