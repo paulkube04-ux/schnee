@@ -2,8 +2,8 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**3000 von 5177 Straßenfronten angesehen, davon 2699 sicher nach Foto und 301 geschätzt. Gebaut: 3000.**
-Kacheln: 159, davon 77 offen, 64 gebaut, 18 angefangen.
+**3316 von 5177 Straßenfronten angesehen, davon 2967 sicher nach Foto und 349 geschätzt. Gebaut: 3316.**
+Kacheln: 159, davon 73 gebaut, 66 offen, 20 angefangen.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -33,8 +33,8 @@ Kacheln: 159, davon 77 offen, 64 gebaut, 18 angefangen.
 | -6/+4 | Schwedter Steg, Behmstraße | 1 | 0 | 0 | offen |
 | -5/+4 | Behmstraße, Malmöer Straße | 23 | 0 | 0 | offen |
 | -4/+4 | Schivelbeiner Straße, Dänenstraße, Malmöer Straße | 39 | 0 | 0 | offen |
-| -3/+4 | Schönfließer Straße, Seelower Straße, Arnimplatz | 35 | 0 | 0 | offen |
-| -2/+4 | Schönhauser Allee, Dänenstraße, Schivelbeiner Straße | 40 | 0 | 0 | offen |
+| -3/+4 | Schönfließer Straße, Seelower Straße, Arnimplatz | 35 | 1 | 1 | angefangen |
+| -2/+4 | Schönhauser Allee, Dänenstraße, Schivelbeiner Straße | 40 | 7 | 7 | angefangen |
 | -1/+4 | Wichertstraße, Erich-Weinert-Straße, Rodenbergstraße | 65 | 0 | 0 | offen |
 | +0/+4 | Scherenbergstraße, Erich-Weinert-Straße, Rodenbergstraße | 38 | 0 | 0 | offen |
 | +1/+4 | Varnhagenstraße, Kuglerstraße, Stahlheimer Straße | 9 | 0 | 0 | offen |
@@ -42,11 +42,11 @@ Kacheln: 159, davon 77 offen, 64 gebaut, 18 angefangen.
 | +3/+4 | Ostseestraße, Prenzlauer Allee | 4 | 0 | 0 | offen |
 | +4/+4 | Goethestraße, Paul-Grasse-Straße, Ostseestraße | 22 | 0 | 0 | offen |
 | +5/+4 | Lehderstraße, Streustraße, Gubitzstraße | 27 | 0 | 0 | offen |
-| -6/+3 | Lichtburgring, Bärbel-Bohley-Ring | 25 | 0 | 0 | offen |
-| -5/+3 | Korsörer Straße, Kopenhagener Straße, Schwedter Straße | 36 | 0 | 0 | offen |
-| -4/+3 | Ystader Straße, Kopenhagener Straße | 37 | 0 | 0 | offen |
-| -3/+3 | Sonnenburger Straße, Rhinower Straße, Kopenhagener Straße | 42 | 0 | 0 | offen |
-| -2/+3 | Gleimstraße, Kopenhagener Straße, Schönhauser Allee | 39 | 0 | 0 | offen |
+| -6/+3 | Lichtburgring, Bärbel-Bohley-Ring | 25 | 9 | 9 | angefangen |
+| -5/+3 | Korsörer Straße, Kopenhagener Straße, Schwedter Straße | 36 | 24 | 24 | angefangen |
+| -4/+3 | Ystader Straße, Kopenhagener Straße | 37 | 33 | 33 | angefangen |
+| -3/+3 | Sonnenburger Straße, Rhinower Straße, Kopenhagener Straße | 42 | 42 | 42 | gebaut |
+| -2/+3 | Gleimstraße, Kopenhagener Straße, Schönhauser Allee | 39 | 33 | 33 | angefangen |
 | -1/+3 | Greifenhagener Straße, Gethsemanestraße | 25 | 0 | 0 | offen |
 | +0/+3 | Wichertstraße, Stahlheimer Straße, Pappelallee | 18 | 0 | 0 | offen |
 | +1/+3 | Wichertstraße, Gudvanger Straße, Erich-Weinert-Straße | 20 | 0 | 0 | offen |
@@ -54,11 +54,11 @@ Kacheln: 159, davon 77 offen, 64 gebaut, 18 angefangen.
 | +3/+3 | Sültstraße, Erich-Weinert-Straße, Trachtenbrodtstraße | 16 | 0 | 0 | offen |
 | +4/+3 | Georg-Blank-Straße, Ostseestraße, Gubitzstraße | 7 | 0 | 0 | offen |
 | +5/+3 | Ostseestraße, Paul-Grasse-Straße, Gubitzstraße | 7 | 0 | 0 | offen |
-| -6/+2 | Graunstraße, Lichtburgring | 32 | 0 | 0 | offen |
-| -5/+2 | Gleimstraße, Schwedter Straße | 14 | 0 | 0 | offen |
-| -4/+2 | Gleimstraße, Am Falkplatz | 23 | 0 | 0 | offen |
-| -3/+2 | Cantianstraße, Gaudystraße, Gleimstraße | 38 | 0 | 0 | offen |
-| -2/+2 | Schönhauser Allee, Gaudystraße, Milastraße | 51 | 15 | 15 | angefangen |
+| -6/+2 | Graunstraße, Lichtburgring | 32 | 32 | 32 | gebaut |
+| -5/+2 | Gleimstraße, Schwedter Straße | 14 | 14 | 14 | gebaut |
+| -4/+2 | Gleimstraße, Am Falkplatz | 23 | 23 | 23 | gebaut |
+| -3/+2 | Cantianstraße, Gaudystraße, Gleimstraße | 38 | 38 | 38 | gebaut |
+| -2/+2 | Schönhauser Allee, Gaudystraße, Milastraße | 51 | 51 | 51 | gebaut |
 | -1/+2 | Greifenhagener Straße, Pappelallee, Stargarder Straße | 51 | 33 | 33 | angefangen |
 | +0/+2 | Stargarder Straße, Lychener Straße, Pappelallee | 44 | 18 | 18 | angefangen |
 | +1/+2 | Dunckerstraße | 32 | 2 | 2 | angefangen |
@@ -66,8 +66,8 @@ Kacheln: 159, davon 77 offen, 64 gebaut, 18 angefangen.
 | +3/+2 | Küselstraße, Sodtkestraße, Trachtenbrodtstraße | 24 | 0 | 0 | offen |
 | +4/+2 | Gubitzstraße, Erich-Weinert-Straße, Sodtkestraße | 12 | 0 | 0 | offen |
 | +5/+2 | Hosemannstraße, Schieritzstraße | 23 | 0 | 0 | offen |
-| -6/+1 | Lortzingstraße, Swinemünder Straße, Graunstraße | 30 | 12 | 12 | angefangen |
-| -2/+1 | Schönhauser Allee, Cantianstraße, Gneiststraße | 51 | 48 | 48 | angefangen |
+| -6/+1 | Lortzingstraße, Swinemünder Straße, Graunstraße | 30 | 30 | 30 | gebaut |
+| -2/+1 | Schönhauser Allee, Cantianstraße, Gneiststraße | 51 | 51 | 51 | gebaut |
 | -1/+1 | Raumerstraße, Pappelallee, Buchholzer Straße | 51 | 51 | 51 | gebaut |
 | +0/+1 | Schliemannstraße, Lychener Straße, Lettestraße | 62 | 62 | 62 | gebaut |
 | +1/+1 | Stargarder Straße, Ahlbecker Straße, Senefelderstraße | 53 | 35 | 35 | angefangen |
@@ -78,7 +78,7 @@ Kacheln: 159, davon 77 offen, 64 gebaut, 18 angefangen.
 | -6/+0 | Swinemünder Straße, Demminer Straße, Vinetaplatz | 32 | 32 | 32 | gebaut |
 | -5/+0 | Schwedter Straße, Wolliner Straße | 7 | 7 | 7 | gebaut |
 | -4/+0 | Eberswalder Straße, Schwedter Straße | 4 | 4 | 4 | gebaut |
-| -3/+0 | Eberswalder Straße, Topsstraße | 27 | 24 | 24 | angefangen |
+| -3/+0 | Eberswalder Straße, Topsstraße | 27 | 27 | 27 | gebaut |
 | -2/+0 | Pappelallee, Schönhauser Allee, Danziger Straße | 56 | 56 | 56 | gebaut |
 | -1/+0 | Lychener Straße, Schliemannstraße | 48 | 48 | 48 | gebaut |
 | +0/+0 | Dunckerstraße, Raumerstraße, Göhrener Straße | 48 | 48 | 48 | gebaut |
