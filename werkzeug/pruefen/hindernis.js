@@ -1,0 +1,11 @@
+// Steht nach einer Änderung etwas Festes auf einer Fahrbahn, was vorher nicht da war?     node hindernis.js <alter Stand> <neuer Stand>
+// Vergleicht alle Kanten, an denen man anstößt, und alle Sachen am Straßenrand. Achtung: st.w ist die HALBE Straßenbreite.
+const L = require('./lib'), JS = () => {
+  const H = new Map(), S = 40, k = (x, y) => Math.floor(x / S) * 10007 + Math.floor(y / S); W.segs.forEach((s, i) => { if (s.st.c > 3 || s.out) return; const n = Math.ceil(s.len / 10); for (let j = 0; j <= n; j++) { const x = lerp(s.ax, s.bx, j / n), y = lerp(s.ay, s.by, j / n); for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) { const q = k(x + dx * S, y + dy * S); let a = H.get(q); if (!a) H.set(q, a = new Set()); a.add(i); } } });
+  const drin = (x, y, r) => { for (const i of H.get(k(x, y)) || []) { const s = W.segs[i], t = (x - s.ax) * s.dx + (y - s.ay) * s.dy, o = Math.abs(-(x - s.ax) * s.dy + (y - s.ay) * s.dx); if (t > -.2 && t < s.len + .2 && o < s.st.w - r) return [s.st.name, +(s.st.w - o).toFixed(1)]; } return null; }, E = [], P = [];
+  for (let i = 0; i < W.ex.length; i += 4) { const [a, b, c, d] = W.ex.slice(i, i + 4), l = hyp(c - a, d - b); let n = 0, m = null; for (let t = 0; t <= l; t += .4) { const p = drin(a + (c - a) * t / (l || 1), b + (d - b) * t / (l || 1), .25); if (p && (!m || p[1] > m[1])) m = p; if (p) n++; } if (n) E.push([[a, b, c, d].map(v => v.toFixed(1)).join(' '), n, m[0], m[1]]); }
+  for (const p of W.parked) if (!p.car) { const q = drin(p.x, p.y, .1); if (q) P.push([p.x.toFixed(1) + ' ' + p.y.toFixed(1), q[0], q[1]]); } return { E, P };
+}; (async () => {
+  const r = []; for (const o of process.argv.slice(2, 4)) { const s = await L(o); r.push(await s.E(JS)); await s.zu(); } const [a, n] = r, neu = (x, y) => { const m = new Set(x.map(e => e[0])); return y.filter(e => !m.has(e[0])); }, E = neu(a.E, n.E).sort((p, q) => q[1] - p[1]), P = neu(a.P, n.P);
+  console.log('Kanten auf der Fahrbahn', a.E.length, '->', n.E.length, '| Sachen', a.P.length, '->', n.P.length); console.log('neue Kanten:', E.length); for (const e of E.slice(0, 40)) console.log('  ', e.join(' | ')); console.log('neue Sachen:', P.length); for (const e of P.slice(0, 40)) console.log('  ', e.join(' | ')); process.exit(E.length + P.length ? 1 : 0);
+})();

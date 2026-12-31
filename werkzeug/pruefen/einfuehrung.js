@@ -1,0 +1,15 @@
+// Spielt die erste Nacht mit Kalle von Anfang bis Ende durch: fahren, Fahrgast, Ware, zwei Lieferungen, Mate, Schulden zahlen     node einfuehrung.js <Repo-Ordner>
+const L = require('./lib'); (async () => {
+  const s = await L(process.argv[2] || '.'), { E, warte, ok } = s, stand = () => E(() => [G.tutS >= 0 && TUT[G.tutS] ? TUT[G.tutS].id : '-', G.mode, Math.round(G.money * 100) / 100, G.stock, G.debt, G.orders.length]);
+  const reden = async () => { for (let i = 0; i < 12; i++) { if (await E(() => G.mode) !== 'talk') return; await E(() => talkNext()); await warte(.15); } };
+  const hin = async (x, y) => { await E(([x, y]) => { Object.assign(PL, { x, y, vx: 0, vy: 0, vf: 0 }); }, [x, y]); for (let i = 0; i < 40; i++) { await warte(.5); if (['dialog', 'talk'].includes(await E(() => G.mode))) return; } };
+  const nimm = async i => { await E(i => document.querySelectorAll('#d-opts button')[i].click(), i); await warte(.5); }, dialog = () => E(() => G.mode === 'dialog'), ziel = a => E(a => { const m = nearestOf(POI[a]); return [m.x, m.y]; }, a);
+  const liefern = async w => { await E(() => { G.nextOffer = 0; }); await s.bis('!!G.offer'); await E(() => answerOffer(true)); await warte(.5); const o = await E(() => [G.orders[0].spot.x, G.orders[0].spot.y]); await hin(...o); if (await dialog()) await nimm(0); await reden(); ok(w, await E(() => G.orders.length === 0), await stand()); };
+  await E(() => { useSlot(3); P = newProfile(); startShift(false); }); await warte(3); await E(() => { G.tutT = 5; }); await warte(2); await reden(); await E(() => { G.stats.km = .2; }); await warte(3); await reden();
+  await s.bis('G.hails.length > 0'); await hin(...await E(() => [G.hails[0].spot.x, G.hails[0].spot.y])); await nimm(0); await reden(); ok('Fahrgast sitzt im Auto', await E(() => !!G.fare), await stand());
+  await hin(...await E(() => [G.fare.dest.x, G.fare.dest.y])); if (await dialog()) await nimm(0); await reden(); ok('Fahrgast bezahlt', await E(() => !G.fare && G.money > 0), await stand());
+  await hin(...await ziel('depot')); await nimm(0); await reden(); ok('Ware auf Kommission', await E(() => G.stock > 0 && G.debt > 0), await stand());
+  await E(() => { PL.x += 40; }); await warte(1); await reden(); await E(() => { G.nextOffer = 0; }); await s.bis('!!G.offer'); await E(() => $('ph-no').click()); await warte(.3); ok('Ablehnen geht', await E(() => !G.offer)); await liefern('erste Lieferung');
+  await hin(...await ziel('spaeti')); await nimm(0); await E(() => closeDialog()); await warte(.5); await reden(); await E(() => doAct('turbo')); await warte(1.5); await reden(); ok('Turbo-Mate getrunken', await E(() => TUT[G.tutS].id !== 'mate' && TUT[G.tutS].id !== 'turbo'), await stand()); await liefern('zweite Lieferung');
+  await hin(...await ziel('depot')); await nimm(0); await warte(1); await reden(); await warte(1.5); ok('Schulden bezahlt, Bon am Ende', await E(() => G.mode === 'end' && P.tut === 1), await E(() => [$('e-head').textContent, G.money])); await s.ende();
+})();
