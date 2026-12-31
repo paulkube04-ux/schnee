@@ -3192,7 +3192,7 @@ function buildHouses() {
         if (D && len > 5 && hsh(mx * .7, my * 1.3) < .22) {                 // a chimney now and then, standing on the slope
           const cx = mx + inx * D * .55, cy = my + iny * D * .55; if (pip(rings[0], cx, cy)) I.box.add(cx, cy, hAt(cx, cy) - .5, ang, 1, 1.65, 1, 0xd2cbbd);
         }
-        if (street && E > 6 && hsh(mx * 1.9, my * .3) < .11 && inBox(mx - inx * 4, my - iny * 4)) {          // a neon sign hung out over the shop
+        if (street && !eg && E > 6 && hsh(mx * 1.9, my * .3) < .11 && inBox(mx - inx * 4, my - iny * 4)) {          // a neon sign hung out over the shop
           const nc = NEON[(hsh(my, mx) * NEON.length) | 0]; I.ebox.add(mx - inx * .7, my - iny * .7, 3.6, ang + Math.PI / 2, 1.3, .6, .22, nc);
           _col.set(nc).multiplyScalar(.42); I.glow.add(mx - inx * 3.2, my - iny * 3.2, .36, 0, 17, 1, 17, _col.getHex());
         }
@@ -12588,7 +12588,7 @@ function ladenGeo() {
 /* ---------- shop fronts: called for every piece of house front that faces a street ---------- */
 /* ---------- the real shops, bars and restaurants from OpenStreetMap: where they are, what they are, what they are called.
    The name is written in the game's own lettering; no company logos. With "erfundene Ladennamen" in the settings the names are made up. */
-const SGN = { W: 256, H: 32, S: 2048, COLS: 8, PER: 512 };
+const SGN = { W: 256, H: 26, S: 2048, COLS: 8, PER: 624 };          // a name fills 26 of the 32 parts its height has on a sign
 const KCOL = { m: ['#eaf4ff'], d: ['#ffcf3f', '#ff7a3d', '#ff5a4d'], c: ['#ffe2a8', '#3dffb5', '#ffb0d0', '#f4f4ff'], r: ['#ffb86b', '#ff9d7a', '#ffd98a', '#ff8fa8'], b: ['#ff4fa0', '#b06bff', '#4fd6ff', '#ff5a4d'],
   k: ['#ffd98a', '#ffc56e'], a: ['#5dff9a'], v: ['#4fd6ff', '#ffe14f', '#ff7ad9'], h: ['#ffe2a8', '#bfd8ff'], t: ['#ff5a4d', '#ffcf3f'], s: ['#bfd8ff', '#ffd0e6', '#d6ffd0', '#ffe9b8', '#e0d0ff', '#f4f4ff'] };
 const SBRD = { s: [0x20242f, 0x1c2c35, 0x2c2231, 0x26302a, 0x312623], r: [0x301a18, 0x1f2a24, 0x2b2419], c: [0x2c2119, 0x20302b, 0x30232a], b: [0x1a1222, 0x141a28, 0x24141a], v: [0x12261c, 0x2a1c12], d: [0x331c10, 0x2b1414], k: [0x33261a, 0x2a2016], h: [0x161c2e], t: [0x2a1018], a: [0x0f2a1a] };
@@ -12604,9 +12604,9 @@ const BRANDS = [[/\brewe\b/i, 0xc8101e, '#ffffff'], [/\bedeka\b/i, 0x1d4f9c, '#f
   [/\bnetto\b/i, 0x2a2a2e, '#ffd81a'], [/\bpenny\b/i, 0xc81818, '#ffffff'], [/\brossmann\b/i, 0xb8102a, '#ffffff'], [/bio company/i, 0x2c6a34, '#ffffff'], [/\bdenns?\b/i, 0x2c6a34, '#ffffff'], [/\blpg\b/i, 0x3a6a2a, '#ffffff']];
 const brandOf = o => { if (typeof OPT !== 'undefined' && OPT.fake) return null; const n = o[5] || ''; for (const b of BRANDS) if (b[0].test(n)) return b; return null; };
 const shopPlace = o => { const x = o[1] / 10, y = o[2] / 10; return inBox(x, y) && !(o[6] & 8) && !(!(o[6] & 4) && inDurch(x, y, DURCH_B + Math.min(o[4] / 20, 3), 2)); };      // no shop front across a passage
-/* which field of the sign sheets a name gets: only names that hang somewhere, and neighbours on the same sheet, so that a sheet behind your back is not drawn */
+/* which field of the sign sheets a name gets: only names that hang somewhere, the same name twice in the quarter needs one field only, and neighbours on the same sheet, so that a sheet behind your back is not drawn */
 function signFields(S) {
-  const L = [], P = SGN.PER, F = CITY.feld = [], N = CITY.name = []; const G = new Map(), D = []; S.forEach((o, i) => { if (!shopPlace(o)) return; const x = o[1] / 10, y = o[2] / 10, n = shopName(o, i), g = G.get(n), a = g && g.find(q => hyp(q[1] - x, q[2] - y) < 500); if (a) { D.push([i, a[0]]); return; } const e = [i, x, y]; L.push(e); if (g) g.push(e); else G.set(n, [e]); });          // the same name twice in the quarter needs one field only L.push([S.length, REWAZ[0], REWAZ[1]]);
+  const L = [], P = SGN.PER, F = CITY.feld = [], N = CITY.name = []; const G = new Map(), D = []; S.forEach((o, i) => { if (!shopPlace(o)) return; const x = o[1] / 10, y = o[2] / 10, n = shopName(o, i), g = G.get(n), a = g && g.find(q => hyp(q[1] - x, q[2] - y) < 500); if (a) { D.push([i, a[0]]); return; } const e = [i, x, y]; L.push(e); if (g) g.push(e); else G.set(n, [e]); }); L.push([S.length, REWAZ[0], REWAZ[1]]);
   const teil = (l, n) => {          // n sheets: cut the longer side in two, whole sheets on each side
     if (n < 2) { for (const q of l) { F[q[0]] = N.length; N.push(q[0]); } return; }
     const x = l.map(q => q[1]), y = l.map(q => q[2]), k = Math.max(...x) - Math.min(...x) > Math.max(...y) - Math.min(...y) ? 1 : 2, h = n >> 1; l.sort((a, b) => a[k] - b[k] || a[0] - b[0]); teil(l.slice(0, h * P), h); teil(l.slice(h * P), n - h);
@@ -12657,6 +12657,7 @@ function shopReal(o, i) {
 }
 /* the name of shop i from a to b; k: 0 steady, 1 and 2 pulsing, 3 dark letters on a bright board */
 function shopName3(i, a, b, h0, sh, k, col, f0) {
+  h0 += sh * (32 - SGN.H) / 64; sh *= SGN.H / 32;
   const f = CITY.feld[i], pg = Math.floor(f / SGN.PER), c = f % SGN.PER, u0 = (c % SGN.COLS) * SGN.W / SGN.S, v0 = Math.floor(c / SGN.COLS) * SGN.H / SGN.S, u1 = u0 + SGN.W / SGN.S, v1 = v0 + SGN.H / SGN.S;
   _col.set(col).multiplyScalar(f0);
   (CITY.sq[pg] || (CITY.sq[pg] = [[], [], [], []]))[k].push(a[0], a[1], h0, u0, v1, b[0], b[1], h0, u1, v1, b[0], b[1], h0 + sh, u1, v0, a[0], a[1], h0 + sh, u0, v0, _col.r, _col.g, _col.b);
@@ -12673,11 +12674,16 @@ function egLaden(d) {
   for (const h of d.str.eg) { W.egH.set(h[0] * 512 + h[1], h); for (const t of h[7]) if (t[0] === 0) { t[8] = t[8] < 0 ? -1 : nr[t[8]]; if (t[8] >= 0) W.egL.get(t[8]).t = t; } }
 }
 const egHell = c => (c >> 16 & 255) * .3 + (c >> 8 & 255) * .59 + (c & 255) * .11;
+/* sills, steps, letters, ivy, spray paint: small things, gone beyond 340 m in saver mode */
+function egNah(x, y) { const n = NAH.on; NAH.on = SPAR; const g = cgb('plain', x, y); NAH.on = n; return g; }
 /* a front to draw on: al metres from the left corner, o metres out of the wall */
 function egWand(ax, ay, bx, by, inx, iny) {
-  let l = hyp(bx - ax, by - ay), tx = (bx - ax) / l, ty = (by - ay) / l; if (tx * iny - ty * inx < 0) { [ax, ay] = [bx, by]; tx = -tx; ty = -ty; } const z = terrH(ax, ay), fb = cgb('fas', ax + tx * l / 2, ay + ty * l / 2, true), li = 40 + lampAt(ax + tx * l / 2 - inx * 2.5, ay + ty * l / 2 - iny * 2.5) * 150, U = [.02, (3 * 8 + 3.4) / FASROW], g = cgb('plain', ax + tx * l / 2, ay + ty * l / 2), ang = Math.atan2(ty, tx);
+  let l = hyp(bx - ax, by - ay), tx = (bx - ax) / l, ty = (by - ay) / l; if (tx * iny - ty * inx < 0) { [ax, ay] = [bx, by]; tx = -tx; ty = -ty; } const z = terrH(ax, ay), fb = cgb('fas', ax + tx * l / 2, ay + ty * l / 2, true), li = 40 + lampAt(ax + tx * l / 2 - inx * 2.5, ay + ty * l / 2 - iny * 2.5) * 150, U = [.02, (3 * 8 + 3.4) / FASROW], g = egNah(ax + tx * l / 2, ay + ty * l / 2), ang = Math.atan2(ty, tx);
   const at = (al, o) => [ax + tx * al - inx * o, ay + ty * al - iny * o];
   return { l, z, g, ang, at, q(a, b, h0, h1, o, c, o1) { const p = at(a, o), q = at(b, o), r = at(b, o1 === undefined ? o : o1), s = at(a, o1 === undefined ? o : o1); fb.quad(p[0], p[1], z + h0, q[0], q[1], z + h0, r[0], r[1], z + h1, s[0], s[1], z + h1, c, [U[0], U[1], U[0] + .004, U[1], U[0] + .004, U[1] + .001, U[0], U[1] + .001], 200, 200, 200, 1, li, li); },
+    // a sill or a step against the wall: front and top, the ends only where one sees them
+    sims(a, b, h, hh, t, c, enden) { const p = at(a, t), q = at(b, t), r = at(b, 0), s = at(a, 0), u = z + h, v = u + hh; g.quad(p[0], p[1], u, q[0], q[1], u, q[0], q[1], v, p[0], p[1], v, c); g.quad(p[0], p[1], v, q[0], q[1], v, r[0], r[1], v, s[0], s[1], v, c);
+      if (enden) { g.quad(s[0], s[1], u, p[0], p[1], u, p[0], p[1], v, s[0], s[1], v, c); g.quad(q[0], q[1], u, r[0], r[1], u, r[0], r[1], v, q[0], q[1], v, c); } },
     box(al, o, h, w, t, hh, c, k) { const p = at(al, o); (k || g).box(p[0], p[1], z + h, w, t, hh, ang, c); } };
 }
 /* plaster and stone: in the mesh of the house fronts, so that the street lamps light it like the wall around it */
@@ -12687,17 +12693,17 @@ function egPutz(F, gb, w) {
 }
 /* the wall of the ground floor. true: it was drawn here, plain, for everything on it is known; false: a long stretch no photo explains keeps its painted windows */
 function egMauer(gb, h, ax, ay, bx, by, inx, iny, gf, w) {
-  const F = egWand(ax, ay, bx, by, inx, iny), T = h[7], cw = h[2] < 0 ? w.cg : C(h[2]), sp = T.filter(t => t[0] < 4 && (t[0] !== 3)).map(t => t[0] ? [t[1] - t[2] / 2, t[1] + t[2] / 2] : [t[1], t[2]]), fe = T.filter(t => t[0] === 3), frei = [];
+  const F = egWand(ax, ay, bx, by, inx, iny), T = h[7], cw = h[2] < 0 ? w.cg : C(h[2]), sp = T.filter(t => (t[0] < 4 && t[0] !== 3) || t[0] === 10).map(t => t[0] ? [t[1] - t[2] / 2, t[1] + t[2] / 2] : [t[1], t[2]]), fe = T.filter(t => t[0] === 3), frei = [];
   for (const t of fe) sp.push([t[1], t[2]]); sp.sort((a, b) => a[0] - b[0]); let e = 0; for (const [a, b] of sp.concat([[F.l, F.l]])) { if (a - e > 4.2) frei.push([e, a]); e = Math.max(e, b); }
   const P = egPutz(F, gb, w), voll = (a, b, h0, h1) => P(a, b, h0, h1, 0, cw);
   let x = 0; const g2 = Object.assign({}, w, { cg: cw, cw }); for (const [a, b] of frei) { if (a > x) voll(x, a, 0, gf); const p = F.at(a, 0), q = F.at(b, 0); fasWall(gb, p[0], p[1], q[0], q[1], 0, 1, 0, gf, Object.assign({}, g2, { rows: [w.rows[0]], u1: w.u0 + Math.max(1, Math.round((b - a) / 3)) })); x = b; } if (x < F.l) voll(x, F.l, 0, gf);
-  const zu = sp.filter(q => !fe.some(f => f[1] === q[0] && f[2] === q[1])), soc = h[4] < 0 ? null : C(h[4]), luecke = f => { let e = 0; for (const [a, b] of zu.concat([[F.l, F.l]])) { if (a - e > .15) f(e, a); e = Math.max(e, b); } };
+  const zu = sp.filter(q => !fe.some(f => f[1] === q[0] && f[2] === q[1]) && !T.some(f => f[0] === 10 && f[1] - f[2] / 2 === q[0])), soc = h[4] < 0 ? null : C(h[4]), luecke = f => { let e = 0; for (const [a, b] of zu.concat([[F.l, F.l]])) { if (a - e > .15) f(e, a); e = Math.max(e, b); } };
   if (soc && h[5] > .05) luecke((a, b) => P(a, b, 0, h[5], .05, soc));
-  if (h[3]) for (let z = Math.max(h[5], .2) + .5; z < gf - .3; z += h[3] === 1 ? .62 : .42) luecke((a, b) => P(a, b, z, z + .035, .012, shade(cw, .72)));          // the joints of rusticated plaster
+  if (h[3]) for (let z = Math.max(h[5], .2) + .5; z < gf - .3; z += (h[3] === 1 ? .62 : .42) * (SPAR ? 1.4 : 1)) luecke((a, b) => P(a, b, z, z + .035, .012, shade(cw, .72)));          // the joints of rusticated plaster
   // windows: those of the storey above, set at the height the photo shows
   for (const t of fe) { const n = t[3], h0 = t[4] === 1 ? 1.35 : t[4] === 2 ? .35 : .85, h1 = Math.min(gf - .25, h0 + (t[4] === 2 ? 2.4 : 1.95)), ra = t[5] < 0 ? mix3(cw, [1, 1, 1], .3) : C(t[5]);
     for (let i = 0; i < n; i++) { let m = t[1] + (i + .5) * (t[2] - t[1]) / n; const b = Math.min(.62, (t[2] - t[1]) / n * .4), eng = zu.find(q => m + b + .4 > q[0] && m - b - .4 < q[1] && (m < q[0] || m > q[1])); if (eng) m = m < eng[0] ? Math.min(m, eng[0] - b - .4) : Math.max(m, eng[1] + b + .4); if (zu.some(q => m + b > q[0] && m - b < q[1])) continue; const an = hsh(m * 3 + F.at(0, 0)[0], i) < .4, gl = C(an ? 0xf2cf92 : 0x2b3242);
-      P(m - b - .1, m + b + .1, h0 - .1, h1 + .1, .03, ra); if (an) { const p = F.at(m, .03); I.ebox.add(p[0], p[1], h0, F.ang, b * 2, h1 - h0, .06, 0xe8c078); } else F.q(m - b, m + b, h0, h1, .062, gl); P(m - .04, m + .04, h0, h1, .075, ra); P(m - b, m + b, h0 + (h1 - h0) * .66, h0 + (h1 - h0) * .66 + .07, .075, ra); F.box(m, .1, h0 - .16, b * 2 + .3, .22, .08, ra); } }
+      P(m - b - .1, m + b + .1, h0 - .1, h1 + .1, .03, ra); if (an) { const p = F.at(m, .03); I.ebox.add(p[0], p[1], h0, F.ang, b * 2, h1 - h0, .06, 0xe8c078); } else F.q(m - b, m + b, h0, h1, .062, gl); P(m - .04, m + .04, h0, h1, .075, ra); if (!SPAR) P(m - b, m + b, h0 + (h1 - h0) * .66, h0 + (h1 - h0) * .66 + .07, .075, ra); F.sims(m - b - .15, m + b + .15, h0 - .16, .08, .21, ra); } }
   if (h[6]) luecke((a, b) => { if (b - a > .7 && hsh(a + h[0], b) < .6) egSpray(F, a, b, h[5] * .6); });
 }
 /* spray paint: a few slanting strokes in one or two colours, no letters */
@@ -12709,7 +12715,7 @@ function egSpray(F, a, b, h) {
   let x = x0, y = 0; const n = 5 + (z(4) * 4 | 0); for (let i = 0; i < n; i++) { const x1 = x + l / n * (.5 + z(i + 6)), y1 = (i & 1 ? 0 : .2) + z(i + 15) * .24; st(x, h0 + y, x1, h0 + y1, .045, .1, c); x = x1; y = y1; } st(x0, h0 - .1, x0 + l * .7, h0 - .04, .035, .1, c);          // a scrawl
 }
 /* single letters fixed to a wall: strokes on a grid of 2 x 4, H metres high, centred at m. hoch: one below the other */
-const EG_ABC = { A: '0024 2440 1232', B: '0004 0434 0242 0040 3432 4240', C: '4000 0004 0444', D: '0004 0424 2443 4341 4120 2000', E: '0004 0444 0232 0040', F: '0004 0444 0232', G: '4404 0400 0040 4042 4222', H: '0004 4044 0242', I: '2024', K: '0004 0244 0240', L: '0004 0040', M: '0004 0422 2244 4440', N: '0004 0440 4044', O: '0004 0444 4440 4000', P: '0004 0444 4442 4202', R: '0004 0444 4442 4202 2240', S: '4404 0402 0242 4240 4000', T: '2024 0444', U: '0004 0040 4044', V: '0420 2044', W: '0410 1022 2230 3044', X: '0044 0440', Y: '0422 4422 2022', Z: '0444 4400 0040', '-': '0232', '&': '0040 0004 0434 0242' };
+const EG_ABC = { A: '0024 2440 1232', B: '0004 0434 0242 0040 3432 4240', C: '4000 0004 0444', D: '0004 0424 2443 4341 4120 2000', E: '0004 0444 0232 0040', F: '0004 0444 0232', G: '4404 0400 0040 4042 4222', H: '0004 4044 0242', I: '2024', J: '4440 4020 2001', 'Ä': '0024 2440 1232 0515 3545', 'Ö': '0004 0444 4440 4000 0515 3545', 'Ü': '0004 0040 4044 0515 3545', K: '0004 0244 0240', L: '0004 0040', M: '0004 0422 2244 4440', N: '0004 0440 4044', O: '0004 0444 4440 4000', P: '0004 0444 4442 4202', R: '0004 0444 4442 4202 2240', S: '4404 0402 0242 4240 4000', T: '2024 0444', U: '0004 0040 4044', V: '0420 2044', W: '0410 1022 2230 3044', X: '0044 0440', Y: '0422 4422 2022', Z: '0444 4400 0040', '-': '0232', '&': '0040 0004 0434 0242' };
 function egSchrift(F, m, h, H, text, c, o, hoch) {
   const e = H / 4, B = e * 2.3, S = B + e * .9, d = H * .085; let x = hoch ? m - B / 2 : m - (text.length * S - e * .9) / 2, z = h;
   for (const b of text) {
@@ -12727,10 +12733,13 @@ function egTueren(gb, h, ax, ay, bx, by, inx, iny, gf, w, dl0) {
     if (t[0] === 8) { const ob = t[2] > gf; egSchrift(ob ? { at: F.at, z: F.z, g: cgb('licht', ax, ay) } : F, t[1], t[2], t[3], t[4], C(t[5]), ob ? .36 : .14, t[6]); continue; }
     if (t[0] === 9) { const [, a, b, h0, h1] = t; for (let i = 0, n = Math.min(16, 5 + (b - a) * (h1 - h0) * 2.4 | 0); i < n; i++) { const k = hsh(a + i * 1.3 + ax, h1), r = .22 + .3 * hsh(i, a), u = a + (b - a) * hsh(i * 2.1, b), z = h0 + (h1 - h0) * k; const v = [[-1, -.2], [.1, -1.1], [1, .1], [-.2, 1]].map(e => [...F.at(clamp(u + e[0] * r, a - .1, b + .1), .12 + i * .012), F.z + Math.max(h0, z + e[1] * r)]); F.g.quad(...v[0], ...v[1], ...v[2], ...v[3], C(i & 1 ? 0x3d5a34 : 0x4f6e3e)); } continue; }          // ivy
     if (t[0] === 6) { const [, m, b, h0, h1, f, n] = t, c = C(f), d = C(egHell(f) > 128 ? 0x24262c : 0xd8c890), hz = (h1 - h0) / (n + .6), o = h1 > 3.2 ? .45 : .13; F.q(m - b / 2, m + b / 2, h0, h1, o, c); for (let i = 0; i < n; i++) { const w = b * (.3 + .14 * hsh(m + i, h1)), z = h1 - hz * (i + .95); F.q(m - w, m + w, z, z + hz * (i ? .3 : .42), o + .02, d); } continue; }          // a board or a banner, its writing only hinted at
+    if (t[0] === 11) { P(t[1], t[2], t[3], Math.min(t[4], gf), .02, C(t[5])); continue; }          // a stretch of the wall in another colour
+    if (t[0] === 10) { const [, m, b, h0, h] = t, h1 = Math.min(h, gf - .3), R = b / 2, rh = Math.min(R, 1), Hs = h1 - rh, f = (R, rh, o, c) => { F.q(m - R, m + R, h0 - (o < .05 ? .1 : 0), Hs, o, c); for (let i = 0; i < 4; i++) { const w = Math.PI / 8, x0 = Math.cos(w * i) * R, x1 = Math.cos(w * (i + 1)) * R, a = F.at(m - x0, o), b = F.at(m + x0, o), d = F.at(m + x1, o), e = F.at(m - x1, o), y0 = F.z + Hs + Math.sin(w * i) * rh, y1 = F.z + Hs + Math.sin(w * (i + 1)) * rh; F.g.quad(a[0], a[1], y0, b[0], b[1], y0, d[0], d[1], y1, e[0], e[1], y1, c); } };
+      f(R + .14, rh + .14, .04, ra); f(R, rh, .06, C(hsh(m + ax, ay) < .4 ? 0xf0c98a : 0x2b3242)); F.q(m - .04, m + .04, h0, h1, .075, ra); F.q(m - R, m + R, Hs - .04, Hs + .04, .075, ra); if (b > 1.6) for (const x of [-.5, .5]) F.q(m + x * R - .03, m + x * R + .03, h0, Hs, .075, ra); continue; }          // a tall window with a round arch
     if (t[0] !== 1 && t[0] !== 2) continue;
     const [art, m, b, f, z, k] = t, p = F.at(m, 0); if (dl0 && inDurch(p[0], p[1], b / 2 + .6, 2)) continue; const hw = b / 2, z0 = k * .15, H = Math.min(gf - .35, z0 + (art === 2 ? 3 : 2.75)), bo = z & 1, off = z & 2, c = C(f), dk = shade(c, .62), r = bo ? Math.min(hw, .9) : 0, Hs = H - r;
     P(m - hw - .16, m + hw + .16, 0, bo ? Hs : H + .16, .04, ra);
-    const bogen = (R, rh, o, c, putz) => { for (let i = 0; i < 4; i++) { const x0 = Math.cos(Math.PI * i / 8) * R, x1 = Math.cos(Math.PI * (i + 1) / 8) * R, y0 = Hs + Math.sin(Math.PI * i / 8) * rh, y1 = Hs + Math.sin(Math.PI * (i + 1) / 8) * rh; if (putz) { P(m - x0, m + x0, y0, y1, o, c, x0 - x1); continue; }
+    const bogen = (R, rh, o, c, putz) => { const N = SPAR ? 3 : 4, W = Math.PI / 2 / N; for (let i = 0; i < N; i++) { const x0 = Math.cos(W * i) * R, x1 = Math.cos(W * (i + 1)) * R, y0 = Hs + Math.sin(W * i) * rh, y1 = Hs + Math.sin(W * (i + 1)) * rh; if (putz) { P(m - x0, m + x0, y0, y1, o, c, x0 - x1); continue; }
       const a = F.at(m - x0, o), b = F.at(m + x0, o), d = F.at(m + x1, o), e = F.at(m - x1, o); F.g.quad(a[0], a[1], F.z + y0, b[0], b[1], F.z + y0, d[0], d[1], F.z + y1, e[0], e[1], F.z + y1, c); } };
     if (bo) bogen(hw + .16, r + .16, .04, ra, true); const licht = !off && hsh(p[0], p[1] + 2) < .7, ob = bo ? Hs : H - .5, gl = C(licht ? 0xf0c98a : 0x30343f);
     if (off) { F.q(m - hw, m + hw, 0, Hs, .06, C(0x14151b)); if (bo) bogen(hw, r, .06, C(0x14151b)); if (z & 8) { F.q(m - hw * .72, m + hw * .72, 0, Hs * .86, .07, c); F.q(m - .03, m + .03, 0, Hs * .86, .08, dk); F.q(m - hw * .72, m + hw * .72, Hs * .62, Hs * .65, .08, dk); } else F.q(m - hw * .55, m + hw * .55, 0, Hs * .62, .07, C(0x3a3630)); }          // an open passage: dark, with the light of the yard at its end
@@ -12740,7 +12749,7 @@ function egTueren(gb, h, ax, ay, bx, by, inx, iny, gf, w, dl0) {
       if (n > 1) F.q(m - .02, m + .02, z0, ob, .085, shade(c, .4));
     }
     if (z & 4) egSpray(F, m - hw, m + hw, z0 + .3);
-    for (let i = 0; i < k; i++) F.box(m, .12 + (k - i) * .14, i * .15, b + .3, (k - i) * .28, .15, C(0x8e9098));
+    for (let i = 0; i < k; i++) F.sims(m - hw - .15, m + hw + .15, i * .15, .15, .12 + (k - i) * .28, C(0x8e9098), 1);
   }
 }
 /* the throws of the dice shopReal makes for a shop, without drawing anything: [open, glow] */
@@ -12767,7 +12776,7 @@ function shopFoto(o, i, e, los) {
 function egMarkise(F, w, mc) { if (mc < 0) return; const c = C(mc), g = shade(c, .72); F.q(.05, w - .05, 2.42, 2.86, 1.35, c, .1); F.q(.05, w - .05, 2.2, 2.42, 1.35, g); const p = F.at(w - .05, 1.33), q = F.at(.05, 1.33), r = F.at(.05, .1), s = F.at(w - .05, .1), z = F.z; F.g.quad(p[0], p[1], z + 2.2, q[0], q[1], z + 2.2, r[0], r[1], z + 2.8, s[0], s[1], z + 2.8, shade(c, .4)); }
 /* windows of a shop that has its name elsewhere on the house, or none: lit like the neighbour of the same house */
 function egNebenan() {
-  for (const [a, b, inx, iny, t, haus] of W.egN) { const F = egWand(a[0], a[1], b[0], b[1], inx, iny), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, w = F.l, open = hsh(haus, t[9]) < .6; if (!inBox(x, y)) continue;
+  for (const [a, b, inx, iny, t, haus] of W.egN) { const F = egWand(a[0], a[1], b[0], b[1], inx, iny), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, w = F.l, open = hsh(haus, t[9]) < .6; if (!inBox(x, y) || [0, .5, 1].some(i => inDurch(lerp(a[0], b[0], i), lerp(a[1], b[1], i), .3, 2))) continue;
     egFront(F, t[9], w, t[3] < 0 ? -1 : t[3] - t[1], t[4], open, t[7], t[12], t[13], x, y); egMarkise(F, w, t[5]); if (inPlay(x, y)) egDavor(F, w, t[3] < 0 ? -1 : t[3] - t[1], t[10], t[11], x, y); }
   for (const [h, F] of W.egF) egDinge(h, F); W.egN = W.egF = null;
 }
@@ -12779,7 +12788,7 @@ function egFront(F, k, w, t, rc, open, st, lf, gitter, x, y) {
     for (let i = 0; i < n; i++) { const p = a + i * m + .07, r = a + (i + 1) * m - .07; if (gitter && !open) { F.q(p, r, .48, 2.62, .1, C(0x7c8088)); for (let j = 1; j < 5; j++) F.q(p, r, .48 + j * .43, .5 + j * .43, .11, C(0x565a62)); continue; } const h = i & 1, s = Math.min(1, m / 1.84), e = (h ? 204 : 14) + (1 - s) * 92; bild(p, r, .48, 2.62, .1, e, e + 184 * s, 17, 217); } };
   if (t < 0) { f(0, w); return; } const tw = Math.min(.55, w / 2), t0 = clamp(t, tw, w - tw), h = clamp(st, 0, 3) * .15; f(0, t0 - tw); f(t0 + tw, w);
   F.q(t0 - tw + .04, t0 + tw - .04, h, 2.62, .1, mix3(R, [1, 1, 1], .1)); bild(t0 - tw + .15, t0 + tw - .15, h + .62, 2.5, .12, 415, 497, 21, 196);
-  if (st > 0) for (let i = 0, n = Math.min(3, st); i < n; i++) F.box(t0, .1 + (n - i) * .14, i * .15, tw * 2 + .3, (n - i) * .28, .15, C(0x8e9098));
+  if (st > 0) for (let i = 0, n = Math.min(3, st); i < n; i++) F.sims(t0 - tw - .15, t0 + tw + .15, i * .15, .15, .1 + (n - i) * .28, C(0x8e9098), 1);
   if (st < 0) for (const s of [-1, 1]) F.box(t0 + s * (tw + .1), .6, 0, .05, .95, .95, C(0x24262c));          // down to the basement: the railing beside the stairs
 }
 /* tables, umbrellas, benches, boards, tubs, crates, rails with clothes. They stand by the wall or two metres off it, not in front of the door, and can be pushed over */
@@ -12823,6 +12832,16 @@ function egOrte() {
       for (const [x, s] of [[p1, 1], [p2, -1]]) for (let i = 0; i < 6; i++) F.box(x + s * .1, -.3 - i * .45, .15, .05, .05, 2.6, C(0x1c1e22));
       const m = (p0 + p3) / 2, w = p2 - p1 + (p1 - p0) + .8; F.box(m, -.1, 5.3, w, .4, 1.5, C(0xa8241e)); for (const h of [5.24, 6.74]) F.box(m, -.1, h, w + .1, .46, .1, C(0x2a2224));
       egSchrift({ at: F.at, z: F.z, g: cgb('licht', ...F.at(m, 0)) }, m, 5.66, .8, 'PRATER GARTEN', C(0xffd24a), .13); wand(0, p1); wand(p2, l);
+    }
+    if (o.art === 'lastbaer') {          // a bear of sandstone that carries a rough block on its back
+      const [x, y] = o.p, z = terrH(x, y), a = Math.atan2(o.r[1], o.r[0]), g = cgb('plain', x, y), c = Math.cos(a), s = Math.sin(a), B = (u, v, h, w, t, hh, f) => g.box(x + c * u - s * v, y + s * u + c * v, z + h, w, t, hh, a, C(f));
+      for (const u of [-.5, .38]) for (const v of [-.2, .2]) B(u, v, 0, .36, .3, .36, 0xb8a482); B(-.05, 0, .3, 1.3, .68, .46, 0xcdb894); B(.68, 0, .34, .3, .44, .36, 0xd2be9c); B(.86, 0, .36, .12, .26, .2, 0xb8a482); B(-.03, 0, .76, 1.5, .72, .5, 0xc09a5c);
+      addColRing([[-.75, -.38], [.9, -.38], [.9, .38], [-.75, .38]].map(v => [x + c * v[0] - s * v[1], y + s * v[0] + c * v[1]]).flat());
+    }
+    if (o.art === 'torso') {          // a golden figure without a head, its arms spread, on a slab of stone
+      const [x, y] = o.p, z = terrH(x, y), a = Math.atan2(o.r[1], o.r[0]), g = cgb('plain', x, y), c = Math.cos(a), s = Math.sin(a), B = (u, h, w, t, hh, f) => g.box(x + c * u, y + s * u, z + h, w, t, hh, a, C(f));
+      B(0, 0, 1.1, 1, .14, 0x9a968c); B(0, .14, .4, .3, 1.35, 0xa8842c); B(0, 1.49, .56, .34, .4, 0xc8a03a); for (const u of [-.45, .45]) B(u, 1.6, .36, .26, .26, 0xc8a03a); B(0, 1.89, .2, .2, .1, 0xc8a03a);
+      addColRing([[-.55, -.5], [.55, -.5], [.55, .5], [-.55, .5]].map(v => [x + c * v[0] - s * v[1], y + s * v[0] + c * v[1]]).flat());
     }
     if (o.art === 'uhr') {
       const [x, y] = o.p, z = terrH(x, y), a = Math.atan2(o.r[1], o.r[0]), g = cgb('plain', x, y), K = C(0x17191d), c = Math.cos(a), s = Math.sin(a), B = (u, v, h, w, t, hh, f) => g.box(x + c * u - s * v, y + s * u + c * v, z + h, w, t, hh, a, f), E = (u, v, h, w, t, hh, f) => I.ebox.add(x + c * u - s * v, y + s * u + c * v, z + h, a, w, hh, t, f);
@@ -12883,8 +12902,8 @@ function rewazFront(S) {
   // the name on the sign, in red, from the shops' sign sheets
   S.push(['z', Math.round(F[0] * 10), Math.round(F[1] * 10), Math.round(na * 1000), 66, 'Rewaz', 0]);                       // always Rewaz, invented names or not
   { const f = CITY.feld[S.length - 1], pg = Math.floor(f / SGN.PER), c = f % SGN.PER, u0 = (c % SGN.COLS) * SGN.W / SGN.S, v0 = Math.floor(c / SGN.COLS) * SGN.H / SGN.S, u1 = u0 + SGN.W / SGN.S, v1 = v0 + SGN.H / SGN.S;
-    const q = (CITY.sq[pg] || (CITY.sq[pg] = [[], [], []]))[0], sw = 4.8, h0 = 3.5, a = at(.3, -.65 - sw / 2), b = at(.3, -.65 + sw / 2);
-    _col.set(0xff2b26); q.push(a[0], a[1], h0, u0, v1, b[0], b[1], h0, u1, v1, b[0], b[1], h0 + sw / 8, u1, v0, a[0], a[1], h0 + sw / 8, u0, v0, _col.r, _col.g, _col.b); }
+    const q = (CITY.sq[pg] || (CITY.sq[pg] = [[], [], []]))[0], sw = 4.8, h0 = 3.5 + sw * 3 / 256, sh = sw / 8 * SGN.H / 32, a = at(.3, -.65 - sw / 2), b = at(.3, -.65 + sw / 2);
+    _col.set(0xff2b26); q.push(a[0], a[1], h0, u0, v1, b[0], b[1], h0, u1, v1, b[0], b[1], h0 + sh, u1, v0, a[0], a[1], h0 + sh, u0, v0, _col.r, _col.g, _col.b); }
   I.glow.add(...at(3, -.5), .36, 0, 13, 1, 13, 0x6a4a24);
   // out on the pavement
   const wood = 0x9a6a3a, leg = 0x3a3c42;

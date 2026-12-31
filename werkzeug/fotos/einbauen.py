@@ -9,9 +9,9 @@ with contextlib.redirect_stdout(io.StringIO()): exec(q[:q.index('# ---- 1.')], P
 FR = PZ['FR']; D = json.load(open(H + '/erdgeschoss.json')); M = json.load(open(R + '/map.json'))['shops']; S = json.load(open(R + '/strasse.json'))
 AB = string.ascii_uppercase + string.ascii_lowercase
 LADEN = 'spaeti bar kneipe cafe baecker friseur doener imbiss rest asia pizza blumen buch mode apotheke rad praxis moebel galerie gemuese wein handy schmuck wasch tattoo eis spiel theater super cafe2 friseur2 mode2'.split()
-AUCH = {'bio': 'gemuese', 'burger': 'imbiss', 'cannabis': 'praxis', 'computer': 'handy', 'druck': 'galerie', 'geschenk': 'galerie', 'kino': 'theater', 'papier': 'buch', 'laden': 'mode2'}      # Arten ohne eigenes Schaufensterbild
+AUCH = {'bio': 'gemuese', 'burger': 'imbiss', 'cannabis': 'praxis', 'computer': 'handy', 'druck': 'galerie', 'geschenk': 'galerie', 'kino': 'theater', 'papier': 'buch', 'laden': 'praxis'}      # Arten ohne eigenes Schaufensterbild
 ART = {'spaeti': 'v', 'bar': 'b', 'kneipe': 'b', 'cafe': 'c', 'eis': 'c', 'baecker': 'k', 'doener': 'd', 'imbiss': 'd', 'rest': 'r', 'asia': 'r', 'pizza': 'r', 'apotheke': 'a', 'super': 'm', 'theater': 't', 'moebel': 'h'}      # Kennbuchstabe in map.json, sonst s
-LICHT = [('rot', 1), ('orange', 2), ('grün', 3), ('violett', 4), ('kalt', 5), ('kette', 6), ('Glühbirnen', 6)]
+LICHT = [('rot', 1), ('orange', 2), ('Lampions', 1), ('rosa', 4), ('blau', 5), ('grün', 3), ('violett', 4), ('kalt', 5), ('kette', 6), ('Glühbirnen', 6)]
 DINGE = [('Schaltkasten', 1), ('blauer Kasten', 1), ('Parkautomat', 2), ('ügel', 3), ('uegel', 3), ('Mülleimer', 4), ('Poller', 5), ('Infosäule', 6), ('Ladesäule', 6)]
 col = lambda c: int(c[1:], 16) if c else -1
 norm = lambda s: ''.join(c for c in s.lower() if c.isalnum())
@@ -56,22 +56,29 @@ for h, d, m, n, t, l, k in alle:
                 g = re.match(r'Tafel ([\d.]+) ([\d.]+)-([\d.]+) (#\w{6}) ?(\d*)', p['ding']); T.append([6, r1(p['m']), float(g[1]), float(g[2]), float(g[3]), col(g[4]), int(g[5] or 0)])
             elif p['ding'].startswith('Schrift'):          # Schrift "TEXT" Unterkante Größe Farbe [hoch]
                 g = re.match(r'Schrift "([^"]+)" ([\d.]+) ([\d.]+) (#\w{6})( hoch)?', p['ding']); T.append([8, r1(p['m']), float(g[2]), float(g[3]), g[1], col(g[4]), int(bool(g[5]))])
+            elif p['ding'].startswith('Bogenfenster'):          # Bogenfenster Breite unten-oben
+                g = re.match(r'Bogenfenster ([\d.]+) ([\d.]+)-([\d.]+)', p['ding']); T.append([10, r1(p['m']), *(float(v) for v in g.groups())])
+            elif p['ding'].startswith('Streifen'):          # Streifen von-bis unten-oben Farbe: andersfarbiges Wandfeld
+                g = re.match(r'Streifen ([\d.]+)-([\d.]+) ([\d.]+)-([\d.]+) (#\w{6})', p['ding']); T.append([11, *(float(v) for v in g.groups()[:4]), col(g[5])])
             elif p['ding'].startswith('Ranke'):          # Ranke von-bis unten-oben: wilder Wein, Efeu
                 g = re.match(r'Ranke ([\d.]+)-([\d.]+) ([\d.]+)-([\d.]+)', p['ding']); T.append([9, *(float(v) for v in g.groups())])
             elif (w := next((k for q, k in (('Metallfigur', 1), ('Kübelbaum', 2), ('Biertisch', 3)) if q in p['ding']), 0)): T.append([7, r1(p['m']), w])
             elif c and p.get('m') is not None: T.append([5, r1(p['m']), c])
     w = d.get('wand') or [None, 'g']; s = d.get('sockel') or [None, 0]
     EG.append([int(h), int(k), col(w[0]), 'grq'.index(w[1]) if w[1] in 'grq' else 0, col(s[0]), s[1], int(bool(d.get('graffiti'))), T])
-    # Hausnummern an die nächste Tür vom Foto
-    tu = [p for p in d['teile'] if p['was'] in ('tuer', 'tor')]; c = []
+    # Hausnummern an die nächste Tür vom Foto (hat eine Front mehrere Nummern, "12/13", bekommt jede ihre eigene Tür)
+    tu = [p for p in d['teile'] if p['was'] in ('tuer', 'tor')]; mehr = d['nr'].lower().split('/'); C = []
     for i, x in enumerate(NT):
         v = np.array(S['nr'][i * 3:i * 3 + 2]) / 10 - m
-        if x.lower() == d['nr'].lower() and abs(v @ t) < l / 2 + 25 and abs(v @ n) < 4 and abs(math.remainder(S['nr'][i * 3 + 2] / 1000 - na / 1000, 2 * math.pi)) < .5: c.append((abs(v @ t), i, float(v @ t) + l / 2))
-    if tu and not c:          # keine eigene Nummer in den Daten, aber eine fremde auf der Front: die vom Foto gilt
-        c = [(0, i, l / 2) for i in range(len(NT)) if abs((v := np.array(S['nr'][i * 3:i * 3 + 2]) / 10 - m) @ t) < l / 2 and abs(v @ n) < 3][:1]
-        for _, i, _ in c: NT[i] = d['nr'].lower()
-    if tu and c:
-        _, i, a = min(c); p = min(tu, key=lambda p: (p['was'] == 'tor', abs(p['m'] - a))); x = p['m'] + p['b'] / 2 + .4; x = x if x < l - .2 else p['m'] - p['b'] / 2 - .4; q = m + t * (x - l / 2); S['nr'][i * 3], S['nr'][i * 3 + 1] = round(float(q[0]) * 10), round(float(q[1]) * 10)
+        if x.lower() in mehr and abs(v @ t) < l / 2 + (25 if len(mehr) == 1 else 1) and abs(v @ n) < 4 and abs(math.remainder(S['nr'][i * 3 + 2] / 1000 - na / 1000, 2 * math.pi)) < .5: C.append((abs(v @ t), i, float(v @ t) + l / 2))
+    if len(mehr) == 1: C = [min(C)] if C else []
+    if tu and not C:          # keine eigene Nummer in den Daten, aber eine fremde auf der Front: die vom Foto gilt
+        C = [(0, i, l / 2) for i in range(len(NT)) if abs((v := np.array(S['nr'][i * 3:i * 3 + 2]) / 10 - m) @ t) < l / 2 and abs(v @ n) < 3][:1]
+        for _, i, _ in C: NT[i] = mehr[0]
+    for _, i, a in sorted(C, key=lambda c: c[2]):
+        if not tu: break
+        p = min(tu, key=lambda p: (p['was'] == 'tor', abs(p['m'] - a))); x = p['m'] + p['b'] / 2 + .4; x = x if x < l - .2 else p['m'] - p['b'] / 2 - .4; q = m + t * (x - l / 2); S['nr'][i * 3], S['nr'][i * 3 + 1] = round(float(q[0]) * 10), round(float(q[1]) * 10)
+        if len(mehr) > 1: tu = [o for o in tu if o is not p]
 S['ort'] = [{k: v for k, v in o.items() if k in ('art', 'p', 'tor', 'r', 'frei')} for o in json.load(open(H + '/orte.json'))]
 S['nt'] = ','.join(NT); S['eg'] = EG; S['egl'] = {'l': NEU, 'weg': weg}
 json.dump(S, open(R + '/strasse.json', 'w'), ensure_ascii=False, separators=(',', ':'))
