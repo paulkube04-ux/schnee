@@ -12545,7 +12545,7 @@ function shopFoto(o, i, e, los) {
 function egMarkise(F, w, mc) { if (mc < 0) return; const c = C(mc), g = shade(c, .72); F.q(.05, w - .05, 2.42, 2.86, 1.35, c, .1); F.q(.05, w - .05, 2.2, 2.42, 1.35, g); const p = F.at(w - .05, 1.33), q = F.at(.05, 1.33), r = F.at(.05, .1), s = F.at(w - .05, .1), z = F.z; F.g.quad(p[0], p[1], z + 2.2, q[0], q[1], z + 2.2, r[0], r[1], z + 2.8, s[0], s[1], z + 2.8, shade(c, .4)); }
 /* windows of a shop that has its name elsewhere on the house, or none: lit like the neighbour of the same house */
 function egNebenan() {
-  for (const [a, b, inx, iny, t, haus] of W.egN) { const F = egWand(a[0], a[1], b[0], b[1], inx, iny), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, w = F.l, open = hsh(haus, t[9]) < .6; if (!inBox(x, y)) continue;
+  for (const [a, b, inx, iny, t, haus] of W.egN) { const F = egWand(a[0], a[1], b[0], b[1], inx, iny), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, w = F.l, open = hsh(haus, t[9]) < .6; if (!inBox(x, y) || [0, .5, 1].some(i => inDurch(lerp(a[0], b[0], i), lerp(a[1], b[1], i), .3, 2))) continue;
     egFront(F, t[9], w, t[3] < 0 ? -1 : t[3] - t[1], t[4], open, t[7], t[12], t[13], x, y); egMarkise(F, w, t[5]); if (inPlay(x, y)) egDavor(F, w, t[3] < 0 ? -1 : t[3] - t[1], t[10], t[11], x, y); }
   for (const [h, F] of W.egF) egDinge(h, F); W.egN = W.egF = null;
 }
@@ -12601,6 +12601,16 @@ function egOrte() {
       for (const [x, s] of [[p1, 1], [p2, -1]]) for (let i = 0; i < 6; i++) F.box(x + s * .1, -.3 - i * .45, .15, .05, .05, 2.6, C(0x1c1e22));
       const m = (p0 + p3) / 2, w = p2 - p1 + (p1 - p0) + .8; F.box(m, -.1, 5.3, w, .4, 1.5, C(0xa8241e)); for (const h of [5.24, 6.74]) F.box(m, -.1, h, w + .1, .46, .1, C(0x2a2224));
       egSchrift({ at: F.at, z: F.z, g: cgb('licht', ...F.at(m, 0)) }, m, 5.66, .8, 'PRATER GARTEN', C(0xffd24a), .13); wand(0, p1); wand(p2, l);
+    }
+    if (o.art === 'lastbaer') {          // a bear of sandstone that carries a rough block on its back
+      const [x, y] = o.p, z = terrH(x, y), a = Math.atan2(o.r[1], o.r[0]), g = cgb('plain', x, y), c = Math.cos(a), s = Math.sin(a), B = (u, v, h, w, t, hh, f) => g.box(x + c * u - s * v, y + s * u + c * v, z + h, w, t, hh, a, C(f));
+      for (const u of [-.5, .38]) for (const v of [-.2, .2]) B(u, v, 0, .36, .3, .36, 0xb8a482); B(-.05, 0, .3, 1.3, .68, .46, 0xcdb894); B(.68, 0, .34, .3, .44, .36, 0xd2be9c); B(.86, 0, .36, .12, .26, .2, 0xb8a482); B(-.03, 0, .76, 1.5, .72, .5, 0xc09a5c);
+      addColRing([[-.75, -.38], [.9, -.38], [.9, .38], [-.75, .38]].map(v => [x + c * v[0] - s * v[1], y + s * v[0] + c * v[1]]).flat());
+    }
+    if (o.art === 'torso') {          // a golden figure without a head, its arms spread, on a slab of stone
+      const [x, y] = o.p, z = terrH(x, y), a = Math.atan2(o.r[1], o.r[0]), g = cgb('plain', x, y), c = Math.cos(a), s = Math.sin(a), B = (u, h, w, t, hh, f) => g.box(x + c * u, y + s * u, z + h, w, t, hh, a, C(f));
+      B(0, 0, 1.1, 1, .14, 0x9a968c); B(0, .14, .4, .3, 1.35, 0xa8842c); B(0, 1.49, .56, .34, .4, 0xc8a03a); for (const u of [-.45, .45]) B(u, 1.6, .36, .26, .26, 0xc8a03a); B(0, 1.89, .2, .2, .1, 0xc8a03a);
+      addColRing([[-.55, -.5], [.55, -.5], [.55, .5], [-.55, .5]].map(v => [x + c * v[0] - s * v[1], y + s * v[0] + c * v[1]]).flat());
     }
     if (o.art === 'uhr') {
       const [x, y] = o.p, z = terrH(x, y), a = Math.atan2(o.r[1], o.r[0]), g = cgb('plain', x, y), K = C(0x17191d), c = Math.cos(a), s = Math.sin(a), B = (u, v, h, w, t, hh, f) => g.box(x + c * u - s * v, y + s * u + c * v, z + h, w, t, hh, a, f), E = (u, v, h, w, t, hh, f) => I.ebox.add(x + c * u - s * v, y + s * u + c * v, z + h, a, w, hh, t, f);
