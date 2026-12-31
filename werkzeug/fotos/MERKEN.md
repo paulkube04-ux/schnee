@@ -23,3 +23,7 @@ Orte und Häuser, die man wiedererkennt und die nicht zum gerade bearbeiteten Ki
 - Metzer Eck, Metzer Ecke Straßburger Straße: grüne Markise, gelbes Schild
 - Leihamt Linienstraße: Schriftzug "KOENIGLICHES LEIH-AMT"
 - Torstraße: Alte Seifenfabrik (rot), Soho House, Suhrkamp-Haus
+
+## Nicht anfassen
+
+- Rewaz, Prenzlauer Allee 212 (Haus 3948, `rewazFront()` in index.html): schon früher nach Foto gebaut und so gewollt. Keine Notiz in eg.txt für dieses Haus anlegen, das Haus nicht neu bauen.
