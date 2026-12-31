@@ -3327,3 +3327,252 @@
 8655 | 7 | 0 | 2018-11 2020-10 2024-08 2026-11 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
 13262 | - | 0 | 2025-05 2025-09 2026-07 2026-10 2026-11 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
 13437 | - | 0 | 2019-06 2019-10 2025-06 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+# Kiez 10: Arnimplatz
+2811 | 29 | 2 | 2016-01 2021-07 2022-04 | #d4ccc0 r, #98989c .5 | F .1-.7 1 #dcdcd8 ; F 4.3-6.6 2 #dcdcd8 ; D 10.8 2.5 #3a4038 b ; F 15.4-18.2 3 #dcdcd8 ; F 22.1-24.9 3 #dcdcd8
+3044 | 30 | 2 | 2016-01 2017-09 2022-03 2022-04 2023-10 | #c8c8cc r, #9c9ca0 .5 | F 1.1-2.3 1 #b8b8b8 graffiti ; F 3.3-4.5 1 #b8b8b8 graffiti ; F 6.1-7.3 1 #dcdcd8 ; F 9.9-11.2 2 #dcdcd8 ; F 12.2-13.5 2 #dcdcd8 ; X 14.8 Tafel .7 1.5-2.3 #4898c8 1 ; D 16.6 2 #3a3c34 ; F 19.2-20.6 2 #dcdcd8 ; F 22.4-25.2 1 #dcdcd8
+3313 | 31 | 2 | 2016-01 2022-04 2023-10 | #b8a880 g graffiti, #a89870 .3 | F 1.8-5.2 2 #c8c4bc graffiti ; F 7.3-11 3 #dcdcd8 ; X 5.8 Tafel 10 .4-1.2 #c8c4b8 1 ; D 14.4 1.8 #4a4844 graffiti
+13427 | 32 | 2 | 2016-01 2021-07 2022-03 2022-04 2023-10 2026-10 | #a89ca0 g, #988c90 .2 | L .4-2.3 laden "" t=1.7 r=#2c2c30 ; F 4-4.7 1 #c8c0c0 tief ; F 5-5.6 1 #c8c0c0 tief ; F 6.8-7.6 2 #4a4c50 ; D 8.8 .8 #4a4448 b
+13395 | 34 | 3 | 2017-09 2021-07 2022-03 2022-04 2026-10 | #d0a878 g graffiti, #a87850 .4 | F 1.3-3 2 #dcdcd8 ; F 5.2-7 2 #dcdcd8 ; F 8.7-9.6 1 #dcdcd8 graffiti ; D 11.3 1.4 #9c9c98 b ; F 13.3-14.2 1 #b0a894 graffiti ; F 16-17.7 2 #b0a894 graffiti
+3260 | - | 2 | 2017-09 2021-07 2022-03 2022-04 2026-10 | #d0a878 g graffiti, #a87850 .4 | F 3.4-5.8 2 #dcdcd8
+3081 | - | 3 | 2021-07 2022-03 2022-04 2026-10 | #dcc09c r, #5c544c .4 | F .1-1.9 1 #b8b8b4 tief ; F 3.7-5.1 3 #dcdcd8
+13461 | 35 | 3 | 2021-07 2022-04 | #dcc09c r, #5c544c .4 | F .9-4.9 4 #dcdcd8 ; F 5.9-7.7 2 #dcdcd8 ; F 10.5-12.4 2 #dcdcd8 ; D 15 2.6 #b8bcbc ; F 18.4-20.4 1 #b8b8b4 tief ; F 21.8-23.5 2 #dcdcd8
+3080 | - | 3 | 2022-03 2022-04 2026-10 | #dcc09c r, #5c544c .4 | F .1-1.8 2 #dcdcd8 ; F 3.1-5.1 2 #dcdcd8
+3328 | - | 2 | 2021-07 2022-03 2022-04 2025-08 2026-10 | #a8a090 q graffiti, #989080 .3 | F 2-4.6 1 #50a0a0 graffiti
+13462 | 36 | 3 | 2022-04 2023-10 2025-08 | #b0a89c q graffiti, #a0988c .3 | L 1.4-3.9 laden "" r=#a8a898 v=R ; L 5.4-7.9 laden "" r=#a8a898 v=R ; L 9.7-12 laden "" r=#a8a898 v=R ; D 13.6 1.5 #3a302c b ; L 15.5-17.7 laden "" r=#a8a898 v=R ; L 19.1-21.1 laden "" r=#a8a898 v=R ; L 22.2-23.6 laden "" r=#50a0a0 v=R
+3327 | - | 3 | 2022-04 2023-10 | #b0a89c q graffiti, #a0988c .3 | L 1.4-4.2 laden "" r=#a8a898 v=R
+7612 | - | 3 | 2021-07 2022-04 2023-10 | #b0a89c q graffiti, #a0988c .3 | L 1.2-4 laden "" r=#a8a898 v=R
+13307 | - | 3 | 2017-09 2021-07 2022-04 2023-10 | #b0a898 r, #787478 .6 | G 3.1 3.8 #4a4440 offen ; X 3.1 Schrift "GEGENBAUER" 3 .5 #4888b0 ; F 6.2-7.6 1 #8c3838 ; D 9.2 1.1 #c8b860 ; F 12.3-14.1 1 #8c3838 graffiti ; F 15.8-17.3 2 #dcdcd8
+13428 | 38 | 3 | 2021-07 2022-04 2026-10 | #d0ccc4 g, #6c6c70 .4 | D 3.8 1.8 #3a2c24 ; X 5.1 Parkautomat ; F 8-10.5 1 #a8a49c tief graffiti ; D 16.5 1.2 #3c84b0 graffiti
+8729 | 39 | 3 | 2020-07 2022-04 2023-10 2026-10 2026-11 | #b8b8bc g, #a0a0a8 .5 | D 1 1.5 #4a3c34 ; F 6.3-7.8 2 #dcdcd8 ; F 8.8-10.6 2 #dcdcd8 ; F 13.2-14.6 2 #dcdcd8 ; F 19.6-21.9 2 #dcdcd8 ; X 23.6 Poller
+7667 | 40 | 3 | 2016-01 2020-10 2021-07 2022-03 2022-04 2026-10 | #c8bca0 r, #b8ac90 .3 | F 3.8-4.9 1 #dcdcd8 ; F 6.5-7.6 1 #dcdcd8 ; D 10.6 2.8 #4a3020 ; L 12.6-16 baecker "Second Bäck" t=13.9 r=#a83c30 s=#c8b8a0 v=S1:#8c8c8c licht=#ffe0b0
+7846 | 41 | 3 | 2020-10 2021-07 2022-03 2022-04 2024-08 2025-08 | #c8c8c8 g, #b8b8b8 .3 | L 1-5.5 laden "Kosmetik & mehr" t=5 r=#dcdcd8 s=#8c3438 v=A ; D 10.6 3.4 #6c3420 ; L 15-15.7 laden "" r=#8c9498
+7883 | 42 | 3 | 2016-01 2020-10 2021-07 2022-03 2022-04 | #bcbcc4 g, #a0a0a8 .4 | L 1.4-6.6 laden "" t=1.8 r=#dcdcd8 ; X 4.4 Parkautomat ; D 8.7 2.2 #6c6874 ; L 11-15.6 praxis "Naturheilpraxis" t=11.7 r=#dcdcd8
+7250 | 43 | 3 | 2016-01 2020-10 2021-07 2022-03 2022-04 | #d0c0a4 g, #a8a098 .4 | F 1.2-4 2 #b8b0a0 tief ; D 4.9 1.3 #dcdcd8 ; X 6.8 Tafel 1.4 2.7-3.4 #dcd8c8 1 ; D 8.9 2.4 #a89c88 b ; L 11.2-15.5 spaeti "Clerk's Späti" t=14.6 r=#dcdcd8 s=#2c2c30 licht=#fff0d0
+7323 | 44 | 3 | 2016-01 2020-10 2021-07 2022-03 2022-04 2023-10 | #ac9c9c g, #a09090 .3 | F .9-1.8 2 #dcdcd8 ; F 2.4-3.3 2 #dcdcd8 ; F 4.2-5.3 1 #dcdcd8 ; F 5.8-7 1 #dcdcd8 ; D 9.4 2.3 #a09488 ; L 11.6-15 schmuck "Uhrenwerkstatt" r=#dcdcd8 s=#a89898
+8133 | 45 | 2 | 2016-01 2020-10 2022-03 2022-04 2023-10 | #c8c0b8 r, #b8b0a8 .3 | F 6-7 1 #b8b4ac graffiti ; D 9 1.3 #a8a090 ; F 12-13 1 #dcdcd8 ; L 14-15.8 laden "" r=#dcdcd8
+8367 | - | 3 | 2016-01 2021-07 2022-03 2022-04 2023-10 | #d09c48 g, #c89040 .3 | L .4-3.2 bar "Moto" r=#4a3024 s=#7c3028 m=#7c3028 v=T1 licht=#ffb060 ; D 3.9 1 #3a2c24 ; F 4.8-6.8 1 #b88090 graffiti ; D 8.3 1.6 #a86030 b ; L 10-14.2 laden "" r=#4888a8 v=R
+7634 | 46/47 | 3 | 2016-01 2021-07 2022-03 2023-10 | #d0c8c0 g, #c0b8b0 .3 | F 6-7.2 2 #dcdcd8 ; D 9.6 1.5 #3a3c44 ; X 11.4 Tafel 1.2 1.7-2.1 #80a840 1 ; D 12.8 .8 #dcdcd8 ; L 14-15.6 laden "Dreiklang" r=#dcdcd8
+8679 | 48/49/50 | 3 | 2016-01 2022-03 2022-04 2023-10 2024-08 | #b89870 g, #b89468 .3 | L 4.6-8.6 laden "Sunpoint" t=5.2 r=#dcdcd8 s=#d8d0b8 licht=#ffe090 ; L 10.4-14.6 laden "Sunpoint" r=#dcdcd8 s=#d8d0b8 licht=#ffe090 ; D 18 2 #c8b838 ; F 23-24.6 1 #dcdcd8 ; D 28.5 3.4 #6c5030 b ; F 35-36.4 1 #c8c0b0 graffiti ; L 38.6-43.6 laden "" r=#a89c70 ; F 45.8-47.6 1 #b8b4a8 tief ; D 50.6 2.2 #5c3828 b
+3455 | 20 | 2 | 2022-04 | #d8a898 r, #c89888 .3 | L 11.6-16.2 laden "" r=#4a4844 m=#5c5450 ; L 19.5-26 apotheke "Driesener Apotheke" r=#4a4844 m=#5c5450 ; L 27.3-30.4 apotheke "Driesener Apotheke" r=#5c5c5c s=#d8b0a0 licht=#fff0d0 ; X 31 Infosäule
+3544 | 19 | 3 | 2022-03 2022-04 2026-10 | #c8b090 g graffiti, #b8a080 .3 | F 14.4-16.4 1 #c8c0b4 graffiti ; F 17-18.2 1 #c8c0b4 graffiti ; F 19.6-21.2 1 #c8c0b4 graffiti ; F 23-24 1 #c8c0b4 graffiti ; D 26 1 #6c4030 b ; F 27-27.9 1 #4870b8 graffiti ; F 29-30.4 1 #dcd8d0 graffiti ; F 32.2-34 1 #dcd8d0 graffiti
+2809 | 18 | 2 | 2022-03 2022-04 2026-10 | #a8bcc8 r, #98acb8 .3 | F 1.6-3.4 2 #dcdcd8 ; F 5.2-7 1 #dcdcd8 tief ; F 9.8-11.8 1 #dcdcd8 tief ; D 15 1.6 #5c4c40 ; F 17-18.5 2 #dcdcd8 ; F 20.9-22.1 2 #dcdcd8 ; F 23.6-25.4 1 #dcdcd8 tief
+7725 | 16 | 1 | 2021-07 2022-03 2026-10 | #d0b88c r, #a8a090 .5 | F 9.4-11.2 1 #6c6c6c
+7288 | 13 | 2 | 2020-10 2023-10 2026-10 2026-11 | #ccc4b4 g, #bcb4a4 .3 | D 7.5 1.2 #7c8490 ; F 12-13.4 1 #c08888 graffiti ; F 15.6-17 1 #b0b0a8 graffiti
+8648 | 11 | 2 | 2020-10 2021-07 2023-10 2026-10 2026-11 | #d4d0c8 g, #c4c0b8 .3 | L 5.4-13.6 kneipe "elf Gaststätte" r=#4a4038 m=#3c5c48 licht=#ffb860 ; F 16.6-18.1 2 #6c645c ; F 19.6-21.1 2 #6c645c ; F 22-23.2 2 #6c645c
+8295 | 10 | 3 | 2021-07 2022-04 2023-10 2026-10 2026-11 | #ccc4bc g, #a8a4a0 .3 | F .8-2.3 2 #a87878 graffiti ; F 3.4-5.2 3 #3a6080 ; X 6 Parkautomat ; D 6.6 .9 #3a6c90 ; D 8.2 .7 #3a6c90 ; F 10-11.1 2 #3a6080 ; L 12.8-14.8 laden "" r=#3a6080
+8510 | 9 | 3 | 2022-04 2023-10 2026-10 2026-11 | #60a8c8 g graffiti, #a89080 .4 | D .5 1.2 #6c3c28 ; F 2.2-3.1 1 #6c5030 ; F 4.5-5.5 1 #3a5060 ; L 7.1-9 laden "" r=#c8c0a8 ; L 11.1-13 laden "" r=#dcdcd8 ; X 6.3 Tafel 1.2 .6-1.8 #c89850 1
+8580 | 8i | 3 | 2016-01 2020-10 2021-07 2022-03 2022-04 | #d8c068 g graffiti, #c8b058 .3 | F 1-3.2 3 #dcdcd8 ; F 5.7-6.5 1 #50807c graffiti ; F 8.2-9.1 1 #a87080 graffiti ; F 10-10.9 1 #a8a8a8 graffiti ; F 12.2-13 1 #a8a8a8 graffiti ; D 14.9 1 #2c5c38 ; L 17.2-18.9 laden "" r=#dcdcd8
+7518 | 7 | 3 | 2016-01 2020-10 2021-07 2022-03 2022-04 | #d0c4c4 g, #c0b4b4 .3 | F 1.6-3.2 1 #c0b0b0 tief graffiti ; F 5-6.4 1 #c0b0b0 tief ; D 7.8 1.1 #4a4444 b ; F 10.3-11.2 1 #dcdcd8 ; F 12.8-14 2 #dcdcd8 ; F 14.8-16.2 2 #dcdcd8
+7876 | 6 | 3 | 2016-01 2020-10 2021-07 2022-03 2022-04 | #d0d0d4 g, #c0c0c4 .3 | L .4-2.6 cafe "" r=#4a4844 m=#2c8c80 v=T1 licht=#ffd090 ; L 3.5-5.9 cafe "" t=5.4 r=#3a3c3c v=T2 licht=#ffd090 ; L 7.4-9.6 cafe "" r=#4a6050 m=#2c8c80 v=T2,A,B licht=#ffd090 ; D 12 1.3 #3a3834 ; F 13.8-14.8 1 #4a4844
+7936 | 5 | 2 | 2016-01 2020-10 2021-07 2022-03 2022-04 | #d0a060 g, #a8a4a0 .3 | F 5.6-6.7 2 #dcdcd8 ; F 8.1-8.7 1 #dcdcd8 ; F 9-9.7 1 #dcdcd8 ; D 11.3 1.5 #c8c0b8 ; X 12.6 Tafel .6 1.6-2.4 #dcdcd8 2 ; F 13.3-13.9 1 #dcdcd8
+7888 | 4 | 3 | 2016-01 2020-10 2022-03 2022-04 | #d09848 g, #a8a4a8 .3 | F .5-1.9 2 #dcdcd8 ; D 3.6 1.5 #1c5c64
+7889 | 4 | 3 | 2016-01 2020-10 2022-03 2022-04 | #d09848 g, #a8a4a8 .3 | D .7 1.3 #1c5c64 ; F 2.3-4.2 1 #b8b4b0 tief ; F 5.7-7.9 1 #b8b4b0 tief
+7514 | - | 3 | 2016-01 2020-10 2022-03 2022-04 | #d8b8a8 g graffiti, #b88470 .3 | L .8-3.5 laden "" r=#dcdcd8 s=#2c8c88 v=R ; D 5.2 1.2 #dcdcd8 ; L 7.8-10.7 laden "HanseMerkur" r=#dcdcd8 s=#2c8478 v=R ; L 12.7-15.4 laden "" r=#dcdcd8 s=#2c8478 v=R ; F 16.6-17.7 1 #dcd0c8 tief
+7515 | 3 | 3 | 2016-01 2020-10 2022-03 2022-04 2023-10 | #d8b8a8 g graffiti, #b88470 .3 | D 2.4 2.2 #4a2c1c ; L 4.6-5.8 laden "" r=#dcdcd8 s=#c8c0b8 v=R
+8442 | 2 | 2 | 2016-01 2020-10 2021-07 2022-03 2022-04 2023-10 | #8c9ca8 g, #7c8c98 .3 | L 11.6-15.6 mode "Kinder & Baby" t=15 r=#5c6464 s=#7c9438 ; D 18 2.2 #2c3438 ; L 20.4-22.7 laden "" t=21 r=#dcdcd8
+3281 | 24 | 2 | 2022-04 2025-03 2025-11 2026-06 2026-10 2026-12 | #c4b498 q graffiti, #b4a488 .3 | F 1.8-3.2 2 #6c6050 graffiti ; F 5.8-6.8 1 #dcdcd8 ; F 7.6-8.9 2 #dcdcd8 ; D 11.4 1.5 #3a2c24 b graffiti ; L 14.6-17.8 laden "" r=#6c3428 v=R
+3195 | 25 | 2 | 2022-04 2025-01 2025-03 2025-11 2026-01 2026-10 | #b4a898 q graffiti, #a09484 .3 | L .8-2.8 laden "" r=#c8c8c4 v=R ; L 4.4-7 laden "Schüler Umzüge" r=#c8c8c4 s=#4a4844 v=R ; D 9.6 1 #4a4844 ; F 12.6-13.9 2 #dcdcd8 ; L 14.2-18 baecker "Bäckerei Köse" t=14.8 r=#dcdcd8 s=#d8a830 v=B licht=#ffe0a0
+3422 | 27 | 2 | 2022-04 2026-01 2026-06 2026-11 2026-12 | #d4cca8 r, #c4bc98 .3 | F 1-2.2 2 #dcdcd8 ; F 3.4-4.8 2 #dcdcd8 ; F 6.8-8.2 2 #dcdcd8 ; D 11.4 1.4 #3a3834 b ; D 13.6 .9 #dcdcd8 ; F 17-17.9 1 #dcdcd8 ; L 20.2-22.9 laden "" r=#dcdcd8 ; L 24.4-27.2 laden "" r=#dcdcd8 ; X 23.7 Schaltkasten Plakate ; D 29.2 1.4 #dcdcd8
+2783 | 28 | 2 | 2022-04 2025-02 2025-11 2026-11 2026-12 | #d8cc98 r, #c8bc88 .3 | F 5.6-7.6 1 #b4b4b0 tief ; D 9.9 1.8 #2c4438 ; D 12.8 1.8 #b4b4b0 ; L 15-17.7 laden "" r=#b4b4b0 s=#dcdcd8 v=R
+2993 | - | 3 | 2022-04 2024-01 2025-03 2025-11 2026-01 2026-12 | #3a383c z, #2c2c30 .2 | L .5-2.7 laden "" r=#4a4848 ; L 4.2-6.5 laden "" r=#4a4848 ; L 7.6-10 laden "" r=#4a4848 ; L 10.9-13.4 laden "" r=#4a4848 ; G 15.4 2.4 #2c2c2c offen ; X 7 Streifen .3-17.4 2.9-3.4 #6c3c5c
+3506 | 29/30 | 2 | 2022-04 2024-01 2025-02 2026-01 2026-11 2026-12 | #8c948c g, #7c847c .3 | D 2 1.9 #2c2c30 ; L 4.3-6.2 laden "Debeka" r=#dcdcd8 s=#3c5c98 ; D 7.2 1.2 #2c302c ; F 9.2-10.8 2 #dcdcd8 ; F 12.2-14.4 2 #dcdcd8 ; X 17 Streifen 15.8-18.2 .1-3.4 #3a383c
+2856 | 31/31a | 2 | 2022-04 2023-11 2024-01 2025-02 2025-03 2026-11 | #d4d4d4 r, #c4c4c4 .3 | L 7.6-9.8 laden "" r=#dcdcd8 ; F 10.1-11 1 #dcdcd8 ; F 11.4-12.3 1 #dcdcd8 ; D 13.7 1.8 #2c3444 b ; L 15.2-17.7 friseur "Dope Hair" r=#3a5c48
+8629 | 32 | 2 | 2022-04 2025-03 2025-06 2026-01 2026-10 | #8c8884 k, #7c7874 .2 | L 2-6 laden "" r=#4a4848 ; D 8.5 1.4 #4a4844 ; L 10-12.8 laden "" r=#3a3a3c ; L 13.6-15.8 laden "" r=#a8a8a8 v=R
+7652 | 33 | 3 | 2022-04 2024-11 2025-03 2025-06 2025-11 2026-06 | #d0d0d4 g, #98989c .4 | L .1-3.8 apotheke "Vita Apotheke" r=#5c6c58 s=#a83c38 licht=#e0ffe0 ; L 5.9-9.6 apotheke "Vita Apotheke" r=#5c6c58 s=#a83c38 licht=#e0ffe0 ; F 11.3-12 1 #6c7868 ; D 13.8 1.2 #1c5c4c b graffiti ; L 15.7-18.4 laden "" r=#b0b0a8 v=R ; F 18.8-19.7 1 #b0a8a0 graffiti ; L 20.2-22 laden "" r=#b0b0a8 v=R
+8596 | 34/35 | 2 | 2022-04 2025-03 2026-01 2026-06 2026-10 2026-11 | #8c3c40 g, #7c3438 .2 | F .1-1.8 2 #3a5c40 ; D 15 2.4 #4a4c50 ; L 20.2-24.4 bio "" r=#5c6464 ; L 25-28.4 bio "" t=26.6 r=#4a4c50 v=O licht=#fff0d0 ; L 29.4-32.8 bio "" r=#5c6464 ; L 36-40.4 laden "" r=#5c6464 ; L 43.4-46 mode "DearGoods" r=#5c6464 ; L 48-52.6 mode "DearGoods" r=#5c6464 ; X 47 Schaltkasten Plakate
+8662 | 40 | 2 | 2022-04 2022-09 2025-02 2025-11 2026-01 2026-10 | #98989c g graffiti, #88888c .3 | L 2-4.6 laden "" r=#dcdcd8 ; D 5.8 1.2 #c8c0a8 b graffiti ; L 7.4-16 mode "Lotus Shop" t=15.2 r=#dcdcd8 s=#d8b030 m=#d8b050 v=O licht=#ffe0a0 ; F 17.3-18.8 1 #c8c8c4 graffiti ; F 19.6-20.6 1 #c8c8c4 graffiti ; F 21.4-22.6 1 #dcdcd8
+8659 | - | 2 | 2022-04 2026-06 2026-10 2026-11 2026-12 | #8c8c90 g graffiti, #a8a8a8 .3 | L 1-4 laden "" r=#dcdcd8 ; D 5 .9 #dcdcd8
+8184 | 41 | 3 | 2022-04 2025-05 2026-10 2026-11 2026-12 | #b0b0ac g, #a0a0a0 .3 | L 1.7-4 mode "Umstandsmode" r=#dcdcd8 s=#dcdcd8 ; L 5.4-7.7 mode "9 Monate" t=6.9 r=#a8a8a4 s=#8c3034 v=T1 ; L 9.1-11.1 mode "Stillmode" r=#dcdcd8 s=#dcdcd8 ; X 9.9 Parkautomat ; D 13 1.7 #7c8890 b ; L 14.6-16.2 laden "" r=#dcdcd8
+8211 | 42 | 2 | 2022-04 2025-03 2025-06 2025-11 2026-01 2026-12 | #d8c08c g, #a89c88 .3 | F 1-2.8 2 #a8a898 ; L 4.7-7 laden "Pension Marie" t=5.8 r=#dcdcd8 s=#c8a040 ; D 8.6 1.2 #4a4438 b ; L 9.6-11.8 laden "" t=10.4 r=#dcdcd8 ; L 12.8-16.1 laden "" r=#dcdcd8 v=R
+8272 | 43/44 | 2 | 2022-04 2025-02 2025-06 2026-01 2026-10 2026-12 | #d0b898 g, #a89078 .3 | L 1-3.1 laden "" r=#c8b8a0 v=R ; D 6.4 1.6 #4a3428 b ; F 13.4-14.9 1 #5c2c28 ; F 15.8-17.2 1 #5c2c28 ; F 19-20.3 1 #5c2c28 ; D 23.7 1.6 #7c7078 b graffiti ; L 26.4-32.8 laden "" t=27.4 r=#4a3c30
+7480 | 45 | 3 | 2022-04 2025-03 2025-11 2026-01 2026-10 2026-11 | #ccc8c4 g, #bcb8b4 .3 | L .5-3 galerie "Keramikatelier" r=#dcdcd8 ; L 6-7.9 theater "Puppentheater" r=#c8c4c0 ; F 9.5-10.5 1 #b8b4ac tief ; D 12.5 2 #3a3c38 b ; L 14.2-16.2 laden "Nijoles Wellness" r=#dcdcd8 s=#d0d0d0
+8102 | 46 | 2 | 2022-04 2025-02 2025-06 2025-11 2026-01 2026-12 | #c8b098 g, #b8a088 .3 | L .7-5.2 friseur "Mr. Fox" t=1.6 r=#2c2c30 s=#c8c4bc licht=#ffd0a0 ; L 7.8-10.4 laden "Krügel" r=#3a5c48 s=#3a5c44 v=A ; X 12.4 Tafel 1.4 .8-2.2 #dcdcd8 2 ; L 13.4-15.6 laden "Krügel" r=#5c3438 s=#7c3038
+7270 | 47 | 2 | 2022-04 2022-09 2025-11 2026-01 2026-10 | #d8a868 g, #c89858 .3 | L 1-4.2 praxis "" r=#c8a870 s=#d0b098 ; L 5.8-10.2 praxis "" r=#c8c0a8 s=#b0a890 ; D 14.2 2 #d8c078 ; X 11.5 Schaltkasten Plakate
+7715 | 48 | 3 | 2022-04 2025-06 2026-06 2026-10 2026-11 | #8c8c94 g, #7c7c84 .3 | L .2-1.2 tattoo "Lakimii" r=#dcdcd8 ; L 3-4.3 tattoo "Lakimii" r=#dcdcd8 ; D 7.2 1.2 #1c4434 ; L 10-12.2 baecker "" r=#dcdcd8 s=#6c3828 v=R ; X 13.4 Tafel 1.2 .8-2.4 #a88040 3 ; L 14.4-17 baecker "" r=#dcdcd8 s=#6c3828 v=R ; L 19.4-23.8 laden "" r=#dcdcd8 v=R
+8583 | 49 | 3 | 2022-04 2022-09 2025-02 2025-03 2025-11 2026-06 | #d0d0d0 g, #b8b8b8 .3 | L .3-7 blumen "" t=1 r=#4a4c48 m=#2c2c30 v=O ; D 9.8 1.8 #2c4878 ; L 12.2-15 laden "Kasatschok" r=#dcdcd8 s=#d8d0d0 v=A ; L 15.2-19.6 laden "Kasatschok" t=17.2 r=#dcdcd8 ; L 20-22.8 spaeti "Spätkauf" t=21.4 r=#4878b8 s=#d8a030 v=B licht=#fff0a0 ; L 24-30.6 spaeti "Spätkauf & Internet" r=#dcdcd8 s=#d8a030 licht=#fff0a0
+3141 | 19 | 3 | 2022-04 2024-01 2025-05 2025-11 2026-01 2026-09 | #8c8c94 g, #7c7c84 .3 | L .6-2.8 laden "" r=#dcdcd8 ; L 4-6.2 laden "" r=#d8a828 ; L 7.4-9.8 laden "" r=#dcdcd8 ; D 11.8 1.3 #c8c8c4 b ; F 13.4-14.4 1 #c0b8b8 graffiti ; F 15-16 1 #c0b8b8 graffiti ; F 17.4-19.8 1 #c0b8b8 graffiti ; F 20.8-23 1 #c0b8b8 graffiti
+7780 | 11 | 3 | 2022-04 2025-06 2025-08 2025-11 2026-01 | #dcdcdc g, #ccccd0 .3 | D 8.3 .9 #c8c8c8 ; F 10.7-11.8 1 #a87850 ; F 14-17.4 3 #a87850 ; F 19.6-20.9 1 #a87850 ; F 22.7-25.2 2 #a87850 ; F 26.8-28.2 1 #dcdcd8 ; F 30.3-31.8 1 #dcdcd8
+8631 | 10 | 2 | 2022-04 2022-09 2023-11 2026-10 2026-11 2026-12 | #ccc4a8 g graffiti, #b8b0a0 .3 | L 9.6-12.2 cafe "Solide" t=10.4 r=#3a3c3c m=#a85c48 v=T2 ; L 13-16.2 laden "" r=#4a4c4c m=#c8b8a8 ; L 17-19.2 laden "" r=#4a3034 ; L 20-22 laden "" r=#4a4c4c ; F 23-24 1 #c8c8c4 graffiti ; D 26.3 1.2 #5c5c58 ; L 30-32 laden "" r=#dcdcd8 m=#c8b0a0 v=A ; L 33-35.4 laden "" r=#dcdcd8 m=#c8b0a0 v=A
+8170 | 9 | 2 | 2022-04 2022-09 2023-11 2025-06 2026-09 2026-12 | #a8a49c g, #98948c .3 | L .9-4.4 laden "Safelight" r=#dcdcd8 licht=#ff6040 ; L 4.9-6.6 laden "Safelight" t=5.8 r=#dcdcd8 licht=#ff6040 ; D 8.2 1.6 #3a3c3c b ; D 11.4 1.2 #3a4040 ; L 13.2-15.8 friseur "Leonardo Acosta" r=#a8a8a8
+8639 | 8 | 2 | 2019-05 2022-04 2022-09 2023-11 2026-09 2026-12 | #c4b490 r, #b4a480 .3 | L 1-4 rest "Plov Berlin" t=3 r=#4a4434 v=B,A licht=#ffc070 ; D 6.1 2 #3a3c38 ; F 9-10 1 #4a4844 ; F 11.4-12.4 1 #4a4844 ; G 14.6 2.8 #a8a8a4
+7374 | 7 | 3 | 2022-04 2022-09 2024-01 2026-10 2026-12 | #d0c8c0 g graffiti, #6c7078 .3 | F .9-3.6 2 #4a6464 ; F 4.5-6 1 #4a6464 ; D 7.7 1.2 #7c4828 ; D 10.2 1.4 #4a3438 graffiti ; L 12.8-15.9 cafe "Zuckerstück" r=#c8c0b8 m=#a87868
+8083 | 6 | 2 | 2022-04 2022-09 2024-01 2024-05 2025-03 2026-09 | #d0c4c4 g, #6c6c70 .3 | L .8-3.5 laden "" t=2.8 r=#3a4438 licht=#ffd090 ; D 6 2 #2c2c34 ; D 8.8 1.4 #2c2c34 b ; L 11.2-12.4 laden "" r=#4a5048 ; L 13.2-15.8 laden "" t=13.8 r=#4a4c50 m=#6c7074
+8011 | 5 | 2 | 2022-04 2022-09 2023-04 2026-09 2026-12 | #c8a8a8 g, #b89898 .3 | L 1.2-4.8 laden "MAGFED" t=3.8 r=#3a3c40 s=#c8c8c8 ; X 5.6 Schaltkasten ; F 8.2-9.9 1 #c8b080 ; D 12.6 1.3 #8c6c68 ; L 14-16.6 laden "Jolie Waxing" t=14.8 r=#c8c8c4
+8216 | 4 | 3 | 2022-04 2022-09 2023-04 2026-11 2026-12 | #ccc4bc g, #b8b0a8 .3 | L .8-3.6 laden "AK4beauty" t=3.1 r=#a8a8a0 s=#2c2c30 v=R ; X 4.6 Tafel 1 1-2 #2c2c30 3 ; D 6.6 2 #4a3024 ; F 8.7-11.5 1 #b8b8b0 graffiti ; L 13.2-16.4 eis "Eiscafé Scutari" t=14.2 r=#c8c8c4 s=#a8b0b8
+8539 | 3 | 2 | 2022-04 2022-09 2024-01 2026-01 2026-11 | #d0b48c g, #c0a47c .3 | F 1-1.9 1 #dcdcd8 ; F 2.5-3.5 2 #dcdcd8 ; F 5.2-6.2 2 #dcdcd8 ; F 6.7-7.7 1 #dcdcd8 ; D 10.4 1.8 #c8b888 ; L 13-16.1 laden "Kopatz" t=14.8 r=#c8c0b0 s=#c8c0b0 m=#c8b898
+8331 | 2 | 3 | 2022-04 2022-09 2025-06 2025-08 2026-01 2026-12 | #c8ac88 g, #b89c78 .3 | F 1-2.4 2 #dcdcd8 ; F 4.8-5.7 1 #dcdcd8 ; D 7.1 1.4 #a88c60 b ; F 9-10.1 1 #c8c0b0 tief ; F 10.7-11.8 1 #c8c0b0 tief ; D 13.6 1.2 #5c8080 ; F 14.9-15.9 1 #c8c0b0 tief
+7541 | 1 | 3 | 2022-04 2022-09 2023-11 2025-07 2025-11 2026-01 | #4c4c50 q, #3c3c40 .2 | F 11.4-12.4 1 #2c2c30 ; D 14 .9 #2c2c30 ; D 15.7 1.2 #3a4048 ; L 17.6-20.4 super "dm" r=#3a3c40 licht=#ffffff ; L 21.8-24.8 super "dm" r=#3a3c40 licht=#ffffff ; L 26-29 super "dm" t=27.2 r=#3a3c40 s=#3a3c44 v=A licht=#ffffff ; L 30.4-34 super "dm" r=#3a3c40 s=#d8d0d0 licht=#ffffff
+8664 | 1 | 3 | 2018-11 2021-10 2022-01 2022-09 | #d0c4b0 r graffiti, #c0b4a0 .3 | F .9-1.6 1 #dcdcd8 graffiti ; F 2.4-3 1 #dcdcd8 graffiti ; F 4.7-5.3 1 #dcdcd8 graffiti ; F 6.8-7.6 1 #dcdcd8 graffiti ; D 9.3 1 #3a3834 b ; F 11.4-12.2 1 #dcdcd8 graffiti ; F 13-15.3 1 #dcdcd8 tief ; F 17.2-18.7 1 #dcdcd8 graffiti ; F 20-21.5 1 #dcdcd8 graffiti
+7941 | 2 | 2 | 2019-06 2022-09 | #a09c98 g graffiti, #60687c .5 | F 9.2-13 1 #b8b8b8 graffiti ; L 16.8-21 cafe "Cafe Sgaminegg" r=#a88c50
+8660 | 3 | 3 | 2022-09 | #8c8884 g graffiti, #7c7874 .3 | F .8-1.8 1 #a8b8c8 graffiti ; F 2.4-3.4 1 #a8a8a4 graffiti ; D 5 1.4 #6c5c4c graffiti ; X 6 Tafel .5 1.2-1.8 #3c8090 1 ; F 6.8-7.7 2 #dcdcd8 ; F 8.4-9.3 2 #dcdcd8 ; F 10-11 1 #b8b0a0 graffiti ; F 12-13 1 #b8b8b8 ; X 13 Schaltkasten Plakate
+7466 | - | 2 | 2022-04 | #d8b898 g, #c8a888 .3 | L .8-5.4 wein "Sonnenreich" t=3 r=#dcdcd8 licht=#ffd8a0 ; D 7.5 1.3 #4a3028
+7464 | 7 | 2 | 2022-04 | #dcd0b8 g, #ccc0a8 .3 | F .8-3 3 #dcdcd8 ; G 6.6 2.6 #6c6860 ; X 8.4 Tafel .4 1.6-1.9 #d8d4c4 1 ; D 10 1.3 #4a4c4c b ; F 11.8-13.2 2 #4a4c4c ; F 15-16 1 #4a4c4c ; F 17.2-19 2 #4a4c4c
+7529 | 8 | 2 | 2019-06 2022-04 | #c0bcb8 g, #a09c9c 1.2 | F 5-7 1 #a8a4a4 hoch graffiti
+7530 | - | 2 | 2019-06 2022-04 | #c0bcb8 g, #a09c9c 1.2 | F 2.6-6.4 1 #a8a4a4 hoch graffiti
+8727 | 9 | 2 | 2019-06 2022-04 2026-10 | #c0bcb8 g, #a09c9c 1.2 | F 20.6-24.6 1 #a8a4a4 hoch graffiti
+8582 | 10 | 2 | 2021-07 2022-04 2024-08 2026-10 2026-11 | #d8c878 g, #6c6c6c .7 | F 1.1-2.7 1 #b8b4b0 graffiti ; F 4.2-5.8 1 #b8b4b0 graffiti ; F 8.4-10.1 1 #dcdcd8
+7329 | 11 | 3 | 2022-04 2026-10 | #a8b0bc g, #98a0ac .3 | F .8-1.6 1 #dcdcd8 tief ; F 4-5.5 1 #8c8484 ; F 7-7.7 1 #dcdcd8 ; D 9.8 2 #6c4428
+8136 | 12 | 3 | 2022-04 2026-10 | #a8aab0 r, #98989c .3 | L 1.2-6.9 laden "" r=#dcdcd8 ; D 9.8 1.3 #dcdcd8 ; F 12.2-13.8 1 #dcdcd8 tief ; L 15.2-19 mode "" t=15.9 r=#dcdcd8 s=#c8c8c8 v=S1:#6c6c70 ; D 21.2 1.3 #8c9098 b
+8477 | 13 | 3 | 2022-04 2026-10 | #cc9888 g, #b88474 .4 | F 1-2 1 #b0b0a8 tief ; F 3.2-4.1 1 #b0b0a8 tief ; F 5.9-7 2 #dcdcd8 ; F 9.4-11.8 3 #dcdcd8 ; D 14.8 1.5 #9c2430
+8713 | 15 | 2 | 2022-04 2026-10 | #d0c8c0 g, #c0b8b0 .3 | L 9-15 rest "Hut" t=10.4 r=#3a3c3c s=#3a3c3c m=#3a3c40 v=T2 licht=#ffb050 ; X 17.6 Tafel 3 .8-2.2 #c84c30 1 ; F 21.8-23.8 3 #dcdcd8
+7482 | - | 3 | 2022-09 | #a8a4a0 q, #9c9894 .1 | D 23 .9 #7c7c7c ; X 32.2 Schaltkasten ; D 47 1.4 #4a4c4c ; X 47.6 Parkautomat ; D 50.9 1.3 #3a3c3c ; X 25 Fahrradbügel ; X 27 Fahrradbügel ; X 29 Fahrradbügel
+7341 | 18 | 2 | 2026-10 | #c0c0c4 g, #b0b0b4 .3 | F 5.6-7.3 1 #b8b8b8 tief ; F 10.8-12.9 1 #b8b8b8 tief
+7943 | 17 | 3 | 2022-04 2023-10 2026-10 | #5c5c60 g, #4c4c50 .3 | F 1-2 2 #dcdcd8 ; F 2.8-3.7 1 #a8a8a4 ; F 6-7.8 2 #a8a8a4 tief ; D 9.8 1.6 #4a4440 ; D 12.5 1.1 #4a4444 ; F 14.8-17 2 #dcdcd8
+8635 | 16 | 3 | 2022-04 2023-10 2026-10 | #d0ccc8 g, #98b098 .3 | F 1.3-2.3 2 #dcdcd8 ; F 4.6-6.6 2 #dcdcd8 ; D 8.6 1.4 #3c8848 b ; F 11.3-13.8 3 #dcdcd8 ; F 16.6-18 2 #dcdcd8 ; L 20.2-22 kneipe "" r=#dcdcd8 licht=#ffc070
+7494 | - | 3 | 2022-04 2024-07 2025-05 2025-09 2026-11 | #a8a09c p, #8c7c78 .3 | L 1.2-9.6 super "Balaban Supermarkt" t=8.6 r=#5c2c2c s=#a02c34 m=#a02c38 v=O licht=#fff0e0 ; L 10-16.6 super "Balaban Supermarkt" r=#5c2c2c s=#a02c34 m=#a02c38 v=O licht=#fff0e0
+7493 | - | 2 | 2022-04 2025-05 2025-09 2026-11 | #a8a09c p, #8c7c78 .3 | L 1.2-9.2 super "Balaban Supermarkt" t=8.4 r=#5c2c2c s=#a02c34 m=#a02c38 v=O licht=#fff0e0 ; L 9.6-16 super "Balaban Supermarkt" r=#5c2c2c s=#a02c34 m=#a02c38 licht=#fff0e0
+8698 | - | 2 | 2022-04 2024-11 2025-05 2025-09 2026-07 | #b8b0a8 g, #c09898 .8 | F 4.6-6.2 1 #a8a49c tief ; L 7.2-11.2 laden "" r=#a8a49c ; F 12-13.2 2 #dcdcd8
+8652 | 12 | 2 | 2022-04 2024-07 2025-05 2025-09 2026-07 | #d8c8a0 g, #c8b890 .3 | F 11.4-12.4 2 #dcdcd8 ; F 14-15.2 2 #dcdcd8 ; D 18 1.2 #6c8ca0 b ; F 19.6-20.8 2 #dcdcd8 ; L 21.8-23.2 laden "" r=#dcdcd8 ; L 23.6-26.4 baecker "Bäckerei & Konditorei" t=24.2 r=#5c4038 s=#a83840 m=#a83840 v=T2 licht=#ffe0a0
+8577 | 13 | 3 | 2022-04 2024-07 2024-11 2025-05 | #dcdcd8 g, #6c6860 .3 | F .8-2.5 2 #dcdcd8 ; F 3.6-5.2 2 #dcdcd8 ; D 6.4 1.2 #4a3424 ; D 9.7 1.4 #3a342c ; L 11.2-13.7 laden "" r=#2c2c2c ; F 14.8-16 1 #a89c98 graffiti ; L 16.8-18 laden "" r=#c8c4b8 ; L 18.4-19.7 laden "" r=#2c2c2c ; L 20.1-21.4 laden "" r=#c8c4b8
+8200 | 14 | 2 | 2022-04 2024-07 2024-11 2025-05 | #ccb0a4 r, #c8c4c0 .3 | F 1-3.4 1 #b8b4ac ; F 4.8-7.2 1 #b8b4ac tief ; F 9.2-11.6 1 #b8b4ac tief ; L 15-18 rest "La lupa e l'orso" t=16.4 r=#4a3828 v=S2:#34343c,T3 licht=#ffc070 ; L 19.6-22.6 rest "La lupa e l'orso" r=#4a3828 v=S1:#34343c,T2 licht=#ffc070
+8343 | 15 | 3 | 2022-04 2024-07 2024-11 2025-05 | #d0bc90 g, #a08c68 .3 | L .6-3.4 rest "Restorani Tbilisi" t=2.2 r=#5c3c28 v=A licht=#ffb060 ; L 4.6-7 rest "Restorani Tbilisi" t=5.8 r=#5c3420 s=#d0c4b8 v=T3 licht=#ffb060 ; X 7.6 Ranke 7.2-8 .3-3.4 ; F 8.4-9.5 1 #5c3c28 ; F 10.2-11.2 1 #5c3c28 ; L 14.2-16.2 bar "" t=15.8 r=#c8c8c4 s=#2c3438 ; F 17-19 1 #b8b4ac tief ; F 20-22.6 1 #b8b4ac tief
+7487 | 16 | 3 | 2022-04 2024-07 2025-05 2026-07 2026-10 | #7898c0 g, #5c78a0 .6 | L 1-3.7 rest "Vamos Veganos" t=2.6 r=#4a3828 v=T1 licht=#ffc070 ; D 5 1.2 #5c3c28 ; D 7.6 1.3 #1c3c90 b ; X 8.6 Tafel .5 1-2.4 #dcdcd8 5 ; F 9.3-10.5 2 #dcdcd8 ; F 11.1-12.3 2 #dcdcd8 ; F 13.5-14.7 2 #dcdcd8 ; F 15.2-16.3 2 #dcdcd8
+7463 | 17 | 2 | 2022-04 2024-07 2024-11 2025-05 2026-10 2026-11 | #d8c890 r, #c8b880 .3 | G 3.4 4 #6c6050 b offen ; F 6.4-8.2 1 #b8b4ac tief ; F 10-12.4 1 #b8b4ac tief ; F 14.6-16.8 1 #b8b4ac tief
+7401 | 22 | 2 | 2024-07 2025-05 2025-09 2026-07 2026-11 | #c8c4b8 g, #b8b4a8 .3 | F 4.4-6.2 2 #dcdcd8 ; F 8.6-10.2 2 #dcdcd8 ; D 17.2 1.4 #7c7c78 ; F 21.4-22.6 1 #dcdcd8
+7828 | 8 | 3 | 2022-04 2024-07 2024-11 2026-07 2026-11 | #a8686c g, #98585c .3 | F 11.7-13.2 2 #dcdcd8 ; D 15 1 #a87c48 ; F 16-17 2 #dcdcd8 ; D 19.8 .9 #a87c48 ; D 22.2 1.1 #4a2c24 ; F 23.3-24.2 1 #dcdcd8 ; L 25-26.8 laden "" r=#dcdcd8
+7747 | - | 3 | 2018-05 2022-04 2025-05 2025-09 2026-07 2026-11 | #c8b098 z graffiti, #b8a088 .3 | G 1.4 2.4 #7ca870 b ; F 3.1-4.1 1 #8c6c50 ; F 5.6-6.6 1 #8c6c50 graffiti ; X 5.4 Tafel 2.6 .8-1.9 #4878b0 1 ; F 7.6-8.6 1 #a89c88 graffiti ; G 11.6 2.4 #4a6c40 b ; L 13.6-16.4 theater "Theater unterm Dach" r=#8c6c50
+8144 | 6 | 2 | 2022-04 2024-08 2025-05 2025-09 2026-07 2026-11 | #d8c8b8 r, #c8b8a8 .3 | F 5-7.6 2 #dcdcd8 ; D 10.4 1.5 #5c6c60 b ; F 12.5-15 2 #dcdcd8 ; F 17.3-19.8 1 #c89080 ; F 21.4-23.4 2 #dcdcd8
+8068 | 5 | 2 | 2022-04 2025-05 2025-09 2026-07 | #ccccc8 g, #bcbcb8 .3 | F 1-3 2 #dcdcd8 ; F 5-7.6 2 #dcdcd8 ; D 13.8 1.4 #4a4c4c ; F 16-18.5 2 #dcdcd8
+7627 | 4 | 3 | 2022-04 2025-05 2026-07 2026-11 | #d0a050 g graffiti, #c09048 .3 | F .2-1.8 2 #dcdcd8 ; D 7.4 1.5 #3c6ca8 b graffiti ; F 11.5-13.3 1 #dcdcd8 ; F 18.2-19.8 2 #dcdcd8
+8312 | - | 2 | 2022-04 2024-07 2024-11 2025-05 2025-09 2026-10 | #8c8880 z graffiti, #7c7870 .3 | F 1-11 5 #4a4844 hoch
+8252 | 2 | 2 | 2024-07 2025-05 2025-09 2026-07 2026-10 2026-11 | #c8c8cc g, #b8b8bc .3 | F 8.6-10.2 2 #dcdcd8 ; F 11.4-13.2 2 #dcdcd8
+7823 | 1 | 2 | 2024-07 2025-05 2025-09 2026-07 2026-10 2026-11 | #d0bc88 g, #c0ac78 .3 | D 14.8 1 #4a6c70 ; F 16.9-17.8 1 #4a6c70 ; L 21-23.8 laden "" r=#5c6c60 ; F 24.8-25.7 1 #5c6c60 ; F 30-31 1 #5c6c60
+3343 | 22/22a | 2 | 2019-07 2025-01 | #8c8880 q, #7c7870 .4 | F .2-1.4 2 #6c6864 ; D 4 1.3 #6c4438 ; D 10 1.3 #6c4438 b ; F 12.4-13.2 1 #6c6864
+3472 | 22b/23 | 2 | 2019-07 2022-04 | #d0ccc8 g graffiti, #c0bcb8 .3 | F 11.8-13.6 2 #b8b8b4 graffiti ; F 15-16 1 #dcdcd8 ; F 18.6-20.4 2 #dcdcd8
+3500 | 25 | 2 | 2022-04 | #d08858 r, #c89c58 1.2 | F 4.2-6.2 1 #a8a49c tief ; F 8.2-9.9 2 #6c7468 ; D 13.7 1.4 #6c8478 ; L 18.2-20.1 laden "Frosch-Hostel" r=#2c2c30 ; L 23-24.8 laden "Frosch-Hostel" r=#2c2c30 s=#2c2c30
+3546 | 22/30 | 2 | 2023-05 | #c8ccd8 g, #b8bcc8 .3 | F 1.1-2 1 #a8b8b4 graffiti ; F 2.7-3.5 1 #a8b8b4 graffiti ; F 5.6-6.4 1 #dcdcd8 ; F 11-12.4 1 #8c8c88
+2949 | 11 | 2 | 2019-06 2019-07 2022-04 | #b0a898 g, #a09888 .3 | D 3.5 1.4 #5c5850 ; F 6.2-7.6 2 #dcdcd8 ; F 11.6-14 2 #dcdcd8
+2832 | 10 | 2 | 2019-06 2019-07 2022-04 | #d0b858 g, #c0a848 .3 | F 4-6.8 2 #b8b4ac tief ; D 11.4 1.3 #c8c4b8 ; F 14-16.6 1 #b8b4b0 graffiti
+3064 | 5 | 2 | 2023-05 | #c8b8b0 g, #b8a8a0 .3 | F .4-1.7 1 #8c8880 ; F 3-4.3 1 #8c8880 ; F 6.6-7.8 2 #dcdcd8
+3303 | 1a | 2 | 2023-05 | #b8a080 g, #a89070 .3 | F 4.2-4.9 1 #dcdcd8 ; F 6-6.6 1 #6c5848 ; D 8 1 #4a3428 ; F 13.8-14.5 1 #6c5c4c
+3308 | 1/23 | 3 | 2025-05 | #9c9ea8 g, #4c5054 1.1 | G 13.2 3 #a8b0b4 ; F 16.9-19.4 3 #dcdcd8 ; F 21.7-23.6 2 #dcdcd8 ; F 25-26.9 1 #dcdcd8 ; F 29-31 1 #dcdcd8
+3112 | - | 3 | 2025-05 | #c8ccc8 g, #b0b4b0 .3 | F .3-1.4 2 #a8a89c ; F 2.6-3.9 2 #a8a89c
+3110 | - | 2 | 2025-05 | #c8ccc8 g, #b0b4b0 .3 | F 2.5-3.5 2 #a8aca8 ; F 5-6 1 #a8aca8 tief
+3579 | 5/4 | 2 | 2025-05 | #c8c8c8 p, #b0b0b0 .3 | L 9-13 laden "" r=#a8acac ; L 14.4-18.6 laden "" r=#a8acac ; L 19.6-24.4 laden "Komm & Sieh Kiezladen" r=#8c3038
+3602 | 23i/6 | 2 | 2025-05 | #c0b498 q graffiti, #b0a488 .3 | F 17.4-19.2 1 #a8a498 graffiti ; X 19.6 Schaltkasten ; F 20.4-21.8 1 #a8a498 graffiti ; F 22.4-24.2 1 #a8a498 graffiti ; L 26.6-29.8 laden "Lars Hetmanek" t=28.9 r=#5c4030 ; F 31.2-32.2 1 #a8a498
+3523 | 7 | 2 | 2020-10 2022-03 2022-04 2024-04 2025-05 | #c8a890 r, #a0a0a4 1.1 | D 3 1.5 #7c5440 ; F 7.6-9 1 #7c5440 tief ; F 12-17 3 #7c5440 tief
+3339 | - | 3 | 2020-10 2022-03 2022-04 2022-08 | #c8c8c4 p, #b8b8b4 .1 | L 13-20.6 laden "" r=#c8c8c4 ; D 22 1.8 #5c6468 ; F 26.6-27.6 1 #6c7070 hoch ; F 33.4-34.2 1 #6c7070 hoch ; G 39 5 #4a4c4c offen
+2953 | 25/25a | 2 | 2022-03 2022-04 2025-03 2025-05 | #c8c4bc g, #b8b4ac .3 | D 10.6 1.4 #4a4844 ; F 12.2-13.4 1 #b0aca4 ; F 22.6-24 1 #b0aca4 tief ; F 26.6-27.8 1 #b0aca4 ; D 29.3 1.4 #3a3834 ; F 33-35 1 #b0aca4 tief graffiti
+3476 | 24 | 2 | 2022-04 2024-08 2025-05 2025-06 2025-08 2026-09 | #c4c4cc g, #7c7c84 .3 | F 4.6-5.3 2 #6c7078 ; D 7.6 1.3 #2c3438 ; F 10.8-13.2 1 #a8a4a0 graffiti
+3479 | - | 3 | 2020-04 2022-03 2022-04 2024-04 2025-06 | #ccccd0 r, #a0a0a4 .3 | F 1.1-2.9 2 #dcdcd8 ; F 4.8-6.7 1 #a8a89c tief ; D 9 1.2 #2c342c b ; F 11-12 1 #a8a89c ; F 12.9-13.8 1 #a8a89c ; F 15.5-16.6 1 #a8a89c
+2839 | 23 | 3 | 2020-04 2022-04 2022-08 2024-04 2025-06 | #ccccd4 g, #b0b0b8 .3 | F .4-1.4 2 #dcdcd8 ; F 2.1-3.4 1 #a8a8a0 tief ; F 5-6.1 2 #dcdcd8 ; F 6.9-8 2 #dcdcd8 ; F 10-11.8 3 #dcdcd8 ; D 13.4 1.2 #4a4c50 b
+3464 | 37 | 2 | 2020-11 2022-03 | #a8a4a8 g, #989498 .3 | F 19.6-20.4 1 #dcdcd8 ; F 21.4-22.4 1 #dcdcd8 ; L 24.4-28.2 cafe "Frau Krüger" t=25.2 r=#c8c8c0 s=#a85038 v=T3,B licht=#ffd090
+3520 | 36b/36a | 3 | 2020-09 2020-11 2022-03 2023-10 2026-03 | #44464c r, #3a3c40 .2 | F .4-1.4 2 #dcdcd8 ; F 2.4-4.5 3 #dcdcd8 ; D 7 1.2 #2c2c30 b ; F 9.2-10.1 2 #dcdcd8 ; F 11.6-12.5 2 #dcdcd8 ; F 13.6-14.4 2 #dcdcd8 ; F 15.7-16.5 2 #dcdcd8 ; F 18-18.8 2 #dcdcd8 ; D 21.7 1.6 #2c2c30 ; F 24.4-25.3 2 #dcdcd8
+2936 | 35 | 2 | 2022-03 2025-05 2026-03 | #7c808c g, #6c707c .3 | F 12.2-13.2 2 #dcdcd8 ; F 14.3-15.3 2 #dcdcd8 ; F 16.4-17.3 2 #dcdcd8 ; F 23.2-24.2 2 #dcdcd8
+3099 | 34 | 2 | 2022-03 2025-05 | #c0c0b8 g, #b0b0a8 .3 | D 4.3 1.2 #6c4c48 b ; F 6.5-7.5 1 #a8b0b0 graffiti ; F 8.3-9.3 1 #a8b0b0 graffiti ; F 10.5-11.5 1 #a8b0b0 graffiti ; F 12.9-13.8 1 #8c8c84 ; F 15.1-16 2 #8c8c84 ; F 17-17.9 2 #8c8c84
+3584 | 33 | 2 | 2022-03 2025-05 2026-03 | #b0a8a0 g, #a09890 .3 | D 16.5 1.2 #4a4440 ; F 19.4-20.7 2 #dcdcd8
+2983 | 32 | 2 | 2017-09 2022-03 2025-05 2026-03 | #c8a098 g, #b0b0b8 .3 | D 7.2 1.1 #a86838 ; F 10.4-12.4 1 #a89c98 ; F 14-15 1 #a89c98
+3536 | 31b/31a | 2 | 2022-03 2025-05 2026-03 | #d0b078 g, #b87870 .3 | D 6.9 1.3 #a8a49c ; D 17.7 1.4 #a8a49c b ; F 20-21.5 1 #dcdcd8 ; F 23.2-24.6 1 #dcdcd8
+3302 | 1/21 | 3 | 2023-05 2025-05 | #a87c58 g, #986c48 .3 | F 5.3-6.5 1 #a8988c graffiti ; F 7.7-9 1 #a8988c graffiti ; F 10.4-11.4 1 #a8988c graffiti ; F 12.7-13.9 1 #a8785c graffiti ; F 16-17.7 2 #dcdcd8 ; F 20.1-21.1 1 #8c7058 ; F 22.5-23.5 1 #8c7058 ; D 26.7 1.8 #5c3c2c
+3160 | 20 | 2 | 2025-05 | #c0b4a8 g, #b0a498 .3 | D 7.7 1.4 #4a4440 b ; F 11.4-12.6 1 #dcdcd8
+3026 | 19 | 2 | 2023-05 2025-05 | #c8d0cc g, #b8c0bc .3 | F 8.2-8.9 1 #b0b8b8 graffiti ; D 10 1.4 #8c9490 ; F 14.4-15.2 1 #a8c0b8 graffiti ; F 15.9-16.7 1 #a8a8a4 graffiti
+2998 | 17 | 2 | 2023-05 2025-05 | #8c6c64 z, #7c5c54 .4 | F 4-4.7 1 #c8c8c8 graffiti ; F 5.2-5.9 1 #c8c8c8 graffiti ; F 6.5-7.2 1 #c8c8c8 graffiti
+7750 | 17 | 2 | 2023-05 2025-05 | #d0ccc8 g, #8c6460 .3 | F .8-2 1 #7c7874 tief ; F 2.6-3.6 1 #7c7874 tief ; D 5.4 1.8 #3a3434
+7749 | 16 | 2 | 2021-10 2023-05 2025-05 | #c0b0a8 g, #8c6460 .3 | D 2 1 #a8a8a8 ; F 4.5-7 2 #c8c8c8 tief ; F 8.2-9.4 1 #c8c8c8 tief
+7402 | 15 | 2 | 2021-10 2023-05 2025-05 | #c8ccd4 g, #b8bcc4 .3 | D 3.8 1.2 #4a4c50 ; F 4.9-5.4 2 #dcdcd8 ; F 6.2-6.8 2 #dcdcd8 ; F 8.1-8.8 2 #dcdcd8
+8311 | 13 | 2 | 2021-10 | #c4a888 g, #b49878 .3 | F 1.7-2.6 1 #b8a898 ; D 4.7 1.1 #7c4430 b ; F 5.9-6.8 1 #dcd0c4 tief ; F 7.6-8.1 1 #dcd0c4 ; F 8.9-9.6 2 #dcdcd8
+8307 | 12 | 2 | 2017-09 2018-11 2021-10 2022-01 | #d0b468 r, #c0a458 .3 | F 7-7.8 2 #dcdcd8 ; F 8.4-9 1 #dcdcd8 ; D 10.9 1.4 #3a3430 ; F 13.6-14.9 1 #dcdcd8 tief
+8665 | 8 | 3 | 2022-01 | #c0b4a0 r, #b0a490 .3 | F .6-1.4 1 #dcdcd8 graffiti ; F 2.7-4.2 1 #dcdcd8 tief graffiti ; F 5.8-6.6 1 #dcdcd8 ; D 7.8 1.1 #4a5454 b ; F 10.2-11 1 #dcdcd8 graffiti ; F 12.7-13.5 1 #dcdcd8 graffiti ; F 15.1-15.9 1 #dcdcd8 ; F 17.4-18.2 1 #dcdcd8
+7384 | 7 | 3 | 2022-01 | #c8b098 g graffiti, #8c8880 1.1 | F 2-3.7 2 #dcdcd8 ; F 5.2-6.9 1 #b8b8b4 graffiti ; F 8.9-10.5 2 #dcdcd8 ; F 12.1-13.6 2 #dcdcd8 ; F 15.6-17 2 #dcdcd8 ; F 18.8-20 2 #dcdcd8
+7730 | 111 | 3 | 2022-06 2023-03 2025-06 2025-08 2026-01 2026-10 | #c8bca8 g, #6c6c70 .3 | L .8-6.8 laden "Bet3000" t=2 r=#5c6068 s=#2c3c84 licht=#d0e0ff ; D 8 1.8 #2c2c2c ; L 9.2-16.8 bar "Q62" t=13 r=#3a3a3c s=#4a4c50 m=#5c5c60 v=T3,B licht=#ff7050
+8277 | 110 | 3 | 2022-03 2022-06 2023-03 2024-04 2025-04 2026-10 | #a8b0c0 g, #6c6c70 .3 | L .3-4.3 bar "Ciao!" t=1.2 r=#3a3a3c s=#4a4c50 m=#8c8c88 v=T2 licht=#ff9050 ; D 5.5 1.9 #3a4844 ; L 7-10.8 imbiss "Bistro" r=#3a3c3c s=#2c2c2c licht=#ffb070 ; L 11.3-17.2 laden "Spielothek" t=12.6 r=#a88838 s=#2c2c2c licht=#ffc040
+7575 | 109 | 3 | 2022-06 2023-03 2025-04 2025-07 2026-03 2026-10 | #a8a49c g graffiti, #8c8880 .3 | L .2-5.8 doener "Ilayda Kebaphaus" t=3 r=#8c3430 s=#6c2824 m=#c84c40 v=O,B,A licht=#ff9060 ; D 7 1.6 #2c2424 ; L 8.4-12.6 laden "Elybeauty Nails" t=9.4 r=#c8c8c4 s=#c8b098 m=#2c4c44 v=A ; G 14.8 2.4 #6c6860 b offen graffiti
+8237 | 109/108 | 2 | 2022-06 2023-03 2024-04 2025-03 2025-04 2026-03 | #b8b8b4 r, #a0a09c .3 | D 8.1 1.8 #4a3430 b ; L 10.4-13.7 computer "RepMac" t=12.8 r=#dcdcd8 s=#c8d0cc licht=#ffffff ; L 14.9-17.2 spaeti "Späti Booth" r=#c8c8c8 s=#3c98b0 licht=#e0f0ff ; D 18.7 1.2 #a8b0b0 b ; L 20.6-26 bio "Alnatura" t=23 r=#a8b048 s=#98a038 v=A licht=#fff0c0
+8686 | 106 | 2 | 2022-06 2023-03 2024-01 2024-07 2025-07 2026-10 | #c8bcac g, #a89c90 .3 | D 3.6 1.4 #4a4844 ; L 7-10.2 laden "" r=#dcdcd8
+7919 | 105 | 3 | 2022-06 2024-01 2024-04 2025-06 2025-09 2026-08 | #a8a8a4 g, #8c8c8c .3 | L 1.6-5.6 laden "" t=4.6 r=#dcdcd8 m=#a88c60 ; D 8 2.8 #7c5030 ; L 10.4-17.6 laden "stoffe factory" t=14.6 r=#5c5c60 s=#4a484c v=K licht=#fff0d0
+7913 | 104 | 2 | 2022-06 2024-01 2024-04 2024-07 2025-06 2025-09 | #b8b0a4 g, #98948c .3 | L .6-5 spaeti "Internetcafe" r=#5c5c5c licht=#fff0a0 ; L 6-10.8 imbiss "Happy Food" r=#5c5c5c licht=#ffd090 ; D 12.4 1.5 #4a4440 ; L 14-19 rest "Thanh Long" t=15 r=#5c4030 m=#8c4438 v=T3,A licht=#ffb060 ; D 20 .9 #4a5050 ; L 21.2-29.4 tattoo "CNX Tattoo" t=27 r=#3a4040 s=#4a4844 licht=#ffd0a0
+8475 | 103 | 2 | 2022-06 2023-08 2024-01 2024-08 2025-09 2026-03 | #c8a0a8 g, #c8c0a0 .3 | L .6-6.8 pizza "Al Dente" r=#2c4438 s=#c8c0b0 m=#2c2c30 v=T2,A licht=#ffb060 ; D 8.2 1.6 #3a3430 ; L 9.6-17.8 pizza "Al Dente" t=12 r=#2c4438 s=#c8c0b0 m=#2c2c30 v=T3 licht=#ffb060
+8391 | 102 | 3 | 2022-04 2022-06 2025-03 2025-06 2025-09 2026-10 | #a89894 g, #8c8480 .3 | G 3.6 4.4 #8cb040 offen graffiti ; X 3.6 Streifen 1-6.2 3-3.7 #8cb040 ; L 6.9-11.4 friseur "Orient Barbier" t=9 r=#4a4c50 s=#2c2c30 v=A licht=#ff6060 ; L 11.8-18.4 rest "San Marco" t=16.4 r=#2c2828 s=#a88c88 m=#7c2c34 v=T3,A licht=#ffb060
+8638 | 101 | 3 | 2022-04 2022-06 2024-04 2025-07 2025-09 2026-10 | #d0ac7c g, #a88c68 .3 | L 4.6-12 spaeti "Tabakfreund" t=11 r=#c8c4b8 s=#8c7c5c m=#a89c88 v=A,B licht=#ffe060 ; D 17 1.6 #4a5c5c ; L 19.2-21.2 mode "NKD" r=#c8c8c4 v=P ; L 21.9-24.4 mode "NKD" r=#c8c8c4 s=#c83c30 v=P ; L 25-28 mode "NKD" t=26.6 r=#c8c8c4 s=#c83c30 m=#c85040 v=O licht=#ffffff
+8668 | - | 2 | 2022-06 2024-07 2025-03 2025-04 2026-04 2026-06 | #a8a8a8 q graffiti, #8c8c90 .4 | L .5-4.6 doener "Oggi's Gemüsekebab" r=#5c5c60 v=B licht=#ffc060 ; L 9.6-17 spaeti "Back Späti" t=13 r=#3a3a3c s=#2c2c2c v=K,B licht=#fff0a0 ; D 21 1.4 #4a4844 ; L 26-32.4 laden "Wasch Max" r=#5c6064
+8073 | - | 2 | 2022-03 2022-06 2024-04 2025-03 2026-03 2026-10 | #a8a8ac q, #8c8c90 .3 | L .4-3.2 laden "Suwisa Thaimassage" t=2.6 r=#4a4448 s=#6c4c78 ; L 5-8.8 friseur "Haarsache Natur" t=8.2 r=#dcdcd8 ; L 9.8-12.5 laden "Sora Studios" t=11.2 r=#dcdcd8
+3596 | 19 | 2 | 2022-04 2025-05 | #cca898 g, #a89890 .3 | F 9-9.8 2 #dcdcd8 ; F 10.5-11.3 2 #dcdcd8 ; F 14-14.8 2 #dcdcd8 ; F 17.6-18.7 1 #b8b4ac ; F 20.4-21.5 2 #dcdcd8 ; F 23-24.1 1 #b8b4ac ; F 26.3-27.4 1 #b8b4ac
+2848 | 20/20a | 3 | 2022-04 2025-05 | #d0b064 g, #986458 .3 | F 1-2 2 #dcdcd8 ; F 2.8-3.8 2 #dcdcd8 ; D 7.6 1.3 #5c5440 ; F 9.6-10.7 2 #dcdcd8 ; F 11.8-12.9 2 #dcdcd8 ; D 14.4 1 #a8b0b0 ; F 16-17 2 #dcdcd8 ; F 18-19 2 #dcdcd8 ; F 19.8-21 2 #dcdcd8 ; D 22.7 1.6 #4a4034
+7802 | 21/21a | 3 | 2022-04 2025-05 | #c8b8a4 g graffiti, #9c9488 .3 | F 2.4-3.2 2 #dcdcd8 ; F 4-4.8 2 #dcdcd8 ; X 5.2 Tafel .7 1-2.4 #b8c8d0 6 ; D 6.4 1.2 #982c30 ; F 7.8-8.6 1 #a8b0a8 graffiti ; F 9.4-10.2 1 #a8a8a4 ; F 10.9-11.7 1 #a8a8a4 graffiti ; F 12.7-13.5 1 #a8a8a4 graffiti ; F 14.1-14.9 1 #a8a8a4 graffiti ; F 16-16.7 1 #a8a8a4 ; D 19 1.1 #7c2c2c ; F 21.4-22.3 1 #a8a8a4
+7552 | 22/22a | 2 | 2019-03 2022-04 2025-05 | #a8a890 g, #989884 .3 | F 20-20.8 1 #b8b8b0 ; F 22.4-24 1 #b8b8b0 graffiti ; F 26.4-27.4 2 #b8b8b0 ; D 30.7 1.2 #2c5440 ; F 32.4-33.2 2 #dcdcd8 ; L 34-36 laden "" r=#dcdcd8 ; D 41.9 1.2 #2c5440 ; L 43.8-45.6 cafe "North Andes Coffee" r=#dcdcd8 v=T1 licht=#ffd090
+2982 | 4a/4 | 3 | 2022-04 2025-05 | #d0a048 g, #c09040 .3 | F 7.9-9 1 #a8a49c ; F 10.4-11.5 1 #a8a49c ; D 14.8 1.3 #4a4038 b ; F 17.5-19.4 2 #dcdcd8 ; F 21-23.9 3 #dcdcd8 ; F 31.2-32.8 2 #dcdcd8 ; D 33.9 1.4 #a8a8a0 b
+3587 | 3a/3 | 3 | 2022-04 2025-05 | #ccc0b0 g, #8c8c90 .3 | D 3.7 1.4 #4a3c30 b ; F 6.7-7.8 2 #dcdcd8 ; F 9.7-10.8 2 #dcdcd8 ; F 11.7-12.8 2 #dcdcd8 ; F 14.3-15.4 2 #dcdcd8 ; F 16.4-17.5 2 #dcdcd8 ; F 19.5-20.6 2 #dcdcd8 ; D 23.6 1.3 #4a3c30 b ; F 26.7-27.6 1 #dcdcd8 ; F 28.8-29.7 1 #dcdcd8
+8397 | 2a/2 | 3 | 2022-04 2025-05 | #d4d4d8 g, #8c8c90 .3 | D 7.4 1.4 #7c7c80 ; F 9.2-10.2 1 #dcdcd8 ; F 12.8-14.2 1 #b8b4ac ; F 16.5-17.6 1 #b8b4ac ; F 18.4-19.5 1 #b8b4ac ; F 21.5-22.7 1 #b8b4ac ; D 25.5 1.4 #6c6c70
+8699 | 1 | 3 | 2022-04 2025-05 | #a8b0bc g graffiti, #98a0ac .3 | D 3.3 1 #a8a8a8 ; F 5.4-6.6 2 #dcdcd8 ; F 9-10.8 2 #dcdcd8 ; F 13-14.1 1 #b8b4ac ; D 16.2 1.3 #b8c0c4 ; F 18.3-19.5 2 #dcdcd8 ; F 21.2-22.2 2 #dcdcd8 graffiti
+8697 | - | 3 | 2022-04 2024-07 2025-05 | #a8b0b8 g graffiti, #989ca0 .3 | F .1-.9 2 #dcdcd8 ; F 2.6-3.2 2 #dcdcd8 ; F 5.4-6.2 2 #dcdcd8 ; L 7.8-9.3 laden "" r=#a8a8a8 v=R ; L 10.4-14.2 spaeti "Lebensmittel und Getränke" t=13.1 r=#c8c8c4 s=#c8ccd0 licht=#ffe0a0
+3396 | 12 | 2 | 2022-03 | #b8a484 z, #5c5c58 .1 | F 6.4-7.6 1 #4a4844 tief
+2879 | 14 | 2 | 2019-10 2022-03 | #b8a484 z, #5c5c58 .1 | D 6.1 1.6 #3a3c3c ; F 9-10 1 #4a4844 tief ; F 12-13 1 #4a4844 tief
+2805 | - | 3 | 2019-06 2019-10 2025-06 | #d0ccc4 g, #8c8884 .1 | L .1-1.6 bio "3 Brüder" r=#4a4c4c licht=#fff0d0 ; L 2.2-3.4 bio "3 Brüder" t=2.8 r=#4a4c4c v=K,A licht=#fff0d0 ; L 4.2-6.5 bio "3 Brüder" r=#4a4c4c licht=#fff0d0 ; L 7.5-9.2 laden "" r=#4a4c4c
+2803 | - | 2 | 2022-03 | #d0ccc4 g, #8c8884 .1 | L .6-2.6 laden "" r=#6c7474 ; L 3.6-5.6 laden "" r=#6c7474
+2877 | - | 2 | 2023-04 2025-09 2026-08 | #a89478 z, #5c5c58 .1 | F 2.8-3.9 1 #7c5450
+3350 | 15 | 3 | 2019-05 2023-04 2024-08 2025-09 2026-04 2026-05 | #a89c90 z, #c8c4bc .1 | F 3.3-4.4 1 #5c6060 ; F 5.3-6.4 1 #5c6060 ; F 7.4-8.5 1 #b8b8b4 tief ; F 10-10.8 1 #b8b8b4 tief ; F 11.2-12 1 #b8b8b4 tief ; D 13.2 1 #3a3c40 ; F 15.3-16.1 1 #6c6460
+3347 | - | 3 | 2019-05 2019-06 2023-04 2023-10 2025-01 2026-04 | #a89c90 z, #c8c4bc .1 | D 4.7 1 #a8a8a4 ; F 7.8-8.9 1 #b8b8b4 tief ; F 9.8-11 1 #b8b8b4 tief ; F 11.4-12.5 1 #b8b8b4 tief ; F 13.4-14.5 1 #5c6060
+2821 | - | 2 | 2019-05 2023-04 2023-12 2025-05 2026-08 | #c8a878 g graffiti, #a89880 .3 | F 7.4-10.6 3 #8c98a0 hoch ; F 12.8-13.7 1 #788898 ; F 15-15.9 1 #788898
+2865 | - | 2 | 2019-06 2019-10 2025-06 | #a89078 z, #5c5c58 .1 | F .2-1.8 1 #3c484c tief
+2961 | - | 3 | 2025-06 | #a89080 z, #988070 .2 | F .1-1.2 1 #5c6460 ; F 2.6-6.4 1 #4a4844
+3399 | 67 | 2 | 2022-04 2025-02 2025-03 2025-05 2025-11 2026-01 | #d0b080 g, #c0a070 .3 | F 7-8.6 1 #b8b4ac tief ; D 10.8 1.3 #3a3028 b ; F 13.2-14.8 2 #dcdcd8 ; F 17.6-19.2 1 #b8b4ac
+3201 | 69 | 2 | 2022-04 2025-02 2025-03 2025-06 2025-08 2026-09 | #d0bc98 r graffiti, #c0ac88 .3 | F 12.6-15 1 #a8a49c tief ; F 16.6-18 1 #8c8478 ; F 20.7-22.4 1 #8c8478
+3231 | 71 | 2 | 2022-04 2025-03 2025-05 2025-06 2026-01 2026-09 | #c8c8cc g, #b8b8bc .3 | F 5.6-7.8 3 #dcdcd8 ; D 10.4 1.2 #3a3430 b ; F 13.3-14.9 1 #7c8898 ; F 17.6-19 1 #7c8898 ; F 21.8-22.9 1 #7c8898
+3475 | 77 | 2 | 2022-04 2025-03 2025-05 2025-11 2026-09 2026-12 | #c8c4bc g, #b8b4ac .3 | F 8.6-10 2 #dcdcd8 ; D 12.7 1.2 #3a342c b
+7815 | - | 3 | 2023-10 2026-10 | #a83840 g, #983038 .3 | D 1.4 1.5 #3a3a3c ; F 3.8-5.3 2 #dcdcd8 ; F 6.6-8.2 2 #dcdcd8 ; F 10.4-13.4 3 #dcdcd8 ; F 15.8-17.4 2 #dcdcd8 ; F 18.7-20.2 2 #dcdcd8 ; X 11 Fahrradbügel ; X 13 Fahrradbügel
+8620 | - | 2 | 2019-03 2019-06 2020-01 2023-10 2024-08 2026-10 | #a8b4ac g, #6c7480 .9 | F 9.5-10.8 1 #b8c0b8 tief ; F 11.6-13 1 #b8c0b8 tief ; D 15.7 1.6 #2c3030 ; F 20.2-21.6 1 #b8c0b8 tief ; F 22.4-23.8 1 #b8c0b8 tief ; F 25.7-27 1 #b8c0b8 tief ; F 28-29.3 1 #b8c0b8 tief
+7923 | - | 2 | 2023-10 2026-10 | #3a3c40 p, #2c2c30 .2 | D 7.4 1 #a8b0a8 ; L 8-9.4 laden "" r=#4a4c50 ; G 12.1 4 #5c6068
+8707 | - | 2 | 2023-10 2026-10 | #d0b878 g, #a8a49c .3 | F 1-2.1 1 #b8b4b0 graffiti ; F 3.2-4 2 #dcdcd8 ; D 5.2 1 #3a3c34 ; F 6.7-7.4 2 #dcdcd8 ; F 8.3-9.4 1 #b8b4b0 ; F 11-11.7 1 #c0b8a8 tief ; F 12.2-12.9 1 #c0b8a8 tief ; D 13.7 .9 #6c4830 ; F 15.3-15.8 2 #dcdcd8 ; F 16.8-17.4 2 #dcdcd8 ; F 18.1-18.7 2 #dcdcd8 ; F 21.9-22.5 2 #dcdcd8
+8708 | - | 2 | 2023-01 2023-10 2025-03 2025-05 2025-10 2026-01 | #d0a448 g, #8c8c8c .3 | F .3-1.1 1 #b8a890 tief graffiti ; F 3.2-4.6 1 #b8a890 tief
+2838 | 18 | 2 | 2022-03 2022-08 | #8c5c4c z, #7c5044 .4 | F 9.2-10.2 2 #dcdcd8 ; F 11.4-12.4 2 #dcdcd8 ; D 15.5 1.6 #3a302c ; F 17-18.2 2 #dcdcd8 ; F 19.6-21 2 #dcdcd8
+3401 | 10 | 3 | 2018-11 2024-11 | #a8aca8 r, #6c7074 .3 | F 4.6-6 1 #8c9094 tief ; D 9 1.3 #5c5c60 b ; X 10.4 Schrift "10" 2.4 .3 #dcdcd8 ; F 11.5-12.7 2 #dcdcd8
+3549 | 9 | 2 | 2024-11 | #c8c0a4 g, #b8b094 .3 | F 5.3-6 1 #b8b4ac ; F 7.4-8 2 #dcdcd8 ; F 8.4-9 2 #dcdcd8 ; G 10.9 1.6 #5c544c offen ; F 12-12.7 1 #b8b4ac ; F 14.6-15.4 1 #b8b4ac
+3598 | 90 | 3 | 2022-05 2024-08 2025-09 2026-10 2026-11 | #8c8884 p graffiti, #6c6860 .3 | F 12.2-13.4 1 #982c2c ; F 13.7-14.8 2 #dcdcd8
+7411 | - | 3 | 2022-11 2023-01 2024-07 2025-05 2025-09 2026-07 | #c8c4bc g, #b8b4ac .2 | G 2.2 3.4 #3a3c3c offen ; F 6.4-7.7 2 #5c6468 ; F 8.6-9.8 2 #5c6468 ; F 11.4-12 1 #5c6468 ; F 16-16.6 1 #5c6468 ; F 17.5-18.9 2 #5c6468 ; F 19.7-21.1 2 #5c6468
+8633 | - | 2 | 2022-06 2024-04 2024-05 2026-01 2026-04 2026-10 | #b8b0a4 g, #a8a094 .3 | L .8-4 rad "Fisiclass Bikes" t=3.2 r=#2c8c84 s=#2c6464 v=A licht=#fff0d0 ; G 6.4 3.2 #3a342c ; L 9.6-16 laden "" t=11 r=#c8c8c4 ; X 9 Streifen 8.6-9.3 .1-3 #c8a848
+2777 | - | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+2778 | - | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+2782 | 21 | 0 | 2022-04 2024-01 2025-05 2025-06 2025-11 2026-01 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+2793 | 27 | 0 | 2023-05 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+2802 | 2 | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+2804 | - | 0 | 2026-07 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+2850 | 24 | 0 | 2019-07 2025-06 2025-11 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+2859 | - | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+2864 | - | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+2894 | 3 | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+2900 | 26 | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+2902 | 26a | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+2947 | 33 | 0 | 2017-09 2019-07 2021-07 2022-04 2026-10 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+2956 | 27 | 0 | 2017-09 2022-03 2025-05 2026-03 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+2960 | - | 0 | 2019-06 2025-06 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+2963 | 21 | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+2974 | 13 | 0 | 2022-03 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3012 | 38a | 0 | 2020-11 2022-03 2025-05 2026-03 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3058 | 21 | 0 | 2021-07 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3123 | 17 | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+3180 | 20 | 0 | 2022-04 2025-06 2025-08 2025-11 2026-12 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3240 | 73 | 0 | 2022-04 2025-03 2025-05 2025-06 2025-11 2026-01 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3253 | 20a/20 | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+3286 | 75 | 0 | 2022-04 2025-11 2026-01 2026-09 2026-11 2026-12 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3320 | 29 | 0 | 2023-05 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3336 | 28 | 0 | 2022-03 2025-05 2026-03 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3346 | 36/38 | 0 | 2024-11 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3361 | 30 | 0 | 2022-03 2025-05 2026-03 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3392 | - | 0 | 2022-04 2025-05 2025-08 2025-11 2026-09 2026-12 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3421 | 39 | 0 | 2022-03 2025-01 2025-05 2026-03 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3433 | 4 | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+3458 | 27b/27a/27c/28 | 0 | 2025-01 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3486 | 28 | 0 | 2023-05 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+3525 | 29 | 0 | 2022-03 2025-05 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+7225 | 14 | 0 | 2022-04 2026-10 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+7409 | - | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+7651 | 19 | 0 | 2025-05 2025-09 2026-07 2026-10 2026-11 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+7662 | - | 0 | 2019-07 2020-07 2026-10 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+7826 | 14 | 0 | 2018-11 2019-10 2022-01 2024-07 2024-11 2025-10 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+7969 | 12 | 0 | 2020-10 2021-07 2023-10 2026-10 2026-11 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+8077 | - | 0 | 2022-04 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+8222 | 21 | 0 | 2025-05 2025-09 2026-07 2026-10 2026-11 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+8350 | - | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+8483 | 17 | 0 | 2021-07 2022-03 2026-10 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+8511 | - | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+8595 | 20/20a | 0 | 2024-11 2025-05 2025-09 2026-10 2026-11 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+8600 | - | 0 | 2024-01 2024-11 2025-02 2025-06 2025-11 2026-01 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+8601 | 3 | 0 | 2024-07 2024-11 2025-05 2026-07 2026-10 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+8645 | - | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+8688 | 1a/1b | 0 | 2016-01 2022-03 2022-04 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+13079 | 8a | 0 | 2019-07 2022-04 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+13130 | 20 | 0 | 2020-07 2026-10 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+13152 | 3/2 | 0 | 2025-05 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+13231 | 26 | 0 | - | #c0b8a8 g, #a8a090 .3 | X kein Foto gefunden, bleibt wie es war
+13286 | - | 0 | 2022-04 2025-05 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
+13456 | 21 | 0 | 2019-07 2020-07 2026-10 | #c0b8a8 g, #a8a090 .3 | X Fotos zeigen das Erdgeschoss nicht, bleibt wie es war
