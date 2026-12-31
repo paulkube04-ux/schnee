@@ -15,6 +15,7 @@ const srv = http.createServer((q, r) => fs.readFile(path.join(ROOT, decodeURICom
   await pg.route('**/*', r => { const u = r.request().url(); return u.includes('three.min.js') ? r.fulfill({ body: fs.readFileSync(DREI), contentType: 'application/javascript' }) : u.startsWith(u0) ? r.continue() : r.abort(); });
   pg.on('pageerror', e => console.log('Fehler im Spiel:', e.message));
   await pg.goto(u0 + '/' + (SEITE || 'index.html')); await pg.waitForFunction('window.READY === 1 || window.READY === -1', null, { timeout: 170000 });
-  const erg = await pg.evaluate('(() => { window.requestAnimationFrame = () => 0; ' + JS + ' })()'); const txt = JSON.stringify(erg);
+  /* immer vom selben Punkt aus: sonst hängt das Ergebnis davon ab, wo die Kamerafahrt im Titel gerade steht */
+  const erg = await pg.evaluate('(() => { window.requestAnimationFrame = () => 0; if (W.via) { const o = W.via.at(200, 1, 0, {}); PL.x = o.x; PL.y = o.y; } ' + JS + ' })()'); const txt = JSON.stringify(erg);
   if (AUS) fs.writeFileSync(AUS, txt); else console.log(txt.replace(/,"/g, ',\n"')); await b.close(); srv.close();
 })();

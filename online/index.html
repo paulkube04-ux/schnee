@@ -292,7 +292,19 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 .t-keys div { display: flex; gap: 8px; align-items: baseline; } .t-keys kbd { color: var(--ivory); }
 #start, #again, #resume { background: var(--sodium); color: #15120a; border: 0; border-radius: 4px; padding: 13px 26px 14px; font-family: var(--f-u); font-size: 26px; font-weight: 700; letter-spacing: .03em; box-shadow: 0 0 34px rgba(255, 159, 67, .4); }
 #start:disabled { background: #3a3f55; color: var(--dim); box-shadow: none; cursor: progress; }
+/* loading: the start button is the bar. Everything else already stands where it will stay, only pale. The city stays dark until its first pictures are really drawn */
+#start { position: relative; overflow: hidden; } #start > span { position: relative; } #l-voll { display: none; } .laedt #l-voll { display: block; position: absolute; inset: 0; background: var(--sodium); transform: translateX(-100%); will-change: transform; }
+.laedt #start:disabled { color: #fff; text-shadow: 0 1px 5px #000, 0 0 2px #000; } .laedt #start kbd { display: none; }
+.t-right { transition: opacity .25s; } .t-right > :not(#start) { transition: opacity .3s; } .laedt .t-right > :not(#start):not(#start-why) { opacity: .35; pointer-events: none; } .laedt:not(.da) .t-right { opacity: 0; }
+.laedt:not(.da)::after { content: 'Das Spiel wird geladen …'; position: absolute; right: clamp(18px, 4vw, 54px); bottom: clamp(18px, 4vw, 54px); font: 600 20px var(--f-u); color: var(--dim); animation: l-spaet .3s 1.2s both; } @keyframes l-spaet { from { opacity: 0; } }
+#gl { transition: opacity .35s; } #gl.vor { opacity: 0; }
 #start kbd, #again kbd { border-color: rgba(0, 0, 0, .4); background: none; margin-left: 10px; }
+@media (min-width: 901px) and (min-height: 561px) {          /* the saves stand next to the lettering, not below it: on a low window the lettering slid out at the top */
+  #title { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: minmax(0, 1fr) repeat(4, auto); column-gap: 34px; } #title .t-row { display: contents; } #title :is(h1, .t-sub, .t-keys, .t-foot) { grid-column: 1; } #title h1 { grid-row: 2; } #title .t-sub { grid-row: 3; } #title .t-keys { grid-row: 4; } #title .t-foot { grid-row: 5; } #title .t-right { grid-area: 1 / 2 / span 5; align-self: end; } #title .t-keys { justify-content: start; align-content: start; min-height: 265px; } #title .t-foot { max-width: 120ch; }
+  #title h1 { font-size: clamp(64px, min(13.5vw, (100vh - 610px) / 1.64), 210px); }
+}
+@media (min-width: 901px) and (min-height: 561px) and (pointer: fine) { #title .t-keys:empty { display: grid; } }          /* keeps its place until it is filled in */
+@media (hover: none) and (pointer: coarse) { #title .t-keys { display: none; } }
 .t-foot { font-size: 13px; color: var(--dim); margin: 18px 0 0; max-width: 80ch; }
 
 #end, #pause { align-items: center; justify-content: center; background: rgba(8, 10, 20, .8); backdrop-filter: blur(6px); padding: 16px; }
@@ -565,7 +577,7 @@ body.touch #job { bottom: 14px; width: min(520px, calc((100vw - 520px) / var(--h
 body.touch #dialog { bottom: 8px; } body.touch #talk { bottom: 8px; }
 @media (max-height: 560px) {
   #title { flex-direction: row; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; overflow-y: auto; padding: 12px 18px; }
-  #title h1 { font-size: clamp(40px, 22vh, 110px); } .t-sub, .t-foot, .t-top, #title .t-keys { display: none; }
+  #title h1 { font-size: clamp(40px, 22vh, 110px); position: sticky; bottom: 0; } .t-sub, .t-foot, .t-top, #title .t-keys { display: none; }
   .t-row { flex: 1 1 320px; justify-content: flex-end; } .t-right { gap: 6px; } .s-main { padding: 3px 10px 4px; } #start { padding: 9px 20px 10px; font-size: 22px; }
 }
 @media (orientation: portrait) and (max-width: 700px) { body.touch #rotate { display: flex; position: fixed; inset: 0; z-index: 99; background: rgba(8, 10, 20, .94); align-items: center; justify-content: center; font-family: var(--f-u); font-size: 26px; font-weight: 700; text-align: center; padding: 24px; } }
@@ -927,7 +939,7 @@ body.touch #meter .lab { justify-content: flex-start; line-height: 1.1; } body.t
 </style>
 </head>
 <body>
-<canvas id="gl"></canvas>
+<canvas id="gl" class="vor"></canvas>
 <div id="fx"></div>
 <div id="flash"></div>
 <div id="hitfx"></div>
@@ -1097,7 +1109,7 @@ body.touch #meter .lab { justify-content: flex-start; line-height: 1.1; } body.t
   <div id="padcur" hidden></div>
 </div>
 
-<div id="title" class="screen">
+<div id="title" class="screen laedt">
   <div class="t-top"><span>Gugsa Empire Inc. präsentiert</span><span>Online-Version · V3.3 · Ab 18 · Satire</span></div>
   <h1><span>Schnee</span><span>treiben</span></h1>
   <p class="t-sub">Nachtschicht im Prenzlauer Berg. Du fährst Taxi. Offiziell.</p>
@@ -1108,7 +1120,7 @@ body.touch #meter .lab { justify-content: flex-start; line-height: 1.1; } body.t
       <p id="t-cloud" hidden></p>
       <button type="button" id="t-top" hidden aria-label="Bestenliste öffnen"><span class="tt-h">Bestenliste · Respekt</span><ol id="t-top-l"></ol></button>
       <div id="t-day" hidden></div>
-      <button type="button" id="start" disabled><span id="start-l">Die Stadt wird gebaut …</span><kbd data-fix="ok">Enter</kbd></button>
+      <button type="button" id="start" disabled><i id="l-voll" aria-hidden="true"></i><span id="start-l">Das Spiel wird geladen …</span><kbd data-fix="ok">Enter</kbd></button>
       <p id="start-why" hidden></p>
       <div class="t-small"><button type="button" id="t-garage" hidden>Garage</button><button type="button" id="t-career" hidden>Karriere</button><button type="button" id="t-help">So funktioniert’s</button><button type="button" id="t-opts">Einstellungen</button><button type="button" id="t-sound">Ton &amp; Musik</button><button type="button" id="t-rek">Rekordnacht</button><button type="button" id="t-rvk">Mit Freunden</button><button type="button" id="t-race">Rennen</button><button type="button" id="t-lb" hidden>Bestenliste</button><button type="button" id="start-admin" hidden>Admin-Modus</button></div>
     </div>
@@ -2814,7 +2826,6 @@ function buildBlocks() {
   }
   MUTE = false;
   if (W.kb) kbCorner();
-  if (W.d.hs) buildHouses();
 }
 
 /* ---------- real houses (haeuser.json): one per house from Berlin's 3D city model (LoD2, © Geoportal Berlin, dl-de/zero-2.0), outline from the
@@ -5641,7 +5652,8 @@ function deckCops(dt) {
     const ns = nearestSeg(_dk2.x, _dk2.y, true, 3); if (!ns) continue; c.kill(); c.spawn(ns.seg, 1, 'sw'); c.x = _dk2.x; c.y = _dk2.y; c.a = _dk2.a + (d > 0 ? Math.PI : 0); c.deck = true; c.ds = s; c.dlat = 0; c.da = _dk2.a; c.z = W.viaH(s); c.zs = 0; c.mode = 'chase'; c.civ = false; c.near = hyp(c.x - PL.x, c.y - PL.y); return;
   }
 }
-function buildWorld() {
+/* the city in steps: before each it says how long that one usually takes (in hundredths) and what to write under the bar. The order is fixed, the chance of the world hangs on it */
+function* worldSteps() {
   mkTextures(); mkMaterials();
   for (const k of ['base', 'grass', 'walk', 'asph', 'cob', 'isl', 'osm', 'pk', 'opath']) GND[k] = new GB(true);
   for (const k of ['curb', 'flat', 'emis']) GND[k] = new GB(false); GND.mark = PHONE ? new GB(true, true) : new GB(false);
@@ -5659,8 +5671,8 @@ function buildWorld() {
   I.glow = new Inst(plane, MAT.glow, false); if (XMAS) I.fir = new Inst(firGeo(), MAT.crown, true);
   I.parked = new Inst(carGeo(9), MAT.car, true); for (const k of ['K', 'H', 'S', 'V']) I['parked' + k] = new Inst(carGeo('9' + k), MAT.car, true);
   for (const k in I) I[k].S = SQSIZE[k] || (SPAR && SQSMALL.test(k) ? CH / 2 : CH);
-  initTerrain(); initDurch(); buildRail(); BA.zu = BA.on; buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); if (W.via) hoKreuzung(); kiezMarks(); buildCity(); if (BA.on) baRaeder(); if (W.d.kd) { kdStreet(); NAH.on = SPAR; strBau(); NAH.on = false; spielplaetze(); kollwitzSchilder(); if (W.kb) kuHof(); thaelmannPark(); } buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
-  terrMeshes(); BA.zu = false; if (BA.on) { for (const k in GND) if (k !== 'flat' && k !== 'emis') baSchnitt(GND[k]); const g = GND.grass, q = BA.hang; for (const k of ['p', 'c', 'u']) { const o = g[k], n = q[k]; for (let i = 0; i < n.length; i++) o.push(n[i]); } BA.hang = BA.dr = null; }
+  yield [5, 'Straßen werden gezogen …']; initTerrain(); initDurch(); buildRail(); BA.zu = BA.on; buildStreets(); furnish(); buildAreas(); yield [4, 'Häuser werden gebaut …']; buildBlocks(); yield [19]; if (W.d.hs) buildHouses(); yield [3]; buildLandmarks(); buildViaduct(); imbiss(); if (W.via) hoKreuzung(); kiezMarks(); yield [11, 'Bäume und Laternen kommen dazu …']; buildCity(); yield [13]; if (BA.on) baRaeder(); if (W.d.kd) { kdStreet(); NAH.on = SPAR; strBau(); NAH.on = false; spielplaetze(); kollwitzSchilder(); if (W.kb) kuHof(); thaelmannPark(); } buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
+  yield [21, 'Letzte Handgriffe …']; terrMeshes(); BA.zu = false; if (BA.on) { for (const k in GND) if (k !== 'flat' && k !== 'emis') baSchnitt(GND[k]); const g = GND.grass, q = BA.hang; for (const k of ['p', 'c', 'u']) { const o = g[k], n = q[k]; for (let i = 0; i < n.length; i++) o.push(n[i]); } BA.hang = BA.dr = null; }
   for (const k in GND) gefFein(GND[k], k === 'base' ? .09 : k === 'grass' ? .025 : .015);
   for (const k in GND) if (k !== 'mark' && k !== 'cob') GND[k].u = null;          // no pictures on the ground but the setts, so no place in one
   for (const k of ['walk', 'flat']) for (const a of ['p', 'c']) { const o = GND.base[a], n = GND[k][a]; for (let i = 0; i < n.length; i++) o.push(n[i]); GND[k][a] = []; }          // the same paint: one mesh with the ground
@@ -5668,10 +5680,10 @@ function buildWorld() {
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); snowify(GND.pk, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.pk, MAT.pk, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
   add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true, PHONE ? -5 : 0); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
-  for (const [kind, mat] of [['hoch', MAT.via], ['gleis', MAT.gleis], ['nah', MAT.roof], ['wall', MAT.wall], ['fas', MAT.fas], ['roof', MAT.roof], ['plain', MAT.roof], ['licht', MAT.licht], ['laden', MAT.laden]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
+  yield [4]; for (const [kind, mat] of [['hoch', MAT.via], ['gleis', MAT.gleis], ['nah', MAT.roof], ['wall', MAT.wall], ['fas', MAT.fas], ['roof', MAT.roof], ['plain', MAT.roof], ['licht', MAT.licht], ['laden', MAT.laden]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
     if (!gb.p.length) continue; const m = new THREE.Mesh(gb.build(), mat), c = m.geometry.boundingSphere.center; m.receiveShadow = kind !== 'licht' && kind !== 'laden'; m.castShadow = m.receiveShadow && kind !== 'nah'; sqAdd(m, c.x, -c.z, CGS[kind] || CH, (kind === 'nah' || (SPAR && kind === 'hoch')) && { m, min: 0, max: 340 });
   }
-  for (const k in I) { I[k].small = k[0] === 'p' && !/^p(arked|litfass|schirm)/.test(k); I[k].build(SPAR ? /^parked/.test(k) ? LOD.near : LODMAX[k] || (k[0] === 'p' ? 190 : 0) : 0); }
+  yield [2]; for (const k in I) { I[k].small = k[0] === 'p' && !/^p(arked|litfass|schirm)/.test(k); I[k].build(SPAR ? /^parked/.test(k) ? LOD.near : LODMAX[k] || (k[0] === 'p' ? 190 : 0) : 0); }
   if (SPAR) { farCars(); shadowCars(); } bakeStill();
   W.instCount = Object.keys(I).map(k => k + ':' + I[k].n).join(' ');
   signalMeshes();
@@ -8931,12 +8943,14 @@ function renderTitle() {
   $('start-l').textContent = P.tut === 0 ? 'Erste Nacht starten' : P.tut === 1 ? (Object.keys(P.g.owned).length ? 'Weiter in Rudis Garage' : 'Weiter: erstes Auto kaufen') : 'Nacht ' + (P.night + 1) + ' starten';
   $('t-garage').hidden = P.tut < 2; careerTitle();
 }
+/* the ride along the U2 behind the title starts where the line comes out of the ground. The camera is put there, it must not fly there first */
+function titleRide() { G.titleS = 0; G.titleV = -.25; const v = W.via; if (!v) return; const o = v.at(0, 1, 0, {}); PL.x = CAM.x = o.x; PL.y = CAM.y = o.y; }
 function toTitle() {
   titleTop();
   chaseOff(); lootOff(); $('atk-warn').hidden = true;
   coopEnd();
   rmQuit(); if (G.admin || G.rek || G.rm0 || G.rvk || !P) { G.admin = false; G.rek = false; G.rm0 = false; if (G.rvk) rvkOff(); useSlot(SLOT); }
-  G.mode = 'title'; G.live = false; G.titleS = 200; $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle(); CL.told = false; cloudSync();
+  G.mode = 'title'; G.live = false; titleRide(); $('title').hidden = false; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('garage').hidden = true; if (PLG) PLG.visible = false; setTask(''); talkClear(); renderTitle(); CL.told = false; cloudSync();
   if (CAM.mode !== 2) setCam(2, true);
 }
 function startSlot() { if (P.tut === 1) { loadP(); openGarage(null, 'intro'); } else startShift(false); }
@@ -9189,7 +9203,7 @@ function initInput() {
     if (G.mode === 'los') { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); LOS.cur && LOS.cur.done ? closeLos() : revealLos(); } else if (e.code === 'Escape') closeLos(); return; }
     if (G.mode === 'garage') { if (e.code === 'Escape' || (e.code === 'KeyB' && G.admin && !a)) closeGarage(); return; }
     if (G.mode === 'dialog') { if (e.code.startsWith('Digit') || e.code.startsWith('Numpad')) choose(+e.code.slice(-1) - 1); else if (e.code === 'Escape') closeDialog(); return; }
-    if (G.mode === 'title') { if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (window.READY === -1) location.reload(); else startSlot(); } return; }
+    if (G.mode === 'title') { if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (window.READY === -1) location.reload(); else if (window.READY) startSlot(); } return; }
     if (G.mode === 'end') { if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') nextNight(); return; }
     if (e.code === 'Escape') { if (G.mode === 'map') toggleMap(); else setPause(G.mode === 'play'); return; }
     if (e.code === 'Backquote' || e.code === 'IntlBackslash' || e.key === '^') { if (G.admin) { ADM.open = !ADM.open; renderAdmin(); } return; }
@@ -10060,8 +10074,7 @@ function initGame() {
   initBiz(mk); initStory(mk);
   initInput(); refreshHints(); kiezInit(); revInit();
   setTimeout(xmasAsk, 900);
-  G.mode = 'title'; G.titleS = 200; PL.x = W.via ? W.via.p[0][0] : 0; PL.y = W.via ? W.via.p[0][1] : 0; CAM.x = PL.x; CAM.y = PL.y;
-  $('start').disabled = false; renderTitle();
+  G.mode = 'title'; PL.x = PL.y = CAM.x = CAM.y = 0; titleRide();
 }
 let _last = 0, _fpsT = 0, _fpsN = 0, _q = 2, _lm = '';
 let _rsz = '';
@@ -10216,7 +10229,7 @@ function frame(now) {
     if (_fpsT > 4 && !SPAR) { const fps = _fpsN / _fpsT; _fpsT = 0; _fpsN = 0; if (fps < 31 && _q === 2) { _q = 1; renderer.setPixelRatio(1); resize(); } else if (fps < 27 && _q === 1) { _q = 0; shadowsOn(false); } }
   } else if (G.mode === 'title') {
     G.t += dt;
-    if (W.via) { G.titleS += dt * 9; if (G.titleS > W.via.len - 150) G.titleS = 150; const o = W.via.at(G.titleS, 1, 0, {}); PL.x = o.x; PL.y = o.y; }
+    if (W.via) { if (!LADE.n) G.titleV = Math.min(1, G.titleV + dt / 1.5); G.titleS += dt * 9 * Math.max(0, G.titleV); if (G.titleS > W.via.len - 150) titleRide(); const o = W.via.at(G.titleS, 1, 0, {}); PL.x = o.x; PL.y = o.y; }
     stepWorld(dt, false); updCamera(dt, PL.x, PL.y, true);
   } else if (G.mode === 'garage') { G.t += dt; if (DG.on) dgFrame(dt); else garageFrame(dt); radioTick(); } else if (G.mode === 'map') { drawBig(); radioTick(); } else if (G.mode === 'dialog' || G.mode === 'los' || G.mode === 'talk' || G.mode === 'info' || G.mode === 'gift') radioTick();
   if (G.mode !== 'play' && G.mode !== 'title' && G.cs && !$('hud').hidden) hud();          // money, goods, Mate: what you buy in a shop window shows at once, not only after closing it
@@ -10227,29 +10240,66 @@ function frame(now) {
   if (SNOW.pts && G.mode !== 'garage') snowTick(dt);
   const still = SPAR && G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'garage';
   if (still && _rm === G.mode) return; _rm = still ? G.mode : '';
-  shadowBeat(); coopRender(); if (SPAR) paceTick(gap, performance.now() - t0);
+  shadowBeat(); coopRender(); if (LADE.n > 0 && !--LADE.n) $('gl').classList.remove('vor'); if (SPAR) paceTick(gap, performance.now() - t0);
 }
 let _rm = '';
+/* ---------- the loading bar. First third: the bytes of the five data files as they arrive. The rest: the steps of building the city, each as long as it takes
+   on average. The bar is the start button itself. Between two steps the page gets a moment to draw; during a step nothing can be drawn by hand, so the bar glides towards the end of the step by a CSS
+   transition, which the browser runs on its own */
+const LADE = { soll: [2.19, 3.49, 1.01, .15, .33], ist: [0, 0, 0, 0, 0], p: 0, t: 0, ms: 0, est: 0, n: -1 };          // megabytes unpacked: map, haeuser, kiez, bahn, strasse. Only for the bar, need not be exact
+function ladeBis(p, sec, txt) {
+  LADE.p = p = Math.max(LADE.p, p); const b = $('l-voll'); b.style.transition = 'transform ' + sec.toFixed(2) + 's ' + (sec > .3 ? 'cubic-bezier(.3, .5, .6, 1)' : 'linear'); b.style.transform = 'translateX(' + (p * 100 - 100).toFixed(1) + '%)';
+  if (txt) $('start-l').textContent = txt;
+}
+function ladeJson(r, i) {
+  const L = LADE; let got = 0; const auf = () => { let a = 0, b = 0; for (let k = 0; k < 5; k++) { a += L.ist[k]; b += L.soll[k]; } ladeBis(.33 * a / b, .2, 'Die Karte wird geladen …'); };
+  if (!r.body || !r.body.getReader || !window.ReadableStream) return r.json().then(j => { L.ist[i] = L.soll[i]; auf(); return j; });
+  const q = r.body.getReader();
+  return new Response(new ReadableStream({ pull: c => q.read().then(({ done, value }) => { if (done) { L.ist[i] = L.soll[i]; auf(); c.close(); return; } got += value.length / 1e6; L.ist[i] = Math.min(got, L.soll[i] * .99); auf(); c.enqueue(value); }) })).json();
+}
+/* let the browser draw once. In a hidden tab it never draws, so do not wait for that */
+const ladeBild = () => new Promise(ok => { let n = 0; const f = () => { if (!n++) ok(); }; requestAnimationFrame(() => setTimeout(f)); setTimeout(f, 120); });
+/* before a step that usually takes w (hundredths of the whole building time) */
+async function ladeSchritt(w, txt) {
+  const L = LADE, now = performance.now(); if (L.t) { L.ms += now - L.t; L.est += L.w; } const je = L.est ? L.ms / L.est : 40;          // how long a hundredth takes on this device, learned on the way
+  L.w = w; L.auf = (L.auf || 0) + w; ladeBis(.33 + .67 * Math.min(1, L.auf / 100), Math.max(.15, w * je / 1000), txt); await ladeBild(); L.t = performance.now();
+}
+/* the whole title screen as it will look at the end, from what is saved on this device, before the city is built: so nothing has to move later */
+function ladeMenue() {
+  try {
+    let sl = 1; try { sl = clamp(+localStorage.getItem('schneetreiben-slot') || 1, 1, 3); } catch (e) { } const l = $('start-l').textContent; useSlot(sl); bindBuild(); refreshHints(); renderTitle(); $('start-l').textContent = l;
+    $('t-lb').hidden = !cloudOn(); cloudShow(); if (cloudOn()) { const el = $('t-top'); $('t-top-l').innerHTML = '<li><b>…</b></li>'.repeat(3); el.style.visibility = 'hidden'; el.hidden = false; titleTop(true); }          // the leaderboard keeps its place while it is on its way
+  } catch (e) { console.error(e); }
+  for (const e of document.querySelectorAll('.t-right > :not(#start)')) e.inert = true; $('title').classList.add('da');
+}
+/* the bar is full: the menu wakes up. The city shows once three pictures of it are drawn (LADE.n, counted in frame()), and only then the camera starts to move */
+function ladeWach() { for (const e of document.querySelectorAll('.t-right > :not(#start)')) e.inert = false; $('title').classList.remove('laedt'); }
+function ladeFertig() { ladeWach(); $('start').disabled = false; renderTitle(); LADE.n = 3; setTimeout(() => { if (LADE.n > 0 && !document.hidden) { LADE.n = 0; $('gl').classList.remove('vor'); } }, 3000); }
 /* the map is 2 MB: on a shaky phone connection it gets two more tries (fresh, past every cache) before giving up */
 function loadMap(n) {
   return fetch(n ? '../map.json?neu=' + Date.now() : '../map.json', n ? { cache: 'no-store' } : undefined)
-    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return ladeJson(r, 0); })
     .catch(e => n < 2 ? new Promise(ok => setTimeout(ok, 1200 * (n + 1))).then(() => loadMap(n + 1)) : Promise.reject(e));
 }
 /* if it fails anyway: say which part went wrong and why, and let the big button reload (a home screen app has no reload button) */
 function bootFail(txt, e) {
-  console.error(e); window.READY = -1;
+  console.error(e); window.READY = -1; ladeWach();
   $('start-l').textContent = txt; const b = $('start'); b.disabled = false; b.onclick = () => location.reload();
   const fr = String(e && e.stack || '').split('\n').map(l => l.match(/^\s*(?:at\s+)?(?:([\w$.<> ]+?)\s*[@(])?\s*(\S+?):(\d+):\d+\)?\s*$/)).filter(m => m && !/cdnjs|three/.test(m[2]))[0] || [], fn = fr[1], ln = fr[3];          // the first place in the game's own code
   const w = $('start-why'); w.textContent = 'Grund: ' + String(e && e.message || e).slice(0, 140) + (fn || ln ? ' (' + [fn, ln && 'Zeile ' + ln].filter(Boolean).join(', ') + ')' : ''); w.hidden = false;
 }
 /* the real houses come in their own file; if it does not arrive, the city is built from the old blocks as before */
-function loadHouses() { return fetch('../haeuser.json').then(r => r.ok ? r.json() : null).catch(() => null); }
-function loadKiez() { return fetch('../kiez.json').then(r => r.ok ? r.json() : null).catch(() => null); }          // trees by species, doors, lamps, street furniture; without it the city looks as before
-function loadBahn() { return fetch('../bahn.json').then(r => r.ok ? r.json() : null).catch(() => null); }          // the Ringbahn as it really runs; without it the old straight ditch
+function loadHouses() { return fetch('../haeuser.json').then(r => r.ok ? ladeJson(r, 1) : null).catch(() => null); }
+function loadKiez() { return fetch('../kiez.json').then(r => r.ok ? ladeJson(r, 2) : null).catch(() => null); }          // trees by species, doors, lamps, street furniture; without it the city looks as before
+function loadBahn() { return fetch('../bahn.json').then(r => r.ok ? ladeJson(r, 3) : null).catch(() => null); }          // the Ringbahn as it really runs; without it the old straight ditch
 function boot() {
-  Promise.all([loadMap(0), loadHouses(), loadKiez(), loadBahn(), loadStrasse()]).then(([d, hs, kd, ba, sr]) => { if (ba && ba.st) d.ba = ba; if (sr && sr.vz) d.str = sr; if (Array.isArray(hs) && hs.length) d.hs = hs; if (kd && kd.ta) d.kd = kd; egLaden(d); return d; }).then(d => {
-    try { prepData(d); initScene($('gl')); buildWorld(); initGame(); try { warmUp(); } catch (e) { console.error(e); } } catch (e) { bootFail('Das Spiel konnte nicht starten. Hier tippen zum Neuladen.', e); return; }
+  Promise.resolve().then(ladeMenue);          // after the whole script has run
+  Promise.all([loadMap(0), loadHouses(), loadKiez(), loadBahn(), loadStrasse()]).then(([d, hs, kd, ba, sr]) => { if (ba && ba.st) d.ba = ba; if (sr && sr.vz) d.str = sr; if (Array.isArray(hs) && hs.length) d.hs = hs; if (kd && kd.ta) d.kd = kd; egLaden(d); return d; }).then(async d => {
+    try {
+      await ladeSchritt(2, 'Die Stadt wird gebaut …'); prepData(d); initScene($('gl')); for (const [w, t] of worldSteps()) await ladeSchritt(w, t);
+      await ladeSchritt(1, 'Autos und Leute kommen dazu …'); initGame(); await ladeSchritt(14, 'Gleich geht’s los …'); try { warmUp(); } catch (e) { console.error(e); }
+    } catch (e) { bootFail('Das Spiel konnte nicht starten. Hier tippen zum Neuladen.', e); return; }
+    ladeFertig();
     requestAnimationFrame(frame); window.READY = 1; netBoot(); { const rc = new URLSearchParams(location.search).get('runde'); if (rc) rvkMenu(rc); }
   }, e => bootFail('Die Karte kam nicht an (Internet?). Hier tippen zum Neuladen.', e));
 }
@@ -10909,13 +10959,13 @@ function closeLb() { $('lb').hidden = true; }
 let TOPT = 0;
 async function titleTop(force) {
   if (!cloudOn() || (!force && Date.now() - TOPT < 60000)) return; TOPT = Date.now();
-  const r = await cloudCall('schnee_top', { p_by: 'xp' }), el = $('t-top'), L = $('t-top-l');
+  const r = await cloudCall('schnee_top', { p_by: 'xp' }), el = $('t-top'), L = $('t-top-l'); el.style.visibility = '';
   if (!Array.isArray(r) || !r.length) { el.hidden = true; return; }
   L.textContent = ''; r.slice(0, 3).forEach((e, i) => { const li = document.createElement('li'), a = document.createElement('i'), b = document.createElement('b'), v = document.createElement('span'); a.textContent = i + 1; b.textContent = String(e.name || '?'); v.textContent = Math.round(e.xp).toLocaleString('de-DE'); if (CL.name && String(e.name).toLowerCase() === CL.name.toLowerCase()) li.className = 'me'; li.append(a, b, v); L.append(li); });
   el.hidden = false;
 }
 function cloudInit() {
-  $('t-lb').hidden = !cloudOn(); $('t-lb').onclick = openLb; $('t-top').onclick = () => { LB_BY = 'xp'; openLb(); }; titleTop(true); $('lb-close').onclick = closeLb;
+  $('t-lb').hidden = !cloudOn(); $('t-lb').onclick = openLb; $('t-top').onclick = () => { LB_BY = 'xp'; openLb(); }; titleTop(); $('lb-close').onclick = closeLb;
   for (const b of document.querySelectorAll('.lb-tabs button')) b.onclick = () => { LB_BY = b.dataset.by; openLb(); };
   if (!cloudOn()) { cloudShow(); return; }
   $('cl-login').onclick = () => cloudLogin($('cl-name').value, $('cl-pin').value, false);
@@ -13227,7 +13277,7 @@ function cityMall() {
 /* ---------- the street as the city's survey has it (strasse.json, see werkzeug/strasse): traffic signs where they really stand, house numbers beside the doors,
    the stops with their H, public toilets, ping-pong tables, fountains. All signs share one picture and one unlit material, one mesh per square; nothing here uses
    the city's random numbers. Without the file the street stays as it was ---------- */
-function loadStrasse() { return fetch('../strasse.json').then(r => r.ok ? r.json() : null).catch(() => null); }
+function loadStrasse() { return fetch('../strasse.json').then(r => r.ok ? ladeJson(r, 4) : null).catch(() => null); }
 /* the picture, laid out for 1024 x 1024: signs in fields of 96, small plates 96 x 48, figures black on white, then the lines, names and displays of the stops */
 const STA = { G: '0123456789abcdefghijklmnopqrstuvwxyz', sign: k => k < 40 ? [k % 10 * 96, (k / 10 | 0) * 96, 96, 96] : [(k - 40) % 10 * 96, 384 + ((k - 40) / 10 | 0) * 48, 96, 48], glyph: i => [i * 28, 480, 28, 48], line: i => [i * 60, 528, 60, 28], text: i => [i % 4 * 256, 556 + (i / 4 | 0) * 28, 256, 28], weiss: [1000, 1000, 8, 8] };
 const STL = { rot: '#c1121c', blau: '#0f5aa8', gelb: '#f7b500', dk: '#14151a', gruen: '#00713c' };
