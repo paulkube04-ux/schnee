@@ -1,0 +1,4 @@
+#!/bin/bash
+# lint.sh datei.html …     Schreibfehler und Variablen, die benutzt werden, bevor es sie gibt (das hat Safari schon einmal zum Absturz gebracht)
+H="$(cd "$(dirname "$0")" && pwd)"; D="$HOME/.cache/schnee/lint"; mkdir -p "$D"; [ -d "$D/node_modules/eslint" ] || (cd "$D" && npm init -y >/dev/null 2>&1; npm install eslint@8 >/dev/null 2>&1); cp "$H/eslint.json" "$D/.eslintrc.json"; S=0
+for f in "$@"; do node -e 'const s = require("fs").readFileSync(process.argv[1], "utf8"), m = [...s.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(x => x[1]); require("fs").writeFileSync(process.argv[2], m.sort((a, b) => b.length - a.length)[0]);' "$f" "$D/main.js"; if node --check "$D/main.js" && (cd "$D" && npx eslint --no-eslintrc -c .eslintrc.json main.js | tail -15; exit "${PIPESTATUS[0]}"); then echo "ok: $f"; else echo "FEHLER: $f"; S=1; fi; done; exit $S
