@@ -9,7 +9,7 @@ with contextlib.redirect_stdout(io.StringIO()): exec(q[:q.index('# ---- 1.')], P
 FR = PZ['FR']; D = json.load(open(H + '/erdgeschoss.json')); M = json.load(open(R + '/map.json'))['shops']; S = json.load(open(R + '/strasse.json'))
 AB = string.ascii_uppercase + string.ascii_lowercase
 LADEN = 'spaeti bar kneipe cafe baecker friseur doener imbiss rest asia pizza blumen buch mode apotheke rad praxis moebel galerie gemuese wein handy schmuck wasch tattoo eis spiel theater super cafe2 friseur2 mode2'.split()
-AUCH = {'bio': 'gemuese', 'burger': 'imbiss', 'cannabis': 'praxis', 'computer': 'handy', 'druck': 'galerie', 'geschenk': 'galerie', 'kino': 'theater', 'papier': 'buch', 'laden': 'mode2'}      # Arten ohne eigenes Schaufensterbild
+AUCH = {'bio': 'gemuese', 'burger': 'imbiss', 'cannabis': 'praxis', 'computer': 'handy', 'druck': 'galerie', 'geschenk': 'galerie', 'kino': 'theater', 'papier': 'buch', 'laden': 'praxis'}      # Arten ohne eigenes Schaufensterbild
 ART = {'spaeti': 'v', 'bar': 'b', 'kneipe': 'b', 'cafe': 'c', 'eis': 'c', 'baecker': 'k', 'doener': 'd', 'imbiss': 'd', 'rest': 'r', 'asia': 'r', 'pizza': 'r', 'apotheke': 'a', 'super': 'm', 'theater': 't', 'moebel': 'h'}      # Kennbuchstabe in map.json, sonst s
 LICHT = [('rot', 1), ('orange', 2), ('Lampions', 1), ('rosa', 4), ('blau', 5), ('grün', 3), ('violett', 4), ('kalt', 5), ('kette', 6), ('Glühbirnen', 6)]
 DINGE = [('Schaltkasten', 1), ('blauer Kasten', 1), ('Parkautomat', 2), ('ügel', 3), ('uegel', 3), ('Mülleimer', 4), ('Poller', 5), ('Infosäule', 6), ('Ladesäule', 6)]

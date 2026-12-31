@@ -3176,7 +3176,7 @@ function buildHouses() {
         if (D && len > 5 && hsh(mx * .7, my * 1.3) < .22) {                 // a chimney now and then, standing on the slope
           const cx = mx + inx * D * .55, cy = my + iny * D * .55; if (pip(rings[0], cx, cy)) I.box.add(cx, cy, hAt(cx, cy) - .5, ang, 1, 1.65, 1, 0xd2cbbd);
         }
-        if (street && E > 6 && hsh(mx * 1.9, my * .3) < .11 && inBox(mx - inx * 4, my - iny * 4)) {          // a neon sign hung out over the shop
+        if (street && !eg && E > 6 && hsh(mx * 1.9, my * .3) < .11 && inBox(mx - inx * 4, my - iny * 4)) {          // a neon sign hung out over the shop
           const nc = NEON[(hsh(my, mx) * NEON.length) | 0]; I.ebox.add(mx - inx * .7, my - iny * .7, 3.6, ang + Math.PI / 2, 1.3, .6, .22, nc);
           _col.set(nc).multiplyScalar(.42); I.glow.add(mx - inx * 3.2, my - iny * 3.2, .36, 0, 17, 1, 17, _col.getHex());
         }
@@ -12132,6 +12132,9 @@ function egWand(ax, ay, bx, by, inx, iny) {
   let l = hyp(bx - ax, by - ay), tx = (bx - ax) / l, ty = (by - ay) / l; if (tx * iny - ty * inx < 0) { [ax, ay] = [bx, by]; tx = -tx; ty = -ty; } const z = terrH(ax, ay), fb = cgb('fas', ax + tx * l / 2, ay + ty * l / 2, true), li = 40 + lampAt(ax + tx * l / 2 - inx * 2.5, ay + ty * l / 2 - iny * 2.5) * 150, U = [.02, (3 * 8 + 3.4) / FASROW], g = cgb('plain', ax + tx * l / 2, ay + ty * l / 2), ang = Math.atan2(ty, tx);
   const at = (al, o) => [ax + tx * al - inx * o, ay + ty * al - iny * o];
   return { l, z, g, ang, at, q(a, b, h0, h1, o, c, o1) { const p = at(a, o), q = at(b, o), r = at(b, o1 === undefined ? o : o1), s = at(a, o1 === undefined ? o : o1); fb.quad(p[0], p[1], z + h0, q[0], q[1], z + h0, r[0], r[1], z + h1, s[0], s[1], z + h1, c, [U[0], U[1], U[0] + .004, U[1], U[0] + .004, U[1] + .001, U[0], U[1] + .001], 200, 200, 200, 1, li, li); },
+    // a sill or a step against the wall: front and top, the ends only where one sees them
+    sims(a, b, h, hh, t, c, enden) { const p = at(a, t), q = at(b, t), r = at(b, 0), s = at(a, 0), u = z + h, v = u + hh; g.quad(p[0], p[1], u, q[0], q[1], u, q[0], q[1], v, p[0], p[1], v, c); g.quad(p[0], p[1], v, q[0], q[1], v, r[0], r[1], v, s[0], s[1], v, c);
+      if (enden) { g.quad(s[0], s[1], u, p[0], p[1], u, p[0], p[1], v, s[0], s[1], v, c); g.quad(q[0], q[1], u, r[0], r[1], u, r[0], r[1], v, q[0], q[1], v, c); } },
     box(al, o, h, w, t, hh, c, k) { const p = at(al, o); (k || g).box(p[0], p[1], z + h, w, t, hh, ang, c); } };
 }
 /* plaster and stone: in the mesh of the house fronts, so that the street lamps light it like the wall around it */
@@ -12147,11 +12150,11 @@ function egMauer(gb, h, ax, ay, bx, by, inx, iny, gf, w) {
   let x = 0; const g2 = Object.assign({}, w, { cg: cw, cw }); for (const [a, b] of frei) { if (a > x) voll(x, a, 0, gf); const p = F.at(a, 0), q = F.at(b, 0); fasWall(gb, p[0], p[1], q[0], q[1], 0, 1, 0, gf, Object.assign({}, g2, { rows: [w.rows[0]], u1: w.u0 + Math.max(1, Math.round((b - a) / 3)) })); x = b; } if (x < F.l) voll(x, F.l, 0, gf);
   const zu = sp.filter(q => !fe.some(f => f[1] === q[0] && f[2] === q[1]) && !T.some(f => f[0] === 10 && f[1] - f[2] / 2 === q[0])), soc = h[4] < 0 ? null : C(h[4]), luecke = f => { let e = 0; for (const [a, b] of zu.concat([[F.l, F.l]])) { if (a - e > .15) f(e, a); e = Math.max(e, b); } };
   if (soc && h[5] > .05) luecke((a, b) => P(a, b, 0, h[5], .05, soc));
-  if (h[3]) for (let z = Math.max(h[5], .2) + .5; z < gf - .3; z += h[3] === 1 ? .62 : .42) luecke((a, b) => P(a, b, z, z + .035, .012, shade(cw, .72)));          // the joints of rusticated plaster
+  if (h[3]) for (let z = Math.max(h[5], .2) + .5; z < gf - .3; z += (h[3] === 1 ? .62 : .42) * (SPAR ? 1.4 : 1)) luecke((a, b) => P(a, b, z, z + .035, .012, shade(cw, .72)));          // the joints of rusticated plaster
   // windows: those of the storey above, set at the height the photo shows
   for (const t of fe) { const n = t[3], h0 = t[4] === 1 ? 1.35 : t[4] === 2 ? .35 : .85, h1 = Math.min(gf - .25, h0 + (t[4] === 2 ? 2.4 : 1.95)), ra = t[5] < 0 ? mix3(cw, [1, 1, 1], .3) : C(t[5]);
     for (let i = 0; i < n; i++) { let m = t[1] + (i + .5) * (t[2] - t[1]) / n; const b = Math.min(.62, (t[2] - t[1]) / n * .4), eng = zu.find(q => m + b + .4 > q[0] && m - b - .4 < q[1] && (m < q[0] || m > q[1])); if (eng) m = m < eng[0] ? Math.min(m, eng[0] - b - .4) : Math.max(m, eng[1] + b + .4); if (zu.some(q => m + b > q[0] && m - b < q[1])) continue; const an = hsh(m * 3 + F.at(0, 0)[0], i) < .4, gl = C(an ? 0xf2cf92 : 0x2b3242);
-      P(m - b - .1, m + b + .1, h0 - .1, h1 + .1, .03, ra); if (an) { const p = F.at(m, .03); I.ebox.add(p[0], p[1], h0, F.ang, b * 2, h1 - h0, .06, 0xe8c078); } else F.q(m - b, m + b, h0, h1, .062, gl); P(m - .04, m + .04, h0, h1, .075, ra); P(m - b, m + b, h0 + (h1 - h0) * .66, h0 + (h1 - h0) * .66 + .07, .075, ra); F.box(m, .1, h0 - .16, b * 2 + .3, .22, .08, ra); } }
+      P(m - b - .1, m + b + .1, h0 - .1, h1 + .1, .03, ra); if (an) { const p = F.at(m, .03); I.ebox.add(p[0], p[1], h0, F.ang, b * 2, h1 - h0, .06, 0xe8c078); } else F.q(m - b, m + b, h0, h1, .062, gl); P(m - .04, m + .04, h0, h1, .075, ra); if (!SPAR) P(m - b, m + b, h0 + (h1 - h0) * .66, h0 + (h1 - h0) * .66 + .07, .075, ra); F.sims(m - b - .15, m + b + .15, h0 - .16, .08, .21, ra); } }
   if (h[6]) luecke((a, b) => { if (b - a > .7 && hsh(a + h[0], b) < .6) egSpray(F, a, b, h[5] * .6); });
 }
 /* spray paint: a few slanting strokes in one or two colours, no letters */
@@ -12186,7 +12189,7 @@ function egTueren(gb, h, ax, ay, bx, by, inx, iny, gf, w, dl0) {
     if (t[0] !== 1 && t[0] !== 2) continue;
     const [art, m, b, f, z, k] = t, p = F.at(m, 0); if (dl0 && inDurch(p[0], p[1], b / 2 + .6, 2)) continue; const hw = b / 2, z0 = k * .15, H = Math.min(gf - .35, z0 + (art === 2 ? 3 : 2.75)), bo = z & 1, off = z & 2, c = C(f), dk = shade(c, .62), r = bo ? Math.min(hw, .9) : 0, Hs = H - r;
     P(m - hw - .16, m + hw + .16, 0, bo ? Hs : H + .16, .04, ra);
-    const bogen = (R, rh, o, c, putz) => { for (let i = 0; i < 4; i++) { const x0 = Math.cos(Math.PI * i / 8) * R, x1 = Math.cos(Math.PI * (i + 1) / 8) * R, y0 = Hs + Math.sin(Math.PI * i / 8) * rh, y1 = Hs + Math.sin(Math.PI * (i + 1) / 8) * rh; if (putz) { P(m - x0, m + x0, y0, y1, o, c, x0 - x1); continue; }
+    const bogen = (R, rh, o, c, putz) => { const N = SPAR ? 3 : 4, W = Math.PI / 2 / N; for (let i = 0; i < N; i++) { const x0 = Math.cos(W * i) * R, x1 = Math.cos(W * (i + 1)) * R, y0 = Hs + Math.sin(W * i) * rh, y1 = Hs + Math.sin(W * (i + 1)) * rh; if (putz) { P(m - x0, m + x0, y0, y1, o, c, x0 - x1); continue; }
       const a = F.at(m - x0, o), b = F.at(m + x0, o), d = F.at(m + x1, o), e = F.at(m - x1, o); F.g.quad(a[0], a[1], F.z + y0, b[0], b[1], F.z + y0, d[0], d[1], F.z + y1, e[0], e[1], F.z + y1, c); } };
     if (bo) bogen(hw + .16, r + .16, .04, ra, true); const licht = !off && hsh(p[0], p[1] + 2) < .7, ob = bo ? Hs : H - .5, gl = C(licht ? 0xf0c98a : 0x30343f);
     if (off) { F.q(m - hw, m + hw, 0, Hs, .06, C(0x14151b)); if (bo) bogen(hw, r, .06, C(0x14151b)); if (z & 8) { F.q(m - hw * .72, m + hw * .72, 0, Hs * .86, .07, c); F.q(m - .03, m + .03, 0, Hs * .86, .08, dk); F.q(m - hw * .72, m + hw * .72, Hs * .62, Hs * .65, .08, dk); } else F.q(m - hw * .55, m + hw * .55, 0, Hs * .62, .07, C(0x3a3630)); }          // an open passage: dark, with the light of the yard at its end
@@ -12196,7 +12199,7 @@ function egTueren(gb, h, ax, ay, bx, by, inx, iny, gf, w, dl0) {
       if (n > 1) F.q(m - .02, m + .02, z0, ob, .085, shade(c, .4));
     }
     if (z & 4) egSpray(F, m - hw, m + hw, z0 + .3);
-    for (let i = 0; i < k; i++) F.box(m, .12 + (k - i) * .14, i * .15, b + .3, (k - i) * .28, .15, C(0x8e9098));
+    for (let i = 0; i < k; i++) F.sims(m - hw - .15, m + hw + .15, i * .15, .15, .12 + (k - i) * .28, C(0x8e9098), 1);
   }
 }
 /* the throws of the dice shopReal makes for a shop, without drawing anything: [open, glow] */
@@ -12235,7 +12238,7 @@ function egFront(F, k, w, t, rc, open, st, lf, gitter, x, y) {
     for (let i = 0; i < n; i++) { const p = a + i * m + .07, r = a + (i + 1) * m - .07; if (gitter && !open) { F.q(p, r, .48, 2.62, .1, C(0x7c8088)); for (let j = 1; j < 5; j++) F.q(p, r, .48 + j * .43, .5 + j * .43, .11, C(0x565a62)); continue; } const h = i & 1, s = Math.min(1, m / 1.84), e = (h ? 204 : 14) + (1 - s) * 92; bild(p, r, .48, 2.62, .1, e, e + 184 * s, 17, 217); } };
   if (t < 0) { f(0, w); return; } const tw = Math.min(.55, w / 2), t0 = clamp(t, tw, w - tw), h = clamp(st, 0, 3) * .15; f(0, t0 - tw); f(t0 + tw, w);
   F.q(t0 - tw + .04, t0 + tw - .04, h, 2.62, .1, mix3(R, [1, 1, 1], .1)); bild(t0 - tw + .15, t0 + tw - .15, h + .62, 2.5, .12, 415, 497, 21, 196);
-  if (st > 0) for (let i = 0, n = Math.min(3, st); i < n; i++) F.box(t0, .1 + (n - i) * .14, i * .15, tw * 2 + .3, (n - i) * .28, .15, C(0x8e9098));
+  if (st > 0) for (let i = 0, n = Math.min(3, st); i < n; i++) F.sims(t0 - tw - .15, t0 + tw + .15, i * .15, .15, .1 + (n - i) * .28, C(0x8e9098), 1);
   if (st < 0) for (const s of [-1, 1]) F.box(t0 + s * (tw + .1), .6, 0, .05, .95, .95, C(0x24262c));          // down to the basement: the railing beside the stairs
 }
 /* tables, umbrellas, benches, boards, tubs, crates, rails with clothes. They stand by the wall or two metres off it, not in front of the door, and can be pushed over */
