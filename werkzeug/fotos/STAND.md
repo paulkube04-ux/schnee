@@ -2,19 +2,19 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**4813 von 5177 Straßenfronten angesehen, davon 4179 sicher nach Foto und 634 geschätzt. Gebaut: 4813.**
-Kacheln: 159, davon 135 gebaut, 14 offen, 10 angefangen.
+**4937 von 5177 Straßenfronten angesehen, davon 4273 sicher nach Foto und 664 geschätzt. Gebaut: 4937.**
+Kacheln: 159, davon 147 gebaut, 8 offen, 4 angefangen.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
 | --- | --- | ---: | ---: | ---: | --- |
 | -6/+6 | Bornholmer Straße | 2 | 2 | 2 | gebaut |
 | -4/+6 | Bornholmer Straße, Aalesunder Straße, Nordkapstraße | 10 | 10 | 10 | gebaut |
 | -3/+6 | Bornholmer Straße, Gotlandstraße, Tegnerstraße | 11 | 11 | 11 | gebaut |
-| -2/+6 | Schönhauser Allee, Berliner Straße | 5 | 3 | 3 | angefangen |
-| -1/+6 | Schonensche Straße, Trelleborger Straße | 23 | 0 | 0 | offen |
-| +0/+6 | Schonensche Straße, Kurze Straße, Baumbachstraße | 12 | 0 | 0 | offen |
-| +1/+6 | Neumannstraße | 5 | 0 | 0 | offen |
-| +2/+6 | Spiekermannstraße, Talstraße, Prenzlauer Promenade | 11 | 0 | 0 | offen |
+| -2/+6 | Schönhauser Allee, Berliner Straße | 5 | 5 | 5 | gebaut |
+| -1/+6 | Schonensche Straße, Trelleborger Straße | 23 | 23 | 23 | gebaut |
+| +0/+6 | Schonensche Straße, Kurze Straße, Baumbachstraße | 12 | 12 | 12 | gebaut |
+| +1/+6 | Neumannstraße | 5 | 5 | 5 | gebaut |
+| +2/+6 | Spiekermannstraße, Talstraße, Prenzlauer Promenade | 11 | 11 | 11 | gebaut |
 | +3/+6 |  | 16 | 0 | 0 | offen |
 | +4/+6 | Langhansstraße, Gustav-Adolf-Straße | 10 | 0 | 0 | offen |
 | +5/+6 | Charlottenburger Straße | 9 | 0 | 0 | offen |
@@ -22,11 +22,11 @@ Kacheln: 159, davon 135 gebaut, 14 offen, 10 angefangen.
 | -5/+5 | Malmöer Straße, Finnländische Straße, Ueckermünder Straße | 51 | 51 | 51 | gebaut |
 | -4/+5 | Czarnikauer Straße, Paul-Robeson-Straße, Driesener Straße | 46 | 46 | 46 | gebaut |
 | -3/+5 | Seelower Straße, Schönfließer Straße, Bornholmer Straße | 40 | 40 | 40 | gebaut |
-| -2/+5 | Paul-Robeson-Straße, Bornholmer Straße, Schönhauser Allee | 29 | 28 | 28 | angefangen |
-| -1/+5 | Kuglerstraße, Wisbyer Straße | 30 | 22 | 22 | angefangen |
-| +0/+5 | Wisbyer Straße, Scherenbergstraße, Lewaldstraße | 23 | 1 | 1 | angefangen |
-| +1/+5 | Wisbyer Straße, Glaßbrennerstraße, Spiekermannstraße | 13 | 0 | 0 | offen |
-| +2/+5 | Wisbyer Straße, Talstraße, Herthastraße | 20 | 0 | 0 | offen |
+| -2/+5 | Paul-Robeson-Straße, Bornholmer Straße, Schönhauser Allee | 29 | 29 | 29 | gebaut |
+| -1/+5 | Kuglerstraße, Wisbyer Straße | 30 | 30 | 30 | gebaut |
+| +0/+5 | Wisbyer Straße, Scherenbergstraße, Lewaldstraße | 23 | 23 | 23 | gebaut |
+| +1/+5 | Wisbyer Straße, Glaßbrennerstraße, Spiekermannstraße | 13 | 13 | 13 | gebaut |
+| +2/+5 | Wisbyer Straße, Talstraße, Herthastraße | 20 | 15 | 15 | angefangen |
 | +3/+5 | Prenzlauer Promenade, Heinersdorfer Straße, Gustav-Adolf-Straße | 53 | 0 | 0 | offen |
 | +4/+5 | Lehderstraße, Streustraße, Langhansstraße | 65 | 0 | 0 | offen |
 | +5/+5 | Langhansstraße, Friesickestraße, Goethestraße | 25 | 0 | 0 | offen |
@@ -36,9 +36,9 @@ Kacheln: 159, davon 135 gebaut, 14 offen, 10 angefangen.
 | -3/+4 | Schönfließer Straße, Seelower Straße, Arnimplatz | 35 | 35 | 35 | gebaut |
 | -2/+4 | Schönhauser Allee, Dänenstraße, Schivelbeiner Straße | 40 | 40 | 40 | gebaut |
 | -1/+4 | Wichertstraße, Erich-Weinert-Straße, Rodenbergstraße | 65 | 65 | 65 | gebaut |
-| +0/+4 | Scherenbergstraße, Erich-Weinert-Straße, Rodenbergstraße | 38 | 34 | 34 | angefangen |
-| +1/+4 | Varnhagenstraße, Kuglerstraße, Stahlheimer Straße | 9 | 3 | 3 | angefangen |
-| +2/+4 | Gudvanger Straße, Dunckerstraße, Kuglerstraße | 6 | 4 | 4 | angefangen |
+| +0/+4 | Scherenbergstraße, Erich-Weinert-Straße, Rodenbergstraße | 38 | 38 | 38 | gebaut |
+| +1/+4 | Varnhagenstraße, Kuglerstraße, Stahlheimer Straße | 9 | 9 | 9 | gebaut |
+| +2/+4 | Gudvanger Straße, Dunckerstraße, Kuglerstraße | 6 | 6 | 6 | gebaut |
 | +3/+4 | Ostseestraße, Prenzlauer Allee | 4 | 3 | 3 | angefangen |
 | +4/+4 | Goethestraße, Paul-Grasse-Straße, Ostseestraße | 22 | 0 | 0 | offen |
 | +5/+4 | Lehderstraße, Streustraße, Gubitzstraße | 27 | 0 | 0 | offen |
