@@ -9,3 +9,17 @@ Orte und Häuser, die man wiedererkennt und die nicht zum gerade bearbeiteten Ki
 * Eberswalder Straße, Gleichrichterwerk 206: Ziegelbau mit gezacktem Dach und Landschaftsbild. Wikimedia 2020
 * Mauerpark: Kletterturm aus hellem Beton und Bauernhof Moritzhof mit Holzhaus und Zäunen gegen die Wikimedia-Fotos von 2018 prüfen
 - Sonderbau Saarbrücker Str./Pfefferberg (Haus 13093, 13114-Baustelle ansehen): flacher begrünter Bau mit Treppe
+
+## Gesehen bei Kiez 3 (Teutoburger Platz und Schwedter Straße), Wikimedia Commons
+
+- Platzhaus am Teutoburger Platz: kleines Haus mit breitem Walmdach, unten voller Graffiti
+- Pfefferberg, Schönhauser Allee 176: cremefarbenes Bogentor mit Schriftzug "PFEFFERBERG", Treppe, rote Markisen; auf dem Hof das Café Acid
+- Saarbrücker Straße 24: Tor mit Schriftzug "GEWERBEHOF IN DER ALTEN KÖNIGSTADT", dahinter der Wasserturm der Königstadt-Brauerei
+- Backfabrik an der Prenzlauer Allee, davor der Gedenkstein für Karl Liebknecht
+- Herz-Jesu-Kirche, Fehrbelliner Straße: Hauptportal
+- Museum für Architekturzeichnung, Christinenstraße 18a: Betonkuben mit unregelmäßigen kleinen Fenstern, oben Glas
+- Kioske unter dem Hochbahnviadukt am Senefelderplatz
+- Fehrbelliner Straße 92: Schriftzug "STADTTEILZENTRUM"; Litfaßsäule vor Nummer 89
+- Metzer Eck, Metzer Ecke Straßburger Straße: grüne Markise, gelbes Schild
+- Leihamt Linienstraße: Schriftzug "KOENIGLICHES LEIH-AMT"
+- Torstraße: Alte Seifenfabrik (rot), Soho House, Suhrkamp-Haus
