@@ -127,6 +127,6 @@ function fdEnd() {
 /* the title page of the clan version: the clan war first, the old career below */
 function fdTitle() {
   document.body.classList.remove('clan');
-  const b = $('t-rvk'), z = $('t-zz'), s = $('slots'); if (b.nextElementSibling !== s && z.nextElementSibling !== s) { s.before(b); s.before(z); const l = document.createElement('div'); l.className = 'lab fd-solo'; l.textContent = 'Oder allein, offline'; s.before(l); }
+  const b = $('t-rvk'), z = $('t-zz'), s = $('slots'); if (!document.querySelector('.fd-solo')) { s.before(b); s.before(z); const l = document.createElement('div'); l.className = 'lab fd-solo'; l.textContent = 'Oder allein, offline'; s.before(l); }
   b.querySelector('b').textContent = 'Clankrieg spielen'; b.querySelector('small').textContent = rvkAcc() ? 'Weiter als ' + CL.name : 'Clan gründen oder beitreten, Reviere holen';
 }

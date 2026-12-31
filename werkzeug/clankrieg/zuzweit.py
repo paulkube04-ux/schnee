@@ -30,6 +30,7 @@ rep("function splitSet(q) { OPT.quer = q;", "function splitSet(q) { if (ZZ) { ZZ
 
 # boot, and one account only once
 rep("window.READY = 1; netBoot();", "window.READY = 1; netBoot(); zzBoot();")
+rep("$('t-lb').hidden = !cloudOn(); cloudShow();", "$('t-lb').hidden = !cloudOn(); zzTitle(); if (PHONE) $('t-zz').hidden = true; cloudShow();")          # its button has its place on the title screen from the start
 rep("  if (!quiet) say(fresh ? 'Lege Konto an …' : 'Logge ein …');\n", "  if (zzOther(name)) { say('Diese Hälfte gehört ' + ZZ.host.name(ZZ.n) + '. Für ein anderes Konto erst „Zu zweit beenden“.', 'bad'); return; }\n  if (!quiet) say(fresh ? 'Lege Konto an …' : 'Logge ein …');\n")
 
 # the frame around both halves; the address of the server and the texts for a failed login come from the game itself

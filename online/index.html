@@ -300,7 +300,7 @@ body.rmode #meter, body.rmode #goals, body.rmode #status .gl, body.rmode #ziel, 
 #gl { transition: opacity .35s; } #gl.vor { opacity: 0; }
 #start kbd, #again kbd { border-color: rgba(0, 0, 0, .4); background: none; margin-left: 10px; }
 @media (min-width: 901px) and (min-height: 561px) {          /* the saves stand next to the lettering, not below it: on a low window the lettering slid out at the top */
-  #title { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 34px; align-content: end; } #title .t-row { display: contents; } #title :is(h1, .t-sub, .t-keys, .t-foot) { grid-column: 1; } #title .t-right { grid-area: 1 / 2 / span 4; align-self: end; } #title .t-keys { justify-content: start; align-content: start; min-height: 265px; } #title .t-foot { max-width: 120ch; }
+  #title { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: minmax(0, 1fr) repeat(4, auto); column-gap: 34px; } #title .t-row { display: contents; } #title :is(h1, .t-sub, .t-keys, .t-foot) { grid-column: 1; } #title h1 { grid-row: 2; } #title .t-sub { grid-row: 3; } #title .t-keys { grid-row: 4; } #title .t-foot { grid-row: 5; } #title .t-right { grid-area: 1 / 2 / span 5; align-self: end; } #title .t-keys { justify-content: start; align-content: start; min-height: 265px; } #title .t-foot { max-width: 120ch; }
   #title h1 { font-size: clamp(64px, min(13.5vw, (100vh - 610px) / 1.64), 210px); }
 }
 @media (min-width: 901px) and (min-height: 561px) and (pointer: fine) { #title .t-keys:empty { display: grid; } }          /* keeps its place until it is filled in */
