@@ -39,6 +39,7 @@ for h, d, m, n, t, l, k in alle:
         r1 = lambda v: round(float(v), 2)
         if p['was'] == 'laden':
             i = paar.get((h, j), -1); art = AUCH.get(p['art'], p['art']); a, b = max(0, p['a']), min(l, p['b']); q = m + t * ((a + b) / 2 - l / 2); alt = M[i] if i >= 0 else None
+            if p['art'] == 'laden' and not p['name'] and i >= 0: art = ''          # auf dem Foto nur "irgendein Laden": Art und Name aus map.json gehören zusammen
             if not art: art = LADEN[AB.index(S['la'][i])] if i >= 0 else 'mode2'
             if i >= 0 or p['name']:
                 nm = alt[5] if alt and (not p['name'] or nah(p['name'], alt[5]) >= .6) else p['name']; kind = alt[0] if alt and nm == alt[5] and LADEN[AB.index(S['la'][i])] == art else ART.get(art, 's'); ngeaendert += bool(alt and nm != alt[5])
