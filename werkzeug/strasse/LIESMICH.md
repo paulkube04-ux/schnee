@@ -11,6 +11,7 @@
 | `halt`, `hn` | Haltestellen: x, y, Richtung, Name, Linien mit Ziel, neues Wartehäuschen, Straßenbahn | OpenStreetMap, Standort der Schilder aus der Straßenbefahrung |
 | `wc` | Toiletten: 0 neues Häuschen, 1 ältere ovale, 2 grünes Achteck am Senefelderplatz | OpenStreetMap |
 | `tt`, `br`, `tb` | Tischtennisplatten, Brunnen (Bauform von Hand nach Fotos), Trinkbrunnen | OpenStreetMap |
+| `sp` | Spielgeräte: Art (0 Turm mit Rutsche, 1 Kletternetz, 2 Nestschaukel, 3 Wipptier, 4 Balken, 5 Häuschen, 6 Fels, 9 Pumpe), x, y | OpenStreetMap; Schaukeln, Rutschen und Wippen stehen schon in `map.json` |
 
 Die Rohdaten liegen gekürzt in `eingang.json`. Welche Nummer welches Schild ist, steht in `ART` in `strasse.py` und in `strBild()` in `index.html`.
 
@@ -20,6 +21,7 @@ Die Rohdaten liegen gekürzt in `eingang.json`. Welche Nummer welches Schild ist
 * Weggelassen: Parken und Halteverbot, Wegweiser, alles auf Mittelinseln.
 * Die Straßen im Spiel sind breiter als in echt. `ecke()` schiebt jeden Pfosten auf den Gehweg.
 * Haltestellen in der Straßenmitte (Prenzlauer Allee, Danziger, Greifswalder) fehlen mit Absicht: Die Mitte bleibt frei zum Fahren.
+* Spielplätze ohne eingetragene Geräte bekommen im Spiel einen festen Satz (`spielplaetze()`), immer denselben. Die besonderen Orte (Piratenschiffe, Elefant, Schnecke, Regenbogen, Holzburg) stehen in `SPTIER`: echter Ort, eigene Form.
 * Wo die Stadt keine Türen aufgenommen hat (Mitte), hängt die Nummer an der nächsten Stelle der Hauswand.
 
 ## Im Spiel
