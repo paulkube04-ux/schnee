@@ -12,6 +12,7 @@
 | `wc` | Toiletten: 0 neues Häuschen, 1 ältere ovale, 2 grünes Achteck am Senefelderplatz | OpenStreetMap |
 | `tt`, `br`, `tb` | Tischtennisplatten, Brunnen (Bauform von Hand nach Fotos), Trinkbrunnen | OpenStreetMap |
 | `sp` | Spielgeräte: Art (0 Turm mit Rutsche, 1 Kletternetz, 2 Nestschaukel, 3 Wipptier, 4 Balken, 5 Häuschen, 6 Fels, 9 Pumpe), x, y | OpenStreetMap; Schaukeln, Rutschen und Wippen stehen schon in `map.json` |
+| `la` | Art jedes Ladens aus `map.json`, ein Buchstabe je Laden, in der Reihenfolge von `LADEN` | OpenStreetMap (`shop`, `amenity`, `cuisine`), zugeordnet über den Namen |
 
 Die Rohdaten liegen gekürzt in `eingang.json`. Welche Nummer welches Schild ist, steht in `ART` in `strasse.py` und in `strBild()` in `index.html`.
 
@@ -23,6 +24,15 @@ Die Rohdaten liegen gekürzt in `eingang.json`. Welche Nummer welches Schild ist
 * Haltestellen in der Straßenmitte (Prenzlauer Allee, Danziger, Greifswalder) fehlen mit Absicht: Die Mitte bleibt frei zum Fahren.
 * Spielplätze ohne eingetragene Geräte bekommen im Spiel einen festen Satz (`spielplaetze()`), immer denselben. Die besonderen Orte (Piratenschiffe, Elefant, Schnecke, Regenbogen, Holzburg) stehen in `SPTIER`: echter Ort, eigene Form.
 * Wo die Stadt keine Türen aufgenommen hat (Mitte), hängt die Nummer an der nächsten Stelle der Hauswand.
+
+## Läden
+
+`ladenBild()` malt 32 Ladenfronten auf ein einziges Bild (4096 × 1024 Pixel, am Handy 2048 × 512), `ladenFront()` hängt je Laden zwei Dreiecke davon an die Wand. Vorher waren es ein leuchtender Kasten und vier
+Balken, also kostet es am Handy nicht mehr. Cafés, Friseure und Kleiderläden haben zwei verschiedene Bilder. Nach Ladenschluss ist das Licht gedimmt. Was davor steht (Aufsteller, Blumeneimer, Eistüten, Fässer, Räder,
+Obstkisten, die drehbare Säule beim Friseur), gibt es am Computer komplett, am Handy nur, was keinen eigenen Zeichenaufruf braucht.
+
+Ein neuer Laden: Szene in `S` in `ladenBild()` malen (Fenster 374 × 202 cm), Name in `LADEN` hier und in `strasse.py` eintragen, Zuordnung in `WAS` oder `WORT`.
+Hausnummern rückt `im_laden()` neben das Schaufenster.
 
 ## Im Spiel
 

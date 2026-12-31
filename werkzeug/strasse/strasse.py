@@ -3,6 +3,7 @@
    python3 werkzeug/strasse/strasse.py        (braucht numpy und shapely)"""
 import json, math, os, re
 import numpy as np
+import collections
 from collections import defaultdict
 from shapely.geometry import Point, Polygon, LineString
 from shapely.strtree import STRtree
@@ -112,6 +113,10 @@ for j in range(len(AX)):
             e = float(np.hypot(*(f['a'] + f['d'] * t - p)))
             if e < 26: paare.append((e, 0, j, i, t))
         if w < 24: paare.append((w + 9, 1, j, i, s))         # ohne Tür: an die Wand, wo die Adresse am nächsten ist
+LP = np.array([[s[1] / 10, s[2] / 10, s[4] / 20 + .34] for s in M['shops']])
+def im_laden(f, u):
+    v = LP[:, :2] - f['a']; s = v @ f['d']; k = np.where((np.abs(v @ f['n']) < 1.6) & (np.abs(s - u) < LP[:, 2] - .1))[0]
+    return (float(s[k[0]]), float(LP[k[0], 2])) if len(k) else None
 paare.sort(); fertig = set(); belegt = set(); nr = []; nt = []
 for w, ohne, j, i, t in paare:
     f = FRONT[i]
@@ -120,7 +125,9 @@ for w, ohne, j, i, t in paare:
     seite = 0 if ohne else (1.85 if alt else 1.3) * (1 if hsh(x, y) < .5 else -1)
     if seite and not .35 < t + seite < f['L'] - .35: seite = -seite
     if seite and not .35 < t + seite < f['L'] - .35: seite = 0
-    q = f['a'] + f['d'] * (t + seite); h = AH[j].split('/')[0].split('-')[0].strip().lower()[:4]
+    u = t + seite; k = im_laden(f, u)                    # nicht mitten auf ein Schaufenster: daneben
+    if k: u = next((c for c in sorted((k[0] - k[1], k[0] + k[1]), key=lambda c: abs(c - t)) if .3 < c < f['L'] - .3 and not im_laden(f, c)), u)
+    q = f['a'] + f['d'] * u; h = AH[j].split('/')[0].split('-')[0].strip().lower()[:4]
     nr.append((float(q[0]), float(q[1]), mrad(*f['n']), h))
 nr.sort(key=lambda q: (int((q[0] + 1400) // 280), int((q[1] + 1500) // 280), q[0]))
 
@@ -165,7 +172,41 @@ tb = [[round(q[0]), round(q[1])] for q in E['tb'] if FELD(q[0] / 10, q[1] / 10) 
 # Spielgeräte: 0 Turm mit Rutsche, 1 Kletternetz, 2 Nestschaukel, 3 Wipptier, 4 Balken, 5 Häuschen, 6 Fels, 9 Pumpe. Schaukeln, Rutschen und Wippen stehen schon in map.json
 GERAET = {'structure': 0, 'crowsnest': 0, 'platform': 0, 'swing;slide;climbingframe': 0, 'climbingframe': 1, 'basketswing': 2, 'springy': 3, 'spinner': 3, 'rotator': 3, 'balancebeam': 4, 'balancepoles': 4, 'stepping_stones': 4, 'slackline': 4, 'belt_bridge': 4, 'bridge': 4, 'playhouse': 5, 'boulder': 6, 'climbingwall': 6, 'water': 9, 'pump': 9, 'hammock': 2, 'aerialrotator': 1, 'boat': 0}
 sp = [v for a, x, y in E['sp'] if a in GERAET and FELD(x / 10, y / 10) and not imhaus(x / 10, y / 10, .5) for v in (GERAET[a], x, y)]
+# Läden: was für einer es ist (OpenStreetMap), für jeden Laden aus map.json ein Buchstabe. Zugeordnet über den Namen (als Prüfzahl) in höchstens 60 m, sonst über den nächsten in 6 m, sonst über Wörter im Namen
+LADEN = 'spaeti bar kneipe cafe baecker friseur doener imbiss rest asia pizza blumen buch mode apotheke rad praxis moebel galerie gemuese wein handy schmuck wasch tattoo eis spiel theater super'.split()      # wie LADEN in index.html
+WAS = {'fast_food': 'imbiss', 'restaurant': 'rest', 'cafe': 'cafe', 'bar': 'bar', 'pub': 'kneipe', 'nightclub': 'bar', 'biergarten': 'kneipe', 'ice_cream': 'eis', 'pharmacy': 'apotheke', 'kindergarten': 'praxis', 'cinema': 'theater', 'theatre': 'theater',
+       'doctors': 'praxis', 'dentist': 'praxis', 'veterinary': 'praxis', 'bank': 'praxis', 'atm': 'praxis', 'driving_school': 'praxis', 'bakery': 'baecker', 'pastry': 'baecker', 'confectionery': 'baecker', 'chocolate': 'baecker',
+       'hairdresser': 'friseur', 'beauty': 'friseur', 'massage': 'friseur', 'tattoo': 'tattoo', 'convenience': 'spaeti', 'kiosk': 'spaeti', 'tobacco': 'spaeti', 'e-cigarette': 'spaeti', 'alcohol': 'wein', 'wine': 'wein', 'brewery': 'wein',
+       'greengrocer': 'gemuese', 'grocery': 'gemuese', 'deli': 'gemuese', 'tofu': 'gemuese', 'tea': 'gemuese', 'caterer': 'gemuese', 'coffee': 'cafe', 'florist': 'blumen', 'books': 'buch', 'stationery': 'buch', 'anime': 'buch', 'music': 'buch', 'video': 'buch', 'bookbinder': 'buch',
+       'clothes': 'mode', 'fashion_accessories': 'mode', 'bag': 'mode', 'shoes': 'mode', 'second_hand': 'mode', 'fabric': 'mode', 'sports': 'mode', 'outdoor': 'mode', 'mall': 'mode', 'dressmaker': 'mode', 'bicycle': 'rad',
+       'furniture': 'moebel', 'interior_decoration': 'moebel', 'lighting': 'moebel', 'carpet': 'moebel', 'antiques': 'moebel', 'fireplace': 'moebel', 'pottery': 'moebel', 'upholsterer': 'moebel', 'art': 'galerie', 'photo': 'galerie', 'photographer': 'galerie', 'craft': 'galerie',
+       'jewelry': 'schmuck', 'optician': 'schmuck', 'perfumery': 'schmuck', 'cosmetics': 'schmuck', 'chemist': 'schmuck', 'hearing_aids': 'schmuck', 'mobile_phone': 'handy', 'electronics': 'handy', 'computer': 'handy', 'copyshop': 'handy', 'electronics_repair': 'handy',
+       'laundry': 'wasch', 'dry_cleaning': 'wasch', 'tailor': 'wasch', 'toys': 'spiel', 'gift': 'spiel', 'baby_goods': 'spiel', 'model': 'spiel', 'pet': 'spiel', 'vacant': 'praxis', 'supermarket': 'super', 'erotic': 'bar', 'funeral_directors': 'praxis', 'rental': 'praxis', 'outpost': 'praxis', 'yes': 'praxis'}
+KUECHE = [('kebab turkish arab lebanese falafel oriental wrap palestinian', 'doener'), ('pizza italian italian_pizza', 'pizza'), ('asian vietnamese chinese japanese korean sushi ramen thai nepalese indian bowl', 'asia'), ('ice_cream bubble_tea', 'eis'), ('burger', 'imbiss'), ('juice', 'cafe')]
+WORT = [('fris|hair|haar|barber|cut|nail|nagel|kosmet|beauty|spa\\b|massage', 'friseur'), ('blum|flor|blüt', 'blumen'), ('buch|book|comic|antiquar', 'buch'), ('tattoo|ink\\b', 'tattoo'), ('rad\\b|räder|bike|cycle|velo|fahrrad', 'rad'), ('optik|brille|schmuck|gold|juwel|uhren|hör', 'schmuck'),
+        ('galerie|gallery|art\\b|kunst|foto|atelier', 'galerie'), ('mode|fashion|kleid|vintage|shoes|schuh|store|wear', 'mode'), ('möbel|interior|wohn|design|lampe|licht', 'moebel'), ('wein|wine|vino|brau', 'wein'), ('spiel|toy|kinder|geschenk', 'spiel'),
+        ('immo|praxis|büro|steuer|kanzlei|bank|sparkasse|fahrschule|therap|zahn|arzt|versicher|makler', 'praxis'), ('wasch|reinigung|schneider|änderung', 'wasch'), ('handy|phone|computer|druck|copy', 'handy'), ('sushi|asia|pho|wok|thai|viet|curry|india|ramen', 'asia'), ('pizz|trattoria|osteria|ristorante|pasta', 'pizza')]
+def ladenart(k, name, kind):
+    p = k.split(':')
+    if len(p) > 2 and p[0] == 'a':
+        for ku, w in KUECHE:
+            if p[2] in ku.split() and not (w == 'doener' and p[1] == 'restaurant'): return w
+    if len(p) > 1: return WAS.get(p[1], 'praxis')
+    for m, w in WORT:
+        if re.search(m, name, re.I): return w
+    return {'v': 'spaeti', 'b': 'bar', 'c': 'cafe', 'k': 'baecker', 'r': 'rest', 'd': 'imbiss', 'a': 'apotheke', 'm': 'super', 'h': 'moebel', 't': 'theater'}.get(kind) or ('mode', 'moebel', 'praxis', 'spiel', 'galerie')[sum(map(ord, name)) % 5]
+def pruef(s):
+    h = 5381
+    for c in s: h = (h * 33 ^ ord(c)) & 65535
+    return h
+PASST = {'m': 'super', 'a': 'apotheke', 'k': 'baecker cafe', 'v': 'spaeti wein gemuese', 'b': 'bar kneipe', 'c': 'cafe eis baecker', 'd': 'doener imbiss pizza asia eis', 'r': 'rest pizza asia doener imbiss cafe kneipe'}      # was der Laden im Spiel schon ist, soll er bleiben
+LV = E['la']['v']; LK = E['la']['K']; lpos = np.array(LV).reshape(-1, 4); la = ''; Lz = collections.Counter()
+for s in M['shops']:
+    d = np.hypot(lpos[:, 0] - s[1], lpos[:, 1] - s[2]); h = pruef(s[5]); c = np.where((lpos[:, 3] == h) & (d < 600))[0]; i = c[np.argmin(d[c])] if len(c) else int(np.argmin(d)); w = ladenart(LK[lpos[i, 2]] if len(c) or d[i] < 60 else '', s[5], s[0]); ok = PASST.get(s[0])
+    if ok and w not in ok.split(): w = ladenart('', s[5], s[0]) if s[0] in 'dr' else ok.split()[0]
+    if ok and w not in ok.split(): w = ok.split()[0]
+    Lz[w] += 1; la += chr(65 + LADEN.index(w)) if LADEN.index(w) < 26 else chr(71 + LADEN.index(w))
 S = {'q': 'Verkehrszeichen: Straßenbefahrung, Geoportal Berlin (dl-de/zero-2.0). Hausnummern, Haltestellen, Toiletten, Tischtennis, Brunnen: OpenStreetMap-Mitwirkende (ODbL)',
-     'vz': vz, 'nr': [v for q in nr for v in (round(q[0] * 10), round(q[1] * 10), q[2])], 'nt': ','.join(q[3] for q in nr), 'hn': HN, 'halt': halt, 'wc': wc, 'tt': [v for q in tt for v in q], 'br': br, 'tb': [v for q in tb for v in q], 'sp': sp}
+     'vz': vz, 'nr': [v for q in nr for v in (round(q[0] * 10), round(q[1] * 10), q[2])], 'nt': ','.join(q[3] for q in nr), 'hn': HN, 'halt': halt, 'wc': wc, 'tt': [v for q in tt for v in q], 'br': br, 'tb': [v for q in tb for v in q], 'sp': sp, 'la': la}
 json.dump(S, open(WURZEL + '/strasse.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-print('Schilder', len(vz), 'Hausnummern', len(nr), 'von', sum(FELD(a, b) for a, b in zip(AX, AY)), 'davon an Türen', sum(1 for i, t in belegt if t in FRONT[i]['t']), 'Haltestellen', len(halt), 'davon neues Häuschen', sum(q[5] for q in halt), 'Namen', len(HN), 'WC', len(wc), 'Platten', len(tt), 'Brunnen', len(br), 'Trinkbrunnen', len(tb), 'Spielgeräte', len(sp) // 3, 'Bytes', os.path.getsize(WURZEL + '/strasse.json'))
+print('Schilder', len(vz), 'Hausnummern', len(nr), 'von', sum(FELD(a, b) for a, b in zip(AX, AY)), 'davon an Türen', sum(1 for i, t in belegt if t in FRONT[i]['t']), 'Haltestellen', len(halt), 'davon neues Häuschen', sum(q[5] for q in halt), 'Namen', len(HN), 'WC', len(wc), 'Platten', len(tt), 'Brunnen', len(br), 'Trinkbrunnen', len(tb), 'Spielgeräte', len(sp) // 3, 'Läden', dict(Lz.most_common()), 'Bytes', os.path.getsize(WURZEL + '/strasse.json'))
