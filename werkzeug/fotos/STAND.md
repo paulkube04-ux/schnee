@@ -2,8 +2,8 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**920 von 5177 Straßenfronten angesehen, davon 848 sicher nach Foto und 72 geschätzt. Gebaut: 920.**
-Kacheln: 159, davon 127 offen, 19 gebaut, 13 angefangen.
+**1311 von 5177 Straßenfronten angesehen, davon 1193 sicher nach Foto und 118 geschätzt. Gebaut: 1311.**
+Kacheln: 159, davon 117 offen, 27 gebaut, 15 angefangen.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -66,7 +66,7 @@ Kacheln: 159, davon 127 offen, 19 gebaut, 13 angefangen.
 | +3/+2 | Küselstraße, Sodtkestraße, Trachtenbrodtstraße | 24 | 0 | 0 | offen |
 | +4/+2 | Gubitzstraße, Erich-Weinert-Straße, Sodtkestraße | 12 | 0 | 0 | offen |
 | +5/+2 | Hosemannstraße, Schieritzstraße | 23 | 0 | 0 | offen |
-| -6/+1 | Lortzingstraße, Swinemünder Straße, Graunstraße | 30 | 0 | 0 | offen |
+| -6/+1 | Lortzingstraße, Swinemünder Straße, Graunstraße | 30 | 12 | 12 | angefangen |
 | -2/+1 | Schönhauser Allee, Cantianstraße, Gneiststraße | 51 | 0 | 0 | offen |
 | -1/+1 | Raumerstraße, Pappelallee, Buchholzer Straße | 51 | 0 | 0 | offen |
 | +0/+1 | Schliemannstraße, Lychener Straße, Lettestraße | 62 | 0 | 0 | offen |
@@ -75,8 +75,8 @@ Kacheln: 159, davon 127 offen, 19 gebaut, 13 angefangen.
 | +3/+1 | Grellstraße, Gubitzstraße | 15 | 0 | 0 | offen |
 | +4/+1 | Hosemannstraße, Grellstraße, Preußstraße | 18 | 0 | 0 | offen |
 | +5/+1 | Naugarder Straße, Rietzestraße, Erich-Weinert-Straße | 47 | 0 | 0 | offen |
-| -6/+0 | Swinemünder Straße, Demminer Straße, Vinetaplatz | 32 | 0 | 0 | offen |
-| -5/+0 | Schwedter Straße, Wolliner Straße | 7 | 0 | 0 | offen |
+| -6/+0 | Swinemünder Straße, Demminer Straße, Vinetaplatz | 32 | 32 | 32 | gebaut |
+| -5/+0 | Schwedter Straße, Wolliner Straße | 7 | 7 | 7 | gebaut |
 | -4/+0 | Eberswalder Straße, Schwedter Straße | 4 | 4 | 4 | gebaut |
 | -3/+0 | Eberswalder Straße, Topsstraße | 27 | 13 | 13 | angefangen |
 | -2/+0 | Pappelallee, Schönhauser Allee, Danziger Straße | 56 | 11 | 11 | angefangen |
@@ -87,8 +87,8 @@ Kacheln: 159, davon 127 offen, 19 gebaut, 13 angefangen.
 | +3/+0 | Ella-Kay-Straße, Diesterwegstraße | 9 | 0 | 0 | offen |
 | +4/+0 | Lilli-Henoch-Straße | 6 | 0 | 0 | offen |
 | +5/+0 | Grellstraße, Greifswalder Straße | 17 | 0 | 0 | offen |
-| -6/-1 | Bernauer Straße, Ruppiner Straße, Wolgaster Straße | 31 | 0 | 0 | offen |
-| -5/-1 | Wolliner Straße, Swinemünder Straße, Bernauer Straße | 49 | 0 | 0 | offen |
+| -6/-1 | Bernauer Straße, Ruppiner Straße, Wolgaster Straße | 31 | 31 | 31 | gebaut |
+| -5/-1 | Wolliner Straße, Swinemünder Straße, Bernauer Straße | 49 | 49 | 49 | gebaut |
 | -4/-1 | Schwedter Straße, Rheinsberger Straße, Marthashof | 62 | 62 | 62 | gebaut |
 | -3/-1 | Oderberger Straße, Kastanienallee, Marthashof | 37 | 37 | 37 | gebaut |
 | -2/-1 | Schönhauser Allee, Kastanienallee | 22 | 22 | 22 | gebaut |
@@ -99,8 +99,8 @@ Kacheln: 159, davon 127 offen, 19 gebaut, 13 angefangen.
 | +3/-1 | Ella-Kay-Straße | 12 | 0 | 0 | offen |
 | +4/-1 | Lilli-Henoch-Straße, Greifswalder Straße | 9 | 0 | 0 | offen |
 | +5/-1 | Anton-Saefkow-Straße, Greifswalder Straße | 3 | 0 | 0 | offen |
-| -6/-2 | Rheinsberger Straße, Schönholzer Straße, Brunnenstraße | 53 | 0 | 0 | offen |
-| -5/-2 | Ruppiner Straße, Granseer Straße, Arkonaplatz | 68 | 0 | 0 | offen |
+| -6/-2 | Rheinsberger Straße, Schönholzer Straße, Brunnenstraße | 53 | 53 | 53 | gebaut |
+| -5/-2 | Ruppiner Straße, Granseer Straße, Arkonaplatz | 68 | 68 | 68 | gebaut |
 | -4/-2 | Schwedter Straße, Wolliner Straße, Fürstenberger Straße | 36 | 36 | 36 | gebaut |
 | -3/-2 | Kastanienallee, Oderberger Straße | 45 | 45 | 45 | gebaut |
 | -2/-2 | Wörther Straße, Schönhauser Allee, Sredzkistraße | 29 | 22 | 22 | angefangen |
@@ -111,8 +111,8 @@ Kacheln: 159, davon 127 offen, 19 gebaut, 13 angefangen.
 | +3/-2 | Danziger Straße, Chodowieckistraße | 15 | 0 | 0 | offen |
 | +4/-2 | Greifswalder Straße, Eugen-Schönhaar-Straße, John-Schehr-Straße | 20 | 0 | 0 | offen |
 | +5/-2 | John-Schehr-Straße, Eugen-Schönhaar-Straße, Olga-Benario-Prestes-Straße | 11 | 0 | 0 | offen |
-| -6/-3 | Brunnenstraße, Anklamer Straße | 48 | 0 | 0 | offen |
-| -5/-3 | Fehrbelliner Straße, Zionskirchstraße, Swinemünder Straße | 76 | 0 | 0 | offen |
+| -6/-3 | Brunnenstraße, Anklamer Straße | 48 | 48 | 48 | gebaut |
+| -5/-3 | Fehrbelliner Straße, Zionskirchstraße, Swinemünder Straße | 76 | 76 | 76 | gebaut |
 | -4/-3 | Zionskirchplatz, Kastanienallee, Schwedter Straße | 60 | 60 | 60 | gebaut |
 | -3/-3 | Choriner Straße, Schwedter Straße, Kastanienallee | 48 | 48 | 48 | gebaut |
 | -2/-3 | Schönhauser Allee | 14 | 11 | 11 | angefangen |
@@ -123,8 +123,8 @@ Kacheln: 159, davon 127 offen, 19 gebaut, 13 angefangen.
 | +3/-3 | Greifswalder Straße, Jablonskistraße, Pasteurstraße | 60 | 0 | 0 | offen |
 | +4/-3 | Dietrich-Bonhoeffer-Straße, Danziger Straße | 45 | 0 | 0 | offen |
 | +5/-3 | Bötzowstraße, Danziger Straße, Bernhard-Lichtenberg-Straße | 26 | 0 | 0 | offen |
-| -6/-4 | Brunnenstraße, Elisabethkirchstraße, Invalidenstraße | 44 | 0 | 0 | offen |
-| -5/-4 | Veteranenstraße | 23 | 3 | 3 | angefangen |
+| -6/-4 | Brunnenstraße, Elisabethkirchstraße, Invalidenstraße | 44 | 5 | 5 | angefangen |
+| -5/-4 | Veteranenstraße | 23 | 13 | 13 | angefangen |
 | -4/-4 | Fehrbelliner Straße, Weinbergsweg, Zionskirchstraße | 49 | 49 | 49 | gebaut |
 | -3/-4 | Templiner Straße, Christinenstraße, Zionskirchstraße | 59 | 59 | 59 | gebaut |
 | -2/-4 | Schönhauser Allee, Schwedter Straße, Kollwitzstraße | 40 | 40 | 40 | gebaut |

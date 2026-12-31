@@ -23,6 +23,13 @@ Orte und Häuser, die man wiedererkennt und die nicht zum gerade bearbeiteten Ki
 - Metzer Eck, Metzer Ecke Straßburger Straße: grüne Markise, gelbes Schild
 - Leihamt Linienstraße: Schriftzug "KOENIGLICHES LEIH-AMT"
 - Torstraße: Alte Seifenfabrik (rot), Soho House, Suhrkamp-Haus
+- Arkonaplatz: Pavillon, Steinbrunnen, Pergola
+- Vinetaplatz: niedrige Ziegelmauern, Brunnen mit Nilpferden
+- Bernauer Straße: Gedenkstele der Mauergedenkstätte
+- Kiosk "Star Burger" (Haus 13090)
+- Weinbergspark: Pavillon-Restaurant mit weit auskragendem flachem Dach, Terrasse auf Bruchsteinmauer, weiße Schirme; am Eingang Weinbergsweg grauer Betonwürfel (Toilette)
+- Anklamer Straße 60: Erdgeschoss blau mit Gartenmotiv (nur als eigener Entwurf)
+- Solarium nahe U Bernauer Straße: gelbes Leuchtschild, lila Licht (Hausnummer noch unklar)
 
 ## Nicht anfassen
 
