@@ -2,15 +2,15 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**3316 von 5177 Straßenfronten angesehen, davon 2967 sicher nach Foto und 349 geschätzt. Gebaut: 3316.**
-Kacheln: 159, davon 73 gebaut, 66 offen, 20 angefangen.
+**3564 von 5177 Straßenfronten angesehen, davon 3158 sicher nach Foto und 406 geschätzt. Gebaut: 3564.**
+Kacheln: 159, davon 79 gebaut, 58 offen, 22 angefangen.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
 | --- | --- | ---: | ---: | ---: | --- |
 | -6/+6 | Bornholmer Straße | 2 | 0 | 0 | offen |
 | -4/+6 | Bornholmer Straße, Aalesunder Straße, Nordkapstraße | 10 | 0 | 0 | offen |
-| -3/+6 | Bornholmer Straße, Gotlandstraße, Tegnerstraße | 11 | 0 | 0 | offen |
-| -2/+6 | Schönhauser Allee, Berliner Straße | 5 | 0 | 0 | offen |
+| -3/+6 | Bornholmer Straße, Gotlandstraße, Tegnerstraße | 11 | 9 | 9 | angefangen |
+| -2/+6 | Schönhauser Allee, Berliner Straße | 5 | 3 | 3 | angefangen |
 | -1/+6 | Schonensche Straße, Trelleborger Straße | 23 | 0 | 0 | offen |
 | +0/+6 | Schonensche Straße, Kurze Straße, Baumbachstraße | 12 | 0 | 0 | offen |
 | +1/+6 | Neumannstraße | 5 | 0 | 0 | offen |
@@ -19,10 +19,10 @@ Kacheln: 159, davon 73 gebaut, 66 offen, 20 angefangen.
 | +4/+6 | Langhansstraße, Gustav-Adolf-Straße | 10 | 0 | 0 | offen |
 | +5/+6 | Charlottenburger Straße | 9 | 0 | 0 | offen |
 | -6/+5 | Norwegerstraße, Ueckermünder Straße | 6 | 0 | 0 | offen |
-| -5/+5 | Malmöer Straße, Finnländische Straße, Ueckermünder Straße | 51 | 0 | 0 | offen |
-| -4/+5 | Czarnikauer Straße, Paul-Robeson-Straße, Driesener Straße | 46 | 0 | 0 | offen |
-| -3/+5 | Seelower Straße, Schönfließer Straße, Bornholmer Straße | 40 | 0 | 0 | offen |
-| -2/+5 | Paul-Robeson-Straße, Bornholmer Straße, Schönhauser Allee | 29 | 0 | 0 | offen |
+| -5/+5 | Malmöer Straße, Finnländische Straße, Ueckermünder Straße | 51 | 3 | 3 | angefangen |
+| -4/+5 | Czarnikauer Straße, Paul-Robeson-Straße, Driesener Straße | 46 | 31 | 31 | angefangen |
+| -3/+5 | Seelower Straße, Schönfließer Straße, Bornholmer Straße | 40 | 40 | 40 | gebaut |
+| -2/+5 | Paul-Robeson-Straße, Bornholmer Straße, Schönhauser Allee | 29 | 24 | 24 | angefangen |
 | -1/+5 | Kuglerstraße, Wisbyer Straße | 30 | 0 | 0 | offen |
 | +0/+5 | Wisbyer Straße, Scherenbergstraße, Lewaldstraße | 23 | 0 | 0 | offen |
 | +1/+5 | Wisbyer Straße, Glaßbrennerstraße, Spiekermannstraße | 13 | 0 | 0 | offen |
@@ -31,10 +31,10 @@ Kacheln: 159, davon 73 gebaut, 66 offen, 20 angefangen.
 | +4/+5 | Lehderstraße, Streustraße, Langhansstraße | 65 | 0 | 0 | offen |
 | +5/+5 | Langhansstraße, Friesickestraße, Goethestraße | 25 | 0 | 0 | offen |
 | -6/+4 | Schwedter Steg, Behmstraße | 1 | 0 | 0 | offen |
-| -5/+4 | Behmstraße, Malmöer Straße | 23 | 0 | 0 | offen |
-| -4/+4 | Schivelbeiner Straße, Dänenstraße, Malmöer Straße | 39 | 0 | 0 | offen |
-| -3/+4 | Schönfließer Straße, Seelower Straße, Arnimplatz | 35 | 1 | 1 | angefangen |
-| -2/+4 | Schönhauser Allee, Dänenstraße, Schivelbeiner Straße | 40 | 7 | 7 | angefangen |
+| -5/+4 | Behmstraße, Malmöer Straße | 23 | 14 | 14 | angefangen |
+| -4/+4 | Schivelbeiner Straße, Dänenstraße, Malmöer Straße | 39 | 39 | 39 | gebaut |
+| -3/+4 | Schönfließer Straße, Seelower Straße, Arnimplatz | 35 | 35 | 35 | gebaut |
+| -2/+4 | Schönhauser Allee, Dänenstraße, Schivelbeiner Straße | 40 | 26 | 26 | angefangen |
 | -1/+4 | Wichertstraße, Erich-Weinert-Straße, Rodenbergstraße | 65 | 0 | 0 | offen |
 | +0/+4 | Scherenbergstraße, Erich-Weinert-Straße, Rodenbergstraße | 38 | 0 | 0 | offen |
 | +1/+4 | Varnhagenstraße, Kuglerstraße, Stahlheimer Straße | 9 | 0 | 0 | offen |
@@ -42,9 +42,9 @@ Kacheln: 159, davon 73 gebaut, 66 offen, 20 angefangen.
 | +3/+4 | Ostseestraße, Prenzlauer Allee | 4 | 0 | 0 | offen |
 | +4/+4 | Goethestraße, Paul-Grasse-Straße, Ostseestraße | 22 | 0 | 0 | offen |
 | +5/+4 | Lehderstraße, Streustraße, Gubitzstraße | 27 | 0 | 0 | offen |
-| -6/+3 | Lichtburgring, Bärbel-Bohley-Ring | 25 | 9 | 9 | angefangen |
-| -5/+3 | Korsörer Straße, Kopenhagener Straße, Schwedter Straße | 36 | 24 | 24 | angefangen |
-| -4/+3 | Ystader Straße, Kopenhagener Straße | 37 | 33 | 33 | angefangen |
+| -6/+3 | Lichtburgring, Bärbel-Bohley-Ring | 25 | 25 | 25 | gebaut |
+| -5/+3 | Korsörer Straße, Kopenhagener Straße, Schwedter Straße | 36 | 36 | 36 | gebaut |
+| -4/+3 | Ystader Straße, Kopenhagener Straße | 37 | 37 | 37 | gebaut |
 | -3/+3 | Sonnenburger Straße, Rhinower Straße, Kopenhagener Straße | 42 | 42 | 42 | gebaut |
 | -2/+3 | Gleimstraße, Kopenhagener Straße, Schönhauser Allee | 39 | 33 | 33 | angefangen |
 | -1/+3 | Greifenhagener Straße, Gethsemanestraße | 25 | 0 | 0 | offen |
