@@ -3034,12 +3034,12 @@ function durchInside(d, hg, col, pg) {
     const a = Math.atan2(d[5][3] - d[5][1], d[5][2] - d[5][0]); I.ebox.add(x, y, hg - .16, a, 1.1, .12, .3, 0xffe2a8); I.glow.add(x, y, .37, 0, 11, 1, 11, 0x7a5a2c);
   }
 }
-/* the mouth of a passage: a light frame, the upper corners cut off like the old arches */
-function durchFrame(x0, y0, x1, y1, inx, iny, hg, col, pg) {
+/* the mouth of a passage: a light frame, the upper corners cut off like the old arches. off: the opening goes on round the corner at its start (1) or its end (2), so no post there */
+function durchFrame(x0, y0, x1, y1, inx, iny, hg, col, pg, off) {
   const w = hyp(x1 - x0, y1 - y0); if (w < 3.6 || w > 9) return; const a = Math.atan2(y1 - y0, x1 - x0), dx = (x1 - x0) / w, dy = (y1 - y0) / w, lt = hx3(shade(col, 1.25)), c = Math.min(1.1, hg * .3);
-  for (const [x, y] of [[x0, y0], [x1, y1]]) I.deco.add(x - inx * .1, y - iny * .1, 0, a, .4, hg + .2, .4, lt);
+  for (const [x, y, k] of [[x0, y0, 1], [x1, y1, 2]]) if (!(off & k)) I.deco.add(x - inx * .1, y - iny * .1, 0, a, .4, hg + .2, .4, lt);
   I.deco.add((x0 + x1) / 2 - inx * .1, (y0 + y1) / 2 - iny * .1, hg, a, w + .4, .32, .4, lt);
-  for (const [x, y, s] of [[x0, y0, 1], [x1, y1, -1]]) for (const f of [[0, 1, 2], [2, 1, 0]]) { const P = [[x, y, hg - c], [x + dx * c * 1.3 * s, y + dy * c * 1.3 * s, hg], [x, y, hg]]; for (const k of f) pg.v(P[k][0], P[k][1], P[k][2], shade(col, 1.05)); }
+  for (const [x, y, s] of [[x0, y0, 1], [x1, y1, -1]]) if (!(off & (s > 0 ? 1 : 2))) for (const f of [[0, 1, 2], [2, 1, 0]]) { const P = [[x, y, hg - c], [x + dx * c * 1.3 * s, y + dy * c * 1.3 * s, hg], [x, y, hg]]; for (const k of f) pg.v(P[k][0], P[k][1], P[k][2], shade(col, 1.05)); }
 }
 /* ---------- painted fire walls: big pictures on the bare side walls next to gaps, as everywhere in the quarter. Half of them carry the name of the
    neighbourhood they stand in, so you know where you are; the others are pictures, no two alike near each other, and old advertisements. Which wall
@@ -3301,7 +3301,7 @@ function buildHouses() {
         if (bp) { if (!run[k]) w.u1 = w.u0 + bays; if (bp.u) w.cg = bp.u; else if (kind !== 6) w.cg = w.cw; }
         if (hof && hof.indexOf(ei, 2) > 0) w.cw = w.cg = C(hof[1]);
         if (sol) {                                    // a passage in this wall: solid beside it, open below, wall again above
-          for (const [s, t] of sol) fasWall(gb, ax, ay, bx, by, s, t, 0, E, w); for (const [s, t] of op) { fasWall(gb, ax, ay, bx, by, s, t, hg, E, w); durchFrame(lerp(ax, bx, s), lerp(ay, by, s), lerp(ax, bx, t), lerp(ay, by, t), inx, iny, hg, col, pg); }
+          for (const [s, t] of sol) fasWall(gb, ax, ay, bx, by, s, t, 0, E, w); for (const [s, t] of op) { fasWall(gb, ax, ay, bx, by, s, t, hg, E, w); durchFrame(lerp(ax, bx, s), lerp(ay, by, s), lerp(ax, bx, t), lerp(ay, by, t), inx, iny, hg, col, pg, (s < .002 && durchOf(dl0, ei - k + (k + n - 1) % n).some(o => o[1] > .998) ? 1 : 0) | (t > .998 && durchOf(dl0, ei - k + (k + 1) % n).some(o => o[0] < .002) ? 2 : 0)); }
         } else if (bare) {                              // a fire wall: rough plaster, no windows, perhaps a picture
           fasPlain(gb, ax, ay, 0, bx, by, 0, bx, by, E, ax, ay, E, mix3(look.cw, [.56, .53, .48], .55)); if (bild.has(hi * 512 + ei)) W.bild.push([ax, ay, bx, by, -inx, -iny, 0, E, bild.get(hi * 512 + ei)]);
         } else fasWall(gb, ax, ay, bx, by, 0, 1, 0, E, w);
@@ -4278,8 +4278,13 @@ function kultiNeu(ring0, dl) {
         if (Math.max(za, zb, t.h) - lo < .25) continue; const wall = flach ? t.h + .4 : top;
         // the wall with its windows, a gateway cut out of it, the plinth and the cornice; what is too low or too narrow for windows stays bare
         const fl = lo < .5 ? t.f : Math.round((top - lo) / 3.4), kahl = KUKAHL.some(q => q[0] === t.n && ox * q[1] + oy * q[2] > .8), sh = shade(cc, .94 + hsh(ax + s0, by) * .1);
-        const op = lo > .5 ? [] : auf.map(([p, q]) => [p, q].map(v => ((v[0] - A[0]) * dx + (v[1] - A[1]) * dy) / l)).filter((v, i2) => auf[i2].every(p => Math.abs((p[0] - A[0]) * ox + (p[1] - A[1]) * oy) < .9) && Math.min(...v) > -.03 && Math.max(...v) < 1.03).map(v => [clamp(Math.min(...v), 0, 1), clamp(Math.max(...v), 0, 1)]), fest = op.length ? solidOf(op) : [[0, 1]];
-        for (const [a, b] of op) durchFrame(lerp(A[0], B[0], a), lerp(A[1], B[1], a), lerp(A[0], B[0], b), lerp(A[1], B[1], b), -ox, -oy, hg, RED, pg);
+        // an opening may run over several short walls, bent ones too: each of them gives up its share, and the frame goes round the whole of it, once
+        const op = []; if (lo < .5) for (const o of auf) {
+          const [p, q] = o, u = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / l, v = ((q[0] - A[0]) * dx + (q[1] - A[1]) * dy) / l, a = clamp(Math.min(u, v), 0, 1), b = clamp(Math.max(u, v), 0, 1); if ((b - a) * l < .02) continue;
+          const ab = w => { const f = (w - u) / (v - u); return Math.abs((lerp(p[0], q[0], f) - A[0]) * ox + (lerp(p[1], q[1], f) - A[1]) * oy); }; if (ab(a) > .9 || ab(b) > .9) continue; op.push([a, b]);
+          if (!o.rahmen) { o.rahmen = 1; const g = u < v ? [p, q] : [q, p], gl = hyp(q[0] - p[0], q[1] - p[1]), gx = (g[1][0] - g[0][0]) / gl, gy = (g[1][1] - g[0][1]) / gl; durchFrame(...g[0], ...g[1], -gy, gx, hg, RED, pg); }
+        }
+        op.sort((a, b) => a[0] - b[0]); const fest = op.length ? solidOf(op) : [[0, 1]];
         if (fl < 1 || kahl) { const k2 = shade(sh, 1.22); for (const [a, b] of fest) Q(pg, s0 + a * l, s0 + b * l, lo, lo, wall, wall, k2); for (const [a, b] of op) Q(pg, s0 + a * l, s0 + b * l, hg, hg, wall, wall, k2); }
         else {
           const u0 = (hsh(ax, by + s0) * 8) | 0, w = { kind: 2, rows: [[lo, top, 8 - fl, 8]], u0, u1: u0 + (l < 1.6 ? .13 : Math.max(1, Math.round(l / 3.3))), cw: sh, cg: sh, tr, sd: 1 + (hsh(ay, bx + s1) * 250 | 0), la: .6, lb: .6 };
@@ -15568,7 +15573,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '4ff36e8e0e95';
+const FS_BUILD = 'bef56364ae66';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
