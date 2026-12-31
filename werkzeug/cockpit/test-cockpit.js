@@ -15,8 +15,17 @@ let bad = 0; const ok = (w, c, x) => { if (!c) bad++; console.log((c ? 'ok: ' : 
     const o = {}; window.requestAnimationFrame = () => 0; $('xask').hidden = true; P.tut = 2; P.night = 8; P.depotSeen = true; P.seen = Object.assign({ kalle: 1 }, P.seen || {}); P.g.owned.taxi = true; P.g.cur = 'taxi'; startShift(false);
     let n = 0; const d = COCK.draw; COCK.draw = () => { n++; d(); }; const bild = () => { G.t += .034; coopRender(); return [renderer.info.render.calls, renderer.info.render.triangles]; }, auto = t => { P.g.owned[t] = true; GAR.cur = t; buildPlayerCar(); setCam(0, true); };
     const alle = Object.keys(CARS), mem = () => [renderer.info.memory.geometries, renderer.info.memory.textures]; o.autos = {}; for (const t of alle) { auto(t); bild(); o.autos[t] = bild().concat(COCK.key.split(',')[0] === t); }
-    // beim Autowechsel bleiben auch ohne Cockpit Formen vom alten Auto liegen (buildPlayerCar), deshalb zählt der Unterschied
-    const runde = c => { const v = mem(); for (const t of alle) { auto(t); setCam(c, true); bild(); } auto('taxi'); setCam(c, true); bild(); const n = mem(); return [n[0] - v[0], n[1] - v[1]]; }; runde(0); runde(2); o.mem = [runde(2), runde(0)];
+    // Speicher beim Autowechsel. Die Stadt wird dabei ausgeblendet: Sie lädt über viele Bilder nach und hat die Zählung früher um Hunderte Formen schwanken lassen.
+    // Gezeichnet wird nur das Auto, auch wenn es gerade neben der Kamera steht; so ist die Zahl auf die Form genau
+    const nurAuto = fn => { const vis = scene.children.map(c => [c, c.visible]); for (const [c] of vis) c.visible = false; fn(() => { PLG.visible = true; PLG.traverse(o => o.frustumCulled = false); if (PL2G) { PL2G.visible = true; PL2G.traverse(o => o.frustumCulled = false); } }); for (const [c, v] of vis) c.visible = v; };
+    nurAuto(zeig => {
+      const eins = (t, c) => { auto(t); setCam(c, true); scene.children.forEach(o => o.visible = false); zeig(); bild(); };
+      // gemessen wird immer im selben Zustand (Taxi von außen), sonst zählen die Teile mit, die nur die Fahrersicht versteckt
+      const stand = () => { eins('taxi', 2); return mem(); }, runde = c => { const v = stand(); for (const t of alle) eins(t, c); const n = stand(); return [n[0] - v[0], n[1] - v[1]]; }; runde(0); runde(2); o.mem = [runde(2), runde(0), runde(2)];
+      // dasselbe für das Auto von Spieler 2 (geteilter Bildschirm)
+      if (!PL2) PL2 = new Car(BASE); P2S = { stock: 0 }; const zwei = () => { for (const t of alle) { coopSetCar(t); scene.children.forEach(o => o.visible = false); zeig(); bild(); } return mem()[0]; };
+      setCam(2, true); zwei(); const v = zwei(); o.mem2 = zwei() - v; scene.remove(PL2G);
+    });
     // lenken: st > 0 heißt links
     auto('taxi'); PL.steer = .5; bild(); o.radLinks = COCK.rad.rotation.x < 0; auto('roller'); PL.steer = .5; bild(); o.lenkerLinks = COCK.lenk.rotation.y > 0; PL.steer = 0;
     // Zeiger und Taxameter
@@ -27,7 +36,7 @@ let bad = 0; const ok = (w, c, x) => { if (!c) bad++; console.log((c ? 'ok: ' : 
     const gl = renderer.getContext(); bild(); o.tiefe = [...gl.getParameter(gl.DEPTH_RANGE)]; o.loeschen = renderer.autoClear; o.fehler = gl.getError(); return o;
   });
   for (const t in r.autos) ok(t, r.autos[t][2] && r.autos[t][0] <= 6 && r.autos[t][1] > 800 && r.autos[t][1] < 5000, r.autos[t].slice(0, 2)); ok('Fahrzeuge', Object.keys(r.autos).length >= 13, Object.keys(r.autos).length);
-  ok('das Cockpit lässt beim Autowechsel nichts im Speicher liegen', r.mem[1][0] <= r.mem[0][0] + 4 && r.mem[1][1] <= r.mem[0][1] + 1, r.mem); ok('Lenkrad dreht nach links, wenn man links lenkt', r.radLinks); ok('Lenker am Roller auch', r.lenkerLinks); ok('Tachonadel steigt', r.zeiger[2], r.zeiger); ok('Taxameter zeigt den Fahrpreis in Cent', r.taxameter === 2350, r.taxameter);
+  ok('beim Autowechsel bleibt nichts im Speicher liegen', r.mem.every(m => m[0] <= 0 && m[1] <= 0), r.mem); ok('beim Auto von Spieler 2 auch nicht', r.mem2 <= 0, r.mem2); ok('Lenkrad dreht nach links, wenn man links lenkt', r.radLinks); ok('Lenker am Roller auch', r.lenkerLinks); ok('Tachonadel steigt', r.zeiger[2], r.zeiger); ok('Taxameter zeigt den Fahrpreis in Cent', r.taxameter === 2350, r.taxameter);
   ok('in den anderen drei Ansichten kein Cockpit', r.andereSicht === 0, r.andereSicht); ok('in der Fahrersicht ja, auf Titelseite und in der Garage nein', r.innen && r.titel && r.garage, [r.innen, r.titel, r.garage]); ok('Tiefenbereich und Löschen wieder wie vorher, kein Grafikfehler', r.tiefe.join() === '0,1' && r.loeschen === true && r.fehler === 0, [r.tiefe, r.loeschen, r.fehler]);
   console.log(bad ? bad + ' FEHLER' : 'alles gut'); await b.close(); srv.close(); process.exit(bad ? 1 : 0);
 })();
