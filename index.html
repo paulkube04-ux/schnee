@@ -5804,7 +5804,7 @@ function lightsGeo(front) {
 }
 function coneGeo() {
   if (_geo.cone) return _geo.cone;
-  const g = new THREE.PlaneGeometry(26, 14, 4, 1); g.rotateX(-Math.PI / 2); g.translate(15, .42, 0); return _geo.cone = g;
+  const g = new THREE.PlaneGeometry(26, 14, 4, 1); g.rotateX(-Math.PI / 2); g.translate(15, .42, 0); g.userData.shared = true; return _geo.cone = g;
 }
 const M_HEAD = new THREE.MeshBasicMaterial({ color: 0xfff4d6, side: THREE.DoubleSide }), M_TAIL = new THREE.MeshBasicMaterial({ color: 0xc81e1e }), M_TAILB = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
 let M_CONE, M_CONE2, M_BLOB;
@@ -9344,7 +9344,7 @@ function coopSetCar(t) {
   const cs = carStats(t, own ? own.lv : GAR.lv[t] || { motor: 0, fahrwerk: 0, panzer: 0, fach: 0, optik: 0 });
   P2S.cs = cs; P2S.maxStock = cs.stock; if (P2S.stock > cs.stock) { P2S.stock = cs.stock; }
   Object.assign(PL2, { mass: cs.mass, offroad: cs.offroad, cl: t === 'roller' ? .5 : clamp(cs.L / 2 - 1.05, .85, 1.6), cr: t === 'roller' ? .5 : cs.L > 5 ? 1.08 : 1.0, de: cs.de });
-  if (PL2G) scene.remove(PL2G);
+  dropCar(PL2G);
   const paint = own && own.paint != null ? own.paint : GAR.paint && GAR.paint[t] != null ? GAR.paint[t] : CARS[t].col, g = carMesh(t, paint), S = SHAPE[t];
   if (own) carExtras(g, t, own.lv, paint, own.neon, own.top);
   const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: P2COL, transparent: true, opacity: .55, depthWrite: false })); ring.scale.setScalar(3.3); ring.position.y = .3; ring.renderOrder = 9; g.add(ring);
@@ -9703,7 +9703,7 @@ function dgOpen() {
   for (const i of [1, 2]) asG(i, () => { openGarage(null, 'rm'); $('g-msg').hidden = true; GAR_UI.r = 8; GAR_UI.el = .24; dgLabels(); });
 }
 function dgClose() {
-  asG(2, () => { $('garage').hidden = true; if (PLG) scene.remove(PLG); }); DG.on = false; DG.s = null; document.body.classList.remove('gduo'); PAD.sw = true;
+  asG(2, () => { $('garage').hidden = true; dropCar(PLG); }); DG.on = false; DG.s = null; document.body.classList.remove('gduo'); PAD.sw = true;
   for (const el of document.querySelectorAll('.pf')) el.classList.remove('pf');
 }
 function dgLabels() {
@@ -10037,7 +10037,7 @@ function rmEditSave() {
 
 /* ---------- boot ---------- */
 function initGame() {
-  RING_GEO = new THREE.RingGeometry(.84, 1, 44); RING_GEO.rotateX(-Math.PI / 2);
+  RING_GEO = new THREE.RingGeometry(.84, 1, 44); RING_GEO.rotateX(-Math.PI / 2); RING_GEO.userData.shared = true;
   BEAM_GEO = new THREE.CylinderGeometry(1, 1, 26, 20, 1, true); BEAM_GEO.translate(0, 13, 0);
   closeBorders();
   W.carSegs = W.segs.filter(s => s.st.c < 4 && s.len > 28 && !s.out);
@@ -10402,7 +10402,7 @@ function rollerParts(mb, mt) {
 function carGeoT(t) {
   const key = 'T' + t; if (_geo[key]) return _geo[key];
   const mb = new MB(), mt = new MB(); if (t === 'roller') rollerParts(mb, mt); else if (t === 'schlitten') sleighParts(mb, mt); else carParts(SHAPE[t], mb, mt);
-  return _geo[key] = { body: mb.build(), trim: mt.build() };
+  const body = mb.build(), trim = mt.build(); body.userData.shared = trim.userData.shared = true; return _geo[key] = { body, trim };
 }
 const M_TRIM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 /* a ready car body: painted shell plus trim; used for the player, Mischa's men and the racers */
@@ -10762,6 +10762,9 @@ function topperMesh(id, S, t) {
 }
 
 /* ---------- player car model ---------- */
+/* a car that is thrown away hands its own shapes back to the graphics chip. Shapes many cars share (body, trim, light cone, ring) are marked and stay.
+   Materials and pictures are left alone: nothing of them stays behind, and dropping them could make the chip rebuild its programs */
+function dropCar(g) { if (!g) return; scene.remove(g); g.traverse(o => { if (o.isMesh && !o.geometry.userData.shared) o.geometry.dispose(); }); }
 const M_DARK = new THREE.MeshLambertMaterial({ color: 0x15161c, side: THREE.DoubleSide }), _stripe = {};
 /* body kit, underglow and roof thing on a car group: the player's car, and in a race-mode duel player two's as well */
 function carExtras(g, t, l, paint, neon, roof) {
@@ -10791,7 +10794,6 @@ function carExtras(g, t, l, paint, neon, roof) {
 }
 function buildPlayerCar(prev) {
   const t = GAR.cur, S = SHAPE[t], l = GAR.lv[t], paint = prev == null ? GAR.paint[t] : prev, vis = PLG ? PLG.visible : false, high = S.st !== 'sedan', old = PLG;
-  if (PLG) scene.remove(PLG);
   if (!M_CONE) { M_CONE = new THREE.MeshBasicMaterial({ map: TEX.cone, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, color: 0xfff0c8, opacity: .62 }); M_CONE2 = M_CONE.clone(); M_CONE2.opacity = .26; }
   const g = carMesh(t, paint), geo = carGeoT(t).body, hw = S.Wd / 2;
   const hx = S.L / 2 + .01, lz = hw - .33, hl = t === 'roller' ? new MB().box(.98, 1.2, 0, .04, .2, .2, [1, 1, 1]) : t === 'schlitten' ? new MB().box(.1, .68, .62, .12, .18, .12, [1, 1, 1]).box(.1, .68, -.62, .12, .18, .12, [1, 1, 1]) : new MB().box(hx, S.ly, lz, .08, .2, .44, [1, 1, 1]).box(hx, S.ly, -lz, .08, .2, .44, [1, 1, 1]);
@@ -10812,6 +10814,7 @@ function buildPlayerCar(prev) {
   g.userData.tn = tail.material; g.userData.tb = M_TAILB.clone(); g.userData.tb.transparent = true; g.userData.ring = ring; g.userData.sil = sil; g.userData.cone = cone;
   g.scale.setScalar(1.1); g.visible = vis; scene.add(g); PLG = g;
   if (old) { g.position.copy(old.position); g.rotation.y = old.rotation.y; ring.visible = old.userData.ring.visible; sil.visible = old.userData.sil.visible; } else if (PL) place(PLG, PL.x, PL.y, PL.a);
+  dropCar(old);
   if (typeof povVis === 'function') povVis();
 }
 
