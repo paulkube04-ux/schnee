@@ -34,3 +34,13 @@ Orte und Häuser, die man wiedererkennt und die nicht zum gerade bearbeiteten Ki
 ## Nicht anfassen
 
 - Rewaz, Prenzlauer Allee 212 (Haus 3948, `rewazFront()` in index.html): schon früher nach Foto gebaut und so gewollt. Keine Notiz in eg.txt für dieses Haus anlegen, das Haus nicht neu bauen.
+
+Aus Kiez 7 (Wikimedia, für später):
+
+- Filmtheater am Friedrichshain (Bötzowstraße 1–5): weißer Giebelbau mit breiter Freitreppe, drei hohe Glastüren, rote Einzelbuchstaben auf dem Gesims, Schaukästen an der Terrassenmauer (Fotos 2024)
+- Greifswalder Straße: große Kassettenreklame auf dem Dach eines grauen Eckhauses (Foto 2012, vor dem Bauen prüfen, ob es sie noch gibt)
+- Supermarkt-Flachbau Winsstraße/Marienburger Straße: cremefarbener Eingang schräg zur Ecke, Stufen, dunkles Glasband, Uhrsäule davor (Fotos 2018)
+- Raabestraße 3: graue Brandwand mit Reliefs über dem Spielplatz (nur als eigener Entwurf)
+- Heinrich-Böll-Stele vor der Bibliothek Greifswalder Straße, Krokoschlange aus Mosaik auf dem Spielplatz Marienburger Straße
+- Tordurchfahrt Olga-Benario-Prestes-Straße/Greifswalder Straße: großer weißer Bogen mit roten Rändern, zwei kleine Fußgängertore
+- Husemannstraße/Sredzkistraße (Kiez 6): rote Litfaßsäule mit dunkler Haube, verzierte Straßenschilder

@@ -12423,6 +12423,9 @@ function egWand(ax, ay, bx, by, inx, iny) {
     // a sill or a step against the wall: front and top, the ends only where one sees them
     sims(a, b, h, hh, t, c, enden) { const p = at(a, t), q = at(b, t), r = at(b, 0), s = at(a, 0), u = z + h, v = u + hh; g.quad(p[0], p[1], u, q[0], q[1], u, q[0], q[1], v, p[0], p[1], v, c); g.quad(p[0], p[1], v, q[0], q[1], v, r[0], r[1], v, s[0], s[1], v, c);
       if (enden) { g.quad(s[0], s[1], u, p[0], p[1], u, p[0], p[1], v, s[0], s[1], v, c); g.quad(q[0], q[1], u, r[0], r[1], u, r[0], r[1], v, q[0], q[1], v, c); } },
+    // the panels of a door, the bar of a window: like q, but gone with the sills beyond 340 m in saver mode, where they are less than a pixel
+    fein(a, b, h0, h1, o, c) { if (!SPAR) { this.q(a, b, h0, h1, o, c); return; } c = [Math.min(1, c[0] * 1.42), Math.min(1, c[1] * 1.22), c[2] * .86];          // this mesh lies in the blue light of the night, the wall around it in that of the lamps
+      const p = at(a, o), q = at(b, o); g.quad(p[0], p[1], z + h0, q[0], q[1], z + h0, q[0], q[1], z + h1, p[0], p[1], z + h1, c); },
     box(al, o, h, w, t, hh, c, k) { const p = at(al, o); (k || g).box(p[0], p[1], z + h, w, t, hh, ang, c); } };
 }
 /* plaster and stone: in the mesh of the house fronts, so that the street lamps light it like the wall around it */
@@ -12444,7 +12447,7 @@ function egMauer(gb, h, ax, ay, bx, by, inx, iny, gf, w) {
   // windows: those of the storey above, set at the height the photo shows
   for (const t of fe) { const n = t[3], h0 = t[4] === 1 ? 1.35 : t[4] === 2 ? .35 : .85, h1 = Math.min(gf - .25, h0 + (t[4] === 2 ? 2.4 : 1.95)), ra = t[5] < 0 ? mix3(cw, [1, 1, 1], .3) : C(t[5]);
     for (let i = 0; i < n; i++) { let m = t[1] + (i + .5) * (t[2] - t[1]) / n; const b = Math.min(.62, (t[2] - t[1]) / n * .4), eng = zu.find(q => m + b + .4 > q[0] && m - b - .4 < q[1] && (m < q[0] || m > q[1])); if (eng) m = m < eng[0] ? Math.min(m, eng[0] - b - .4) : Math.max(m, eng[1] + b + .4); if (zu.some(q => m + b > q[0] && m - b < q[1])) continue; const an = hsh(m * 3 + F.at(0, 0)[0], i) < .4, gl = C(an ? 0xf2cf92 : 0x2b3242);
-      P(m - b - .1, m + b + .1, h0 - .1, h1 + .1, .03, ra); if (an) { const p = F.at(m, .03); I.ebox.add(p[0], p[1], h0, F.ang, b * 2, h1 - h0, .06, 0xe8c078); } else F.q(m - b, m + b, h0, h1, .062, gl); P(m - .04, m + .04, h0, h1, .075, ra); if (!SPAR) P(m - b, m + b, h0 + (h1 - h0) * .66, h0 + (h1 - h0) * .66 + .07, .075, ra); F.sims(m - b - .15, m + b + .15, h0 - .16, .08, .21, ra); } }
+      P(m - b - .1, m + b + .1, h0 - .1, h1 + .1, .03, ra); if (an) { const p = F.at(m, .03); I.ebox.add(p[0], p[1], h0, F.ang, b * 2, h1 - h0, .06, 0xe8c078); } else F.q(m - b, m + b, h0, h1, .062, gl); (SPAR ? (a, b, c, d, o, f) => F.fein(a, b, c, d, o, f) : P)(m - .04, m + .04, h0, h1, .075, ra); if (!SPAR) P(m - b, m + b, h0 + (h1 - h0) * .66, h0 + (h1 - h0) * .66 + .07, .075, ra); F.sims(m - b - .15, m + b + .15, h0 - .16, .08, .21, ra); } }
   if (h[6]) luecke((a, b) => { if (b - a > .7 && hsh(a + h[0], b) < .6) egSpray(F, a, b, h[5] * .6); });
 }
 /* spray paint: a few slanting strokes in one or two colours, no letters */
@@ -12486,8 +12489,8 @@ function egTueren(gb, h, ax, ay, bx, by, inx, iny, gf, w, dl0) {
     if (off) { F.q(m - hw, m + hw, 0, Hs, .06, C(0x14151b)); if (bo) bogen(hw, r, .06, C(0x14151b)); if (z & 8) { F.q(m - hw * .72, m + hw * .72, 0, Hs * .86, .07, c); F.q(m - .03, m + .03, 0, Hs * .86, .08, dk); F.q(m - hw * .72, m + hw * .72, Hs * .62, Hs * .65, .08, dk); } else F.q(m - hw * .55, m + hw * .55, 0, Hs * .62, .07, C(0x3a3630)); }          // an open passage: dark, with the light of the yard at its end
     else {
       F.q(m - hw, m + hw, z0, ob, .06, c); if (bo) bogen(hw, r, .06, gl); else F.q(m - hw, m + hw, ob + .06, H, .06, gl);
-      const n = b > 1.25 ? 2 : 1, lw = b / n; for (let i = 0; i < n; i++) { const x = m - hw + lw * (i + .5), q = lw / 2 - .12; F.q(x - q, x + q, z0 + .14, z0 + .82, .075, dk); if (art === 1) F.q(x - q, x + q, z0 + .98, ob - .16, .075, licht ? shade(gl, .72) : C(0x2a2f3c)); else F.q(x - q, x + q, z0 + .98, ob - .16, .075, dk); }
-      if (n > 1) F.q(m - .02, m + .02, z0, ob, .085, shade(c, .4));
+      const n = b > 1.25 ? 2 : 1, lw = b / n; for (let i = 0; i < n; i++) { const x = m - hw + lw * (i + .5), q = lw / 2 - .12; F.fein(x - q, x + q, z0 + .14, z0 + .82, .075, dk); if (art === 1) F.fein(x - q, x + q, z0 + .98, ob - .16, .075, licht ? shade(gl, .72) : C(0x2a2f3c)); else F.fein(x - q, x + q, z0 + .98, ob - .16, .075, dk); }
+      if (n > 1) F.fein(m - .02, m + .02, z0, ob, .085, shade(c, .4));
     }
     if (z & 4) egSpray(F, m - hw, m + hw, z0 + .3);
     for (let i = 0; i < k; i++) F.sims(m - hw - .15, m + hw + .15, i * .15, .15, .12 + (k - i) * .28, C(0x8e9098), 1);

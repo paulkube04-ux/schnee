@@ -2,8 +2,8 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**2060 von 5177 Straßenfronten angesehen, davon 1872 sicher nach Foto und 188 geschätzt. Gebaut: 2060.**
-Kacheln: 159, davon 102 offen, 45 gebaut, 12 angefangen.
+**2459 von 5177 Straßenfronten angesehen, davon 2213 sicher nach Foto und 246 geschätzt. Gebaut: 2459.**
+Kacheln: 159, davon 89 offen, 55 gebaut, 15 angefangen.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -94,8 +94,8 @@ Kacheln: 159, davon 102 offen, 45 gebaut, 12 angefangen.
 | -2/-1 | Schönhauser Allee, Kastanienallee | 22 | 22 | 22 | gebaut |
 | -1/-1 | Danziger Straße, Hagenauer Straße, Knaackstraße | 65 | 31 | 31 | angefangen |
 | +0/-1 | Danziger Straße, Kollwitzstraße | 47 | 22 | 22 | angefangen |
-| +1/-1 | Danziger Straße, Rykestraße, Prenzlauer Allee | 38 | 9 | 9 | angefangen |
-| +2/-1 | Diesterwegstraße, Fröbelstraße, Ella-Kay-Straße | 8 | 0 | 0 | offen |
+| +1/-1 | Danziger Straße, Rykestraße, Prenzlauer Allee | 38 | 25 | 25 | angefangen |
+| +2/-1 | Diesterwegstraße, Fröbelstraße, Ella-Kay-Straße | 8 | 2 | 2 | angefangen |
 | +3/-1 | Ella-Kay-Straße | 12 | 0 | 0 | offen |
 | +4/-1 | Lilli-Henoch-Straße, Greifswalder Straße | 9 | 0 | 0 | offen |
 | +5/-1 | Anton-Saefkow-Straße, Greifswalder Straße | 3 | 0 | 0 | offen |
@@ -106,8 +106,8 @@ Kacheln: 159, davon 102 offen, 45 gebaut, 12 angefangen.
 | -2/-2 | Wörther Straße, Schönhauser Allee, Sredzkistraße | 29 | 29 | 29 | gebaut |
 | -1/-2 | Knaackstraße, Husemannstraße, Wörther Straße | 50 | 50 | 50 | gebaut |
 | +0/-2 | Sredzkistraße, Kollwitzstraße, Rykestraße | 56 | 56 | 56 | gebaut |
-| +1/-2 | Prenzlauer Allee, Christburger Straße, Sredzkistraße | 58 | 3 | 3 | angefangen |
-| +2/-2 | Chodowieckistraße, Jablonskistraße, Winsstraße | 50 | 0 | 0 | offen |
+| +1/-2 | Prenzlauer Allee, Christburger Straße, Sredzkistraße | 58 | 58 | 58 | gebaut |
+| +2/-2 | Chodowieckistraße, Jablonskistraße, Winsstraße | 50 | 43 | 43 | angefangen |
 | +3/-2 | Danziger Straße, Chodowieckistraße | 15 | 0 | 0 | offen |
 | +4/-2 | Greifswalder Straße, Eugen-Schönhaar-Straße, John-Schehr-Straße | 20 | 0 | 0 | offen |
 | +5/-2 | John-Schehr-Straße, Eugen-Schönhaar-Straße, Olga-Benario-Prestes-Straße | 11 | 0 | 0 | offen |
@@ -117,10 +117,10 @@ Kacheln: 159, davon 102 offen, 45 gebaut, 12 angefangen.
 | -3/-3 | Choriner Straße, Schwedter Straße, Kastanienallee | 48 | 48 | 48 | gebaut |
 | -2/-3 | Schönhauser Allee | 14 | 14 | 14 | gebaut |
 | -1/-3 | Kollwitzstraße, Knaackstraße, Diedenhofer Straße | 42 | 42 | 42 | gebaut |
-| +0/-3 | Rykestraße, Prenzlauer Allee, Knaackstraße | 44 | 39 | 39 | angefangen |
-| +1/-3 | Marienburger Straße | 32 | 0 | 0 | offen |
-| +2/-3 | Christburger Straße, Marienburger Straße, Winsstraße | 37 | 0 | 0 | offen |
-| +3/-3 | Greifswalder Straße, Jablonskistraße, Pasteurstraße | 60 | 0 | 0 | offen |
+| +0/-3 | Rykestraße, Prenzlauer Allee, Knaackstraße | 44 | 44 | 44 | gebaut |
+| +1/-3 | Marienburger Straße | 32 | 32 | 32 | gebaut |
+| +2/-3 | Christburger Straße, Marienburger Straße, Winsstraße | 37 | 37 | 37 | gebaut |
+| +3/-3 | Greifswalder Straße, Jablonskistraße, Pasteurstraße | 60 | 8 | 8 | angefangen |
 | +4/-3 | Dietrich-Bonhoeffer-Straße, Danziger Straße | 45 | 0 | 0 | offen |
 | +5/-3 | Bötzowstraße, Danziger Straße, Bernhard-Lichtenberg-Straße | 26 | 0 | 0 | offen |
 | -6/-4 | Brunnenstraße, Elisabethkirchstraße, Invalidenstraße | 44 | 44 | 44 | gebaut |
@@ -129,10 +129,10 @@ Kacheln: 159, davon 102 offen, 45 gebaut, 12 angefangen.
 | -3/-4 | Templiner Straße, Christinenstraße, Zionskirchstraße | 59 | 59 | 59 | gebaut |
 | -2/-4 | Schönhauser Allee, Schwedter Straße, Kollwitzstraße | 40 | 40 | 40 | gebaut |
 | -1/-4 | Belforter Straße, Straßburger Straße, Kollwitzstraße | 40 | 40 | 40 | gebaut |
-| +0/-4 | Prenzlauer Allee, Kolmarer Straße, Belforter Straße | 49 | 35 | 35 | angefangen |
-| +1/-4 | Winsstraße, Immanuelkirchstraße, Raabestraße | 58 | 0 | 0 | offen |
-| +2/-4 | Immanuelkirchstraße, Greifswalder Straße | 42 | 0 | 0 | offen |
-| +3/-4 | Hufelandstraße, Esmarchstraße, Käthe-Niederkirchner-Straße | 50 | 0 | 0 | offen |
+| +0/-4 | Prenzlauer Allee, Kolmarer Straße, Belforter Straße | 49 | 49 | 49 | gebaut |
+| +1/-4 | Winsstraße, Immanuelkirchstraße, Raabestraße | 58 | 58 | 58 | gebaut |
+| +2/-4 | Immanuelkirchstraße, Greifswalder Straße | 42 | 38 | 38 | angefangen |
+| +3/-4 | Hufelandstraße, Esmarchstraße, Käthe-Niederkirchner-Straße | 50 | 8 | 8 | angefangen |
 | +4/-4 | Pasteurstraße, Bötzowstraße, Liselotte-Herrmann-Straße | 60 | 0 | 0 | offen |
 | +5/-4 | Hans-Otto-Straße, Pasteurstraße, Danziger Straße | 17 | 0 | 0 | offen |
 | -6/-5 | Torstraße, Ackerstraße | 38 | 38 | 38 | gebaut |
@@ -141,9 +141,9 @@ Kacheln: 159, davon 102 offen, 45 gebaut, 12 angefangen.
 | -3/-5 | Lottumstraße, Fehrbelliner Straße, Christinenstraße | 83 | 83 | 83 | gebaut |
 | -2/-5 | Straßburger Straße, Schönhauser Allee, Saarbrücker Straße | 36 | 36 | 36 | gebaut |
 | -1/-5 | Metzer Straße, Straßburger Straße, Saarbrücker Straße | 38 | 38 | 38 | gebaut |
-| +0/-5 | Prenzlauer Allee, Heinrich-Roller-Straße | 25 | 21 | 21 | angefangen |
-| +1/-5 | Heinrich-Roller-Straße, Winsstraße | 27 | 0 | 0 | offen |
-| +2/-5 | Am Schweizer Garten, Greifswalder Straße | 71 | 0 | 0 | offen |
+| +0/-5 | Prenzlauer Allee, Heinrich-Roller-Straße | 25 | 25 | 25 | gebaut |
+| +1/-5 | Heinrich-Roller-Straße, Winsstraße | 27 | 27 | 27 | gebaut |
+| +2/-5 | Am Schweizer Garten, Greifswalder Straße | 71 | 25 | 25 | angefangen |
 | +3/-5 | Am Friedrichshain, Bötzowstraße, Käthe-Niederkirchner-Straße | 54 | 0 | 0 | offen |
 | +4/-5 | Hufelandstraße, Hans-Otto-Straße, Am Friedrichshain | 59 | 0 | 0 | offen |
 | +5/-5 | Liselotte-Herrmann-Straße, Kniprodestraße, Virchowstraße | 12 | 0 | 0 | offen |
@@ -153,9 +153,9 @@ Kacheln: 159, davon 102 offen, 45 gebaut, 12 angefangen.
 | -3/-6 | Alte Schönhauser Straße, Linienstraße, Torstraße | 73 | 73 | 73 | gebaut |
 | -2/-6 | Torstraße, Linienstraße, Rosa-Luxemburg-Straße | 33 | 33 | 33 | gebaut |
 | -1/-6 | Prenzlauer Allee, Saarbrücker Straße, Torstraße | 8 | 8 | 8 | gebaut |
-| +0/-6 | Prenzlauer Berg, Mendelssohnstraße | 5 | 2 | 2 | angefangen |
-| +1/-6 | Mendelssohnstraße, Greifswalder Straße, Prenzlauer Berg | 17 | 0 | 0 | offen |
-| +2/-6 | Am Friedrichshain, Friedenstraße | 39 | 0 | 0 | offen |
+| +0/-6 | Prenzlauer Berg, Mendelssohnstraße | 5 | 5 | 5 | gebaut |
+| +1/-6 | Mendelssohnstraße, Greifswalder Straße, Prenzlauer Berg | 17 | 15 | 15 | angefangen |
+| +2/-6 | Am Friedrichshain, Friedenstraße | 39 | 1 | 1 | angefangen |
 | +3/-6 | Am Friedrichshain, Bötzowstraße | 3 | 0 | 0 | offen |
 | -6/-7 | Auguststraße, Große Hamburger Straße, Kleine Hamburger Straße | 13 | 13 | 13 | gebaut |
 | -5/-7 | Gipsstraße | 14 | 14 | 14 | gebaut |
@@ -163,6 +163,6 @@ Kacheln: 159, davon 102 offen, 45 gebaut, 12 angefangen.
 | -3/-7 | Schendelgasse, Mulackstraße, Alte Schönhauser Straße | 20 | 20 | 20 | gebaut |
 | -2/-7 | Weydingerstraße, Rosa-Luxemburg-Platz, Bartelstraße | 4 | 4 | 4 | gebaut |
 | -1/-7 | Karl-Liebknecht-Straße, Mollstraße, Linienstraße | 3 | 3 | 3 | gebaut |
-| +0/-7 | Mendelssohnstraße, Otto-Braun-Straße | 4 | 2 | 2 | angefangen |
-| +1/-7 | Otto-Braun-Straße, Georgenkirchstraße | 10 | 0 | 0 | offen |
+| +0/-7 | Mendelssohnstraße, Otto-Braun-Straße | 4 | 4 | 4 | gebaut |
+| +1/-7 | Otto-Braun-Straße, Georgenkirchstraße | 10 | 6 | 6 | angefangen |
 | +2/-7 | Friedenstraße, Höchste Straße | 8 | 0 | 0 | offen |
