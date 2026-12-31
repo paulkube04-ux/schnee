@@ -1,0 +1,52 @@
+[
+ {
+  "art": "prater",
+  "name": "Eingang zum Pratergarten, Kastanienallee 7-9",
+  "p": [
+   -531.4,
+   -122.3,
+   -517.8,
+   -99.8
+  ],
+  "tor": [
+   11,
+   14.4,
+   20.6,
+   24
+  ],
+  "sicher": 3,
+  "jahr": 2026,
+  "fotos": [
+   "Mapillary 1405012847667121 (2026-01)",
+   "Mapillary 1085443120494104 (2026-08)",
+   "Mapillary 1618968398620285 (2023-05, Schild)",
+   "Wikimedia Commons: PRATERGARTEN BIER GARTEN ... JUNE 2013 (9061004120).jpg"
+  ],
+  "notiz": "Neue Ziegelpfeiler und Holzlatten seit 2026, rotes Schild mit gelber Schrift auf zwei Masten (2023); 2026 sind nur die Masten im Bild",
+  "frei": [
+   -522.5,
+   -107.6,
+   13
+  ]
+ },
+ {
+  "art": "uhr",
+  "name": "Uhr mit Werbekasten, Kastanienallee Ecke Schwedter Straße",
+  "p": [
+   -765.1,
+   -510.6
+  ],
+  "r": [
+   -0.518,
+   -0.855
+  ],
+  "sicher": 3,
+  "jahr": 2026,
+  "fotos": [
+   "Wikimedia Commons: Kastanienallee 71, 2024",
+   "Mapillary 2959146187769843 (2026-10)",
+   "Mapillary 1199551019607414 (2026-12)"
+  ],
+  "notiz": "Lage aus vier Blickrichtungen berechnet; Werbung als eigener schlichter Entwurf"
+ }
+]
