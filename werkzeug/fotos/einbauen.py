@@ -11,7 +11,7 @@ AB = string.ascii_uppercase + string.ascii_lowercase
 LADEN = 'spaeti bar kneipe cafe baecker friseur doener imbiss rest asia pizza blumen buch mode apotheke rad praxis moebel galerie gemuese wein handy schmuck wasch tattoo eis spiel theater super cafe2 friseur2 mode2'.split()
 AUCH = {'bio': 'gemuese', 'burger': 'imbiss', 'cannabis': 'praxis', 'computer': 'handy', 'druck': 'galerie', 'geschenk': 'galerie', 'kino': 'theater', 'papier': 'buch', 'laden': 'mode2'}      # Arten ohne eigenes Schaufensterbild
 ART = {'spaeti': 'v', 'bar': 'b', 'kneipe': 'b', 'cafe': 'c', 'eis': 'c', 'baecker': 'k', 'doener': 'd', 'imbiss': 'd', 'rest': 'r', 'asia': 'r', 'pizza': 'r', 'apotheke': 'a', 'super': 'm', 'theater': 't', 'moebel': 'h'}      # Kennbuchstabe in map.json, sonst s
-LICHT = [('rot', 1), ('orange', 2), ('grün', 3), ('violett', 4), ('kalt', 5), ('kette', 6), ('Glühbirnen', 6)]
+LICHT = [('rot', 1), ('orange', 2), ('Lampions', 1), ('rosa', 4), ('blau', 5), ('grün', 3), ('violett', 4), ('kalt', 5), ('kette', 6), ('Glühbirnen', 6)]
 DINGE = [('Schaltkasten', 1), ('blauer Kasten', 1), ('Parkautomat', 2), ('ügel', 3), ('uegel', 3), ('Mülleimer', 4), ('Poller', 5), ('Infosäule', 6), ('Ladesäule', 6)]
 col = lambda c: int(c[1:], 16) if c else -1
 norm = lambda s: ''.join(c for c in s.lower() if c.isalnum())
@@ -56,6 +56,8 @@ for h, d, m, n, t, l, k in alle:
                 g = re.match(r'Tafel ([\d.]+) ([\d.]+)-([\d.]+) (#\w{6}) ?(\d*)', p['ding']); T.append([6, r1(p['m']), float(g[1]), float(g[2]), float(g[3]), col(g[4]), int(g[5] or 0)])
             elif p['ding'].startswith('Schrift'):          # Schrift "TEXT" Unterkante Größe Farbe [hoch]
                 g = re.match(r'Schrift "([^"]+)" ([\d.]+) ([\d.]+) (#\w{6})( hoch)?', p['ding']); T.append([8, r1(p['m']), float(g[2]), float(g[3]), g[1], col(g[4]), int(bool(g[5]))])
+            elif p['ding'].startswith('Bogenfenster'):          # Bogenfenster Breite unten-oben
+                g = re.match(r'Bogenfenster ([\d.]+) ([\d.]+)-([\d.]+)', p['ding']); T.append([10, r1(p['m']), *(float(v) for v in g.groups())])
             elif p['ding'].startswith('Ranke'):          # Ranke von-bis unten-oben: wilder Wein, Efeu
                 g = re.match(r'Ranke ([\d.]+)-([\d.]+) ([\d.]+)-([\d.]+)', p['ding']); T.append([9, *(float(v) for v in g.groups())])
             elif (w := next((k for q, k in (('Metallfigur', 1), ('Kübelbaum', 2), ('Biertisch', 3)) if q in p['ding']), 0)): T.append([7, r1(p['m']), w])
