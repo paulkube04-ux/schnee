@@ -8955,9 +8955,9 @@ function updPov(dt) {
   const fv = 72 + 12 * smooth(8, 30, PL.speed()) + (G.turbo > 0 ? 14 : 0); if (Math.abs(fv - CAM.fov) > .2) { CAM.fov += (fv - CAM.fov) * Math.min(1, dt * 2); camera.fov = CAM.fov; camera.updateProjectionMatrix(); }
   let [sx, sy] = camShake(dt, .35);
   if (PL.surf === 1) { const m = Math.min(.05, PL.speed() * .003); sy += rnd(-m, m); }
-  const h = (SHAPE[GAR.cur].rt - .28) * 1.1, ca = Math.cos(PL.a), sa = Math.sin(PL.a), ya = CAM.yaw + CAM.oy, cy = Math.cos(ya), syw = Math.sin(ya);
+  const h = (SHAPE[GAR.cur].rt - .28) * 1.1, ca = Math.cos(PL.a), sa = Math.sin(PL.a), ya = CAM.yaw + CAM.oy, cy = Math.cos(ya), syw = Math.sin(ya), li = GAR.cur === 'roller' || GAR.cur === 'schlitten' ? 0 : .35;          // in a car the driver sits left of the middle
   const pz = camZ(dt);
-  camera.position.set(PL.x - ca * .3 - sa * .35 + sx, h + pz + sy, -(PL.y - sa * .3 + ca * .35));
+  camera.position.set(PL.x - ca * .3 - sa * li + sx, h + pz + sy, -(PL.y - sa * .3 + ca * li));
   camera.lookAt(PL.x + cy * 30, h + pz - 1.6 - CAM.op * 24, -(PL.y + syw * 30));
   moonAt(PL.x + cy * 60, PL.y + syw * 60);
 }
@@ -9758,7 +9758,7 @@ function coopRender() {
   if (SHARP.on) {                                   // phone: smooth edges as far as the step in use asks for them
     if (SHARP.L[SHARP.lv][1] && AA.ok) { const gl = renderer.getContext(), bw = gl.drawingBufferWidth, bh = gl.drawingBufferHeight; if (AA.w !== bw || AA.h !== bh) aaOn(bw, bh); } else if (AA.fb) aaOff();
   }
-  if (!split) { camera.layers.mask = 1 | 2 | 4 | 16 | 32; sqTick([camera]); renderer.render(scene, camera); }
+  if (!split) { camera.layers.mask = 1 | 2 | 4 | 16 | 32; sqTick([camera]); renderer.render(scene, camera); if (CAM.pov) COCK.draw(); }
   else {
     if (Math.abs(CO.cam.aspect - asp) > 1e-4 || CO.cam.zoom !== zm) { CO.cam.aspect = asp; CO.cam.zoom = zm; CO.cam.updateProjectionMatrix(); }
     sqTick([camera, CO.cam]);
@@ -11463,6 +11463,233 @@ function buildPlayerCar(prev) {
   if (old) { g.position.copy(old.position); g.rotation.y = old.rotation.y; ring.visible = old.userData.ring.visible; sil.visible = old.userData.sil.visible; } else if (PL) place(PLG, PL.x, PL.y, PL.a);
   if (typeof povVis === 'function') povVis();
 }
+
+/* ---------- the driver's view from inside (camera 0): dashboard, wheel, gloves, bonnet, for each of the 13 vehicles its own. A small scene of its own, drawn over the
+   finished picture, so nothing from outside ever pokes in. There are no lamps in it: the light is worked out once, while building, and then only goes up and down as a
+   whole (street lamps going by, blue light close behind, dawn). x forward, y up, z to the right, the driver's head at 0. Four draw calls, 1,500 to 4,500 triangles.
+   A new vehicle needs a line in KIND and, if it has something no other has, a function in EXTRA ---------- */
+const COCK = (() => {
+  const H = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255], mul = (c, k) => c.map(v => v * k), sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return a.map(v => v / l); };
+  const C = { sc: null, cam: null, g: null, key: '', t: 0, v: 0, ac: 0, li: .5, bl: 0 }, M = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  /* model builder with the light worked in. dark: down into the footwell it gets darker */
+  class CB {
+    constructor() { this.p = []; this.c = []; this.dark = false; }
+    tri(a, b, c, col, glow) {
+      let r = 1, g = 1, u = 1; if (!glow) { const n = unit(cross(sub(b, a), sub(c, a))), key = Math.max(0, n[0] * -.35 + n[1] * .8 + n[2] * -.45), warm = Math.max(0, n[0] * -.5 + n[2] * .75 + n[1] * .2); r = .4 + key * .62 + warm * .2; g = .42 + key * .66 + warm * .13; u = .5 + key * .92 + Math.max(0, n[1]) * .06; }
+      for (const v of [a, b, c]) { const t = this.dark && !glow ? clamp(1 + (v[1] + .30) * 2.1, .34, 1) : 1; this.p.push(v[0], v[1], v[2]); this.c.push(col[0] * r * t, col[1] * g * t, col[2] * u * t); } return this;
+    }
+    quad(a, b, c, d, col, glow) { this.tri(a, b, c, col, glow); return this.tri(a, c, d, col, glow); }
+    /* a body out of cross sections [[z, [[x, y], …]], …] from left to right; cols: one colour per strip */
+    loft(S, col, cols, glow) { for (let i = 0; i + 1 < S.length; i++) { const [z0, A] = S[i], [z1, B] = S[i + 1]; for (let j = 0; j + 1 < A.length; j++) this.quad([A[j][0], A[j][1], z0], [A[j + 1][0], A[j + 1][1], z0], [B[j + 1][0], B[j + 1][1], z1], [B[j][0], B[j][1], z1], cols && cols[j] || col, glow); } return this; }
+    box(cx, cy, cz, sx, sy, sz, col, rz, glow) {
+      const c = Math.cos(rz || 0), s = Math.sin(rz || 0), P = (i, j, k) => { const x = i * sx / 2, y = j * sy / 2; return [cx + x * c - y * s, cy + x * s + y * c, cz + k * sz / 2]; }, q = (a, b, d, e) => this.quad(P(...a), P(...b), P(...d), P(...e), col, glow);
+      q([-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]); q([1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]); q([1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]); q([-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]); q([-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]); q([-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]); return this;
+    }
+    rod(a, b, w, col, w2, n) {
+      const d = unit(sub(b, a)), u = unit(cross(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(d, u), e = w2 === undefined ? w : w2; n = n || 6; const R = (o, r, i) => { const t = i / n * TAU, x = Math.cos(t) * r / 2, y = Math.sin(t) * r / 2; return [o[0] + u[0] * x + v[0] * y, o[1] + u[1] * x + v[1] * y, o[2] + u[2] * x + v[2] * y]; };
+      for (let i = 0; i < n; i++) { this.quad(R(a, w, i + 1), R(a, w, i), R(b, e, i), R(b, e, i + 1), col); this.tri(b, R(b, e, i + 1), R(b, e, i), col); this.tri(a, R(a, w, i), R(a, w, i + 1), col); } return this;
+    }
+    /* a ring across the car (steering wheel, rims of the dials), tilted by k and moved to x, y, z; f bends the radius (flat bottom) */
+    ring(R, r, col, o) {
+      const n = o.n || 24, m = o.m || 7, f = o.f || (() => 1), k = o.k || 0, ck = Math.cos(k), sk = Math.sin(k), P = (i, j) => { const t = i / n * TAU, q = j / m * TAU, l = R * f(t) + Math.cos(q) * r, X = Math.sin(q) * r, Y = Math.sin(t) * l; return [(o.x || 0) + X * ck + Y * sk, (o.y || 0) - X * sk + Y * ck, (o.z || 0) + Math.cos(t) * l]; };
+      for (let i = 0; i < n; i++) { const cl = typeof col === 'function' ? col((i + .5) / n * TAU) : col; for (let j = 0; j < m; j++) this.quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), cl); } return this;
+    }
+    disc(x, y, z, R, col, n, k) { n = n || 14; const ck = Math.cos(k || 0), sk = Math.sin(k || 0), P = t => [x + Math.sin(t) * R * sk, y + Math.sin(t) * R * ck, z + Math.cos(t) * R]; for (let i = 0; i < n; i++) this.tri([x, y, z], P((i + 1) / n * TAU), P(i / n * TAU), col, 1); return this; }
+    build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); return g; }
+  }
+  /* colours; w the wheel: R radius, r thickness, sp spokes; ux the dials; what else sets it apart */
+  const KIND = {
+    taxi: { top: 0x3a3630, mid: 0x5c5346, low: 0x2c2925, trim: 0x8a7a5e, w: { R: .19, r: .0135, sp: 4, c: 0x26242a, hub: 0x34313a }, ux: 'duo', ink: '#ffd9a0', nd: 0xff7a2a },
+    miles: { top: 0x24262e, mid: 0x30333d, low: 0x1b1d24, trim: 0x1fd6c0, w: { R: .18, r: .0145, sp: 3, c: 0x1d1f27, hub: 0x2a2d37, mark: 0x1fd6c0 }, ux: 'eins', ink: '#d6fff8', nd: 0x1fd6c0, kurz: 1 },
+    pappe: { top: 0x3b4a49, mid: 0x7fa79f, low: 0x2b2f30, w: { R: .205, r: .009, sp: 2, c: 0x15161a, hub: 0x1c1d22, thin: 1 }, ux: 'pappe', ink: '#ece6d2', nd: 0xe8e2cf, falz: 1 },
+    benz: { top: 0x2b2a2a, mid: 0x6b4426, low: 0x26211d, trim: 0xb9bcc4, w: { R: .212, r: .0115, sp: 4, c: 0x1b1a1c, hub: 0x232226, pad: 1 }, ux: 'trio', ink: '#ffe3b0', nd: 0xff9b3d },
+    suv: { top: 0x24272f, mid: 0x343946, low: 0x1b1e25, trim: 0x9aa0ab, w: { R: .185, r: .0175, sp: 3, c: 0x1a1c22, hub: 0x292d36, chrome: 1 }, ux: 'duo', ink: '#e4ecff', nd: 0xffffff, hoch: 1, buckel: .02 },
+    kasten: { top: 0x3a3d44, mid: 0x4a4e57, low: 0x2a2c32, trim: 0x23252b, w: { R: .215, r: .0145, sp: 3, c: 0x202228, hub: 0x2f323a, flach: 1 }, ux: 'eins', ink: '#dfe6f5', nd: 0xff7a2a, hoch: 1 },
+    hatch: { top: 0x1c1d22, mid: 0x26272d, low: 0x15161a, trim: 0xd02a2a, w: { R: .178, r: .0165, sp: 3, c: 0x16171b, hub: 0x23242a, mark: 0xe03030, unten: .84, naht: 0xd02a2a }, ux: 'sport', ink: '#ffffff', nd: 0xff3a2a, buckel: .012 },
+    pickup: { top: 0x3d322b, mid: 0x55463b, low: 0x2b2420, trim: 0x8f959f, w: { R: .2, r: .0155, sp: 4, c: 0x2a2420, hub: 0x3a322c }, ux: 'duo', ink: '#d6f0c8', nd: 0xff9b3d, hoch: 1, buckel: .035 },
+    muscle: { top: 0x1a1a1e, mid: 0x232328, low: 0x141417, trim: 0xb9bcc4, w: { R: .188, r: .0125, sp: 3, c: 0x7a4a24, hub: 0x1a1a1e, loch: 1 }, ux: 'muscle', ink: '#ffb04a', nd: 0xff5a1f },
+    stromer: { top: 0x70747f, mid: 0x8b909c, low: 0x5b5f6a, trim: 0x7fd0ff, w: { R: .176, r: .0155, sp: 2, c: 0x23262e, hub: 0x31353f, unten: .86 }, saeule: 0x3a3d46 },
+    super: { top: 0x141418, mid: 0x5a1414, low: 0x101014, trim: 0xd11a1a, w: { R: .17, r: .0165, sp: 3, c: 0x141419, hub: 0x1e1e24, mark: 0xffd21f, unten: .74, naht: 0xd11a1a }, ux: 'super', ink: '#ffffff', nd: 0xffd21f, tief: 1, kotfl: .055 },
+  };
+  /* what is painted (dials, screens) shares one picture per vehicle, 512 pixels wide, on weak chips half that */
+  let atlas = null, plates = null, dyn = null;
+  const neuesBild = () => { const S = SPAR ? 256 : 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'); g.fillStyle = '#07080c'; g.fillRect(0, 0, S, S); g.scale(S / 512, S / 512); atlas = { cv, g, x: 0, y: 0, h: 0, n: 0 }; plates = { p: [], uv: [] }; };
+  function bild(w, h, mal) { const A = atlas; if (A.x + w > 512) { A.x = 0; A.y += A.h; A.h = 0; } const x = A.x, y = A.y; A.x += w; A.h = Math.max(A.h, h); A.n++; A.g.save(); A.g.beginPath(); A.g.rect(x, y, w, h); A.g.clip(); A.g.translate(x, y); mal(A.g, w, h); A.g.restore(); return [(x + 1) / 512, 1 - (y + h - 1) / 512, (x + w - 1) / 512, 1 - (y + 1) / 512]; }
+  /* a frame facing the driver, leaning back by k: at(up, right, near) */
+  const rahmen = (x, y, z, k) => { const c = Math.cos(k), s = Math.sin(k); return (u, r, n) => [x + u * s - (n || 0) * c, y + u * c + (n || 0) * s, z + r]; };
+  function platte(q, F, w, h, rund) {
+    const P = (u, v) => { plates.p.push(...F(v * h, u * w)); plates.uv.push(lerp(q[0], q[2], u + .5), lerp(q[1], q[3], v + .5)); };
+    if (rund) { for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = (i + 1) / 24 * TAU; P(0, 0); P(Math.cos(b) / 2, Math.sin(b) / 2); P(Math.cos(a) / 2, Math.sin(a) / 2); } } else for (const [u, v] of [[-.5, -.5], [.5, .5], [.5, -.5], [-.5, -.5], [-.5, .5], [.5, .5]]) P(u, v);
+  }
+  /* what moves every frame lives in one shape: needles, digits, sleeves */
+  function rege(n, col) { const o = { at: dyn.n, n }; dyn.n += n; for (let i = 0; i < n; i++) dyn.c.push(col[0], col[1], col[2]); return o; }
+  function nadel(F, u, r, l, max, was, col, voll) { dyn.nd.push(Object.assign(rege(3, H(col)), { F, u, r, l, max, was, voll })); }
+  const SEG = [119, 36, 93, 109, 46, 107, 123, 37, 127, 111];          // which of the seven bars light up: top, upper left, upper right, middle, lower left, lower right, bottom
+  function ziffern(F, n, h, was, col) { const w = h * .55, t = h * .13, D = []; for (let i = 0; i < n; i++) { const x = (i - n + 1) * w * 1.32, q = (u0, r0, u1, r1) => [[u0, r0], [u1, r0], [u1, r1], [u0, r1]]; D.push([q(h - t, x - w, h, x), q(h / 2, x - w, h, x - w + t), q(h / 2, x - t, h, x), q((h - t) / 2, x - w, (h + t) / 2, x), q(0, x - w, h / 2, x - w + t), q(0, x - t, h / 2, x), q(0, x - w, t, x)]); } dyn.zi.push(Object.assign(rege(n * 42, H(col)), { F, D, was, alt: null })); }
+  const SW = 1.10, S0 = 1.5 - SW / 2;          // the scales run over the upper half: the lower one hides behind the hub
+  function skala(g, o, x, y, r, max, step, unit, zahl) {
+    const col = o.ink; if (o.face) { g.fillStyle = o.face; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    const gr = g.createRadialGradient(x, y, r * .2, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, o.halo); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.strokeStyle = o.rim || 'rgba(255,255,255,.25)'; g.lineWidth = o.rimw || 3; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + Math.round(r * .2) + 'px system-ui, sans-serif';
+    for (let v = 0; v <= max + .01; v += step / 2) { const big = Math.abs(v / step - Math.round(v / step)) < .01, t = Math.PI * (S0 + SW * v / max), c = Math.cos(t), s = Math.sin(t), i = big ? .77 : .84; g.strokeStyle = o.red && v >= max * o.red ? '#ff4a3a' : col; g.lineWidth = big ? 6 : 3; g.beginPath(); g.moveTo(x + c * r * .92, y + s * r * .92); g.lineTo(x + c * r * i, y + s * r * i); g.stroke(); if (big && Math.round(v / step) % (zahl || 1) === 0) { g.fillStyle = col; g.fillText(String(Math.round(v)), x + c * r * .58, y + s * r * .58); } }
+    if (unit) { g.font = '600 ' + Math.round(r * .15) + 'px system-ui, sans-serif'; g.fillStyle = col; g.globalAlpha = .7; g.fillText(unit, x, y - r * .26); g.globalAlpha = 1; }
+  }
+  const PB = .288, PH = .144, zug = (F, x, y, r, max, was, col, voll) => nadel(F, (128 - y) / 256 * PH, (x - 256) / 512 * PB, r / 256 * PH * .84, max, was, col, voll);
+  const UHR = {
+    duo(g, o, F) { o.halo = 'rgba(255,170,90,.12)'; skala(g, o, 136, 176, 116, 8, 1, 'x1000', 2); skala(g, o, 376, 176, 116, 160, 20, 'km/h', 2); zug(F, 136, 176, 116, 8, 'rpm', o.nd); zug(F, 376, 176, 116, 160, 'v', o.nd); },
+    eins(g, o, F) { o.halo = 'rgba(120,255,230,.12)'; skala(g, o, 256, 180, 124, 160, 20, 'km/h', 2); g.fillStyle = o.ink; g.globalAlpha = .85; g.font = '700 26px system-ui, sans-serif'; g.fillText('P R N D', 62, 118); g.fillText('E ▮▮▮▯ F', 446, 118); g.globalAlpha = 1; zug(F, 256, 180, 124, 160, 'v', o.nd); },
+    pappe(g, o, F) { Object.assign(o, { face: '#121417', rim: '#cfd3da', rimw: 9, halo: 'rgba(255,240,200,.08)' }); skala(g, o, 256, 176, 118, 120, 20, 'km/h'); zug(F, 256, 176, 118, 120, 'v', o.nd); },
+    trio(g, o, F) {
+      Object.assign(o, { face: '#0b0c10', rim: '#b9bcc4', rimw: 6, halo: 'rgba(255,190,110,.12)' }); skala(g, o, 256, 178, 122, 160, 20, 'km/h', 2); skala(g, o, 72, 170, 66, 4, 1, 'Tank', 2); g.fillStyle = o.face; g.beginPath(); g.arc(440, 170, 66, 0, 7); g.fill(); g.strokeStyle = o.rim; g.lineWidth = 6; g.stroke();
+      g.strokeStyle = o.ink; for (let i = 0; i < 12; i++) { const c = Math.cos(i / 6 * Math.PI), s = Math.sin(i / 6 * Math.PI), k = i % 3 ? .82 : .7; g.lineWidth = i % 3 ? 3 : 6; g.beginPath(); g.moveTo(440 + c * 60, 170 + s * 60); g.lineTo(440 + c * 66 * k, 170 + s * 66 * k); g.stroke(); }
+      zug(F, 256, 178, 122, 160, 'v', o.nd); zug(F, 72, 170, 66, 4, 'tank', o.nd); zug(F, 440, 170, 46, 1, 'std', o.nd, 1); zug(F, 440, 170, 68, 1, 'min', o.nd, 1);
+    },
+    sport(g, o, F) { Object.assign(o, { face: '#0a0a0d', rim: '#d02a2a', rimw: 5, halo: 'rgba(255,60,40,.18)', red: .8 }); skala(g, o, 136, 176, 116, 8, 1, 'x1000', 2); skala(g, o, 376, 176, 116, 200, 20, 'km/h', 2); zug(F, 136, 176, 116, 8, 'rpm', o.nd); zug(F, 376, 176, 116, 200, 'v', o.nd); },
+    muscle(g, o, F) { Object.assign(o, { face: '#08080a', rim: '#c9ccd4', rimw: 10, halo: 'rgba(255,140,40,.24)', red: .78 }); skala(g, o, 130, 178, 118, 8, 1, 'RPM', 2); skala(g, o, 382, 178, 118, 200, 20, 'km/h', 2); zug(F, 130, 178, 118, 8, 'rpm', o.nd); zug(F, 382, 178, 118, 200, 'v', o.nd); },
+    super(g, o, F) { Object.assign(o, { face: '#0a0a0d', rim: '#ffd21f', rimw: 7, halo: 'rgba(255,210,31,.18)', red: .82 }); skala(g, o, 256, 178, 112, 10, 1, '', 2); g.textAlign = 'center'; g.fillStyle = '#ffd21f'; g.font = '600 20px system-ui, sans-serif'; g.fillText('GANG', 98, 172); g.fillText('KM/H', 414, 172); zug(F, 256, 178, 112, 10, 'rpm', o.nd); ziffern((u, r, n) => F(u - .006, r - .0795, n), 1, .034, 'gang', 0xffd21f); ziffern((u, r, n) => F(u - .002, r + .1145, n), 3, .026, 'v', 0xffffff); },
+  };
+  const navi = col => (g, w, h) => { g.fillStyle = '#10131f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2c3350'; g.lineWidth = 9; for (const [a, b, c, d] of [[0, 40, w, 70], [40, 0, 70, h], [150, 0, 190, h], [0, 120, w, 135]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); } g.strokeStyle = col; g.lineWidth = 7; g.beginPath(); g.moveTo(182, h); g.lineTo(160, 58); g.lineTo(60, 48); g.lineTo(54, 0); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(176, 118); g.lineTo(188, 140); g.lineTo(164, 140); g.fill(); };
+  const schrift = (t, col, px) => (g, w, h) => { g.fillStyle = '#0b0c10'; g.fillRect(0, 0, w, h); g.fillStyle = col; g.font = '700 ' + px + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 2); };
+  /* the wheel: rim, spokes, hub. What it is fixed to turns with it, the gloves too */
+  function rad(k, o) {
+    const c = H(o.c), hub = H(o.hub), R = o.R, f = o.unten ? t => { const s = Math.sin(t); return s < -o.unten ? -o.unten / s : 1; } : () => 1;
+    k.ring(R, o.r, t => o.mark !== undefined && Math.abs(angDiff(t, Math.PI / 2)) < .075 ? H(o.mark) : o.chrome && Math.abs(Math.sin(t) + .45) < .13 ? [.6, .63, .7] : c, { n: 42, m: 6, f }); if (o.naht !== undefined) k.ring(R - o.r * .82, .0022, H(o.naht), { n: 42, m: 3, f, x: -.006 });
+    const arm = (t, w, ww, col) => { const s = Math.sin(t), z = Math.cos(t), e = R * f(t) * .97, q = (l, d, x) => [x, s * l + z * d, z * l - s * d]; k.quad(q(R * .28, -w, .012), q(e, -ww, .001), q(e, ww, .001), q(R * .28, w, .012), col); k.quad(q(R * .28, w, .024), q(e, ww, .012), q(e, -ww, .012), q(R * .28, -w, .024), col); };
+    const w = o.thin ? .009 : o.loch ? .017 : .02; for (const t of o.sp === 2 ? [-.10, Math.PI + .10] : o.sp === 3 ? [-.02, Math.PI + .02, -Math.PI / 2] : [-.12, Math.PI + .12, -.95, Math.PI + .95]) { arm(t, w * 1.25, w, o.loch ? [.5, .52, .57] : hub); if (o.loch) for (const e of [.45, .62, .79]) k.disc(-.0008 + .012 * (1 - e), Math.sin(t) * R * e, Math.cos(t) * R * e, .0085, [.03, .03, .035], 10); }
+    if (o.pad) k.box(.004, -.012, 0, .03, .07, .13, hub).box(-.012, -.012, 0, .006, .018, .032, [.55, .57, .62]);
+    else { const n = 16, r = o.thin ? .034 : .048, P = (i, r, x) => { const t = i / n * TAU; return [x, Math.sin(t) * r * (o.thin ? 1 : .8) - .006, Math.cos(t) * r * (o.thin ? 1 : 1.16)]; }; for (let i = 0; i < n; i++) { k.quad(P(i, r, .016), P(i, r * .86, -.012), P(i + 1, r * .86, -.012), P(i + 1, r, .016), hub); k.tri([-.014, -.006, 0], P(i + 1, r * .86, -.012), P(i, r * .86, -.012), hub); } }
+  }
+  /* a gloved hand around a rim or a bar. Its own axes: u across the fingers, r towards the wrist, n out of the back of the hand; returns the wrist */
+  const LEDER = H(0x6a4830), JACKE = H(0x2b2d35);
+  function hand(k, O, U, R, N, bar, LE) {
+    LE = LE || LEDER; const P = (u, r, n) => [0, 1, 2].map(i => O[i] + U[i] * u + R[i] * r + N[i] * n);
+    const blk = (A, B, w, d, col, w2) => {
+      const nn = unit(cross(unit(sub(B, A)), [1, 0, 0])), e = w2 || w * .92, q = (o, a, b, w) => P(o[0] + a * w / 2, o[1] + nn[1] * b * d / 2, o[2] + nn[2] * b * d / 2), a = [q(A, -1, -1, w), q(A, 1, -1, w), q(A, 1, 1, w), q(A, -1, 1, w)], b = [q(B, -1, -1, e), q(B, 1, -1, e), q(B, 1, 1, e), q(B, -1, 1, e)], m = P((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2);
+      const f = (x, y, z, v) => { const n = cross(sub(y, x), sub(z, x)), s = sub(x, m); n[0] * s[0] + n[1] * s[1] + n[2] * s[2] > 0 ? k.quad(x, y, z, v, col) : k.quad(v, z, y, x, col); }; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; f(a[i], a[j], b[j], b[i]); } f(...a); f(...b);
+    };
+    const F = bar ? [[.038, .026], [-.004, .034], [-.032, .012], [-.022, -.020]] : [[.040, .020], [.010, -.022], [-.020, -.016], [-.021, .006]];
+    for (let i = 0; i < 4; i++) { const u = .030 - i * .0195, c = mul(LE, 1.04 - i * .05), e = i === 3 ? .88 : 1; for (let j = 0; j < 3; j++) blk([u, F[j][0] * e, F[j][1]], [u, F[j + 1][0] * e, F[j + 1][1]], .0178 - j * .0008, .019 - j * .002, mul(c, 1 - j * .1)); }
+    if (bar) { blk([.002, .034, .022], [-.004, .098, .026], .078, .030, LE, .062); blk([.004, .060, .040], [0, .092, .042], .046, .006, mul(LE, 1.3)); blk([.036, .050, .004], [.052, .008, -.016], .020, .020, LE); }
+    else { blk([.002, .036, .024], [-.012, .098, .036], .076, .029, LE, .062); blk([.004, .058, .039], [-.004, .088, .044], .048, .006, mul(LE, 1.3)); blk([.030, .058, .030], [.048, .022, .033], .020, .021, LE); blk([.048, .024, .033], [.053, -.010, .024], .018, .018, mul(LE, .95)); }
+    return P(-.012, .112, bar ? .026 : .040);
+  }
+  /* a sleeve from the wrist (moves with the wheel) to the elbow below the edge of the picture */
+  function aermel(W, E, jk, saum) { const k = new CB(); k.rod([0, 0, 0], [1, 0, 0], .062, jk || JACKE, .098, 8).rod([-.03, 0, 0], [.05, 0, 0], .070, saum || mul(jk || JACKE, 1.6), .072, 8); const o = { at: dyn.n, n: k.p.length / 3, src: k.p, W, E }; dyn.n += o.n; dyn.c.push(...k.c); dyn.ae.push(o); }
+  /* the one thing only this vehicle has */
+  const EXTRA = {
+    taxi(k, e) { k.box(.80, -.222 + e.Dy, .41, .07, .062, .17, [.06, .06, .07]); const F = rahmen(.763, -.222 + e.Dy, .41, .12); platte(bild(150, 50, (g, w, h) => { g.fillStyle = '#140405'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff3b2a'; g.font = '700 22px system-ui, sans-serif'; g.textAlign = 'right'; g.fillText('€', w - 7, h - 12); g.fillRect(85, h - 13, 4, 4); }), F, .15, .05); ziffern((u, r, n) => F(u - .012, r + .047, n), 4, .026, 'fahrt', 0xff3b2a); platte(bild(256, 80, schrift('103,4 MHz', '#ffb04a', 40)), rahmen(.742, -.385 + e.Dy, e.mk, .3), .16, .046); },
+    miles(k, e) { k.box(.80, -.225 + e.Dy, e.mk + .05, .016, .115, .19, [.05, .05, .06], -.12); platte(bild(256, 160, navi('#1fd6c0')), rahmen(.789, -.225 + e.Dy, e.mk + .05, .12), .176, .102); },
+    pappe(k, e) { k.box(.80, -.385, e.c + .12, .12, .012, .95, [.12, .12, .13]).box(.775, -.335, e.c + .22, .015, .05, .26, [.1, .1, .11]); for (const z of [.27, .34]) k.disc(.752, -.315, z, .014, H(0x1a1b1f), 12); k.rod([.72, -.355, .05], [.63, -.318, .215], .011, [.75, .76, .8]).box(.63, -.318, .222, .028, .028, .028, [.08, .08, .09]); },          // a shelf, two knobs, the gear lever in the dashboard
+    benz(k, e) { k.box(.752, -.385 + e.Dy, e.mk, .03, .05, .19, [.05, .05, .06], -.3); platte(bild(256, 64, (g, w, h) => { g.fillStyle = '#0d0d0f'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffcf8a'; g.fillRect(50, 26, 156, 4); g.font = '700 20px system-ui, sans-serif'; g.textAlign = 'center'; for (let i = 0; i < 5; i++) g.fillText(String(88 + i * 4), 62 + i * 33, 18); g.fillStyle = '#ff5a2a'; g.fillRect(138, 20, 4, 18); g.fillStyle = '#c9ccd4'; for (const x of [24, 232]) { g.beginPath(); g.arc(x, 34, 15, 0, 7); g.fill(); } }), rahmen(.735, -.385 + e.Dy, e.mk, .3), .18, .045); },
+    suv(k, e) { k.box(.80, -.225 + e.Dy, e.mk + .07, .018, .12, .27, [.04, .04, .05], -.1); platte(bild(256, 160, navi('#6fb7ff')), rahmen(.787, -.225 + e.Dy, e.mk + .07, .1), .255, .108); },
+    kasten(k, e) {                                       // clipboard and a paper cup
+      const y = e.Dy; k.box(.93, -.232 + y, .68, .23, .008, .19, H(0x7a5a38), .06).box(.93, -.226 + y, .68, .205, .006, .165, [.62, .62, .6], .06).box(1.035, -.214 + y, .68, .02, .014, .07, [.6, .62, .66], .06); for (let i = 0; i < 5; i++) k.box(.99 - i * .032, -.2215 + y - i * .002, .67, .006, .002, .12, [.25, .27, .35], .06);
+      k.rod([.86, -.25 + y, .43], [.86, -.16 + y, .43], .054, [.8, .78, .72], .066, 10).rod([.86, -.162 + y, .43], [.86, -.15 + y, .43], .072, [.25, .16, .1], .068, 10).rod([.86, -.222 + y, .43], [.86, -.188 + y, .43], .062, H(0xc8642a), .0655, 10);
+    },
+    hatch(k, e) { const F = rahmen(.814, -.196 + e.Dy, -.24, .1); k.rod([.86, -.255 + e.Dy, -.24], [.86, -.205 + e.Dy, -.24], .026, [.06, .06, .07]).ring(.031, .006, [.09, .09, .1], { x: .815, y: -.196 + e.Dy, z: -.24, k: .1, n: 18, m: 5 }); platte(bild(128, 128, (g, w, h) => { g.scale(.5, .5); skala(g, { face: '#0a0a0d', rim: '#000', halo: 'rgba(255,60,40,.16)', ink: '#fff' }, 128, 140, 118, 2, 1, 'bar'); }), F, .058, .058, 1); nadel(F, -.003, 0, .021, 2, 'boost', 0xff3a2a); platte(bild(256, 100, schrift('BASS ▮▮▮▮', '#ff4a3a', 38)), rahmen(.742, -.39 + e.Dy, e.mk, .3), .17, .06); },          // boost gauge beside the dials
+    pickup(k, e) { k.box(.752, -.39 + e.Dy, e.mk, .03, .06, .2, [.05, .05, .06], -.3).box(.90, -.228 + e.Dy, .46, .09, .046, .11, [.2, .17, .13]); for (const z of [-.08, -.03, .03, .08]) k.disc(.733, -.39 + e.Dy, e.mk + z, .016, [.55, .57, .6], 12); platte(bild(128, 48, (g, w, h) => { g.fillStyle = '#9fc48f'; g.fillRect(0, 0, w, h); g.fillStyle = '#10180e'; g.font = '800 30px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('4WD', w / 2, h / 2 + 2); }), rahmen(.853, -.227 + e.Dy, .46, .05), .088, .032); },
+    muscle(k, e) { for (const z of [-.075, 0, .075]) k.ring(.028, .005, [.7, .72, .78], { x: .74, y: -.375 + e.Dy, z: e.mk + z, n: 16, m: 5 }).disc(.744, -.375 + e.Dy, e.mk + z, .026, [.04, .04, .045]).box(.739, -.367 + e.Dy, e.mk + z, .002, .022, .003, H(0xff7a2a), 0, 1); k.rod([.52, -.56, e.mk - .04], [.50, -.42, e.mk - .06], .016, [.7, .72, .78]).rod([.50, -.425, e.mk - .06], [.50, -.385, e.mk - .06], .036, [.9, .9, .92], .03); },
+    stromer(k, e) {
+      const F = rahmen(.733, -.262 + e.Dy, e.mk + .07, .12); k.box(.742, -.262 + e.Dy, e.mk + .07, .014, .165, .262, [.03, .03, .04], -.12).loft([[e.L, [[.768, -.296 + e.Dy], [.767, -.300 + e.Dy]]], [e.Rr, [[.768, -.296 + e.Dy], [.767, -.300 + e.Dy]]]], e.trim, null, 1);
+      platte(bild(384, 240, (g, w, h) => { g.fillStyle = '#10141d'; g.fillRect(0, 0, w, h); g.strokeStyle = '#293142'; g.lineWidth = 12; for (const [a, b, c, d] of [[130, 0, 180, h], [260, 0, 300, h], [120, 70, w, 100], [120, 180, w, 195]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); } g.strokeStyle = '#5ab4ff'; g.lineWidth = 9; g.beginPath(); g.moveTo(290, h); g.lineTo(272, 92); g.lineTo(150, 74); g.lineTo(138, 0); g.stroke(); g.fillStyle = '#1a202d'; g.fillRect(0, 0, 118, h); g.textAlign = 'center'; g.font = '600 18px system-ui, sans-serif'; g.fillStyle = '#8b95ab'; g.fillText('km/h', 59, 112); g.fillStyle = '#28d17c'; g.fillRect(20, 160, 58, 18); g.strokeStyle = '#8b95ab'; g.lineWidth = 3; g.strokeRect(17, 157, 84, 24); }), F, .25, .153); ziffern((u, r, n) => F(u + .02, r - .058, n), 3, .034, 'v', 0xf2f6ff);
+    },
+    super(k, e) { k.loft([[e.L, [[.90, -.2495 + e.Dy], [.80, -.2605 + e.Dy]]], [-.2, [[.90, -.2495 + e.Dy], [.80, -.2605 + e.Dy]]]], [.45, .06, .06]).box(.752, -.385 + e.Dy, e.mk, .02, .055, .2, [.05, .05, .06], -.3); for (let i = 0; i < 4; i++) k.box(.735, -.385 + e.Dy, e.mk - .066 + i * .044, .012, .034, .018, i === 1 ? [.85, .1, .1] : [.62, .64, .7], -.3); },
+  };
+  function auto(t, o) {
+    const S = SHAPE[t], k = new CB(), top = H(o.top), mid = H(o.mid), low = H(o.low), trim = H(o.trim || 0), Dy = (o.hoch ? .015 : 0) + (o.tief ? .012 : 0), W = S.Wd / 2, c = .35, L = c - W + .10, Rr = c + W - .10, Z = [], mk = c + .02;          // the middle of the car is to the driver's right
+    // dashboard and the strip across it
+    k.dark = true; for (let i = 0; i <= 14; i++) Z.push(L + (Rr - L) * i / 14); const qz = z => Math.pow((z - c) / W, 2);
+    k.loft(Z.map(z => { const q = qz(z); return [z, [[1.08 - q * .16, -.262 + Dy - q * .012], [.90 - q * .1, -.25 + Dy], [.80 - q * .06, -.262 + Dy], [.765 - q * .05, -.292 + Dy], [.775 - q * .05, -.36 + Dy], [.72 - q * .04, -.40 + Dy], [.74, -.62]]]; }), mid, [top, top, top, mid, mul(mid, .82), low]);
+    if (o.trim) k.loft(Z.map(z => [z, [[.7635 - qz(z) * .05, -.296 + Dy], [.7625 - qz(z) * .05, -.3035 + Dy]]]), mul(trim, .8));
+    // the dials under their hood
+    if (o.ux) {
+      const eng = o.ux === 'pappe', b = eng ? .096 : .16, F = []; for (let i = 0; i <= 12; i++) { const u = -1 + i / 6, y = -.214 + Dy - .07 * Math.pow(Math.abs(u), 3); F.push([u * b, [[.95, Math.max(-.258 + Dy, y - .03)], [.79, y + .002], [.700, y - .003], [.706, y - .012], [.78, y - .015]]]); }
+      k.loft(F, top, [top, top, mul(top, 1.5), low]).box(.756, -.286 + Dy, 0, .012, .15, b * 2 - .006, [.03, .03, .036], -.16);
+      const P = rahmen(.742, -.286 + Dy, 0, .16), q = bild(512, 256, g => UHR[o.ux](g, o, P)); platte(eng ? [lerp(q[0], q[2], .25), q[1], lerp(q[0], q[2], .75), q[3]] : q, P, eng ? PB / 2 : PB, PH); for (const n of dyn.nd) { const p = P(n.u, n.r, .003); k.disc(p[0], p[1], p[2], n.l * .16, [.12, .12, .14], 12, .16); }
+    }
+    // air vents, glove box, the tunnel between the seats
+    const vent = (z, y) => { k.box(.767, y, z, .02, .05, .085, mul(low, .55), -.3); for (let i = -1; i <= 1; i++) k.box(.755, y + i * .014, z, .014, .004, .08, mul(trim, .7), -.3); }; if (t !== 'stromer' && t !== 'pappe') for (const z of [mk - .055, mk + .055, L + .1, Rr - .12]) vent(z, -.325 + Dy);
+    if (t !== 'stromer') { const y0 = -.318 + Dy, y1 = -.385 + Dy, z0 = mk + .15, z1 = Rr - .2, d = mul(low, .6); for (const y of [y0, y1]) k.box(.757, y, (z0 + z1) / 2, .012, .003, z1 - z0, d); for (const z of [z0, z1]) k.box(.757, (y0 + y1) / 2, z, .012, y0 - y1, .003, d); }
+    const tu = [[.74, -.36 + Dy], [.66, -.47], [.5, -.56], [.2, -.6]]; k.loft([[mk - .125, tu], [mk + .125, tu]], mul(low, 1.25)); EXTRA[t](k, { c, L, Rr, Dy, mk, trim });
+    // doors and the slim pillars of the windscreen
+    for (const [z, sg] of [[L + .03, -1], [Rr - .03, 1]]) { const K = [[1.12, -.272 + Dy], [.45, -.245 + Dy], [-.2, -.228 + Dy]], d = K.map(q => [q[0], q[1] + .012]); k.loft(sg < 0 ? [[z - .12, d], [z, K]] : [[z, K], [z + .12, d]], mul(top, 1.1)); for (let i = 0; i < 2; i++) { const A = [...K[i], z], B = [...K[i + 1], z], m = v => [v[0], -.43, z - sg * .012], u = v => [v[0], -.9, z - sg * .03], q = (a, b, c, d, cl) => sg < 0 ? k.quad(a, b, c, d, cl) : k.quad(d, c, b, a, cl); q(A, B, m(B), m(A), mid); q(m(A), m(B), u(B), u(A), low); } }
+    k.dark = false; const pc = H(o.saeule || 0x1f2128); for (const [z0, z1, sg] of [[L - .02, L + .02, 1], [Rr + .02, Rr - .02, -1]]) { const st = (a, b, x, cl) => k.quad([1.06 + x, -.27 + Dy, z0 - a * sg], [.36 + x, .44, z1 - a * sg * .8], [.36 + x, .44, z1 - b * sg * .8], [1.06 + x, -.27 + Dy, z0 - b * sg], cl, 1); st(.012, .062, 0, mul(pc, .62)); st(-.004, .014, -.004, mul(pc, 1.05)); }
+    // the bonnet in the colour of the car: as high as it really is, but never so low that it is out of sight nor so high that it hides the road
+    const lack = H(GAR.paint[t]).map(v => .035 + v * .72), eye = S.rt - .28, x0 = 1.13, x1 = o.kurz ? 2.2 : Math.min(3.1, S.L / 2 + .3), yb = clamp(S.bh - eye - .03, -.268 * x0, -.236 * x0) + Dy, yn = clamp(S.fh - eye - .02, -.226 * x1, -.196 * x1), w = W * .9, n = 14, HZ = [];
+    if (S.st !== 'van') {
+      for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n, d = Math.pow(Math.abs(u), 2.6), b = (Math.abs(u) < .42 ? o.buckel || 0 : 0) + (o.kotfl || 0) * Math.exp(-Math.pow((Math.abs(u) - .74) / .16, 2)) + (o.falz && i === n / 2 ? .016 : 0); HZ.push([c + u * w, [[x1 - d * .3, yn - d * .10 + b], [x1 - .3 - d * .1, yn + (yb - yn) * .32 - d * .055 + b], [x0 + .5, yb + (yn - yb) * .18 - d * .035 + b * .7], [x0 - d * .15, yb - d * .02 + b * .25]]]); } k.loft(HZ, lack);
+      const q = HZ[n / 2][1], Y = x => { for (let i = 0; i < 3; i++) if (x >= q[i + 1][0]) return lerp(q[i][1], q[i + 1][1], clamp((q[i][0] - x) / (q[i][0] - q[i + 1][0]), 0, 1)); return q[3][1]; }, xs = [x1 - .02, x1 - .3, x0 + .5, x0 + .1], bahn = (z0, z1, h, cl) => k.loft([[z0, xs.map(x => [x, Y(x) + h])], [z1, xs.map(x => [x, Y(x) + h])]], cl);
+      if (GAR.lv[t].optik >= 2) { const lum = lack[0] * .3 + lack[1] * .59 + lack[2] * .11, sc = lum > .43 ? [.08, .085, .11] : [.95, .93, .89]; bahn(c - .24, c - .08, .006, sc); bahn(c + .08, c + .24, .006, sc); }          // the racing stripes from the workshop
+      if (S.chrome) bahn(c - .011, c + .011, .012, [.62, .65, .72]); if (S.scoop) k.loft([[c - .3, 0], [c - .22, 1], [c + .22, 1], [c + .3, 0]].map(([z, h]) => [z, [[x0 + 1.2, Y(x0 + 1.2) + h * .085], [x0 + .42, Y(x0 + .42) + h * .02]]]), mul(lack, 1.15));
+    }
+    k.loft([L - .08, Rr + .08].map(z => [z, [[1.17, Math.min(yb - .005, -.262 + Dy)], [1.05, -.268 + Dy]]]), [.05, .052, .065]); for (const z of [c - .62, c + .02]) k.rod([1.07, -.258 + Dy, z], [1.03, -.236 + Dy, z + .5], .009, [.045, .045, .055], .006);          // foot of the windscreen, wipers
+    // steering column, levers, the wheel with both hands on it
+    const X = .64, Yw = -.345 + Dy, tilt = o.w.flach ? .8 : o.w.thin ? .56 : .42, dk = [.07, .07, .085]; k.rod([X + .02, Yw - .008, 0], [X + .22, Yw - .06, 0], .07, mul(low, .9), .1); for (const s of [-1, 1]) k.rod([X + .06, Yw, .02 * s], [X + .03, Yw + .03, .15 * s], .011, dk);
+    const r = new CB(), wg = new THREE.Group(), wr = new THREE.Group(); rad(r, o.w); for (const s of [-1, 1]) { const a = s < 0 ? Math.PI * .84 : Math.PI * .16, sn = Math.sin(a), cs = Math.cos(a); aermel(hand(r, [0, sn * o.w.R, cs * o.w.R], [0, cs * s, -sn * s], [0, sn, cs], [-1, 0, 0], false), [.16, -.62, s * .30]); }
+    wr.add(new THREE.Mesh(r.build(), M)); wg.add(wr); wg.position.set(X, Yw, 0); wg.rotation.z = -tilt; C.g.add(new THREE.Mesh(k.build(), M), wg); C.rad = wr; C.hand = wr;
+  }
+  /* the scooter: handlebar, round speedometer, two mirrors that only show a painted street at night */
+  function roller(t) {
+    const k = new CB(), lk = new THREE.Group(), lack = H(GAR.paint[t]).map(v => .05 + v * .72), CH = [.62, .65, .72], BK = [.07, .07, .085]; k.loft([[-.15, 0], [-.09, 1], [.09, 1], [.15, 0]].map(([z, h]) => [z, [[.14, -.045 - (1 - h) * .02], [.08, .006 + h * .018], [-.045, -.012 + h * .012], [-.075, -.085], [-.05, -.2]]]), lack, [lack, lack, mul(lack, .8), mul(lack, .5)]);
+    const q = bild(64, 64, (g, w, h) => { const v = g.createLinearGradient(0, 0, 0, h); for (const [s, c] of [[0, '#0b0d18'], [.4, '#1b2036'], [.5, '#6d5a55'], [.56, '#3a3c50'], [1, '#23253a']]) v.addColorStop(s, c); g.fillStyle = v; g.fillRect(0, 0, w, h); for (const [x, y, r, c] of [[14, 27, 7, 'rgba(255,190,110,.55)'], [50, 25, 8, 'rgba(255,200,130,.5)'], [27, 31, 4, 'rgba(255,240,210,.8)'], [36, 31, 4, 'rgba(255,240,210,.8)']]) { const l = g.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, c); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); } });
+    for (const s of [-1, 1]) { k.rod([0, -.012, s * .13], [-.055, -.004, s * .285], .026, CH).rod([-.055, -.004, s * .28], [-.095, -.008, s * .43], .036, BK, .034, 8).rod([-.095, -.008, s * .43], [-.099, -.008, s * .442], .044, BK, .044, 8).rod([-.015, -.020, s * .27], [-.02, -.026, s * .42], .011, CH).rod([0, 0, s * .20], [.03, .085, s * .335], .008, CH).ring(.043, .005, CH, { x: .03, y: .118, z: s * .372, n: 22, m: 5 }); platte(q, rahmen(.032, .118, s * .372, 0), .082, .082, 1); }
+    const F = rahmen(.02, .052, 0, .80), o = { face: '#15171b', rim: '#cfd3da', rimw: 6, halo: 'rgba(255,240,200,.10)', ink: '#ece6d2' }; platte(bild(256, 256, g => { skala(g, o, 128, 150, 122, 100, 20, 'km/h'); for (const [x, c] of [[86, '#28d17c'], [170, '#3f7bff']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 206, 8, 0, 7); g.fill(); } }), F, .124, .124, 1); k.ring(.064, .008, CH, { x: .02, y: .052, k: .80, n: 26 }); nadel(F, -.011, 0, .05, 100, 'v', 0xff4a2a);
+    for (const s of [-1, 1]) aermel(hand(k, [-.078, -.006, s * .355], unit([.25, 0, -s]), unit([-.94, -.12, -s * .24]), unit([-.12, .99, 0]), true), [.05, -.62, s * .42]);
+    lk.position.set(.74, -.325, 0); lk.add(new THREE.Mesh(k.build(), M)); C.g.add(lk); C.lenk = C.hand = lk; const b = new CB(), sch = [[[.98, -.62], [.86, -.60], [.78, -.9]], [[1.02, -.53], [.88, -.51], [.80, -.9]]]; b.loft([[-.25, sch[0]], [-.16, sch[1]], [.16, sch[1]], [.25, sch[0]]], lack); C.g.add(new THREE.Mesh(b.build(), M));
+  }
+  /* the sleigh: red board with gold rims, lanterns, the reins, and two reindeer at a gallop. Rudolph looks round */
+  function schlitten(t) {
+    const k = new CB(), lack = H(GAR.paint[t]).map(v => .05 + v * .72), gold = [.88, .66, .20], leder = [.20, .13, .09], fell = [.44, .29, .17], dkl = [.33, .21, .12], horn = [.74, .66, .50], B = u => -.345 + .060 * Math.pow(Math.abs(u), 1.8), F = [];
+    for (let i = 0; i <= 16; i++) { const u = -1 + i / 8, q = u * u; F.push([u * 1.10, [[1.02 - .22 * q, B(u)], [.98 - .22 * q, B(u) - .004], [.92 - .2 * q, B(u) - .16], [.90 - .2 * q, -.9]]]); } k.loft(F, lack, [gold, lack, mul(lack, .7)]);
+    for (let i = 0; i < 16; i++) { const [z0, a] = F[i], [z1, b] = F[i + 1]; k.rod([a[0][0] - .015, a[0][1] + .004, z0], [b[0][0] - .015, b[0][1] + .004, z1], .026, gold, .026, 5).rod([a[2][0] - .012, a[2][1] + .075, z0], [b[2][0] - .012, b[2][1] + .075, z1], .008, gold, .008, 4); }
+    for (const s of [-1, 1]) k.rod([.86, -.42, s * .52], [.86, -.33, s * .52], .012, gold).box(.86, -.29, s * .52, .055, .075, .055, [1, .72, .30], 0, 1).box(.86, -.25, s * .52, .07, .012, .07, gold).box(.86, -.33, s * .52, .07, .012, .07, gold);
+    for (const s of [-1, 1]) { const P = [[.68, -.365, s * .145], [.84, -.325, s * .16], [1.05, -.315, s * .19], [1.9, -.42, s * .34], [2.9, -.47, s * .40]]; for (let i = 0; i < 4; i++) k.rod(P[i], P[i + 1], i < 2 ? .010 : .016, leder); k.rod(P[0], [.62, -.50, s * .13], .010, leder); aermel(hand(k, [.70, -.355, s * .150], unit([.35, .1, -s]), unit([-.86, -.42, s * .30]), unit([-.30, .92, s * .1]), true, H(0x3a2a22)), [.05, -.66, s * .36], [.55, .07, .09], [.86, .86, .84]); }
+    C.g.add(new THREE.Mesh(k.build(), M)); C.tiere = [-1, 1].map(s => {
+      const r = new CB(), dz = x => s > 0 && x > .5 ? (x - .5) * .52 : 0, rg = (x, y, h, w) => { const q = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * TAU; q.push([x, y + Math.cos(a) * h, dz(x) + Math.sin(a) * w]); } return q; }, haut = (Q, cl) => { for (let i = 0; i + 1 < Q.length; i++) for (let j = 0; j < 8; j++) r.quad(Q[i][j], Q[i + 1][j], Q[i + 1][j + 1], Q[i][j + 1], cl); };
+      haut([rg(-.52, 0, .02, .02), rg(-.50, 0, .15, .13), rg(-.30, .02, .20, .175), rg(.10, .01, .19, .16), rg(.42, .04, .19, .15), rg(.52, .08, .10, .09)], fell); r.box(-.53, .10, 0, .05, .11, .07, [.82, .80, .76], -.4); haut([rg(.36, .10, .14, .10), rg(.56, .36, .10, .075), rg(.60, .46, .02, .02)], fell); haut([rg(.46, .43, .02, .02), rg(.50, .43, .085, .075), rg(.66, .42, .075, .065), rg(.86, .37, .05, .045), rg(.88, .37, .01, .01)], dkl);
+      for (const e of [-1, 1]) r.box(.50, .50, e * .10, .04, .035, .10, dkl).rod([.53, .50, e * .035], [.44, .66, e * .13], .026, horn, .02, 5).rod([.44, .66, e * .13], [.50, .83, e * .15], .02, horn, .012, 5).rod([.46, .70, e * .135], [.60, .76, e * .19], .016, horn, .010, 4).rod([.49, .59, e * .08], [.60, .64, e * .10], .016, horn, .010, 4);
+      if (s > 0) r.box(.90, .385, dz(.90), .065, .065, .065, [1, .16, .12], 0, 1); for (const x of [-.02, .30]) { const q = rg(x, .02, .20, .172); for (let j = 0; j < 8; j++) r.rod(q[j], q[j + 1], .03, [.62, .08, .10], .03, 4); r.box(x, .235, 0, .035, .035, .035, gold, 0, 1); } for (const x of [-.36, .34]) for (const e of [-1, 1]) r.rod([x, -.1, e * .1], [x + (x < 0 ? .04 : -.02), -.78, e * .1], .06, dkl, .045, 5);
+      const m = new THREE.Mesh(r.build(), M); m.position.set(2.55, -.70, s * .44 + .02); C.g.add(m); return m;
+    });
+  }
+  function weg() { if (!C.g) return; C.sc.remove(C.g); C.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.material !== M) { o.material.map.dispose(); o.material.dispose(); } } }); C.g = C.rad = C.lenk = C.hand = C.tiere = null; }
+  function bau(t, key) {
+    if (!C.sc) { C.sc = new THREE.Scene(); C.cam = new THREE.PerspectiveCamera(58, 1, .05, 12); } weg(); C.key = key; C.g = new THREE.Group(); C.g.rotation.order = 'YXZ'; neuesBild(); dyn = C.dyn = { n: 0, c: [], nd: [], zi: [], ae: [] };
+    if (t === 'roller') roller(t); else if (t === 'schlitten') schlitten(t); else auto(t, Object.assign({}, KIND[t] || KIND.taxi)); C.sc.add(C.g);
+    if (atlas.n) { const g = new THREE.BufferGeometry(), x = new THREE.CanvasTexture(atlas.cv); g.setAttribute('position', new THREE.Float32BufferAttribute(plates.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(plates.uv, 2)); x.anisotropy = Math.min(4, MAXANISO); (C.lenk || C.g).add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: x, side: THREE.DoubleSide }))); }
+    { const g = new THREE.BufferGeometry(), a = new THREE.Float32BufferAttribute(new Float32Array(dyn.n * 3), 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', a); g.setAttribute('color', new THREE.Float32BufferAttribute(dyn.c, 3)); const m = new THREE.Mesh(g, M); m.frustumCulled = false; C.g.add(m); dyn.a = a; dyn.st = NaN; dyn.c = null; }
+    atlas = plates = dyn = null;
+  }
+  const v = new THREE.Vector3(), w = new THREE.Vector3(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), X1 = new THREE.Vector3(1, 0, 0), qu = new THREE.Quaternion();
+  function werte(was, sp, gang) { return was === 'v' ? sp * 3.6 : was === 'rpm' ? sp < .3 ? .9 : 1.1 + (sp - gang * 6.5) / 6.5 * 4.2 + (G.turbo > 0 ? .8 : 0) : was === 'gang' ? PL.vf < -.4 ? 0 : gang + 1 : was === 'tank' ? 2.7 : was === 'std' ? G.clock / 720 % 1 : was === 'min' ? G.clock / 60 % 1 : was === 'boost' ? G.turbo > 0 ? 1.8 : .35 + clamp(C.ac / 9, 0, 1) : was === 'fahrt' ? G.fare ? Math.round((G.fare.pay || 0) * 100) : 0 : 0; }
+  function rege2(D, sp, gang) {
+    const a = D.a.array, L = C.lenk, put = (i, p) => { if (L) { v.set(p[0], p[1], p[2]).applyMatrix4(L.matrix); a[i] = v.x; a[i + 1] = v.y; a[i + 2] = v.z; } else { a[i] = p[0]; a[i + 1] = p[1]; a[i + 2] = p[2]; } };
+    for (const n of D.nd) { const f = clamp(werte(n.was, sp, gang) / n.max, 0, 1), t = n.voll ? f * TAU : (f - .5) * Math.PI * SW, c = Math.cos(t), s = Math.sin(t), l = n.l, i = n.at * 3; put(i, n.F(n.u + c * l, n.r + s * l, .004)); put(i + 3, n.F(n.u - c * l * .14 - s * .0034, n.r - s * l * .14 + c * .0034, .004)); put(i + 6, n.F(n.u - c * l * .14 + s * .0034, n.r - s * l * .14 - c * .0034, .004)); }
+    for (const z of D.zi) {
+      const zahl = Math.round(Math.abs(werte(z.was, sp, gang))); if (zahl === z.alt) continue; z.alt = zahl; let i = z.at * 3, r = zahl; const N = z.D.length, S = []; for (let d = N - 1; d >= 0; d--) { S[d] = r || d === N - 1 || z.was === 'fahrt' && d >= N - 3 ? SEG[r % 10] : 0; r = r / 10 | 0; } if (z.was === 'fahrt' && taxiOff()) S.fill(0); if (z.was === 'gang' && !zahl) S[0] = 24;          // r for reverse
+      z.D.forEach((d, j) => d.forEach((q, b) => { const on = S[j] >> b & 1; for (const e of [0, 1, 2, 0, 2, 3]) { put(i, on ? z.F(q[e][0], q[e][1], .003) : [0, 0, 0]); i += 3; } }));
+    }
+    if (D.st !== C.st) { D.st = C.st; const h = C.hand; for (const e of D.ae) {          // the sleeves follow the hands
+      v.set(e.W[0], e.W[1], e.W[2]); if (h) { h.updateMatrix(); if (h.parent !== C.g) { h.parent.updateMatrix(); m4.multiplyMatrices(h.parent.matrix, h.matrix); } else m4.copy(h.matrix); v.applyMatrix4(m4); } w.set(e.E[0], e.E[1], e.E[2]).sub(v); const l = w.length(); m5.makeRotationFromQuaternion(qu.setFromUnitVectors(X1, w.divideScalar(l))); const E = m5.elements, s = e.src; for (let i = 0, k = e.at * 3; i < s.length; i += 3, k += 3) { const x = s[i] * l, y = s[i + 1], z = s[i + 2]; a[k] = E[0] * x + E[4] * y + E[8] * z + v.x; a[k + 1] = E[1] * x + E[5] * y + E[9] * z + v.y; a[k + 2] = E[2] * x + E[6] * y + E[10] * z + v.z; }
+    } }
+    D.a.needsUpdate = true;
+  }
+  /* called right after the world is drawn */
+  C.draw = function () {
+    if (G.mode === 'title' || G.mode === 'garage' || !PL) return; const t = GAR.cur, key = [t, GAR.paint[t], GAR.lv[t].optik >= 2, SPAR].join(); if (key !== C.key) bau(t, key);
+    const cam = C.cam, dt = clamp(G.t - C.t, 0, .1), sp = Math.abs(PL.vf), gang = Math.min(4, sp / 6.5 | 0), sm = r => 1 - Math.exp(-r * dt); C.t = G.t; if (Math.abs(cam.aspect - camera.aspect) > 1e-4) { cam.aspect = camera.aspect; cam.updateProjectionMatrix(); }
+    if (dt > 0) { C.ac += (clamp((PL.vf - C.v) / dt, -22, 14) - C.ac) * sm(6); C.v = PL.vf; C.li += (clamp((lampAt(PL.x, PL.y) - .3) / .7, 0, 1) - C.li) * sm(7); let near = 99; for (const c of COPS) if (c.on && c.mode === 'chase') near = Math.min(near, c.near); C.bl += ((near < 45 ? 1 - near / 45 : 0) - C.bl) * sm(4); }
+    // light: lamps going by, dawn, the blue light of whoever is close behind
+    { const l = C.li, d = G._dawn || 0, b = C.bl * (Math.sin(G.t * 13) > 0 ? .9 : .15); M.color.setRGB(.78 + l * .34 + d * .5 - b * .12, .78 + l * .26 + d * .36, .82 + l * .14 + d * .16 + b); }
+    // the cabin leans a little: down when braking, up when speeding up, outwards in a bend, and it rattles on cobbles
+    const st = Math.round(PL.steer * 400) / 400, g = C.g; C.st = st; g.rotation.z = clamp(C.ac * .0021, -.032, .02) + (PL.surf === 1 && dt > 0 ? rnd(-1, 1) * Math.min(.0016, sp * .00018) : 0); g.rotation.x = clamp(st * sp * .0011, -.02, .02); if (C.rad) C.rad.rotation.x = clamp(-st * 1.1, -.68, .68); if (C.lenk) { C.lenk.rotation.y = st * .42; C.lenk.updateMatrix(); }
+    if (C.tiere) C.tiere.forEach((m, i) => { const q = G.t * (4 + sp * .45) + i * 2.1, k = Math.min(1, sp / 5); m.position.y = -.70 + Math.sin(q) * .03 * k; m.rotation.z = Math.cos(q) * .04 * k; }); rege2(C.dyn, sp, gang);
+    const y = -(CAM.oy + angDiff(CAM.yaw, PL.a) * .35), p = -.053 - CAM.op * .8; cam.lookAt(Math.cos(y) * Math.cos(p), Math.sin(p), Math.sin(y) * Math.cos(p));
+    // in front of everything without clearing the depth: the cabin gets the nearest tenth of it, where the world has nothing
+    const gl = renderer.getContext(), ac = renderer.autoClear; renderer.autoClear = false; gl.depthRange(0, .1); renderer.render(C.sc, cam); gl.depthRange(0, 1); renderer.autoClear = ac;
+  };
+  return C;
+})();
 
 /* ---------- the garage: you drive in and stand in the hall; drag to look at the car from every side ---------- */
 let GAR_UI = { tab: 'tuning', w: null, a: 0, el: .32, r: 9, idle: 9, ctx: 'shift', intro: -1, prev: null, room: null, x: 5200, y: 5200 };
@@ -15755,7 +15982,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = 'ec34359000eb';
+const FS_BUILD = 'cfd0e087a78a';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
