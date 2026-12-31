@@ -2,14 +2,14 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**3564 von 5177 Straßenfronten angesehen, davon 3158 sicher nach Foto und 406 geschätzt. Gebaut: 3564.**
-Kacheln: 159, davon 79 gebaut, 58 offen, 22 angefangen.
+**3657 von 5177 Straßenfronten angesehen, davon 3220 sicher nach Foto und 437 geschätzt. Gebaut: 3657.**
+Kacheln: 159, davon 87 gebaut, 54 offen, 18 angefangen.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
 | --- | --- | ---: | ---: | ---: | --- |
-| -6/+6 | Bornholmer Straße | 2 | 0 | 0 | offen |
-| -4/+6 | Bornholmer Straße, Aalesunder Straße, Nordkapstraße | 10 | 0 | 0 | offen |
-| -3/+6 | Bornholmer Straße, Gotlandstraße, Tegnerstraße | 11 | 9 | 9 | angefangen |
+| -6/+6 | Bornholmer Straße | 2 | 2 | 2 | gebaut |
+| -4/+6 | Bornholmer Straße, Aalesunder Straße, Nordkapstraße | 10 | 10 | 10 | gebaut |
+| -3/+6 | Bornholmer Straße, Gotlandstraße, Tegnerstraße | 11 | 11 | 11 | gebaut |
 | -2/+6 | Schönhauser Allee, Berliner Straße | 5 | 3 | 3 | angefangen |
 | -1/+6 | Schonensche Straße, Trelleborger Straße | 23 | 0 | 0 | offen |
 | +0/+6 | Schonensche Straße, Kurze Straße, Baumbachstraße | 12 | 0 | 0 | offen |
@@ -18,9 +18,9 @@ Kacheln: 159, davon 79 gebaut, 58 offen, 22 angefangen.
 | +3/+6 |  | 16 | 0 | 0 | offen |
 | +4/+6 | Langhansstraße, Gustav-Adolf-Straße | 10 | 0 | 0 | offen |
 | +5/+6 | Charlottenburger Straße | 9 | 0 | 0 | offen |
-| -6/+5 | Norwegerstraße, Ueckermünder Straße | 6 | 0 | 0 | offen |
-| -5/+5 | Malmöer Straße, Finnländische Straße, Ueckermünder Straße | 51 | 3 | 3 | angefangen |
-| -4/+5 | Czarnikauer Straße, Paul-Robeson-Straße, Driesener Straße | 46 | 31 | 31 | angefangen |
+| -6/+5 | Norwegerstraße, Ueckermünder Straße | 6 | 6 | 6 | gebaut |
+| -5/+5 | Malmöer Straße, Finnländische Straße, Ueckermünder Straße | 51 | 51 | 51 | gebaut |
+| -4/+5 | Czarnikauer Straße, Paul-Robeson-Straße, Driesener Straße | 46 | 46 | 46 | gebaut |
 | -3/+5 | Seelower Straße, Schönfließer Straße, Bornholmer Straße | 40 | 40 | 40 | gebaut |
 | -2/+5 | Paul-Robeson-Straße, Bornholmer Straße, Schönhauser Allee | 29 | 24 | 24 | angefangen |
 | -1/+5 | Kuglerstraße, Wisbyer Straße | 30 | 0 | 0 | offen |
@@ -30,8 +30,8 @@ Kacheln: 159, davon 79 gebaut, 58 offen, 22 angefangen.
 | +3/+5 | Prenzlauer Promenade, Heinersdorfer Straße, Gustav-Adolf-Straße | 53 | 0 | 0 | offen |
 | +4/+5 | Lehderstraße, Streustraße, Langhansstraße | 65 | 0 | 0 | offen |
 | +5/+5 | Langhansstraße, Friesickestraße, Goethestraße | 25 | 0 | 0 | offen |
-| -6/+4 | Schwedter Steg, Behmstraße | 1 | 0 | 0 | offen |
-| -5/+4 | Behmstraße, Malmöer Straße | 23 | 14 | 14 | angefangen |
+| -6/+4 | Schwedter Steg, Behmstraße | 1 | 1 | 1 | gebaut |
+| -5/+4 | Behmstraße, Malmöer Straße | 23 | 23 | 23 | gebaut |
 | -4/+4 | Schivelbeiner Straße, Dänenstraße, Malmöer Straße | 39 | 39 | 39 | gebaut |
 | -3/+4 | Schönfließer Straße, Seelower Straße, Arnimplatz | 35 | 35 | 35 | gebaut |
 | -2/+4 | Schönhauser Allee, Dänenstraße, Schivelbeiner Straße | 40 | 26 | 26 | angefangen |
