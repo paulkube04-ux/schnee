@@ -206,7 +206,34 @@ for s in M['shops']:
     if ok and w not in ok.split(): w = ladenart('', s[5], s[0]) if s[0] in 'dr' else ok.split()[0]
     if ok and w not in ok.split(): w = ok.split()[0]
     Lz[w] += 1; la += chr(65 + LADEN.index(w)) if LADEN.index(w) < 26 else chr(71 + LADEN.index(w))
+
+# ---- Belag: welche Straßenstücke Kopfsteinpflaster haben. map.json kennt nur ganze Straßen, hier stehen die, bei denen es anders oder nur teilweise so ist: je Stück 1 oder 0
+BP = []; BL = []                                        # Punkte alle 4 m auf den echten Fahrbahnen, mit Richtung, und ob dort Pflaster liegt
+for q in E['be']:
+    p = ring(q[1:])
+    for a, b in zip(p[:-1], p[1:]):
+        L = float(np.hypot(*(b - a))); k = max(1, int(L / 4)); u = (b - a) / max(L, .01)
+        for i in range(k): BP.append([*(a + (b - a) * (i + .5) / k), *u]); BL.append(q[0])
+BP = np.array(BP); BL = np.array(BL, float); pf = {}; Lp = [0, 0]
+for si, s in enumerate(M['st']):
+    if s[1] >= 4: continue
+    cob = bool(s[4] & 2); teil = []
+    for a, b in zip(ND[s[5][:-1]], ND[s[5][1:]]):
+        L = float(np.hypot(*(b - a)))
+        if L < .5: continue                             # so kurze lässt auch das Spiel weg
+        u = (b - a) / L; w = []
+        for t in np.arange(min(6, L / 2), max(L - 5, L / 2 + .01), 6):
+            d = np.hypot(*(BP[:, :2] - (a + u * t)).T); g = (d < 13) & (np.abs(BP[:, 2:] @ u) > .8)          # nur, was in dieselbe Richtung läuft: keine Querstraße
+            if g.any(): w.append(float(np.average(BL[g], weights=1 / (1 + d[g]))))
+        teil.append([L, sum(w) / len(w) > .5 if w else None])
+    for i, q in enumerate(teil):                        # nichts gefunden: wie das nächste Stück derselben Straße
+        if q[1] is None: q[1] = next((teil[j][1] for r in range(1, len(teil)) for j in (i - r, i + r) if 0 <= j < len(teil) and teil[j][1] is not None), cob)
+    for i in range(1, len(teil) - 1):                   # ein einzelner kurzer Flicken zählt nicht
+        if teil[i][0] < 22 and teil[i - 1][1] == teil[i + 1][1] != teil[i][1]: teil[i][1] = teil[i - 1][1]
+    b = ''.join('01'[bool(w)] for _, w in teil); Lp[0] += sum(L for L, w in teil if w); Lp[1] += sum(L for L, _ in teil)
+    if b != '01'[cob] * len(teil): pf[si] = b
 S = {'q': 'Verkehrszeichen: Straßenbefahrung, Geoportal Berlin (dl-de/zero-2.0). Hausnummern, Haltestellen, Toiletten, Tischtennis, Brunnen: OpenStreetMap-Mitwirkende (ODbL)',
-     'vz': vz, 'nr': [v for q in nr for v in (round(q[0] * 10), round(q[1] * 10), q[2])], 'nt': ','.join(q[3] for q in nr), 'hn': HN, 'halt': halt, 'wc': wc, 'tt': [v for q in tt for v in q], 'br': br, 'tb': [v for q in tb for v in q], 'sp': sp, 'la': la}
+     'vz': vz, 'nr': [v for q in nr for v in (round(q[0] * 10), round(q[1] * 10), q[2])], 'nt': ','.join(q[3] for q in nr), 'hn': HN, 'halt': halt, 'wc': wc, 'tt': [v for q in tt for v in q], 'br': br, 'tb': [v for q in tb for v in q], 'sp': sp, 'la': la, 'pf': pf}
 json.dump(S, open(WURZEL + '/strasse.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+print('Pflaster', round(Lp[0] / 1000, 1), 'von', round(Lp[1] / 1000, 1), 'km, anders als in map.json:', len(pf), 'Straßen')
 print('Schilder', len(vz), 'Hausnummern', len(nr), 'von', sum(FELD(a, b) for a, b in zip(AX, AY)), 'davon an Türen', sum(1 for i, t in belegt if t in FRONT[i]['t']), 'Haltestellen', len(halt), 'davon neues Häuschen', sum(q[5] for q in halt), 'Namen', len(HN), 'WC', len(wc), 'Platten', len(tt), 'Brunnen', len(br), 'Trinkbrunnen', len(tb), 'Spielgeräte', len(sp) // 3, 'Läden', dict(Lz.most_common()), 'Bytes', os.path.getsize(WURZEL + '/strasse.json'))

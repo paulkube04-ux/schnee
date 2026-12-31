@@ -1470,7 +1470,7 @@ function surfaceAt(x, y) {
     if (m < bm) { bm = m; best = s; bd = dd; bt = t; }
   }
   SF.seg = best; SF.d = bd; SF.t = bt;
-  if (best && bm <= 0) { SF.k = best.st.c === 4 ? 4 : best.st.cob ? 1 : 0; return SF; }
+  if (best && bm <= 0) { SF.k = best.st.c === 4 ? 4 : best.cob ? 1 : 0; return SF; }
   const a = areaAt(x, y);
   if (a === 1 || a === 2) { const p = pathAt(x, y); SF.k = p === 1 ? 1 : p === 2 ? 4 : 3; } else if (a === 3) SF.k = 4; else SF.k = 2;      // in a park: paved path, earth path, or grass
   return SF;
@@ -1969,6 +1969,7 @@ function mkTextures() {
       if (c === -1) { g.beginPath(); g.rect(x + 256, y, 13, 13); g.fill(); }
     }
   }, true);
+  TEX.sett = settBild();
   TEX.pave = tex(256, 256, (g, w, h) => {
     g.fillStyle = '#b9b9b9'; g.fillRect(0, 0, w, h);
     for (let r = 0; r < 32; r++) for (let c = 0; c < 32; c++) { const v = 165 + (RW() * 70 | 0); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(c * 8 + .5, r * 8 + .5, 7, 7); }
@@ -2144,7 +2145,7 @@ function mkMaterials() {
   MAT.wall = L({ map: TEX.wall, emissiveMap: TEX.win, emissive: 0xffffff });
   MAT.fas = fasMat(L({ map: TEX.fas })); MAT.stuck = fasMat(new THREE.MeshLambertMaterial({}), true);
   MAT.roof = L({}); MAT.licht = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  MAT.base = L({}); MAT.asph = L({}); MAT.cob = L({}); MAT.walk = L({}); MAT.grass = L({});
+  MAT.base = L({}); MAT.asph = L({}); MAT.cob = L({ map: TEX.sett }); MAT.cob.color.setScalar(.945 / settBild.hell); MAT.walk = L({}); MAT.grass = L({});
   MAT.flat = L({});
   const PO = (m, f) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f * 2 });
   MAT.curb = PO(L({}), -1); MAT.isl = PO(L({}), -3); MAT.mark = PHONE ? markMat(PO(L({ transparent: true, depthWrite: false }), -4)) : PO(L({}), -4);          // phones: lines without flicker; a computer has enough pixels and keeps its lines as they were
@@ -2207,21 +2208,75 @@ function disc(gb, x, y, r, h, col, us) {
     gb.v(x, y, h, col, x / s, y / s); gb.v(x0, y0, h, col, x0 / s, y0 / s); gb.v(x1, y1, h, col, x1 / s, y1 / s);
   }
 }
+/* setts, SETT metres of road: rows of stones laid across the way you drive, no two alike, each a little lighter or darker, the joints a bit darker.
+   Grey only, a byte per pixel. Further away it fades to one even tone by itself. No RW */
+const SETT = 9.6;
+function settBild() {
+  const N = SPAR ? 512 : 1024, F = .034 * N / SETT, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), grau = v => { v = Math.round(clamp(v, 0, 255)); return 'rgb(' + v + ',' + v + ',' + v + ')'; };
+  const stein = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill(); };
+  const teile = (k, f) => { const a = Array.from({ length: k }, (_, i) => f(i)), s = a.reduce((p, q) => p + q, 0); return a.map(q => q / s * N); };          // uneven parts that together fill the picture
+  g.fillStyle = grau(255 * .7); g.fillRect(0, 0, N, N); let y = 0;
+  teile(25, r => 1 + .17 * (hsh(r, 3) - .5)).forEach((h, r) => {
+    let x = ((r % 2 ? .5 : 0) + (hsh(r, 7) - .5) * .5) * N / 20;
+    teile(20, i => 1 + .5 * (hsh(i * 1.7 + 3, r * 2.3 + 1) - .5)).forEach((w, i) => {
+      const v = 255 * (1 - .16 * hsh(i * 3.1 + 5, r * 1.9 + 2)), b = w - F, t = h - F, R = Math.min(b, t) * .2;
+      for (const o of [-N, 0, N]) { g.fillStyle = grau(v); stein(x + o + F / 2, y + F / 2, b, t, R); }
+      x += w;
+    });
+    y += h;
+  });
+  const D = g.getImageData(0, 0, N, N).data, L = new Uint8Array(N * N); let s = 0; for (let i = 0; i < L.length; i++) s += L[i] = D[i * 4]; c.width = c.height = 1; settBild.hell = s / L.length / 255;
+  const t = new THREE.DataTexture(L, N, N, THREE.LuminanceFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; if (MAXANISO) t.anisotropy = Math.min(SPAR ? 2 : 8, MAXANISO); t.needsUpdate = true; return t;
+}
+/* where the setts really lie, piece by piece (strasse.json pf, from OpenStreetMap); where two paved streets meet, each gets a height of its own, not a millimetre apart */
+function settWahl() {
+  const F = W.d.str && W.d.str.pf || {}, L = new Map();
+  for (const st of W.streets) { const f = F[st.si]; st.segs.forEach((s, i) => { s.cob = f ? f[i] === '1' : st.cob; }); }
+  for (const st of W.streets) { if (st.c > 3 || !st.segs.some(s => s.cob)) continue; const zu = new Set(); for (const id of st.ids) for (const l of L.get(id) || []) zu.add(l); let l = 0; while (zu.has(l) && l < 4) l++; st.lage = l; for (const id of st.ids) (L.get(id) || L.set(id, []).get(id)).push(l); }
+}
 function buildStreets() {
-  const cWalk = C('#4c5064'), cCurb = C('#80849a'), cAsph = C('#2a2d3a'), cAsphM = C('#262935'), cCob = C('#3b3a46'), cPath = C('#5a5868');
+  settWahl();
+  // where tar and setts meet: the street that runs through keeps its surface, of two such the tar, and the others stop at its edge. If none runs through, the junction is tarred and the setts
+  // begin behind it. The setts lie under everything, the tar two centimetres higher: on a slope one would come through the other otherwise. schnitt: how far from the middle of the junction
+  // the other surface reaches into this piece, on its right and on its left side, or null
+  const EN = new Map(), NAHT = .6; for (const s of W.segs) if (s.st.c < 4) for (const n of [s.a, s.b]) (EN.get(n) || EN.set(n, []).get(n)).push(s);
+  const eins = (a, b) => a.st === b.st || (a.st.name && a.st.name === b.st.name);
+  const schnitt = (s, n) => {
+    const E = EN.get(n), viele = o => E.filter(p => eins(p, o) && p.cob === o.cob).length > 1, sin = o => s.dx * o.dy - s.dy * o.dx; if (!E.some(o => o.cob !== s.cob) || (viele(s) && !s.cob)) return null;
+    let q = null; const suche = f => { for (const o of E) if (Math.abs(sin(o)) > .3 && f(o) && (!q || o.st.w > q.st.w)) q = o; };
+    suche(o => o.cob !== s.cob && !eins(o, s) && viele(o)); let teer = false; if (!q) { if (!s.cob || E.length < 3 || E.some(viele)) return null; suche(o => !eins(o, s)); if (!q) return null; teer = true; }
+    const k = sin(q) * (s.a === n ? 1 : -1), r = (s.dy * q.dy + s.dx * q.dx) * s.st.w * Math.sign(k), t = [-r, r].map(d => Math.max(0, (q.st.w - NAHT + d) / Math.abs(k))); t.teer = teer; return t;
+  };
+  const feld = (gb, s, h, col, weg, R, L) => {          // a piece of road from R to L metres along it, R: its two ends on the right side, L: on the left; the rows of setts run across it, also round a bend
+    const w = s.st.w, x = s.dy * w, y = -s.dx * w, u = w / SETT, P = (t, f) => [s.ax + s.dx * t + x * f, s.ay + s.dy * t + y * f, h], V = t => (weg + t) / SETT; if (R[1] - R[0] < .2 && L[1] - L[0] < .2) return;
+    gb.quad(...P(R[0], 1), ...P(R[1], 1), ...P(L[1], -1), ...P(L[0], -1), col, [u, V(R[0]), u, V(R[1]), -u, V(L[1]), -u, V(L[0])]);
+  };
+  const decke = (s, hA, hS, hU, cA, weg) => {
+    const l = s.len, A = schnitt(s, s.a), B = schnitt(s, s.b), a = A || [0, 0], b = B || [0, 0], N = NAHT, wechsel = n => EN.get(n).some(o => !o.cob && eins(o, s));
+    if (s.cob) {
+      feld(GND.cob, s, hS, cCob, weg, [0, l], [0, l]); if (wechsel(s.a)) feld(GND.cob, s, hU, cCob, weg, [-N, 0], [-N, 0]); if (wechsel(s.b)) feld(GND.cob, s, hU, cCob, weg, [l, l + N], [l, l + N]);          // a little way under the tar
+      if (A && A.teer) feld(GND.asph, s, hA, cA, weg, [0, Math.min(l, a[0])], [0, Math.min(l, a[1])]); if (B && B.teer) feld(GND.asph, s, hA, cA, weg, [Math.max(0, l - b[0]), l], [Math.max(0, l - b[1]), l]);
+    } else {
+      feld(GND.asph, s, hA, cA, weg, [a[0], l - b[0]], [a[1], l - b[1]]);
+      if (A) feld(GND.cob, s, hU, cCob, weg, [0, a[0] + N], [0, a[1] + N]); if (B) feld(GND.cob, s, hU, cCob, weg, [l - b[0] - N, l], [l - b[1] - N, l]);
+    }
+  };
+  const cWalk = C('#4c5064'), cCurb = C('#80849a'), cAsph = C('#2a2d3a'), cAsphM = C('#262935'), cCob = C('#3e3e4a'), cPath = C('#5a5868');
   const cMark = C('#a6abbd'), cRail = C('#4e5466'), cMed = C('#34374a'), cZeb = C('#b4b9cc');
   for (const st of W.streets) {
-    const road = st.cob ? GND.cob : GND.asph, cr = st.cob ? cCob : (st.c <= 1 ? cAsphM : cAsph), us = st.cob ? 4.8 : 14, hR = Y.road + (3 - Math.min(3, st.c)) * .008 + (st.cob ? 0 : .004);
+    const cr = st.c <= 1 ? cAsphM : cAsph, hR = Y.road + (3 - Math.min(3, st.c)) * .008, hS = hR + (st.lage || 0) * .0008, hA = Math.max(.098, hR + .004); let weg = 0;
     for (const s of st.segs) {
       if (st.c < 4) {
         stripOff(GND.walk, s, 0, s.len, 0, st.w + st.s, Y.walk, cWalk, 6.4);
         stripOff(GND.curb, s, 0, s.len, 0, st.w + .3, Y.curb, cCurb);
-        stripOff(road, s, 0, s.len, 0, st.w, hR, cr, us);
+        decke(s, hA, hS, hR - .0008, cr, weg);
+        weg += s.len;
       } else stripOff(GND.walk, s, 0, s.len, 0, st.w, Y.path, cPath, 6.4);
     }
     for (const id of st.ids) {
       const x = W.nx[id], y = W.ny[id];
-      if (st.c < 4) { disc(GND.walk, x, y, st.w + st.s, Y.walk, cWalk, 6.4); disc(GND.curb, x, y, st.w + .3, Y.curb, cCurb); disc(road, x, y, st.w, hR, cr, us); }
+      if (st.c < 4) { disc(GND.walk, x, y, st.w + st.s, Y.walk, cWalk, 6.4); disc(GND.curb, x, y, st.w + .3, Y.curb, cCurb); const N = EN.get(id).filter(s => s.st === st), a = N.filter(s => !s.cob), teer = a.length && !a.some(s => schnitt(s, id)), gerade = N.length === 2 && Math.abs(N[0].dx * N[1].dy - N[0].dy * N[1].dx) < .12;          // a round piece in every bend
+        if (a.length < N.length || !teer) disc(GND.cob, x, y, st.w, hR - .0008, cCob, SETT); if (teer && !(gerade && a.length < N.length)) disc(GND.asph, x, y, st.w, hA, cr, 14); }
       else disc(GND.walk, x, y, st.w, Y.path, cPath, 6.4);
     }
     if (st.c > 3) continue;
@@ -3377,7 +3432,7 @@ function brickWorks(r, yards, H, name, rg) {
     }
   }
   // string lights over the cobbled courtyards
-  for (const y of yards) { polyFlat(GND.cob, [y], .06, C('#4a4650'), 4.8); const c = centroid(y); for (let i = 0; i < 6; i++) I.glow.add(c[0] + rr(-14, 14), c[1] + rr(-10, 10), .2, 0, 14, 1, 14, rpick([0x8a5a1a, 0x7a3a5a, 0x6a6a2a])); }
+  for (const y of yards) { polyFlat(GND.cob, [y], .06, C('#4a4650'), SETT); const c = centroid(y); for (let i = 0; i < 6; i++) I.glow.add(c[0] + rr(-14, 14), c[1] + rr(-10, 10), .2, 0, 14, 1, 14, rpick([0x8a5a1a, 0x7a3a5a, 0x6a6a2a])); }
   const e = westEdge(r); const s = neonSign('KULTURBRAUEREI', '#ff5a3c', 26, 3.4); s.position.set(e.x + e.ox * .25, H + 2.2, -(e.y + e.oy * .25)); s.rotation.y = e.ang; scene.add(s);
   I.glow.add(e.x + e.ox * 8, e.y + e.oy * 8, .4, 0, 40, 1, 40, 0x7a2a1a);
 }
@@ -5572,7 +5627,7 @@ function buildWorld() {
   initTerrain(); initDurch(); buildRail(); BA.zu = BA.on; buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); if (W.via) hoKreuzung(); kiezMarks(); buildCity(); if (BA.on) baRaeder(); if (W.d.kd) { kdStreet(); NAH.on = SPAR; strBau(); NAH.on = false; spielplaetze(); kollwitzSchilder(); if (W.kb) kuHof(); thaelmannPark(); } buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
   terrMeshes(); BA.zu = false; if (BA.on) { for (const k in GND) if (k !== 'flat' && k !== 'emis') baSchnitt(GND[k]); const g = GND.grass, q = BA.hang; for (const k of ['p', 'c', 'u']) { const o = g[k], n = q[k]; for (let i = 0; i < n.length; i++) o.push(n[i]); } BA.hang = BA.dr = null; }
   for (const k in GND) gefFein(GND[k], k === 'base' ? .09 : k === 'grass' ? .025 : .015);
-  for (const k in GND) if (k !== 'mark') GND[k].u = null;          // no pictures on the ground, so no place in one
+  for (const k in GND) if (k !== 'mark' && k !== 'cob') GND[k].u = null;          // no pictures on the ground but the setts, so no place in one
   for (const k of ['walk', 'flat']) for (const a of ['p', 'c']) { const o = GND.base[a], n = GND[k][a]; for (let i = 0; i < n.length; i++) o.push(n[i]); GND[k][a] = []; }          // the same paint: one mesh with the ground
   const add = (gb, mat, recv, order) => { const S = gb === GND.grass ? 420 : 840; if (gb.p.length) for (const q of gb.p.length > 270000 ? splitGB(gb, S) : [gb]) { const m = new THREE.Mesh(q.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.renderOrder = order || 0; const c = m.geometry.boundingSphere.center; if (c && gb !== q) sqAdd(m, c.x, -c.z, S); else scene.add(m); } };
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); snowify(GND.pk, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }

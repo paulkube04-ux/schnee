@@ -13,6 +13,7 @@
 | `tt`, `br`, `tb` | Tischtennisplatten, Brunnen (Bauform von Hand nach Fotos), Trinkbrunnen | OpenStreetMap |
 | `sp` | Spielgeräte: Art (0 Turm mit Rutsche, 1 Kletternetz, 2 Nestschaukel, 3 Wipptier, 4 Balken, 5 Häuschen, 6 Fels, 9 Pumpe), x, y | OpenStreetMap; Schaukeln, Rutschen und Wippen stehen schon in `map.json` |
 | `la` | Art jedes Ladens aus `map.json`, ein Buchstabe je Laden, in der Reihenfolge von `LADEN` | OpenStreetMap (`shop`, `amenity`, `cuisine`), zugeordnet über den Namen |
+| `pf` | Kopfsteinpflaster: Nummer der Straße in `map.json` und je Stück 1 (Pflaster) oder 0 (Asphalt), nur für Straßen, bei denen `map.json` nicht oder nur teilweise stimmt | OpenStreetMap (`surface`) |
 
 Die Rohdaten liegen gekürzt in `eingang.json`. Welche Nummer welches Schild ist, steht in `ART` in `strasse.py` und in `strBild()` in `index.html`.
 
@@ -33,6 +34,14 @@ Obstkisten, die drehbare Säule beim Friseur), gibt es am Computer komplett, am 
 
 Ein neuer Laden: Szene in `S` in `ladenBild()` malen (Fenster 374 × 202 cm), Name in `LADEN` hier und in `strasse.py` eintragen, Zuordnung in `WAS` oder `WORT`.
 Hausnummern rückt `im_laden()` neben das Schaufenster.
+
+## Kopfsteinpflaster
+
+`settBild()` malt die Steine: ein graues Bild für 9,6 × 9,6 m Straße (1024 Pixel, am Handy 512, ein Byte je Pixel), kein Stein wie der andere. In der Ferne verschwimmt es von selbst zu einem ruhigen Ton. Die Reihen liegen quer zur Fahrt, auch in Kurven.
+Größe ändern: die Zahlen 20 (Steine nebeneinander) und 25 (Reihen). Leiser: `.16` (Unterschied zwischen den Steinen) auf `.09` und `.7` (Fuge) auf `.84`.
+
+An Kreuzungen behält die durchgehende Straße ihren Belag, bei zweien gewinnt der Asphalt (`schnitt()`). Der Asphalt liegt 2 cm höher als das Pflaster: Bei weniger sticht am Hang das eine durch das andere.
+Auf Pflaster (`surfaceAt` gibt `k` 1) rumpelt es und das Bild wackelt leicht.
 
 ## Im Spiel
 
