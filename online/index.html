@@ -1779,9 +1779,10 @@ function splitGB(gb, S) {
 /* a picture that never changes again: the canvas is emptied once the graphics chip has it */
 function dropCv(t) { t.onUpdate = () => { const c = t.image; if (c && c.getContext) c.width = c.height = 1; t.onUpdate = null; }; return t; }
 const QUV = [0, 0, 1, 0, 1, 1, 0, 1];
+const NAH = { on: false };                              // saver mode: small things of the railway and the street, gone beyond 340 m like ledges and lamps
 const CGS = { gleis: 560, wall: 560, plain: 560, licht: 1120, roof: 420, fas: 420 };          // how big the pieces are the houses are cut into, by how much there is of each kind
 function cgb(kind, x, y, uv) {
-  if (MUTE) return kind === 'fas' ? new FB() : new GB(uv);
+  if (MUTE) return kind === 'fas' ? new FB() : new GB(uv); if (NAH.on && kind === 'plain') kind = 'nah';
   const m = CG[kind] || (CG[kind] = new Map()), S = CGS[kind] || CH;
   const k = Math.floor((x - W.box.x0) / S) + ',' + Math.floor((y - W.box.y0) / S);
   let g = m.get(k); if (!g) m.set(k, g = kind === 'fas' ? new FB() : new GB(uv)); return g;
@@ -4568,7 +4569,7 @@ function baBild() {
 }
 function baBau(alt) {
   MAT.gleis = new THREE.MeshLambertMaterial({ map: baBild(), vertexColors: true, side: THREE.DoubleSide });
-  baBett(); BA.hang = new GB(true); baHang(alt); baDamm(); baTunnel(); baZaun(); baBaeume(); baMasten();
+  NAH.on = SPAR; baBett(); BA.hang = new GB(true); baHang(alt); baDamm(); baTunnel(); baZaun(); baBaeume(); baMasten(); NAH.on = false;
   const weg = (a, b) => {                            // the middle between two tracks, how far each lies from it, and the height of the bed along the way
     const pts = [], offs = []; for (const t of BA.T) { const m = ((t[a] || 0) + t[b]) / 2; pts.push([t.x + t.nx * m, t.y + t.ny * m]); offs.push(((t[a] || 0) - t[b]) / 2); } const P = new Path(pts, offs), c = P.cum;
     return [P, s => { let i = clamp(s / 10 | 0, 0, c.length - 2); while (i > 0 && c[i] > s) i--; while (i < c.length - 2 && c[i + 1] < s) i++; return lerp(BA.T[i].b, BA.T[i + 1].b, clamp((s - c[i]) / (c[i + 1] - c[i]), 0, 1)) + .3; }];
@@ -4683,7 +4684,7 @@ function baPrenz() {
   baTafeln('Prenzlauer Allee', '#1c2e74', '#ffffff', 3.9, .62, T); { const u = 1231, p = baP(u, (o0(u) + o1(u)) / 2 - .9), a = baA(u), z = baV(u, 'b') + BAP + 2.5; for (const s of [1, -1]) chUhr(chP(p[0], p[1], 0, Math.cos(a) * s, Math.sin(a) * s), 0, z, .42); }
   for (const [u, c] of [[1219, '#c9566a'], [1238, '#4f9ac9']]) { const a = baP(u, 6), b = baP(u + 4, 6), h = baV(u, 'b') + 1.7, l = cgb('licht', a[0], a[1], false), q = baG(a[0], a[1]); q.quad(a[0], a[1], h - .1, b[0], b[1], h - .1, b[0], b[1], h + 2.7, a[0], a[1], h + 2.7, C('#8b9096')); const n = baN(u), x = -n[0] * .06, y = -n[1] * .06, f = (t, z, c0) => l.v(lerp(a[0], b[0], t) + x, lerp(a[1], b[1], t) + y, h + z, c0), k = C(c), m = C('#e8dcc0'); f(.03, 0, k); f(.97, 0, k); f(.97, 2.6, m); f(.03, 0, k); f(.97, 2.6, m); f(.03, 2.6, m); for (const e of [a, b]) I.post.add(e[0], e[1], h - 2.2, 0, .8, 3, .8, 0x5a6066); }
 }
-function baBahnhoefe() { const z = BA.zu; BA.zu = false; baPrenz(); baSchoen(); baOben(); baGreif(); baKleid(); BA.zu = z; }
+function baBahnhoefe() { const z = BA.zu; BA.zu = false; NAH.on = SPAR; baPrenz(); baSchoen(); baOben(); baGreif(); baKleid(); NAH.on = false; BA.zu = z; }
 /* a bar of steel from p to q, [x, y, h] each: two flat strips crossed, seen from every side */
 function baStab(g, p, q, w, c) {
   const x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p[2], l = Math.hypot(x, y, z) || 1, m = hyp(x, y) || 1e-3, a = -y / m * w, b = x / m * w, e = -x * z / m / l * w, f = -y * z / m / l * w, h = m / l * w;
@@ -4851,8 +4852,11 @@ function buildRail() {
   const outer = [bx.x0 - m, bx.y0 - m, bx.x1 + m, bx.y0 - m, bx.x1 + m, bx.y1 + m, bx.x0 - m, bx.y1 + m];
   if (BA.on) { const n = Math.ceil((outer[2] - outer[0]) / 128), k = Math.ceil((outer[5] - outer[1]) / 128), X = i => lerp(outer[0], outer[2], i / n), Y0 = j => lerp(outer[1], outer[5], j / k), c = C('#3f4356'), h = GEF.on ? -.08 : 0; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) GND.base.flat(X(i), Y0(j), X(i + 1), Y0(j), X(i + 1), Y0(j + 1), X(i), Y0(j + 1), h, c, 6.4); }          // a plain grid, the cutting is taken out of it later (baSchnitt)
   else polyFlat(GND.base, [outer, ...rails], GEF.on ? -.08 : 0, C('#3f4356'), 6.4);
-  GND.flat.flat(bx.x0 - m, bx.y0 - m, bx.x1 + m, bx.y0 - m, bx.x1 + m, bx.y1 + m, bx.x0 - m, bx.y1 + m, BA.on ? -8.4 : GEF.on ? -7.4 : -7, C('#1b1c22'));
-  if (BA.on) { for (const r of rails) addColRing(r); baBau(alt); return; }
+  if (BA.on) {                                      // a dark floor only where the ground is open: under the whole city it was thousands of triangles nobody ever saw
+    for (const r of rails) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } GND.flat.flat(x0 - 3, y0 - 3, x1 + 3, y0 - 3, x1 + 3, y1 + 3, x0 - 3, y1 + 3, -8.4, C('#1b1c22')); addColRing(r); }
+    baBau(alt); return;
+  }
+  GND.flat.flat(bx.x0 - m, bx.y0 - m, bx.x1 + m, bx.y0 - m, bx.x1 + m, bx.y1 + m, bx.x0 - m, bx.y1 + m, GEF.on ? -7.4 : -7, C('#1b1c22'));
   const cw = C('#5a4038');
   for (const r of rails) {
     addColRing(r);
@@ -5314,8 +5318,8 @@ function buildWorld() {
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); snowify(GND.pk, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.pk, MAT.pk, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
   add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true, PHONE ? -5 : 0); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
-  for (const [kind, mat] of [['gleis', MAT.gleis], ['wall', MAT.wall], ['fas', MAT.fas], ['roof', MAT.roof], ['plain', MAT.roof], ['licht', MAT.licht]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
-    if (!gb.p.length) continue; const m = new THREE.Mesh(gb.build(), mat), c = m.geometry.boundingSphere.center; m.castShadow = m.receiveShadow = kind !== 'licht'; sqAdd(m, c.x, -c.z, CGS[kind] || CH);
+  for (const [kind, mat] of [['gleis', MAT.gleis], ['nah', MAT.roof], ['wall', MAT.wall], ['fas', MAT.fas], ['roof', MAT.roof], ['plain', MAT.roof], ['licht', MAT.licht]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
+    if (!gb.p.length) continue; const m = new THREE.Mesh(gb.build(), mat), c = m.geometry.boundingSphere.center; m.castShadow = m.receiveShadow = kind !== 'licht'; sqAdd(m, c.x, -c.z, CGS[kind] || CH, kind === 'nah' && { m, min: 0, max: 340 });
   }
   for (const k in I) { I[k].small = k[0] === 'p' && !/^p(arked|litfass|schirm)/.test(k); I[k].build(SPAR ? /^parked/.test(k) ? LOD.near : LODMAX[k] || (k[0] === 'p' ? 190 : 0) : 0); }
   if (SPAR) farCars(); bakeStill();

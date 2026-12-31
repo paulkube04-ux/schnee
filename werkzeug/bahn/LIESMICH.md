@@ -19,6 +19,7 @@
 * `BA.zu` und `baFrei` halten Straßenmöbel, die das Spiel nach Gefühl verteilt, aus Graben und Damm.
 * `ohne`: Nummern der Häuser aus `haeuser.json`, die hier genauer gebaut sind.
 * Alles Neue verbraucht keine Zufallszahlen aus `RW` und `RC`, sonst stünde der Rest der Stadt anders. Prüfwert `zufallswert` im Roboter: `0.09782592812553048`.
-* Schwache Geräte: einfachere Räder, Bügel, Geländer und Zäune, kein ICE.
+* Schwache Geräte: einfachere Räder, Bügel, Geländer und Zäune, kein ICE. Kleinteile der Bahn liegen dort in der Netzart `nah` und verschwinden ab 340 m, wie Gesimse und Lampen auch.
+* Die dunkle Bodenplatte unter der Stadt gibt es nur noch unter den offenen Stellen. Vorher waren das am Handy rund 10.000 Dreiecke in jedem Bild, die nie jemand gesehen hat.
 
 Nach Änderungen: `python3 werkzeug/clankrieg/bauen.py`, dann Prüfroboter (`../robo`) und `../revierkampf/karte-online.js` laufen lassen. `online/index.html` lädt `../bahn.json`.

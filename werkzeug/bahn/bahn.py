@@ -223,7 +223,7 @@ for x, y, k in KR:
 # RANDBAUM: was oben an der Kante steht und der Karte fehlt. Auf Straßen, Wegen und Plätzen nicht, und nicht neben einem Baum, den es schon gibt
 GIBT = np.vstack([np.array(M['osm']['tree'], float).reshape(-1, 3)[:, :2] / 10, np.array(json.load(open(WURZEL + '/kiez.json'))['tn'], float).reshape(-1, 3)[:, :2] / 10])
 WEGE = unary_union([LineString(paare(p[2])).buffer(p[1] / 20 + .8) for p in M['osm']['path'] if len(p[2]) > 3 and LineString(paare(p[2])).distance(ACHSE) < 60] + [band(i, 1.6) for i in DECKWEG])
-KANTE = unary_union([q.exterior for q in LOCH[:NEU]]); FUSS = [LineString([tuple(PX[i] + NX[i] * d[i] / 100) for i in range(30, 80)]) for d in (DAMMN, DAMMS)]; TABU = unary_union([STRASSEN.buffer(.6), WEGE, PLATZ, IMBISS, DECKEL, HAUS.buffer(2)])
+KANTE = unary_union([q.exterior for q in LOCH[:NEU]]); FUSS = [LineString([tuple(PX[i] + NX[i] * d[i] / 100) for i in range(30, 80)]) for d in (DAMMN, DAMMS)]; TABU = unary_union([STRASSEN.buffer(.6), BRS.buffer(1.5), BRG.buffer(.8), WEGE, PLATZ, IMBISS, DECKEL, HAUS.buffer(2)])
 for x, y, k in KR:
     p = Point(x, y); u, o = uo(x, y)
     if innen.contains(p) or OFFEN.contains(p) or k < 4 or TABU.contains(p) or not (KANTE.distance(p) < 12 or (335 < u < 790 and min(f.distance(p) for f in FUSS) < 9 and (o > 7.8 or o < wert(np.array(DAMMS) / 100, u) - .6 if u < 790 else True))): continue
