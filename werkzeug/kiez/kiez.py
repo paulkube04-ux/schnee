@@ -138,4 +138,6 @@ if os.path.exists(REPO + '/kiez.json'):
     if fg: out['fugen'] = fg
     am = json.load(open(REPO + '/kiez.json')).get('ampel')         # Ampelmasten und Richtungspfeile (ampel.py)
     if am: out['ampel'] = am
+    sg = json.load(open(REPO + '/kiez.json')).get('steig')         # Gehweg vor einer Hauswand, an der eine Straße endet (../haeuser/ueberbau.py)
+    if sg: out['steig'] = sg
 s = json.dumps(out, separators=(',', ':')); open(REPO + '/kiez.json', 'w').write(s); print('kiez.json', len(s) // 1000, 'kB')

@@ -68,7 +68,14 @@ nah = [i for i in range(len(M['st'])) if linie(i).distance(ACHSE) < 60]
 STEG = [i for i in nah if M['st'][i][1] == 4 and not name(i) and 2600 < uo(*linie(i).intersection(ACHSE).coords[0] if linie(i).intersects(ACHSE) else (0, 0))[0] < 2650] if any(linie(i).intersects(ACHSE) for i in nah) else []
 GREIFH = [i for i in nah if M['st'][i][1] == 4 and 'Greifenhagener' in name(i)]
 DECKWEG = [i for i in nah if M['st'][i][1] == 4 and not name(i) and i not in STEG and linie(i).distance(Point(-219, 973)) < 6]
-STRASSEN = unary_union([band(i) for i in nah if i not in STEG + GREIFH + DECKWEG]); BRG = unary_union([band(i, 3.0) for i in GREIFH]); BRS = unary_union([band(i, 2.9) for i in STEG])
+# stoßen zwei Straßen mit einem Knick aneinander, bleibt zwischen ihren geraden Enden ein Keil frei: eine Scheibe am gemeinsamen Knoten schließt ihn
+def knick(L):
+    n = {}
+    for i in L:
+        for k in {M['st'][i][5][0], M['st'][i][5][-1]}: n.setdefault(k, []).append(M['st'][i][2] + M['st'][i][3])
+    return [Point(*ND[k]).buffer(min(w)) for k, w in n.items() if len(w) > 1]
+_S = [i for i in nah if i not in STEG + GREIFH + DECKWEG]
+STRASSEN = unary_union([band(i) for i in _S] + knick(_S)); BRG = unary_union([band(i, 3.0) for i in GREIFH]); BRS = unary_union([band(i, 2.9) for i in STEG])
 OHNE = {13382}                                          # Kasten vor der Passage der Arcaden, den es nicht gibt
 HP = []
 for n, h in enumerate(H):
@@ -94,7 +101,7 @@ def streifen(a, b, i0, i1): q = Polygon([tuple(PX[i] + NX[i] * a[i]) for i in ra
 I0 = 79; GANZ = streifen(nK, sK, I0, nS); BETT = streifen(nF, sF, I0, nS)
 # hinter den Arcaden (Umrisse aus OpenStreetMap): die offene Lücke über dem Bahnsteig und die zweite Öffnung an der Greifenhagener Brücke; dazwischen liegt der Deckel mit der Halle
 LUECKE = Polygon([(-286.4, 955), (-285.2, 963), (-282.3, 981.5), (-280.4, 996.3), (-262.6, 993.7), (-246.6, 990.3), (-240.6, 988.9), (-239.6, 991.6), (-232, 989.3), (-226.8, 987.4), (-223.4, 985.9), (-221.7, 973.2), (-224.4, 967), (-226.6, 962.2), (-228.8, 957.6), (-234.4, 945.6), (-240, 935), (-286, 935)])
-OEFF2 = Polygon([(-154.4, 909.6), (-160.4, 913.2), (-161.6, 920.8), (-150.6, 948.2), (-141.2, 953), (-133.4, 956), (-120, 948), (-140, 905)])
+OEFF2 = Polygon([(-155.5, 916.2), (-160.9, 916.2), (-161.6, 920.8), (-150.6, 948.2), (-141.2, 953), (-129.2, 947.9), (-146.2, 917.8)])          # endet an beiden Ecken neben der Brüstung der Brücke, davor bleibt Gehweg und im Süden Platz zum Wenden
 DECKEL = Polygon([(-161, 874), (-108, 983), (-180, 1030), (-318, 1040), (-312, 925), (-240, 890)])
 # Prenzlauer Allee: das Empfangsgebäude steht über dem nördlichen Gleis, davor liegt der Vorplatz. Im Spiel ist die Straße breiter als in echt, darum
 # rückt das Haus längs der Gleise 6 m nach Westen, damit davor Platz ist. Schiefes Achsenkreuz: a die Straßenfront entlang nach Norden, b am Gleis entlang nach innen
@@ -183,6 +190,9 @@ def verl(p): a, b = np.array(p[0]), np.array(p[-1]); d = (b - a) / math.dist(a, 
 GEW = [verl(PT[0][-1]), verl(PT[1][0])]
 WAND = [(a, b, h0, h1, 4 if k == 0 and any(g.contains(Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) for g in GEW) else 3 if k == 0 and PLATZ.distance(Point(*a)) < .3 and PLATZ.distance(Point(*b)) < .3 else k) for a, b, h0, h1, k in WAND]
 # Zaun an der Kante: 1 Maschenzaun, 2 Geländer (an Straßen und Brücken), 3 Mauerbrüstung am Vorplatz; an Hauswänden keiner
+# die Greifenhagener Brücke bringt ihre Brüstung aus genietetem Stahl selbst mit: 3 m über die Öffnung hinaus nach Norden, 9 m nach Süden (baSchoen)
+def bruestung(p): a, b = np.array(p[0]), np.array(p[-1]); d = (b - a) / math.dist(a, b); return LineString([a - d * 3, b + d * 9]).buffer(.7)
+BRUEST = unary_union([bruestung(p) for n, *t in TUNNEL if n == 'Greifenhagener Brücke' for p in t])
 ZAUN = []; GEHWEG = unary_union([STRASSEN, BRG, BRS]).buffer(1.2); QUER = [LineString([a, b]).buffer(.3) for _, a, b in TOR]
 for n, q in enumerate(LOCH):
     r = np.array(q.exterior.coords)
@@ -191,7 +201,7 @@ for n, q in enumerate(LOCH):
         if k.length < .3: continue
         for c, d in stuecke(k, 9.):
             m = Point((c[0] + d[0]) / 2, (c[1] + d[1]) / 2)
-            if HAUS.distance(m) < 2.2: continue
+            if HAUS.distance(m) < 2.2 or BRUEST.contains(LineString([c, d])): continue
             if PLATZ.distance(m) < .4:
                 if ((m.x - PH_A[0]) * -PH_e[1] + (m.y - PH_A[1]) * PH_e[0]) > -.2: continue                 # am Haus selbst keine Brüstung
                 art = 3
@@ -223,7 +233,7 @@ for x, y, k in KR:
 # RANDBAUM: was oben an der Kante steht und der Karte fehlt. Auf Straßen, Wegen und Plätzen nicht, und nicht neben einem Baum, den es schon gibt
 GIBT = np.vstack([np.array(M['osm']['tree'], float).reshape(-1, 3)[:, :2] / 10, np.array(json.load(open(WURZEL + '/kiez.json'))['tn'], float).reshape(-1, 3)[:, :2] / 10])
 WEGE = unary_union([LineString(paare(p[2])).buffer(p[1] / 20 + .8) for p in M['osm']['path'] if len(p[2]) > 3 and LineString(paare(p[2])).distance(ACHSE) < 60] + [band(i, 1.6) for i in DECKWEG])
-KANTE = unary_union([q.exterior for q in LOCH[:NEU]]); FUSS = [LineString([tuple(PX[i] + NX[i] * d[i] / 100) for i in range(30, 80)]) for d in (DAMMN, DAMMS)]; TABU = unary_union([STRASSEN.buffer(.6), BRS.buffer(1.5), BRG.buffer(.8), WEGE, PLATZ, IMBISS, DECKEL, HAUS.buffer(2)])
+KANTE = unary_union([q.exterior for q in LOCH[:NEU]]); FUSS = [LineString([tuple(PX[i] + NX[i] * d[i] / 100) for i in range(30, 80)]) for d in (DAMMN, DAMMS)]; TABU = unary_union([STRASSEN.buffer(.6), *[Point(*ND[k]).buffer(M['st'][i][2] + .6) for i in _S for k in (M['st'][i][5][0], M['st'][i][5][-1])], BRS.buffer(1.5), BRG.buffer(.8), WEGE, PLATZ, IMBISS, DECKEL, HAUS.buffer(2)])
 for x, y, k in KR:
     p = Point(x, y); u, o = uo(x, y)
     if innen.contains(p) or OFFEN.contains(p) or k < 4 or TABU.contains(p) or not (KANTE.distance(p) < 12 or (335 < u < 790 and min(f.distance(p) for f in FUSS) < 9 and (o > 7.8 or o < wert(np.array(DAMMS) / 100, u) - .6 if u < 790 else True))): continue
@@ -315,3 +325,9 @@ if __name__ == '__main__':
     print('bahn.json', os.path.getsize(WURZEL + '/bahn.json'), 'Bytes | Stationen', nS, '| Löcher', len(LOCH), '| Hang', len(V), 'Ecken', len(F), 'Dreiecke | Wände', len(WAND), '| Zaun', len(ZAUN), '| Bäume', len(BAUM), '| Büsche', len(BUSCH), '| Ständer', len(BUEGEL), 'Bügel', ZB, 'Räder', ZR)
     for n, a, b in TUNNEL: print(n, 'Portal Ost', [tuple(np.round(p, 1)) for p in a], 'West', [tuple(np.round(p, 1)) for p in b])
     for i, q in enumerate(LOCH): print(i, 'Ecken', len(q.exterior.coords), 'Fläche %.0f' % q.area, 'Portale', len(PT[i]) if i < NEU else '-')
+    # Prüfung: keine Öffnung darf als Nadel in eine Straße stechen, und jede Kante an einer Straße braucht Zaun, Brüstung oder Hauswand
+    zu = unary_union([LineString([a, b]).buffer(.3) for a, b, _ in ZAUN] + [BRUEST, HAUS.buffer(2.3)])
+    for i, q in enumerate(LOCH[:NEU]):
+        nadel = [r for r in stueck(q.difference(q.buffer(-.3, join_style=2).buffer(.32, join_style=2, mitre_limit=20))) if r.length > 3]
+        frei = [l for l in linien(q.exterior.difference(zu)) if l.length > .5 and unary_union([STRASSEN, BRG, BRS]).distance(l) < 8]
+        if nadel or frei: print('FEHLER an Öffnung', i, 'Nadeln', [tuple(np.round(r.centroid.coords[0], 1)) for r in nadel], 'offene Kanten', [(round(l.length, 1), tuple(np.round(l.centroid.coords[0], 1))) for l in frei])

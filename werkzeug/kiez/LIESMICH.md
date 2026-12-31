@@ -38,6 +38,7 @@ Im Spiel baut `fenceRun()` daraus Zäune und Hecken, die beim Durchfahren umfall
 * `kiez.py` übernimmt alle drei; danach immer `../farben/uebernehmen.py`, `../farben/putz.py` und `../farben/waende.py`.
 * `../parks/parks.py` schreibt direkt in `kiez.json` (`pk`): fehlende Parkbäume, Plätze, Wiesen, Wege und Hecken, siehe `../parks/LIESMICH.md`. `kiez.py` lässt den Schlüssel stehen.
 * `../haeuser/fugen.py` schreibt direkt in `kiez.json` (`fugen`): geschlossene Spalten zwischen zwei Häusern, `[Haus, Höhe dm, Umriss, offene Seiten]`. Im Spiel am Ende von `buildHouses()`.
+* `../haeuser/ueberbau.py` schreibt direkt in `kiez.json` (`steig`): Gehweg vor der Hauswand, an der eine Straße endet, `[x0, y0, x1, y1, Tiefe]` in dm, das Haus liegt rechts der Linie. Autos wenden dort 9 m früher (`W.wand`).
 
 ## Ampeln (2026-12-28)
 

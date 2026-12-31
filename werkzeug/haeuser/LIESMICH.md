@@ -76,6 +76,12 @@ Bei 35 Häusern (zum Beispiel den Plattenbauten in der Rosenthaler Straße) hatt
 Hofanbau. `python3 vorderhaus.py [Ordner mit bDOM-Kacheln]` gibt dem Rest die Höhe des Vorderhauses und passt die Brandwände an. Einmal nach `hoehen.py` laufen lassen, danach wie oben.
 `heilen.py` würfelt bei jedem Lauf die Reihenfolge der Dachpunkte neu, der Vergleich zeigt dann Tausende geänderte Häuser, auch wenn man nichts sieht.
 
+## Häuser über einem Weg (2026-12-31)
+
+Wo in echt ein Haus quer über einem Weg steht und nur eine Durchfahrt hat, blieb beim Freischneiden der Straßen eine Lücke in der Häuserzeile. `ueberbau.py` schließt sie, bisher an
+einer Stelle: Gaudystraße 15 bis 18, wo die Sonnenburger Straße an der Rückseite endet. Das Haus geht durch, die Durchfahrt steht in `../kiez/durch.json`, davor liegt Gehweg (`steig`).
+Für weitere Stellen dort Grundriss, Durchfahrt und Bauplan ergänzen. Nach `nachtrag.py`, `ruecken.py` oder `heilen.py` noch einmal laufen lassen.
+
 ## Kirchen (2026-12-27)
 
 * `kirchplatz.py 13539` hängt drei echte Nachbarhäuser an, die neben der Elias- und der Herz-Jesu-Kirche fehlten (dort war früher alles frei gehalten).
