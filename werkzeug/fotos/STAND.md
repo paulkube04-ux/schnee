@@ -2,7 +2,7 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**60 von 5177 Straßenfronten angesehen, davon 59 sicher nach Foto und 1 geschätzt. Gebaut: 59.**
+**60 von 5177 Straßenfronten angesehen, davon 60 sicher nach Foto und 0 geschätzt. Gebaut: 60.**
 Kacheln: 159, davon 153 offen, 6 angefangen.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
@@ -91,7 +91,7 @@ Kacheln: 159, davon 153 offen, 6 angefangen.
 | -5/-1 | Wolliner Straße, Swinemünder Straße, Bernauer Straße | 49 | 0 | 0 | offen |
 | -4/-1 | Schwedter Straße, Rheinsberger Straße, Marthashof | 62 | 0 | 0 | offen |
 | -3/-1 | Oderberger Straße, Kastanienallee, Marthashof | 37 | 11 | 11 | angefangen |
-| -2/-1 | Schönhauser Allee, Kastanienallee | 22 | 10 | 9 | angefangen |
+| -2/-1 | Schönhauser Allee, Kastanienallee | 22 | 10 | 10 | angefangen |
 | -1/-1 | Danziger Straße, Hagenauer Straße, Knaackstraße | 65 | 0 | 0 | offen |
 | +0/-1 | Danziger Straße, Kollwitzstraße | 47 | 0 | 0 | offen |
 | +1/-1 | Danziger Straße, Rykestraße, Prenzlauer Allee | 38 | 0 | 0 | offen |
