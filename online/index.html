@@ -1782,7 +1782,8 @@ const QUV = [0, 0, 1, 0, 1, 1, 0, 1];
 const NAH = { on: false };                              // saver mode: small things of the railway and the street, gone beyond 340 m like ledges and lamps
 const CGS = { laden: 4000, hoch: 280, gleis: 560, wall: 560, plain: 560, licht: 1120, roof: 420, fas: 420 };          // how big the pieces are the houses are cut into, by how much there is of each kind
 function cgb(kind, x, y, uv) {
-  if (MUTE) return kind === 'fas' ? new FB() : new GB(uv); if (NAH.on && kind === 'plain') kind = 'nah';
+  if (MUTE) return kind === 'fas' ? new FB() : new GB(uv); if (kind === 'plain') kind = NAH.on ? 'nah' : XMAS ? 'plain' : 'roof';          // plain and roof look the same but for the snow: one mesh for both
+  if (kind === 'roof' || kind === 'plain' || kind === 'nah' || kind === 'hoch' || kind === 'licht') uv = false;          // a material without a picture needs no place in one
   const m = CG[kind] || (CG[kind] = new Map()), S = CGS[kind] || CH;
   const k = Math.floor((x - W.box.x0) / S) + ',' + Math.floor((y - W.box.y0) / S);
   let g = m.get(k); if (!g) m.set(k, g = kind === 'fas' ? new FB() : new GB(uv)); return g;
@@ -1932,7 +1933,14 @@ class Inst {                                     // instanced props, split into 
 const shareGeo = o => { const g = new THREE.BufferGeometry(); for (const k in o.attributes) g.setAttribute(k, o.attributes[k]); if (o.index) g.setIndex(o.index); return g; };      // same shape, own bounding sphere: the corners are stored once, not once per square
 /* saver mode, parked cars from afar: per square one mesh of plain bodies for all makes and one for the vans, instead of five with every mirror and
    wheel; where four neighbouring squares are all far away, one for the four of them. A car that gets pushed is moved in all */
-const FAR = [];
+const FAR = [], SHC = [];
+/* a shadow shows neither make nor mirrors: in the shadow picture the plain bodies of a big square stand for all its parked cars, near and far.
+   So they are shown for as long as that picture is drawn */
+function shadowCars() {
+  for (const k in I) if (/^parked/.test(k)) for (const c of I[k].ch.values()) c.mesh.castShadow = false;
+  const m = renderer.shadowMap, full = m.render;
+  m.render = function (l, sc, cam) { for (const w of SHC) { w.was = w.visible; w.visible = true; } full.call(m, l, sc, cam); for (const w of SHC) w.visible = w.was; };
+}
 function farCars() {
   const mk = [carGeoFar('9K'), carGeoFar('9V')], A = SHAPE.ak, sq = new Map(), S1 = CH / 2;
   for (const [k, sh] of [['', 'a0'], ['K', 'ak'], ['H', 'ah'], ['S', 'as'], ['V', 'a1']]) {
@@ -1950,7 +1958,7 @@ function farCars() {
       for (let i = 0; i < src.count; i++) { src.getMatrixAt(i, m); w.setMatrixAt(o + i, m.scale(sc)); }
       const set = src.setMatrixAt, big = new THREE.Vector3(z[0], z[1], z[2]); src.setMatrixAt = function (i, a) { set.call(this, i, a); w.setMatrixAt(o + i, m.copy(a).scale(big)); w.instanceMatrix.needsUpdate = true; };
     }
-    w.castShadow = true; w.frustumCulled = true;          // an instanced mesh is not culled by itself: without this all of them were drawn behind the camera too
+    w.castShadow = f.S === CH; if (w.castShadow) SHC.push(w); w.frustumCulled = true;          // an instanced mesh is not culled by itself: without this all of them were drawn behind the camera too
     const C = (Math.floor((f.cx - W.box.x0) / CH) + .5) * CH + W.box.x0, D = (Math.floor((f.cy - W.box.y0) / CH) + .5) * CH + W.box.y0; sqAdd(w, f.cx, f.cy, f.S, { m: w, min: LOD.near, max: 420, up: f.S === S1 ? { cx: C, cy: D, S: CH } : null }, f.box);
   }
 }
@@ -3278,7 +3286,7 @@ function kbCorner() {
   // up the shaft: a narrow window, the name, the round window
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), d = S / 2 + .04; lam(box(.1, 1.7, .8), 0x1f2c44, c * d, s * d, 11.9, a); lam(discX(.4, .1), 0x1f2c44, c * d, s * d, 12.75, a); }
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), d = S / 2 + .05; lam(discX(.98, .12), 0x8f897c, c * d, s * d, 17.1, a); lit(discX(.7, .12), k === 0 ? 0xfff1c4 : 0x9fc8e8, c * (d + .05), s * (d + .05), 17.1, a); }
-  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 160; const g = cv.getContext('2d'); g.clearRect(0, 0, 1024, 160); g.font = '700 124px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a1c14'; g.fillText('KulturBrauerei', 512, 84, 990);
+  const cv = document.createElement('canvas'), Q = SPAR ? .5 : 1; cv.width = 1024 * Q; cv.height = 160 * Q; const g = cv.getContext('2d'); g.scale(Q, Q); g.clearRect(0, 0, 1024, 160); g.font = '700 124px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a1c14'; g.fillText('KulturBrauerei', 512, 84, 990);
   const tex = new THREE.CanvasTexture(cv); if (MAXANISO) tex.anisotropy = Math.min(8, MAXANISO); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { g.clearRect(0, 0, 1024, 160); g.fillText('KulturBrauerei', 512, 84, 990); tex.needsUpdate = true; });
   { const q = P(S / 2 + .06, 0), m = new THREE.Mesh(new THREE.PlaneGeometry(4.9, .77), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); m.position.set(q[0], 14.5, -q[1]); m.rotation.y = phi + Math.PI / 2; m.renderOrder = 2; scene.add(m); }
   // corbel table, the belfry with a tall arched window on every side, the second cornice
@@ -3327,9 +3335,9 @@ function kbCorner() {
 
 /* ---------- old breweries: polychrome brick, yellow bands, battlements, turrets ---------- */
 function neonSign(text, color, w, h) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d');
+  const c = document.createElement('canvas'), Q = SPAR ? .5 : 1; c.width = 1024 * Q; c.height = 160 * Q; const g = c.getContext('2d'); g.scale(Q, Q);
   g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 160); g.font = '700 118px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.shadowColor = color; g.shadowBlur = 26; g.fillStyle = color; g.fillText(text, 512, 84, 960); g.shadowBlur = 0; g.fillStyle = '#fff6e0'; g.globalAlpha = .55; g.fillText(text, 512, 84, 960);           // long names are squeezed to fit instead of being cut off
+  g.shadowColor = color; g.shadowBlur = 26 * Q; g.fillStyle = color; g.fillText(text, 512, 84, 960); g.shadowBlur = 0; g.fillStyle = '#fff6e0'; g.globalAlpha = .55; g.fillText(text, 512, 84, 960);           // long names are squeezed to fit instead of being cut off
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
   m.renderOrder = 5; return m;
 }
@@ -3547,7 +3555,7 @@ function mpSolid(x, y) {
 let GRAF = null;
 function graffiti() {
   if (GRAF) return GRAF;
-  const c = document.createElement('canvas'); c.width = 4096; c.height = 256; const g = c.getContext('2d'), P = ['#ff4fa0', '#35c9a0', '#4a9be8', '#ffd24a', '#ff7a3d', '#9a5bea', '#e83a3a', '#f0eee6', '#2fb0c8', '#b7dd4a'], B = ['#1d1f2a', '#e9e2d4', '#2b4a78', '#7a2f5c', '#d9b8c4', '#2f6b5e', '#c9a23a', '#8b8f98', '#3a2a55', '#c65a3a'];
+  const c = document.createElement('canvas'), Q = SPAR ? .5 : 1; c.width = 4096 * Q; c.height = 256 * Q; const g = c.getContext('2d'); g.scale(Q, Q); const P = ['#ff4fa0', '#35c9a0', '#4a9be8', '#ffd24a', '#ff7a3d', '#9a5bea', '#e83a3a', '#f0eee6', '#2fb0c8', '#b7dd4a'], B = ['#1d1f2a', '#e9e2d4', '#2b4a78', '#7a2f5c', '#d9b8c4', '#2f6b5e', '#c9a23a', '#8b8f98', '#3a2a55', '#c65a3a'];
   const W0 = ['BERLIN', 'KIEZ', '1989', 'LIEBE', 'MAUER', 'P-BERG', 'FREI', 'SCHNEE', 'NACHT', 'PEACE', 'TAXI', 'BÄR', 'HALLO', 'ECKE', 'TANZ', 'LUFT'];
   let n = 0, nw = 0; const r = () => hs1(++n * 1.37 + 11);
   for (const y0 of [0, 128]) {
@@ -3621,7 +3629,7 @@ const MPZAUN = [[-1068, 45, -1054, 52, -1042, 56, -1028, 33, -1033, 24.5, -1057,
 let HALLT = null;
 function halleTex() {                                 // cream sheet metal, silver and coloured pieces up to where an arm reaches: two long sides and the gables, 24 m of wall per row
   if (HALLT) return HALLT;
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); let n = 0; const r = () => hs1(++n * 2.13 + 57), S = 1024 / 24, RH = 170;
+  const c = document.createElement('canvas'), Q = SPAR ? .5 : 1; c.width = 1024 * Q; c.height = 512 * Q; const g = c.getContext('2d'); g.scale(Q, Q); let n = 0; const r = () => hs1(++n * 2.13 + 57), S = 1024 / 24, RH = 170;
   const P = ['#5fc7cf', '#e58ab0', '#7fb2e6', '#d9d9d4', '#e2574a', '#8fcf9a'], T = ['KIEZ', 'MAUER', 'NACHT', 'SCHNEE', 'WEST', 'OST', 'TAXI', 'LUFT', 'BÄR', 'FREI', 'ECKE'];
   for (let q = 0; q < 3; q++) {
     const y0 = q * RH, X1 = S * (q === 2 ? 15.2 : 22.8); g.save(); g.beginPath(); g.rect(0, y0, 1024, RH); g.clip(); g.fillStyle = '#b9b39f'; g.fillRect(0, y0, 1024, RH);
@@ -4142,7 +4150,7 @@ function kuVorn() {
 }
 /* all the lettering of the place on one picture: [text, board or 0, ink, width, height, wall, s, h] */
 function kuSchrift(S) {
-  const c = document.createElement('canvas'), R = 80; c.width = 1024; c.height = 1024; const g = c.getContext('2d'), mal = () => { g.clearRect(0, 0, 1024, 1024); g.textAlign = 'center'; g.textBaseline = 'middle'; S.forEach(([t, bg, fg, w, h], i) => { const W2 = Math.min(1024, R * w / h * .94); if (bg) { g.fillStyle = bg; g.fillRect(0, i * R, 1024, R - 2); } g.fillStyle = fg; g.font = '700 ' + Math.round(R * .74) + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; g.save(); g.translate(512, i * R + R * .5); g.scale(1024 / (R * w / h), 1); g.fillText(t, 0, 2, W2); g.restore(); }); };
+  const c = document.createElement('canvas'), R = 80, Q = SPAR ? .5 : 1; c.width = c.height = 1024 * Q; const g = c.getContext('2d'); g.scale(Q, Q); const mal = () => { g.clearRect(0, 0, 1024, 1024); g.textAlign = 'center'; g.textBaseline = 'middle'; S.forEach(([t, bg, fg, w, h], i) => { const W2 = Math.min(1024, R * w / h * .94); if (bg) { g.fillStyle = bg; g.fillRect(0, i * R, 1024, R - 2); } g.fillStyle = fg; g.font = '700 ' + Math.round(R * .74) + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; g.save(); g.translate(512, i * R + R * .5); g.scale(1024 / (R * w / h), 1); g.fillText(t, 0, 2, W2); g.restore(); }); };
   mal(); const t = new THREE.CanvasTexture(c), p = [], u = []; if (MAXANISO) t.anisotropy = Math.min(8, MAXANISO); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mal(); t.needsUpdate = true; dropCv(t); });
   S.forEach(([, , , w, h, P, s, z], i) => { const v1 = 1 - i * R / 1024, v0 = v1 - (R - 2) / 1024, q = (a, b) => { const o = P(s + a * w / 2, z + b * h / 2, .2); p.push(o[0], o[2], -o[1]); u.push((a + 1) / 2, b > 0 ? v1 : v0); }; q(-1, -1); q(1, -1); q(1, 1); q(-1, -1); q(1, 1); q(-1, 1); });
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); G.computeBoundingBox(); G.computeBoundingSphere(); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 2; m.updateMatrixWorld(); sqAdd(m, -310, -130, 560);
@@ -4276,7 +4284,7 @@ function buildLandmarks() {
    a few clear shapes and one lit sign each, so they read at a glance from the car. No RW: the world stays as it was ---------- */
 const PLATES = new Map();
 function plate(text, bg, fg, w, h, font) {          // a lit station board or name plate: solid background, text squeezed to fit. Boards that look alike share one picture
-  const X = text.length < 3 ? 256 : 1024, Yh = Math.max(64, Math.round(X * h / w)), key = [text, bg, fg, Yh, font].join('|'); let mat = PLATES.get(key);
+  const Q = SPAR ? .5 : 1, X = (text.length < 3 ? 256 : 1024) * Q, Yh = Math.max(64 * Q, Math.round(X * h / w)), key = [text, bg, fg, Yh, font].join('|'); let mat = PLATES.get(key);
   if (!mat) {
     const c = document.createElement('canvas'); c.width = X; c.height = Yh; const g = c.getContext('2d');
     const draw = () => { g.fillStyle = bg; g.fillRect(0, 0, X, Yh); g.fillStyle = fg; g.font = (font || '700 ') + Math.round(Yh * .62) + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, X / 2, Yh * .54, X * .957); };
@@ -5580,15 +5588,17 @@ function buildWorld() {
   initTerrain(); initDurch(); buildRail(); BA.zu = BA.on; buildStreets(); furnish(); buildAreas(); buildBlocks(); buildLandmarks(); buildViaduct(); imbiss(); if (W.via) hoKreuzung(); kiezMarks(); buildCity(); if (BA.on) baRaeder(); if (W.d.kd) { kdStreet(); NAH.on = SPAR; strBau(); NAH.on = false; spielplaetze(); kollwitzSchilder(); if (W.kb) kuHof(); thaelmannPark(); } buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
   terrMeshes(); BA.zu = false; if (BA.on) { for (const k in GND) if (k !== 'flat' && k !== 'emis') baSchnitt(GND[k]); const g = GND.grass, q = BA.hang; for (const k of ['p', 'c', 'u']) { const o = g[k], n = q[k]; for (let i = 0; i < n.length; i++) o.push(n[i]); } BA.hang = BA.dr = null; }
   for (const k in GND) gefFein(GND[k], k === 'base' ? .09 : k === 'grass' ? .025 : .015);
-  const add = (gb, mat, recv, order) => { const S = gb === GND.grass ? 420 : BA.on && gb === GND.base ? 1400 : 840; if (gb.p.length) for (const q of gb.p.length > 270000 || S > 840 ? splitGB(gb, S) : [gb]) { const m = new THREE.Mesh(q.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.renderOrder = order || 0; const c = m.geometry.boundingSphere.center; if (c && gb !== q) sqAdd(m, c.x, -c.z, S); else scene.add(m); } };
+  for (const k in GND) if (k !== 'mark') GND[k].u = null;          // no pictures on the ground, so no place in one
+  for (const k of ['walk', 'flat']) for (const a of ['p', 'c']) { const o = GND.base[a], n = GND[k][a]; for (let i = 0; i < n.length; i++) o.push(n[i]); GND[k][a] = []; }          // the same paint: one mesh with the ground
+  const add = (gb, mat, recv, order) => { const S = gb === GND.grass ? 420 : 840; if (gb.p.length) for (const q of gb.p.length > 270000 ? splitGB(gb, S) : [gb]) { const m = new THREE.Mesh(q.build(), mat); m.receiveShadow = recv; m.matrixAutoUpdate = false; m.renderOrder = order || 0; const c = m.geometry.boundingSphere.center; if (c && gb !== q) sqAdd(m, c.x, -c.z, S); else scene.add(m); } };
   if (XMAS) { snowify(GND.grass, .72, true); snowify(GND.osm, .62, true); snowify(GND.pk, .62, true); for (const gb of CG.roof.values()) snowify(gb, .8); }
   add(GND.base, MAT.base, true); add(GND.grass, MAT.grass, true); add(GND.osm, MAT.osm, true); add(GND.pk, MAT.pk, true); add(GND.opath, MAT.opath, true); add(GND.walk, MAT.walk, true); add(GND.curb, MAT.curb, true);
   add(GND.asph, MAT.asph, true); add(GND.cob, MAT.cob, true); add(GND.mark, MAT.mark, true, PHONE ? -5 : 0); add(GND.isl, MAT.isl, true); add(GND.flat, MAT.flat, true); add(GND.emis, MAT.emis, false);
   for (const [kind, mat] of [['hoch', MAT.via], ['gleis', MAT.gleis], ['nah', MAT.roof], ['wall', MAT.wall], ['fas', MAT.fas], ['roof', MAT.roof], ['plain', MAT.roof], ['licht', MAT.licht], ['laden', MAT.laden]]) for (const gb of (CG[kind] || new Map()).values()) {      // plain: like roof, but no windows and no snow (the carousel)
-    if (!gb.p.length) continue; const m = new THREE.Mesh(gb.build(), mat), c = m.geometry.boundingSphere.center; m.castShadow = m.receiveShadow = kind !== 'licht' && kind !== 'laden'; sqAdd(m, c.x, -c.z, CGS[kind] || CH, (kind === 'nah' || (SPAR && kind === 'hoch')) && { m, min: 0, max: 340 });
+    if (!gb.p.length) continue; const m = new THREE.Mesh(gb.build(), mat), c = m.geometry.boundingSphere.center; m.receiveShadow = kind !== 'licht' && kind !== 'laden'; m.castShadow = m.receiveShadow && kind !== 'nah'; sqAdd(m, c.x, -c.z, CGS[kind] || CH, (kind === 'nah' || (SPAR && kind === 'hoch')) && { m, min: 0, max: 340 });
   }
   for (const k in I) { I[k].small = k[0] === 'p' && !/^p(arked|litfass|schirm)/.test(k); I[k].build(SPAR ? /^parked/.test(k) ? LOD.near : LODMAX[k] || (k[0] === 'p' ? 190 : 0) : 0); }
-  if (SPAR) farCars(); bakeStill();
+  if (SPAR) { farCars(); shadowCars(); } bakeStill();
   W.instCount = Object.keys(I).map(k => k + ':' + I[k].n).join(' ');
   signalMeshes();
 }
@@ -12292,9 +12302,19 @@ function shopName(o, i) {
 const BRANDS = [[/\brewe\b/i, 0xc8101e, '#ffffff'], [/\bedeka\b/i, 0x1d4f9c, '#ffe14f'], [/\blidl\b/i, 0x0a4ea8, '#fff04a'], [/\baldi\b/i, 0x13285a, '#ffffff'],
   [/\bnetto\b/i, 0x2a2a2e, '#ffd81a'], [/\bpenny\b/i, 0xc81818, '#ffffff'], [/\brossmann\b/i, 0xb8102a, '#ffffff'], [/bio company/i, 0x2c6a34, '#ffffff'], [/\bdenns?\b/i, 0x2c6a34, '#ffffff'], [/\blpg\b/i, 0x3a6a2a, '#ffffff']];
 const brandOf = o => { if (typeof OPT !== 'undefined' && OPT.fake) return null; const n = o[5] || ''; for (const b of BRANDS) if (b[0].test(n)) return b; return null; };
+const shopPlace = o => { const x = o[1] / 10, y = o[2] / 10; return inBox(x, y) && !(!(o[6] & 4) && inDurch(x, y, DURCH_B + Math.min(o[4] / 20, 3), 2)); };      // no shop front across a passage
+/* which field of the sign sheets a name gets: only names that hang somewhere, and neighbours on the same sheet, so that a sheet behind your back is not drawn */
+function signFields(S) {
+  const L = [], P = SGN.PER, F = CITY.feld = [], N = CITY.name = []; S.forEach((o, i) => { if (shopPlace(o)) L.push([i, o[1] / 10, o[2] / 10]); }); L.push([S.length, REWAZ[0], REWAZ[1]]);
+  const teil = (l, n) => {          // n sheets: cut the longer side in two, whole sheets on each side
+    if (n < 2) { for (const q of l) { F[q[0]] = N.length; N.push(q[0]); } return; }
+    const x = l.map(q => q[1]), y = l.map(q => q[2]), k = Math.max(...x) - Math.min(...x) > Math.max(...y) - Math.min(...y) ? 1 : 2, h = n >> 1; l.sort((a, b) => a[k] - b[k] || a[0] - b[0]); teil(l.slice(0, h * P), h); teil(l.slice(h * P), n - h);
+  };
+  teil(L, Math.ceil(L.length / P));
+}
 function shopReal(o, i) {
   const kind = o[0], x = o[1] / 10, y = o[2] / 10, na = o[3] / 1000, w = o[4] / 10, nx = Math.cos(na), ny = Math.sin(na), rx = -ny, ry = nx, ang = Math.atan2(ry, rx);
-  if (!inBox(x, y) || (!(o[6] & 4) && inDurch(x, y, DURCH_B + Math.min(w / 2, 3), 2))) return;      // no shop front across a passage
+  if (!shopPlace(o)) return;
   const big = kind === 'm', open = RC() < OPENP[kind] || !!(o[6] & 4), colS = cpick(KCOL[kind]), br = brandOf(o), col = parseInt((br ? br[2] : colS).slice(1), 16), play = inPlay(x, y);
   const at = (out, along) => [x + nx * out + rx * along, y + ny * out + ry * along];
   const lad = !!(W.d.str && W.d.str.la), art = lad && !big ? ladenArt(i, kind, x, y) : -1; let sw, sh, h0;
@@ -12330,18 +12350,18 @@ function shopReal(o, i) {
     { const l = SBRD[kind] || SBRD.s; I.deco.add(...at(.1, 0), h0 - .15, ang, sw + (br ? .5 : .24), sh + .3, .1, br ? br[1] : l[(hsh(x, y) * l.length) | 0]); }      // the board behind the name, dark, so that it can be read on a bright front
   }
   // the name
-  const pg = Math.floor(i / SGN.PER), c = i % SGN.PER, u0 = (c % SGN.COLS) * SGN.W / SGN.S, v0 = Math.floor(c / SGN.COLS) * SGN.H / SGN.S, u1 = u0 + SGN.W / SGN.S, v1 = v0 + SGN.H / SGN.S;
+  const f = CITY.feld[i], pg = Math.floor(f / SGN.PER), c = f % SGN.PER, u0 = (c % SGN.COLS) * SGN.W / SGN.S, v0 = Math.floor(c / SGN.COLS) * SGN.H / SGN.S, u1 = u0 + SGN.W / SGN.S, v1 = v0 + SGN.H / SGN.S;
   const k = open ? (RC() < .05 ? 2 : RC() < .14 ? 1 : 0) : 0, q = (CITY.sq[pg] || (CITY.sq[pg] = [[], [], []]))[k], a = at(big ? .4 : .16, -sw / 2), b = at(big ? .4 : .16, sw / 2);
   _col.set(col).multiplyScalar(open ? 1 : .5);
   q.push(a[0], a[1], h0, u0, v1, b[0], b[1], h0, u1, v1, b[0], b[1], h0 + sh, u1, v0, a[0], a[1], h0 + sh, u0, v0, _col.r, _col.g, _col.b);
   CITY.shops++;
 }
 function signPages() {              // every name once, white on black, 512 to a sheet; the colour comes from the sign itself
-  const S = W.d.shops, n = Math.ceil(S.length / SGN.PER), cv = document.createElement('canvas'); cv.width = cv.height = SGN.S; const g = cv.getContext('2d'), out = [];
+  const S = W.d.shops, N = CITY.name, n = Math.ceil(N.length / SGN.PER), cv = document.createElement('canvas'); cv.width = cv.height = SGN.S; const g = cv.getContext('2d'), out = [];
   for (let p = 0; p < n; p++) {
     g.shadowBlur = 0; g.fillStyle = '#000'; g.fillRect(0, 0, SGN.S, SGN.S); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 4;
-    for (let c = 0; c < SGN.PER && p * SGN.PER + c < S.length; c++) {
-      const i = p * SGN.PER + c, t = shopName(S[i], i).toUpperCase(), x = (c % SGN.COLS) * SGN.W + SGN.W / 2, y = Math.floor(c / SGN.COLS) * SGN.H + SGN.H / 2 + 1; let fs = 25; g.font = '700 ' + fs + 'px "Barlow Condensed", "Arial Narrow", sans-serif';
+    for (let c = 0; c < SGN.PER && p * SGN.PER + c < N.length; c++) {
+      const i = N[p * SGN.PER + c]; if (!S[i]) continue; const t = shopName(S[i], i).toUpperCase(), x = (c % SGN.COLS) * SGN.W + SGN.W / 2, y = Math.floor(c / SGN.COLS) * SGN.H + SGN.H / 2 + 1; let fs = 25; g.font = '700 ' + fs + 'px "Barlow Condensed", "Arial Narrow", sans-serif';
       const tw = g.measureText(t).width; if (tw > SGN.W - 14) { fs = Math.max(11, Math.floor(fs * (SGN.W - 14) / tw)); g.font = '700 ' + fs + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; }
       g.fillText(t, x, y, SGN.W - 10);
     }
@@ -12384,7 +12404,7 @@ function rewazFront(S) {
     gq(g, p(1.45, a0, 2.92), p(1.45, a1, 2.92), p(1.45, a1, 2.68), p(1.45, a0, 2.68), dk); }
   // the name on the sign, in red, from the shops' sign sheets
   S.push(['z', Math.round(F[0] * 10), Math.round(F[1] * 10), Math.round(na * 1000), 66, 'Rewaz', 0]);                       // always Rewaz, invented names or not
-  { const i = S.length - 1, pg = Math.floor(i / SGN.PER), c = i % SGN.PER, u0 = (c % SGN.COLS) * SGN.W / SGN.S, v0 = Math.floor(c / SGN.COLS) * SGN.H / SGN.S, u1 = u0 + SGN.W / SGN.S, v1 = v0 + SGN.H / SGN.S;
+  { const f = CITY.feld[S.length - 1], pg = Math.floor(f / SGN.PER), c = f % SGN.PER, u0 = (c % SGN.COLS) * SGN.W / SGN.S, v0 = Math.floor(c / SGN.COLS) * SGN.H / SGN.S, u1 = u0 + SGN.W / SGN.S, v1 = v0 + SGN.H / SGN.S;
     const q = (CITY.sq[pg] || (CITY.sq[pg] = [[], [], []]))[0], sw = 4.8, h0 = 3.5, a = at(.3, -.65 - sw / 2), b = at(.3, -.65 + sw / 2);
     _col.set(0xff2b26); q.push(a[0], a[1], h0, u0, v1, b[0], b[1], h0, u1, v1, b[0], b[1], h0 + sw / 8, u1, v0, a[0], a[1], h0 + sw / 8, u0, v0, _col.r, _col.g, _col.b); }
   I.glow.add(...at(3, -.5), .36, 0, 13, 1, 13, 0x6a4a24);
@@ -12417,7 +12437,7 @@ function rewazFront(S) {
 }
 function cityShops() {
   const S = W.d.shops; if (!S) return; CITY.sq = []; if (W.d.str && W.d.str.la) { ladenGeo(); MAT.laden = new THREE.MeshBasicMaterial({ map: ladenBild(), vertexColors: true }); }
-  for (let i = 0; i < S.length; i++) shopReal(S[i], i);
+  signFields(S); for (let i = 0; i < S.length; i++) shopReal(S[i], i);
   rewazFront(S);
   const pages = signPages(), texs = pages.map(l => { const t = new THREE.DataTexture(l, SGN.S, SGN.S, THREE.LuminanceFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; if (MAXANISO) t.anisotropy = Math.min(4, MAXANISO); t.needsUpdate = true; return t; });
   if (document.fonts && document.fonts.ready && !document.fonts.check('700 25px "Barlow Condensed"')) document.fonts.ready.then(() => { signPages().forEach((l, p) => { texs[p].image.data.set(l); texs[p].needsUpdate = true; }); });
@@ -12425,7 +12445,7 @@ function cityShops() {
     const q = grp.flat(), n = q.length / 23, n0 = grp[0].length / 23, n1 = n0 + grp[1].length / 23; if (!n) return; const pos = new Float32Array(n * 18), uv = new Float32Array(n * 12), col = new Float32Array(n * 18), kind = new Float32Array(n * 6).map((_, i) => i < n0 * 6 ? 0 : i < n1 * 6 ? 1 : 2);
     for (let i = 0; i < n; i++) { const o = i * 23; [0, 1, 2, 0, 2, 3].forEach((j, t) => { pos[i * 18 + t * 3] = q[o + j * 5]; pos[i * 18 + t * 3 + 1] = q[o + j * 5 + 2]; pos[i * 18 + t * 3 + 2] = -q[o + j * 5 + 1]; uv[i * 12 + t * 2] = q[o + j * 5 + 3]; uv[i * 12 + t * 2 + 1] = q[o + j * 5 + 4]; col[i * 18 + t * 3] = q[o + 20]; col[i * 18 + t * 3 + 1] = q[o + 21]; col[i * 18 + t * 3 + 2] = q[o + 22]; }); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('kind', new THREE.BufferAttribute(kind, 1));
-    const m = new THREE.Mesh(g, signMat(new THREE.MeshBasicMaterial({ map: texs[p], vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide }))); m.frustumCulled = false; m.renderOrder = 5; scene.add(m);
+    const m = new THREE.Mesh(g, signMat(new THREE.MeshBasicMaterial({ map: texs[p], vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide }))); g.computeBoundingSphere(); g.boundingSphere.radius += 25; m.renderOrder = 5; scene.add(m);          // 25: the hills are laid under the city while it is drawn
   });
   CITY.sq = null;
 }
@@ -12965,15 +12985,15 @@ function streetSigns() {
     I.pschild = new Inst(m.geo(), MAT.ibox, false); for (const o of poles) I.pschild.add(o.x, o.y, 0, 0, 1, 1, 1, 0x8d939b);
   }
   // the names, black on white, packed line by line into one picture. White is tinted by the corners of the mesh, so the frames share the picture
-  const PX = 340, CW = 2048, SH = Math.round((FH - 2 * RIM) * PX); let cx = 8, cy = 0;
+  const PQ = SPAR ? .5 : 1, PX = 340 * PQ, CW = 2048 * PQ, SH = Math.round((FH - 2 * RIM) * PX); let cx = 8, cy = 0;
   for (const o of names) { o.w = Math.round((o.L - 2 * RIM) * PX); if (cx + o.w > CW) { cx = 0; cy += SH; } o.x = cx; o.y = cy; cx += o.w; }
-  const CHH = cy + SH, F = 48, cv = document.createElement('canvas'); cv.width = CW; cv.height = CHH; const g = cv.getContext('2d');
+  const CHH = cy + SH, F = 48 * PQ, cv = document.createElement('canvas'); cv.width = CW; cv.height = CHH; const g = cv.getContext('2d');
   // the Berlin ß: a long s and a z with a tail, grown together
   const sz = (x, y) => { const e = F, P = (a, b) => [x + a * e, y - b * e]; g.beginPath(); g.moveTo(...P(.13, -.01)); g.lineTo(...P(.13, .53)); g.bezierCurveTo(...P(.13, .7), ...P(.24, .74), ...P(.38, .69)); g.moveTo(...P(.13, .46)); g.lineTo(...P(.52, .46)); g.lineTo(...P(.31, .22)); g.bezierCurveTo(...P(.62, .24), ...P(.62, -.2), ...P(.25, -.17)); g.stroke(); };
   const draw = () => {
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, CW, CHH); g.fillStyle = g.strokeStyle = '#14151a'; g.lineWidth = F * .105; g.lineJoin = 'miter'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = '600 ' + F + 'px "Barlow", "Arial Narrow", sans-serif';
     for (const o of names) {
-      const T = o.n.split('ß'), w = T.map(t => g.measureText(t).width), full = w.reduce((a, b) => a + b, 0) + (T.length - 1) * F * .6, k = Math.min(.88, (o.w - 20) / full); let x = 0;
+      const T = o.n.split('ß'), w = T.map(t => g.measureText(t).width), full = w.reduce((a, b) => a + b, 0) + (T.length - 1) * F * .6, k = Math.min(.88, (o.w - 20 * PQ) / full); let x = 0;
       g.setTransform(k, 0, 0, 1, o.x + (o.w - full * k) / 2, o.y + SH / 2 + F * .33); T.forEach((t, i) => { if (i) { sz(x, 0); x += F * .6; } g.fillText(t, x, 0); x += w[i]; });
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
