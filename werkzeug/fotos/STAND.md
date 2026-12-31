@@ -2,8 +2,8 @@
 
 Geschrieben von `stand.py`, nicht von Hand ändern. Kachel = 250 × 250 m, Name = Spalte/Zeile (Spielkoordinaten geteilt durch 250, abgerundet).
 
-**3657 von 5177 Straßenfronten angesehen, davon 3220 sicher nach Foto und 437 geschätzt. Gebaut: 3657.**
-Kacheln: 159, davon 87 gebaut, 54 offen, 18 angefangen.
+**3911 von 5177 Straßenfronten angesehen, davon 3423 sicher nach Foto und 488 geschätzt. Gebaut: 3911.**
+Kacheln: 159, davon 94 gebaut, 46 offen, 19 angefangen.
 
 | Kachel | Straßen | Fronten | angesehen | gebaut | Stand |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -22,9 +22,9 @@ Kacheln: 159, davon 87 gebaut, 54 offen, 18 angefangen.
 | -5/+5 | Malmöer Straße, Finnländische Straße, Ueckermünder Straße | 51 | 51 | 51 | gebaut |
 | -4/+5 | Czarnikauer Straße, Paul-Robeson-Straße, Driesener Straße | 46 | 46 | 46 | gebaut |
 | -3/+5 | Seelower Straße, Schönfließer Straße, Bornholmer Straße | 40 | 40 | 40 | gebaut |
-| -2/+5 | Paul-Robeson-Straße, Bornholmer Straße, Schönhauser Allee | 29 | 24 | 24 | angefangen |
-| -1/+5 | Kuglerstraße, Wisbyer Straße | 30 | 0 | 0 | offen |
-| +0/+5 | Wisbyer Straße, Scherenbergstraße, Lewaldstraße | 23 | 0 | 0 | offen |
+| -2/+5 | Paul-Robeson-Straße, Bornholmer Straße, Schönhauser Allee | 29 | 28 | 28 | angefangen |
+| -1/+5 | Kuglerstraße, Wisbyer Straße | 30 | 22 | 22 | angefangen |
+| +0/+5 | Wisbyer Straße, Scherenbergstraße, Lewaldstraße | 23 | 1 | 1 | angefangen |
 | +1/+5 | Wisbyer Straße, Glaßbrennerstraße, Spiekermannstraße | 13 | 0 | 0 | offen |
 | +2/+5 | Wisbyer Straße, Talstraße, Herthastraße | 20 | 0 | 0 | offen |
 | +3/+5 | Prenzlauer Promenade, Heinersdorfer Straße, Gustav-Adolf-Straße | 53 | 0 | 0 | offen |
@@ -34,10 +34,10 @@ Kacheln: 159, davon 87 gebaut, 54 offen, 18 angefangen.
 | -5/+4 | Behmstraße, Malmöer Straße | 23 | 23 | 23 | gebaut |
 | -4/+4 | Schivelbeiner Straße, Dänenstraße, Malmöer Straße | 39 | 39 | 39 | gebaut |
 | -3/+4 | Schönfließer Straße, Seelower Straße, Arnimplatz | 35 | 35 | 35 | gebaut |
-| -2/+4 | Schönhauser Allee, Dänenstraße, Schivelbeiner Straße | 40 | 26 | 26 | angefangen |
-| -1/+4 | Wichertstraße, Erich-Weinert-Straße, Rodenbergstraße | 65 | 0 | 0 | offen |
-| +0/+4 | Scherenbergstraße, Erich-Weinert-Straße, Rodenbergstraße | 38 | 0 | 0 | offen |
-| +1/+4 | Varnhagenstraße, Kuglerstraße, Stahlheimer Straße | 9 | 0 | 0 | offen |
+| -2/+4 | Schönhauser Allee, Dänenstraße, Schivelbeiner Straße | 40 | 40 | 40 | gebaut |
+| -1/+4 | Wichertstraße, Erich-Weinert-Straße, Rodenbergstraße | 65 | 65 | 65 | gebaut |
+| +0/+4 | Scherenbergstraße, Erich-Weinert-Straße, Rodenbergstraße | 38 | 34 | 34 | angefangen |
+| +1/+4 | Varnhagenstraße, Kuglerstraße, Stahlheimer Straße | 9 | 2 | 2 | angefangen |
 | +2/+4 | Gudvanger Straße, Dunckerstraße, Kuglerstraße | 6 | 0 | 0 | offen |
 | +3/+4 | Ostseestraße, Prenzlauer Allee | 4 | 0 | 0 | offen |
 | +4/+4 | Goethestraße, Paul-Grasse-Straße, Ostseestraße | 22 | 0 | 0 | offen |
@@ -46,10 +46,10 @@ Kacheln: 159, davon 87 gebaut, 54 offen, 18 angefangen.
 | -5/+3 | Korsörer Straße, Kopenhagener Straße, Schwedter Straße | 36 | 36 | 36 | gebaut |
 | -4/+3 | Ystader Straße, Kopenhagener Straße | 37 | 37 | 37 | gebaut |
 | -3/+3 | Sonnenburger Straße, Rhinower Straße, Kopenhagener Straße | 42 | 42 | 42 | gebaut |
-| -2/+3 | Gleimstraße, Kopenhagener Straße, Schönhauser Allee | 39 | 33 | 33 | angefangen |
-| -1/+3 | Greifenhagener Straße, Gethsemanestraße | 25 | 0 | 0 | offen |
-| +0/+3 | Wichertstraße, Stahlheimer Straße, Pappelallee | 18 | 0 | 0 | offen |
-| +1/+3 | Wichertstraße, Gudvanger Straße, Erich-Weinert-Straße | 20 | 0 | 0 | offen |
+| -2/+3 | Gleimstraße, Kopenhagener Straße, Schönhauser Allee | 39 | 39 | 39 | gebaut |
+| -1/+3 | Greifenhagener Straße, Gethsemanestraße | 25 | 25 | 25 | gebaut |
+| +0/+3 | Wichertstraße, Stahlheimer Straße, Pappelallee | 18 | 18 | 18 | gebaut |
+| +1/+3 | Wichertstraße, Gudvanger Straße, Erich-Weinert-Straße | 20 | 11 | 11 | angefangen |
 | +2/+3 | Prenzlauer Allee, Meyerheimstraße, Dunckerstraße | 36 | 0 | 0 | offen |
 | +3/+3 | Sültstraße, Erich-Weinert-Straße, Trachtenbrodtstraße | 16 | 0 | 0 | offen |
 | +4/+3 | Georg-Blank-Straße, Ostseestraße, Gubitzstraße | 7 | 0 | 0 | offen |
@@ -59,9 +59,9 @@ Kacheln: 159, davon 87 gebaut, 54 offen, 18 angefangen.
 | -4/+2 | Gleimstraße, Am Falkplatz | 23 | 23 | 23 | gebaut |
 | -3/+2 | Cantianstraße, Gaudystraße, Gleimstraße | 38 | 38 | 38 | gebaut |
 | -2/+2 | Schönhauser Allee, Gaudystraße, Milastraße | 51 | 51 | 51 | gebaut |
-| -1/+2 | Greifenhagener Straße, Pappelallee, Stargarder Straße | 51 | 33 | 33 | angefangen |
-| +0/+2 | Stargarder Straße, Lychener Straße, Pappelallee | 44 | 18 | 18 | angefangen |
-| +1/+2 | Dunckerstraße | 32 | 2 | 2 | angefangen |
+| -1/+2 | Greifenhagener Straße, Pappelallee, Stargarder Straße | 51 | 51 | 51 | gebaut |
+| +0/+2 | Stargarder Straße, Lychener Straße, Pappelallee | 44 | 44 | 44 | gebaut |
+| +1/+2 | Dunckerstraße | 32 | 10 | 10 | angefangen |
 | +2/+2 | Kanzowstraße, Wichertstraße, Prenzlauer Allee | 36 | 0 | 0 | offen |
 | +3/+2 | Küselstraße, Sodtkestraße, Trachtenbrodtstraße | 24 | 0 | 0 | offen |
 | +4/+2 | Gubitzstraße, Erich-Weinert-Straße, Sodtkestraße | 12 | 0 | 0 | offen |
