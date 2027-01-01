@@ -4613,9 +4613,8 @@ function kSchoenhauser() {
   // S+U Schönhauser Allee: the Ringbahn runs under the Arcaden, the U2 stands on its viaduct above the street. Tall S and U signs at both ends of the bridge
   const X = -327.7, Y = 980.5, dx = .09, dy = .996, nx = dy, ny = -dx;            // along the street (north) and across it
   for (const [a, s] of [[-14, 1], [14, -1], [-14, -1], [14, 1]]) {
-    const x = X + dx * a + nx * s * 10.6, y = Y + dy * a + ny * s * 10.6, ang = Math.atan2(dy, dx);
-    I.box.add(x, y, 0, 0, .18, 5.4, .18, 0x3a3d47); sBadge(x, y, 5.9, ang, .7); uBadge(x, y, 4.6, ang, 1);
-    addColCircle(x, y, .3, 6);
+    const q = kerb(X + dx * a + nx * s * 10.6, Y + dy * a + ny * s * 10.6, 1.1), ang = Math.atan2(dy, dx); if (!q) continue;          // on the pavement, however wide the game makes the street
+    const [x, y] = q; I.box.add(x, y, 0, 0, .18, 5.4, .18, 0x3a3d47); sBadge(x, y, 5.9, ang, .7); uBadge(x, y, 4.6, ang, 1);          // nothing to crash into, like the lamp posts
   }
   if (BA.on) return;                               // the signs hang on the real entrances now, see baOben
   const b = plate('S+U Schönhauser Allee', '#f4f4ee', '#0b5a2a', 9, 1.2); b.position.set(X + nx * 22, 7.5, -(Y + ny * 22)); b.rotation.y = Math.atan2(ny, nx) - Math.PI / 2; scene.add(b);
@@ -13285,7 +13284,7 @@ function egDinge(h, F) {
     addColRing([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(v => F.at(m + v[0] * r, o + v[1] * r * .8)).flat());
   }
   for (const t of h[7]) if (t[0] === 5 && t[2] !== 3) {
-    const p = F.at(t[1], 1), s = nearestSeg(p[0], p[1], true, 1); if (!s || s.d > s.seg.st.w + 12) continue; const [k, a, b, hh, c] = [, [1, .95, .36, 1.25, 0x8b918c], [2, .34, .28, 1.55, 0x5a6470], [], [4, .42, .42, .8, 0xd8651a], [5, .12, .12, .9, 0x4a4d55], [6, .5, .2, 2.3, 0x2f6fae]][t[2]], o = 1 + s.d - s.seg.st.w - .6, q = F.at(t[1], o); if (o < 2.4 || !inPlay(q[0], q[1])) continue;
+    const p = F.at(t[1], 1), s = nearestSeg(p[0], p[1], true, 1); if (!s || s.d > s.seg.st.w + 12) continue; const [k, a, b, hh, c] = [, [1, .95, .36, 1.25, 0x8b918c], [2, .34, .28, 1.55, 0x5a6470], [], [4, .42, .42, .8, 0xd8651a], [5, .12, .12, .9, 0x4a4d55], [6, .5, .2, 2.3, 0x2f6fae]][t[2]], o = 1 + s.d - s.seg.st.w - .6, q = F.at(t[1], o); const u = nearestSeg(q[0], q[1], true, 1); if (o < 2.4 || !inPlay(q[0], q[1]) || (u && u.d < u.seg.st.w)) continue;          // at a corner the kerb of one street can be the middle of the other
     CIRC.x = q[0]; CIRC.y = q[1]; if (collide(CIRC, a / 2 + .35)) continue; let zu = false; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const w of W.phash.get(hkey(Math.floor(q[0] / PC) + i, Math.floor(q[1] / PC) + j)) || []) if (hyp(w.x - q[0], w.y - q[1]) < w.r + a / 2 + .3) zu = true; if (zu) continue;
     NAH.on = SPAR; const g = cgb('plain', q[0], q[1]); NAH.on = false; g.box(q[0], q[1], F.z + (k === 4 ? .3 : .08), a, b, hh, F.ang, C(c)); g.box(q[0], q[1], F.z + (k === 4 ? 1.1 : 0), a + .08, b + .08, .08, F.ang, shade(C(c), .6)); if (k === 4) g.box(q[0], q[1], F.z, .1, .1, .3, F.ang, C(0x4a4d55)); if (k === 6) g.box(q[0], q[1], F.z + 1.3, a - .1, b + .04, .8, F.ang, C(0xe8e8e4));
     if (k === 1) for (const v of [-1, 1]) for (let i = 0; i < 2; i++) { const r = hsh(q[0] + i, q[1] + v), w = F.at(t[1] + (i - .5) * a * .47, o + v * b / 2); if (r < .85) g.box(w[0], w[1], F.z + .3 + r * .2, a * .42, .03, .62, F.ang, C([0xd8c23a, 0xc8402f, 0xe8e4da, 0x2f6a9a, 0xd87aa0, 0x3f8a6a][r * 7 | 0] || 0xe8e4da)); }
@@ -16108,7 +16107,7 @@ function fdTitle() {
    - one job a day with a flame for the days in a row, and one job a week for the whole clan
    Hooked in by feinschliff.py, which bauen.py runs last.
    ============================================================ */
-const FS_BUILD = '13ef15b69a37';
+const FS_BUILD = '448179467f46';
 const FS = { bad: 0, down: false, wsT: 0, born: 0, twT: 0, out: false, neu: false, verT: 0, told: false, wake: null, wakeBusy: false, sPrev: null, dayT: 0, wk: null, wkT: 0, chip: '', open: false };
 Object.assign(RVK_ERR, { ecke: 'Dieses Revier gibt es nicht.', eigen: 'Das Revier gehört schon euch.', schutz: 'Das Revier ist gerade geschützt.', wackelt: 'Das Revier wackelt schon.', selbst_welpe: 'Reviere anderer Clans gehen erst ab deiner zweiten Nacht.', zu_schnell: 'Das ging zu schnell hintereinander. Einen Moment.', zu_spaet: 'Zu spät: Das Revier ist schon gefallen oder verteidigt.' });
 /* how long ago, in words */
