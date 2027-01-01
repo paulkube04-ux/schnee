@@ -2490,6 +2490,15 @@ function sampleArea(a, per, fn) {
     fn(x, y);
   }
 }
+/* the freight containers of the industrial areas are thrown before the houses stand; what would stick in a wall or a fence or lie on the pavement is left out afterwards */
+const KISTEN = [];
+function kistenHin() {
+  for (const k of KISTEN.splice(0)) {
+    const c = Math.cos(k[3]), s = Math.sin(k[3]); let ok = true;
+    for (let t = -6; ok && t <= 6; t += 1.5) { const q = { x: k[0] + c * t, y: k[1] + s * t }, n = nearestSeg(q.x, q.y, false, 0); ok = !collide(q, 1.6) && !(n && n.d < n.seg.st.w + n.seg.st.s + 1.4); }
+    if (ok) I.box.add(...k);
+  }
+}
 function buildAreas() {
   const KC = { P: '#2d4d3a', S: '#335a42', I: '#44414a', C: '#294436', G: '#34523a' };
   for (const a of W.areas) {
@@ -2498,7 +2507,7 @@ function buildAreas() {
     if (a.k === 'P') { if (!W.d.osm) sampleArea(a, /Mauerpark/.test(a.name) ? 520 : /Thälmann|Friedrichshain/.test(a.name) ? 260 : 170, (x, y) => addTree(x, y, rr(1, 1.7))); }
     else if (a.k === 'C') { sampleArea(a, 95, (x, y) => addTree(x, y, rr(1.1, 1.7))); sampleArea(a, 60, (x, y) => I.deco.add(x, y, 0, rr(0, 3), .6, .9, .2, 0x8b8f96)); }
     else if (a.k === 'G') sampleArea(a, 230, (x, y) => { const r = rr(0, 3); I.box.add(x, y, 0, r, 4, 2.4, 3.2, rpick([0x7a5a3c, 0x5c6b4a, 0x8a8370, 0x4a5f73])); I.box.add(x, y, 2.4, r, 4.5, .3, 3.7, rpick([0x7a2f2c, 0x3a3d47, 0x2f5a3c])); addTree(x + 4, y + 3, .8); })
-    else if (a.k === 'I') sampleArea(a, 700, (x, y) => I.box.add(x, y, 0, rr(0, 3), 12, 2.6, 2.5, rpick([0x7a3a2c, 0x2f4a6b, 0x5c5f66, 0x8a6a2a])));
+    else if (a.k === 'I') sampleArea(a, 700, (x, y) => KISTEN.push([x, y, 0, rr(0, 3), 12, 2.6, 2.5, rpick([0x7a3a2c, 0x2f4a6b, 0x5c5f66, 0x8a6a2a])]));
   }
   // with real houses: the ground between the streets that is not built on. Yards, lawns, a tree here and there. You can drive in.
   for (const c of W.d.court || []) {
@@ -3234,14 +3243,17 @@ function kPaulGerhardt() {
   for (const q of [-1, 1]) { chTower(K, -2.7, q * 9.4, 2.75, 24.5, 33.5, { wall: w, trim: t, dach: d, art: 'zelt', bands: [.26, .68], bell: 4.4, pt: 1, vorn: 0 }); const T = chAt(K, .05, q * 9.4, 0); chWin(T, 0, 2.2, 1, 3.2, true, CHGLAS[1], t); chWin(T, 0, 8.6, 1, 4.2, true, CHGLAS[2], t); }
   K.glow(7, 0, 30, 0x6a5a40);
 }
-/* St. Augustinus on Dänenstraße (1928), brick expressionism in the row: a broad tower front with three pointed arches, a round window with a cross and a copper roof */
+/* St. Augustinus on Dänenstraße (1928), brick expressionism in the row: from photos: a stepped front between two lower stair towers, two pointed arches, a round window on a tall cross */
 function kAugustinus() {
-  const K = pkB(-798.85, 1040.95, Math.atan2(-.994, .107), 0), w = C('#8a463a'), t = C('#6e352c'), cu = C('#5a9a84'), F = chAt(K, .3, 0, 0), b = 8.85, H = 23, g = K.g;
-  K.box(-3.6, 0, 0, 7.8, b * 2, H, w).box(-3.6, 0, H - .7, 8.4, b * 2 + .5, .7, t); const P = (a, q, h) => K.at(a, q, h);
-  for (const x of [.7, -7.9]) gq(K.rg, P(x, -b - .3, H), P(x, b + .3, H), P(-3.6, b - 4, H + 5), P(-3.6, -b + 4, H + 5), cu); for (const q of [-1, 1]) gtri(K.rg, P(.7, q * (b + .3), H), P(-7.9, q * (b + .3), H), P(-3.6, q * (b - 4), H + 5), cu); chKreuz(K, -3.6, 0, H + 5, 1.2);
-  for (const s of [-5.4, 0, 5.4]) { [[4.6, 7.2, t], [4, 6.8, shade(w, 1.15)], [3.4, 6.3, t], [2.8, 5.8, CHDARK]].forEach(([q, h, c], i) => chFan(g, F, s, 0, chArch(q, h, true), .08 + i * .06, c)); chFan(chG(F, 'licht'), F, s, 0, chArch(1.7, 3.6, true), .32, C(0xffc873), C(0xe89a50)); chQ(g, F, s - .05, s + .05, 0, 3.5, .35, CHDARK); }
-  chQ(g, F, -b, b, 8.2, 8.7, .22, t); for (const s of [-8, -2.7, 2.7, 8]) chPfeiler(F, s, .7, H - 1, .4, shade(w, .9), t);
-  chRose(F, 0, 14.6, 1.9, CHBUNT[0], t); for (const s of [-5.4, 5.4]) for (const h of [10.2, 14, 17.8]) for (const q of [-.8, .8]) chWin(F, s + q, h, .7, 2.4, true, hsh(s + q, h) < .6 ? CHGLAS[1] : 0, t, { fw: .14, blind: 1 });
+  const K = pkB(-798.85, 1040.95, Math.atan2(-.994, .107), 0), w = C('#86594a'), t = C('#553a33'), cu = C('#5a9a84'), F = chAt(K, .3, 0, 0), b = 8.85, m = 4.7, H = 23, N = 18.6, g = K.g, P = (a, q, h) => K.at(a, q, h);
+  K.box(-3.6, 0, 0, 7.8, b * 2, N, w); K.box(-3.6, 0, N, 7.8, m * 2, H - N, w);
+  for (const s of [-1, 1]) { K.box(-3.6, s * (b + m) / 2, N - .3, 8.3, b - m + .5, .5, t); K.box(-3.6, s * 6.9, N + .2, 4.6, 2.8, 1.5, w); K.box(-3.6, s * 6.9, N + 1.7, 5.2, 3.4, .3, t); chQ(g, chAt(K, -1.3, s * 6.9, 0), -1, 1, N + .5, N + 1.4, .03, CHDARK); }
+  K.box(-3.6, 0, H, 8.4, m * 2 + .6, .5, t); K.box(-3.6, 0, H + .5, 5.4, 6, 1.7, w); chQ(g, chAt(K, -.9, 0, 0), -2.3, 2.3, H + .8, H + 1.9, .03, CHDARK);
+  for (const x of [-.5, -6.7]) gq(K.rg, P(x, -3.4, H + 2.2), P(x, 3.4, H + 2.2), P(-3.6, 1, H + 3.4), P(-3.6, -1, H + 3.4), cu); for (const q of [-1, 1]) gtri(K.rg, P(-.5, q * 3.4, H + 2.2), P(-6.7, q * 3.4, H + 2.2), P(-3.6, q, H + 3.4), cu); chKreuz(K, -3.6, 0, H + 3.3, 1.3);
+  for (const s of [-2.75, 2.75]) { [[5.1, 7.4, t], [4.5, 6.9, shade(w, 1.15)], [3.9, 6.4, t], [3.3, 5.9, CHDARK]].forEach(([q, h, c], i) => chFan(g, F, s, 0, chArch(q, h, true), .08 + i * .06, c)); chFan(chG(F, 'licht'), F, s, 0, chArch(1.9, 3.7, true), .32, C(0xffc873), C(0xe89a50)); chQ(g, F, s - .05, s + .05, 0, 3.6, .35, CHDARK); chQ(g, F, s - .3, s + .3, 7.3, 9.3, .3, shade(t, .8)); }
+  chQ(g, F, -b, b, 9.2, 9.6, .22, t); for (const s of [-m - .3, m + .3]) chPfeiler(F, s, .6, N - .4, .4, shade(w, .92), t);
+  chQ(g, F, -.16, .16, 9.6, 18.4, .16, t); chQ(g, F, -1, 1, 17.2, 17.5, .16, t); chQ(g, F, -m, m, 13, 13.25, .14, t); chRose(F, 0, 13.1, 1.9, CHBUNT[0], t); for (const s of [-.8, 0, .8]) chQ(g, F, s - .2, s + .2, H - 2.4, H - 1.2, .1, CHDARK);
+  for (const s of [-7, 7]) for (const h of [4.6, 8, 11.6, 15.2]) for (const q of [-.8, 0, .8]) chWin(F, s + q, h, .5, 1.6, false, hsh(s + q, h) < .5 ? CHGLAS[1] : 0, t, { fw: .12, blind: 1 });
   K.glow(6, 0, 28, 0x6a5a40);
 }
 /* the Stephanuskirche on Prinzenallee: portal and tall windows on the front between its two towers, the rest comes from the house file */
@@ -5655,7 +5667,7 @@ function* worldSteps() {
   I.glow = new Inst(plane, MAT.glow, false); if (XMAS) I.fir = new Inst(firGeo(), MAT.crown, true);
   I.parked = new Inst(carGeo(9), MAT.car, true); for (const k of ['K', 'H', 'S', 'V']) I['parked' + k] = new Inst(carGeo('9' + k), MAT.car, true);
   for (const k in I) I[k].S = SQSIZE[k] || (SPAR && SQSMALL.test(k) ? CH / 2 : CH);
-  yield [5, 'Straßen werden gezogen …']; initTerrain(); initDurch(); buildRail(); BA.zu = BA.on; buildStreets(); furnish(); buildAreas(); yield [4, 'Häuser werden gebaut …']; buildBlocks(); yield [19]; if (W.d.hs) buildHouses(); yield [3]; buildLandmarks(); buildViaduct(); imbiss(); if (W.via) hoKreuzung(); kiezMarks(); yield [11, 'Bäume und Laternen kommen dazu …']; buildCity(); yield [13]; if (BA.on) baRaeder(); if (W.d.kd) { kdStreet(); NAH.on = SPAR; strBau(); NAH.on = false; spielplaetze(); kollwitzSchilder(); if (W.kb) kuHof(); thaelmannPark(); } buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
+  yield [5, 'Straßen werden gezogen …']; initTerrain(); initDurch(); buildRail(); BA.zu = BA.on; buildStreets(); furnish(); buildAreas(); yield [4, 'Häuser werden gebaut …']; buildBlocks(); yield [19]; if (W.d.hs) buildHouses(); kistenHin(); yield [3]; buildLandmarks(); buildViaduct(); imbiss(); if (W.via) hoKreuzung(); kiezMarks(); yield [11, 'Bäume und Laternen kommen dazu …']; buildCity(); yield [13]; if (BA.on) baRaeder(); if (W.d.kd) { kdStreet(); NAH.on = SPAR; strBau(); NAH.on = false; spielplaetze(); kollwitzSchilder(); if (W.kb) kuHof(); thaelmannPark(); } buildRand(); streetSigns(); buildSkyline(); if (XMAS) { xmasMarket(); snowInit(); }
   yield [21, 'Letzte Handgriffe …']; terrMeshes(); BA.zu = false; if (BA.on) { for (const k in GND) if (k !== 'flat' && k !== 'emis') baSchnitt(GND[k]); const g = GND.grass, q = BA.hang; for (const k of ['p', 'c', 'u']) { const o = g[k], n = q[k]; for (let i = 0; i < n.length; i++) o.push(n[i]); } BA.hang = BA.dr = null; }
   for (const k in GND) gefFein(GND[k], k === 'base' ? .09 : k === 'grass' ? .025 : .015);
   for (const k in GND) if (k !== 'mark' && k !== 'cob') GND[k].u = null;          // no pictures on the ground but the setts, so no place in one
