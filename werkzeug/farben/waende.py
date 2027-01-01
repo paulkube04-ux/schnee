@@ -1,5 +1,5 @@
 """Sucht die kahlen Seitenwände (Brandwände an Baulücken) und verteilt darauf die Wandbilder: `brand` und `bild` in kiez.json.
-Aufruf: python3 waende.py   (nach putz.py; braucht nur numpy). Die Bilder selbst malt das Spiel (wandPic in index.html)."""
+Aufruf: python3 waende.py   (nach putz.py; braucht nur numpy), danach immer ../fotos/wandbilder.py: echte Wandbilder, und Wände mit Fenstern bleiben frei. Die Bilder selbst malt das Spiel (wandPic in index.html)."""
 import json, math, os, collections
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..')
@@ -70,13 +70,16 @@ C = [c for c in C if c[0] > 1.2]; C.sort(key=lambda c: -c[0]); print('kahle Seit
 KIEZ = [((0, -560), 330, 4), ((40, 330), 330, 5), ((1080, -950), 400, 5), ((500, -720), 300, 4), ((-820, 830), 380, 5), ((-600, 1260), 340, 4), ((190, 1010), 340, 5), ((-690, -430), 330, 4), ((-1010, -640), 300, 3), ((-600, -970), 290, 3), ((-900, 300), 430, 3), ((720, 160), 380, 3), ((-900, 1480), 380, 3), ((-950, -1400), 420, 3), ((-1320, 60), 380, 3), ((1180, 1230), 420, 3)]
 bild = []; pos = []
 def nimm(c, k): bild.append((c[1], c[2], k)); pos.append((c[3], k, c[6], c[7], c[0]))
+ECHT = {6, 8, 10, 12, 13, 14, 20, 23, 25, 29, 31}          # diese Felder im Bilderbogen gehören den echten Wandbildern (werkzeug/fotos/wandbilder.json)
 for k, (z, R, n) in enumerate(KIEZ):
+    if k in ECHT: continue
     for c in [c for c in C if math.hypot(*(c[3] - z)) < R]:
         if n and all(math.hypot(*(c[3] - p)) > (110 if q == k else 45) for p, q, *_ in pos): nimm(c, k); n -= 1
+FREI = [k for k in range(16, 32) if k not in ECHT]
 for c in C:
     if len(bild) >= 100: break
     if any(math.hypot(*(c[3] - p)) < 85 for p, *_ in pos): continue
-    w = [min([math.hypot(*(c[3] - p)) for p, q, *_ in pos if q == k] or [9e3]) + hsh(k, c[1]) * 40 for k in range(16, 32)]; nimm(c, 16 + int(np.argmax(w)))
+    w = [min([math.hypot(*(c[3] - p)) for p, q, *_ in pos if q == k] or [9e3]) + hsh(k, c[1]) * 40 for k in FREI]; nimm(c, FREI[int(np.argmax(w))])
 brand = sorted(set(brand) | {(h, e) for h, e, _ in bild})
 K['brand'] = [v for b in brand for v in b]; K['bild'] = [v for b in bild for v in b]
 json.dump(K, open(REPO + '/kiez.json', 'w'), separators=(',', ':'), ensure_ascii=False)
