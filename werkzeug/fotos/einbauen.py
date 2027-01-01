@@ -80,7 +80,7 @@ for h, d, m, n, t, l, k in alle:
         if not tu: break
         p = min(tu, key=lambda p: (p['was'] == 'tor', abs(p['m'] - a))); x = p['m'] + p['b'] / 2 + .4; x = x if x < l - .2 else p['m'] - p['b'] / 2 - .4; q = m + t * (x - l / 2); S['nr'][i * 3], S['nr'][i * 3 + 1] = round(float(q[0]) * 10), round(float(q[1]) * 10)
         if len(mehr) > 1: tu = [o for o in tu if o is not p]
-S['ort'] = [{k: v for k, v in o.items() if k in ('art', 'p', 'tor', 'r', 'frei')} for o in json.load(open(H + '/orte.json'))]
+S['ort'] = [{k: v for k, v in o.items() if k in ('art', 'p', 'tor', 'r', 'frei', 'w', 'statt', 'teile')} for o in json.load(open(H + '/orte.json'))]
 S['nt'] = ','.join(NT); S['eg'] = EG; S['egl'] = {'l': NEU, 'weg': weg}
 json.dump(S, open(R + '/strasse.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(EG), 'Häuser,', len(NEU), 'Läden mit Schild,', sum(1 for q in NEU if q[0] < 0), 'neu,', ngeaendert, 'umbenannt,', len(weg), 'ohne Front:', [M[i][5] for i in weg]); print('umbenannt:', [(M[q[0]][5], q[1][5]) for q in NEU if q[0] >= 0 and M[q[0]][5] != q[1][5]]); print('neu:', [q[1][5] for q in NEU if q[0] < 0])
