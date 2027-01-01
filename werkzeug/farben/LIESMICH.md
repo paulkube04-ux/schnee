@@ -23,6 +23,7 @@ Ohne Messung gilt weiter die OSM-Farbe oder die Palette je Haustyp. Ändert sich
 
     python3 putz.py      # Farbe, Bauart, Schmuck je Haus: farbe, stil, hof, schmuck, turm in kiez.json
     python3 waende.py    # kahle Seitenwände und Wandbilder: brand, bild in kiez.json
+    python3 ../fotos/wandbilder.py    # immer danach: echte Wandbilder (wb), Wände mit Fenstern wieder frei
 
 `putz.py`:
 
@@ -110,6 +111,7 @@ Gezeichnet wird das in `index.html` (`bauPlan`, `bauTeile`).
     python3 bauplan.py plan.txt        # abgeschriebene Pläne prüfen und nach bau.json und schmuck.json übernehmen
     python3 putz.py                    # Farben, Bauart und Pläne nach kiez.json
     python3 waende.py                  # Wandbilder neu verteilen
+    python3 ../fotos/wandbilder.py     # echte Wandbilder an ihre Wände
     python3 ../clankrieg/bauen.py      # /clans/ neu bauen
     THREE=… python3 vergleich.py ordner bild.jpg 4348 7193     # Foto über dem Haus im Spiel, zum Prüfen
 
