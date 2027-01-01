@@ -1,0 +1,39 @@
+{
+ "echt": [
+  {"ort": "Schwedter Straße 29, Nordgiebel", "haus": 1949, "kante": 12, "r": [2.2, 8.6, 3.8, 13.2], "feld": 6, "jahr": 2025, "sicher": 3, "fotos": ["Wikimedia Commons: Wandmalerei Schwedter Str 29 (Prenz), 2025", "Mapillary 550599724607169 (2024)"]},
+  {"ort": "Schwedter Straße 30, Südgiebel", "haus": 1925, "kante": 3, "r": [0.5, 10, 2.6, 13.9], "feld": 8, "jahr": 2022, "sicher": 2, "fotos": ["Wikimedia Commons: Mural Innerfields Schwedter Straße 30 Berlin 01 und 02, 2022"]},
+  {"ort": "Schwedter Straße 34, Nordgiebel", "haus": 1925, "kante": 5, "r": [0.1, 10.4, 0.2, 14], "feld": 10, "jahr": 2025, "sicher": 3, "fotos": ["Wikimedia Commons: Mural Deih XLF One Wall Schwedter Straße 34 Berlin 01 und 02, 2022", "Mapillary 711433194552644 (2025)"]},
+  {"ort": "Bötzowstraße 53, Giebel zur Danziger Straße", "haus": 9295, "kante": 2, "r": [0.1, 7.2, 0.2, 14], "feld": 12, "jahr": 2026, "sicher": 3, "fotos": ["Wikimedia Commons: Mural One Wall Rabi Bötzowstraße 53, 2025", "Mapillary 1437734311414911 (2026)"]},
+  {"ort": "Prenzlauer Allee 110, Westgiebel", "haus": 11847, "kante": 0, "r": [0.1, 6.3, 2.2, 12.5], "feld": 13, "jahr": 2023, "sicher": 3, "fotos": ["Wikimedia Commons: Wanddekoration Prenzlauer Allee 110, 2023", "Mapillary 716037466487902 (2022)"]},
+  {"ort": "Raabestraße 3, Brandwand am Spielplatz", "haus": 4537, "kante": 3, "r": [0.1, 13.2, 0.1, 15.1], "feld": 14, "jahr": 2025, "sicher": 3, "fotos": ["Wikimedia Commons: Fassadengestaltung Raabestraße 3, 2023", "Mapillary 721080144003715 (2025)"]},
+  {"ort": "Anklamer Straße 41, Westgiebel", "haus": 621, "kante": 0, "r": [0.1, 8.2, 0.2, 14.1], "feld": 20, "jahr": 2026, "sicher": 3, "fotos": ["Wikimedia Commons: Wandmalerei Anklamer Str 41 (Mitte), 2026", "Mapillary 1187986590461717 (2026)"]},
+  {"ort": "Templiner Straße 18, Brandwand im Hof", "haus": 5233, "kante": 4, "r": [0.6, 12.4, 3, 13.4], "feld": 23, "jahr": 2022, "sicher": 2, "fotos": ["Wikimedia Commons: Wandmalerei Templiner Str 18 (Prenz), 2022", "Mapillary 876201436421161 (2021)"]},
+  {"ort": "Bernauer Straße Ecke Schwedter Straße, Giebel am Mauerpark", "haus": 2496, "kante": 3, "r": [0.1, 11.1, 7.4, 15.2], "feld": 25, "jahr": 2026, "sicher": 3, "fotos": ["Wikimedia Commons: Photo Berlin Wall Schwedter Straße Berlin, 2022", "Mapillary 2496:3 (2022, 2024, 2026)"]},
+  {"ort": "Schönhauser Allee 43A, ganze Fassade", "haus": 5747, "kante": 9, "r": [0.2, 17.4, 4.3, 16.4], "feld": 29, "fassade": 1, "jahr": 2021, "sicher": 3, "fotos": ["Wikimedia Commons: Schönhauser Allee 43A 7855 bis 7857, 2021"]}
+ ],
+ "frei": [
+  [188.87, 1307.03, 199.07, 1326.97, 0.05, 2.04, 31, 1],
+  [-868.0, 43.35, -872.37, 55.17, 0.3, 3.4, 31, 2]
+ ],
+ "frei_orte": ["Mauer vor dem Ärztehaus, Scherenbergstraße 15 (Feld 31 oben)", "Gleichrichterwerk 206, Eberswalder Straße, Ostseite (Feld 31 unten)"],
+ "fenster": {
+  "4742:2": "Schulbau aus Ziegeln",
+  "11219:8": "roter Giebel mit Fensterstreifen",
+  "11538:5": "",
+  "12526:3": "eine Fensterreihe mit Balkonen",
+  "11191:1": "gelber Ziegelbau",
+  "13070:5": "",
+  "382:3": "",
+  "13027:3": "",
+  "2412:4": "",
+  "3917:9": "Hochhaus mit Biomarkt",
+  "4831:2": "Ziegelbau mit Rundbögen",
+  "2312:0": "",
+  "11620:2": "",
+  "12305:57": "",
+  "5050:2": "Schule",
+  "13540:1": "Seitenschiff der Kirche",
+  "11189:8": "gelber Ziegelbau",
+  "1949:14": "Eckhaus am Platz"
+ }
+}

@@ -589,7 +589,7 @@
 1761 | 89 | 3 | 2020-03 2021-12 2025-03 2025-05 2025-06 2025-07 | #ccc0ac r, #c0b4a0 1.2 | F .8-5.4 2 hoch ; D 8.1 2.9 #6a5c50 ; F 10.8-17.6 3 hoch ; X 3 Ranke .4-6 0-1.4 ; X 14 Ranke 10-17.8 0-1.4 ; X Wikimedia 2008, 2010, 2015
 948 | 90 | 3 | 2020-03 2020-04 2021-12 2024-12 2025-05 2025-07 | #6c7074 q, #5c6064 0 | G 1.9 2.5 #7a4e34 ; L 4-9.4 blumen "Blumen" t=4.8 r=#c0843c s=#6c7074 ; D 10.4 1.2 #6a3826 ; X 13.6 Fahrradbügel
 493 | 91 | 3 | 2021-12 2024-01 2025-03 2025-06 2025-07 | #d4c4b0 r, #c8b8a4 .4 | F .6-5.8 3 hoch ; D 7.3 1.3 #7a7470 ; D 11.2 2.6 #5a5c5c k=1 ; X 11.2 Schrift "HERM. BOTHE TÖPFER MSTR." 3.6 .3 #7a7a78 ; X Wikimedia 2015
-1996 | - | 3 | 2020-03 2021-12 2024-01 2024-02 2025-05 2025-06 | #a8a498 p graffiti, #d0c4a0 1.8 | D 1.4 1.1 #4a4844 ; F 2.8-14.2 5 hoch ; X 3 Tafel 1.2 1-2.1 #e8e8e4 3 ; X 6 Tafel 1.2 1-2.1 #e8e8e4 3 ; X 4.5 Fahrradbügel ; X 8 Fahrradbügel
+1996 | - | 3 | 2020-03 2021-12 2024-01 2024-02 2025-05 2025-06 | #a8a498 p graffiti, #d0c4a0 1.8 | D 1.4 1.1 #4a4844 ; F 2.8-14.2 5 hoch ; X 3 Tafel 1.2 1-2.1 #e8e8e4 3 ; X 7.6 Schrift "STADTTEILZENTRUM" 3.35 .34 #a8443a ; X 6 Tafel 1.2 1-2.1 #e8e8e4 3 ; X 4.5 Fahrradbügel ; X 8 Fahrradbügel
 3907 | 93 | 3 | 2020-03 2021-12 2024-01 2024-02 2025-05 2025-06 | #d0c0a0 r, #c4b494 1.6 | D 2.3 2.4 #7a5a48 b ; D 4.9 1.2 #5a3a30 ; F 5.8-16.2 4 hoch ; X Wikimedia 2012
 5142 | 94 | 3 | 2021-12 2022-01 2024-02 2025-03 2025-05 2025-06 | #dccc9c r, #d0c090 .5 | L .6-11.4 kneipe "Trespassers" t=1.4 r=#d8d4c0 s=#5a7a6a v=T4,S2:#3a4a44,B ; D 12.6 1.4 #6a3a30 k=2 ; G 15.6 3 #d8ccac ; X 3.4 Schaltkasten Plakate
 4903 | 96 | 3 | 2021-12 2022-01 2024-01 2025-05 2025-06 | #d4ccb0 r graffiti, #c0bcac 1.5 | F .8-14.4 6 #b0b0ac hoch ; D 15.6 1.4 #5a1e20 ; X Wikimedia 2015
